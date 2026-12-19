@@ -1,9 +1,10 @@
 // Offline cache. The VERSION and FILES between the markers are written by tools/build-sw.mjs: re-run it after any change to a listed file.
 // Cache-first for listed files of this origin only (page navigations go network-first, cache when offline); lab links, other origins and unlisted URLs go to the network untouched. Never reads localStorage.
 /* build-sw:start */
-const VERSION = '98c79ee4d2a1';
+const VERSION = 'a163c4eb87d9';
 const FILES = [
   "art.css",
+  "art/apple-touch-icon.png",
   "art/bay-p00.webp",
   "art/bay-p01.webp",
   "art/bay-p02.webp",
@@ -136,6 +137,9 @@ const FILES = [
   "art/p19-room-09.webp",
   "art/p19-room-10.webp",
   "art/p19-room-11.webp",
+  "art/quest-192.png",
+  "art/quest-512.png",
+  "art/quest-maskable-512.png",
   "art/tally-sheet.webp",
   "art/title-desktop.webp",
   "art/title-phone.webp",
