@@ -1,0 +1,367 @@
+{
+  "id": "p00-U048",
+  "heading": "Build It",
+  "header": "<p>Containers make &quot;works on my machine&quot; a thing of the past.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Docker</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lessons 01 and 03</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Install Docker</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># macOS\nbrew install --cask docker\nopen /Applications/Docker.app\n\n# Ubuntu\ncurl -fsSL https://get.docker.com | sh\nsudo usermod -aG docker $USER\n# Log out and back in for group change to take effect\n</code></pre>",
+      "lines": [
+        84,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verify:</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker --version\ndocker run hello-world\n</code></pre>",
+      "lines": [
+        97,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Install NVIDIA Container Toolkit (Linux with NVIDIA GPU)</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This lets Docker containers access your GPU. macOS and Windows (WSL2) users can skip this; Docker Desktop handles GPU passthrough differently on those platforms.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>distribution=$(. /etc/os-release;echo $ID$VERSION_ID)\ncurl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg\ncurl -s -L https://nvidia.github.io/libnvidia-container/$distribution/libnvidia-container.list | \\\n    sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \\\n    sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list\n\nsudo apt-get update\nsudo apt-get install -y nvidia-container-toolkit\nsudo nvidia-ctk runtime configure --runtime=docker\nsudo systemctl restart docker\n</code></pre>",
+      "lines": [
+        106,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Test GPU access inside a container:</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi\n</code></pre>",
+      "lines": [
+        121,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you see your GPU info, the toolkit is working.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Understand base images</h3>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Choosing the right base image saves hours of debugging.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>nvidia/cuda:12.4.1-devel-ubuntu22.04\n  Full CUDA toolkit. Compilers included.\n  Use for: building packages that need nvcc (flash-attn, bitsandbytes)\n  Size: ~4 GB\n\nnvidia/cuda:12.4.1-runtime-ubuntu22.04\n  CUDA runtime only. No compilers.\n  Use for: running pre-built code\n  Size: ~1.5 GB\n\npytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime\n  PyTorch pre-installed on top of CUDA.\n  Use for: skipping the PyTorch install step\n  Size: ~6 GB\n\npython:3.12-slim\n  No CUDA. CPU only.\n  Use for: inference on CPU, lightweight tools\n  Size: ~150 MB\n</code></pre>",
+      "lines": [
+        131,
+        151
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Write a Dockerfile for AI development</h3>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is the Dockerfile in <code>code/Dockerfile</code>. Walk through it:</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">dockerfile</span><pre><code>FROM --platform=linux/amd64 nvidia/cuda:12.4.1-devel-ubuntu22.04\n\nENV DEBIAN_FRONTEND=noninteractive\nENV PYTHONUNBUFFERED=1\n\nRUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \\\n    software-properties-common \\\n    git \\\n    curl \\\n    build-essential \\\n    &amp;&amp; add-apt-repository -y ppa:deadsnakes/ppa \\\n    &amp;&amp; apt-get update &amp;&amp; apt-get install -y --no-install-recommends \\\n    python3.12 \\\n    python3.12-venv \\\n    python3.12-dev \\\n    &amp;&amp; rm -rf /var/lib/apt/lists/*\n\nRUN update-alternatives --install /usr/bin/python python /usr/bin/python3.12 1\n\nRUN curl -sSL https://raw.githubusercontent.com/pypa/get-pip/3b73145063be545b649ad9ca83ea8da5fc915a4f/public/get-pip.py -o /tmp/get-pip.py \\\n    &amp;&amp; echo &quot;a341e1a43e38001c551a1508a73ff23636a11970b61d901d9a1cad2a18f57055  /tmp/get-pip.py&quot; | sha256sum -c - \\\n    &amp;&amp; python /tmp/get-pip.py \\\n    &amp;&amp; rm /tmp/get-pip.py \\\n    &amp;&amp; update-alternatives --install /usr/bin/pip pip /usr/local/bin/pip3.12 1\n\nRUN python -m pip install --no-cache-dir --upgrade pip setuptools wheel\n\nRUN python -m pip install --no-cache-dir \\\n    torch==2.6.0+cu124 \\\n    torchvision==0.21.0+cu124 \\\n    torchaudio==2.6.0+cu124 \\\n    --index-url https://download.pytorch.org/whl/cu124\n\nRUN python -m pip install --no-cache-dir \\\n    numpy \\\n    pandas \\\n    scikit-learn \\\n    matplotlib \\\n    jupyter \\\n    transformers \\\n    datasets \\\n    accelerate \\\n    safetensors\n\nWORKDIR /workspace\n\nVOLUME [&quot;/workspace&quot;, &quot;/models&quot;]\n\nEXPOSE 8888\n\nCMD [&quot;python&quot;]\n</code></pre>",
+      "lines": [
+        157,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build it:</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker build -t ai-dev -f phases/00-setup-and-tooling/07-docker-for-ai/code/Dockerfile .\n</code></pre>",
+      "lines": [
+        213,
+        215
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This takes a while the first time (downloading CUDA base image + PyTorch). Subsequent builds use cached layers.</p>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>macOS / Apple Silicon (M1/M2/M3/M4):</strong> The <code>--platform=linux/amd64</code> on the <code>FROM</code> line is what makes this build succeed on a Mac. The CUDA base image also ships an arm64 variant and Docker Desktop picks it automatically on Apple Silicon, but PyTorch publishes its <code>cu124</code> wheels for x86_64 only, so the <code>pip install torch==2.6.0+cu124</code> layer fails with <code>No matching distribution found for torch==2.6.0+cu124</code>. Pinning the platform pulls the x86_64 image and runs it under emulation: the build is slower and the container has no GPU (there is no CUDA on a Mac either way). Drop <code>--gpus all</code> from the <code>docker run</code> commands below on a Mac. For GPU work on Apple Silicon, run the lessons natively with the MPS build from Lesson 01 and keep this image for x86_64 Linux hosts with an NVIDIA GPU.</p>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run it:</p>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker run --rm -it --gpus all \\\n    -v $(pwd):/workspace \\\n    -v ~/models:/models \\\n    ai-dev python -c &quot;import torch; print(f'PyTorch {torch.__version__}, CUDA: {torch.cuda.is_available()}')&quot;\n</code></pre>",
+      "lines": [
+        223,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run Jupyter inside the container:</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker run --rm -it --gpus all \\\n    -v $(pwd):/workspace \\\n    -v ~/models:/models \\\n    -p 8888:8888 \\\n    ai-dev jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root\n</code></pre>",
+      "lines": [
+        232,
+        238
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Volume mounts for data and models</h3>",
+      "lines": [
+        240,
+        240
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Volume mounts are critical for AI work. Without them, your 14 GB model downloads vanish when the container stops.</p>",
+      "lines": [
+        242,
+        242
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Mount your code\n-v $(pwd):/workspace\n\n# Mount a shared models directory\n-v ~/models:/models\n\n# Mount datasets\n-v ~/datasets:/data\n</code></pre>",
+      "lines": [
+        244,
+        253
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Inside your training script, load from the mounted path:</p>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(&quot;/models/llama-7b&quot;)\n</code></pre>",
+      "lines": [
+        257,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model lives on your host filesystem. Rebuild the container as often as you want without re-downloading.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Docker Compose for multi-service AI apps</h3>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A real RAG application needs an inference server and a vector database. Docker Compose runs both with one command.</p>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/docker-compose.yml</code>:</p>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">yaml</span><pre><code>services:\n  ai-dev:\n    build:\n      context: .\n      dockerfile: Dockerfile\n    deploy:\n      resources:\n        reservations:\n          devices:\n            - driver: nvidia\n              count: all\n              capabilities: [gpu]\n    volumes:\n      - ../../../:/workspace\n      - ~/models:/models\n      - ~/datasets:/data\n    ports:\n      - &quot;8888:8888&quot;\n    stdin_open: true\n    tty: true\n    command: jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root\n\n  qdrant:\n    image: qdrant/qdrant:v1.12.5\n    ports:\n      - &quot;6333:6333&quot;\n      - &quot;6334:6334&quot;\n    volumes:\n      - qdrant_data:/qdrant/storage\n\nvolumes:\n  qdrant_data:\n</code></pre>",
+      "lines": [
+        271,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start everything:</p>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>cd phases/00-setup-and-tooling/07-docker-for-ai/code\ndocker compose up -d\n</code></pre>",
+      "lines": [
+        308,
+        311
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now your AI dev container can reach the vector database at <code>http://qdrant:6333</code> by service name. Docker Compose creates a shared network automatically.</p>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Test the connection from inside the AI container:</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from qdrant_client import QdrantClient\n\nclient = QdrantClient(host=&quot;qdrant&quot;, port=6333)\nprint(client.get_collections())\n</code></pre>",
+      "lines": [
+        317,
+        322
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stop everything:</p>",
+      "lines": [
+        324,
+        324
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker compose down\n</code></pre>",
+      "lines": [
+        326,
+        328
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add <code>-v</code> to also delete the qdrant volume:</p>",
+      "lines": [
+        330,
+        330
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>docker compose down -v\n</code></pre>",
+      "lines": [
+        332,
+        334
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Useful Docker commands for AI work</h3>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># List running containers\ndocker ps\n\n# List all images and their sizes\ndocker images\n\n# Remove unused images (reclaim disk space)\ndocker system prune -a\n\n# Check GPU usage inside a running container\ndocker exec -it &lt;container_id&gt; nvidia-smi\n\n# Copy a file from container to host\ndocker cp &lt;container_id&gt;:/workspace/results.csv ./results.csv\n\n# View container logs\ndocker logs -f &lt;container_id&gt;\n</code></pre>",
+      "lines": [
+        338,
+        356
+      ]
+    }
+  ]
+}

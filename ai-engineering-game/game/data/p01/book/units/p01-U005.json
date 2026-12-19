@@ -1,0 +1,87 @@
+{
+  "id": "p01-U005",
+  "heading": "Build It",
+  "header": "<p>Every AI model is just matrix math wearing a fancy hat.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Julia</dd></div><div><dt>Prerequisites</dt><dd>Phase 0</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Vectors from scratch (Python)</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Vector:\n    def __init__(self, components):\n        self.components = list(components)\n        self.dim = len(self.components)\n\n    def __add__(self, other):\n        return Vector([a + b for a, b in zip(self.components, other.components)])\n\n    def __sub__(self, other):\n        return Vector([a - b for a, b in zip(self.components, other.components)])\n\n    def dot(self, other):\n        return sum(a * b for a, b in zip(self.components, other.components))\n\n    def magnitude(self):\n        return sum(x**2 for x in self.components) ** 0.5\n\n    def normalize(self):\n        mag = self.magnitude()\n        return Vector([x / mag for x in self.components])\n\n    def cosine_similarity(self, other):\n        return self.dot(other) / (self.magnitude() * other.magnitude())\n\n    def __repr__(self):\n        return f&quot;Vector({self.components})&quot;\n\n\na = Vector([1, 2, 3])\nb = Vector([4, 5, 6])\n\nprint(f&quot;a + b = {a + b}&quot;)\nprint(f&quot;a · b = {a.dot(b)}&quot;)\nprint(f&quot;|a| = {a.magnitude():.4f}&quot;)\nprint(f&quot;cosine similarity = {a.cosine_similarity(b):.4f}&quot;)\n</code></pre>",
+      "lines": [
+        190,
+        226
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Matrices from scratch (Python)</h3>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Matrix:\n    def __init__(self, rows):\n        self.rows = [list(row) for row in rows]\n        self.shape = (len(self.rows), len(self.rows[0]))\n\n    def __matmul__(self, other):\n        if isinstance(other, Vector):\n            return Vector([\n                sum(self.rows[i][j] * other.components[j] for j in range(self.shape[1]))\n                for i in range(self.shape[0])\n            ])\n        rows = []\n        for i in range(self.shape[0]):\n            row = []\n            for j in range(other.shape[1]):\n                row.append(sum(\n                    self.rows[i][k] * other.rows[k][j]\n                    for k in range(self.shape[1])\n                ))\n            rows.append(row)\n        return Matrix(rows)\n\n    def transpose(self):\n        return Matrix([\n            [self.rows[j][i] for j in range(self.shape[0])]\n            for i in range(self.shape[1])\n        ])\n\n    def __repr__(self):\n        return f&quot;Matrix({self.rows})&quot;\n\n\nrotation_90 = Matrix([[0, -1], [1, 0]])\npoint = Vector([3, 1])\n\nrotated = rotation_90 @ point\nprint(f&quot;Original: {point}&quot;)\nprint(f&quot;Rotated 90°: {rotated}&quot;)\n</code></pre>",
+      "lines": [
+        230,
+        269
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Why this matters for AI</h3>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\nrandom.seed(42)\nweights = Matrix([[random.gauss(0, 0.1) for _ in range(3)] for _ in range(2)])\ninput_vector = Vector([1.0, 0.5, -0.3])\n\noutput = weights @ input_vector\nprint(f&quot;Input (3D): {input_vector}&quot;)\nprint(f&quot;Output (2D): {output}&quot;)\nprint(&quot;This is what a neural network layer does -- matrix multiplication.&quot;)\n</code></pre>",
+      "lines": [
+        273,
+        284
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Julia version</h3>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">julia</span><pre><code>a = [1.0, 2.0, 3.0]\nb = [4.0, 5.0, 6.0]\n\nprintln(&quot;a + b = &quot;, a + b)\nprintln(&quot;a · b = &quot;, a ⋅ b)       # Julia supports unicode operators\nprintln(&quot;|a| = &quot;, √(a ⋅ a))\nprintln(&quot;cosine = &quot;, (a ⋅ b) / (√(a ⋅ a) * √(b ⋅ b)))\n\n# Matrix-vector multiplication\nW = [0.1 -0.2 0.3; 0.4 0.5 -0.1]\nx = [1.0, 0.5, -0.3]\nprintln(&quot;Wx = &quot;, W * x)\nprintln(&quot;This is a neural network layer.&quot;)\n</code></pre>",
+      "lines": [
+        288,
+        302
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Linear independence and projection from scratch (Python)</h3>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def is_linearly_independent(vectors):\n    n = len(vectors)\n    dim = len(vectors[0].components)\n    mat = Matrix([v.components[:] for v in vectors])\n    rows = [row[:] for row in mat.rows]\n    rank = 0\n    for col in range(dim):\n        pivot = None\n        for row in range(rank, len(rows)):\n            if abs(rows[row][col]) &gt; 1e-10:\n                pivot = row\n                break\n        if pivot is None:\n            continue\n        rows[rank], rows[pivot] = rows[pivot], rows[rank]\n        scale = rows[rank][col]\n        rows[rank] = [x / scale for x in rows[rank]]\n        for row in range(len(rows)):\n            if row != rank and abs(rows[row][col]) &gt; 1e-10:\n                factor = rows[row][col]\n                rows[row] = [rows[row][j] - factor * rows[rank][j] for j in range(dim)]\n        rank += 1\n    return rank == n\n\n\ndef project(a, b):\n    scalar = a.dot(b) / b.dot(b)\n    return Vector([scalar * x for x in b.components])\n\n\ndef gram_schmidt(vectors):\n    orthonormal = []\n    for v in vectors:\n        w = v\n        for u in orthonormal:\n            proj = project(w, u)\n            w = w - proj\n        if w.magnitude() &lt; 1e-10:\n            continue\n        orthonormal.append(w.normalize())\n    return orthonormal\n\n\nv1 = Vector([1, 0, 0])\nv2 = Vector([1, 1, 0])\nv3 = Vector([1, 1, 1])\nbasis = gram_schmidt([v1, v2, v3])\nfor i, u in enumerate(basis):\n    print(f&quot;u{i+1} = {u}&quot;)\n    print(f&quot;  |u{i+1}| = {u.magnitude():.6f}&quot;)\n\nprint(f&quot;u1 · u2 = {basis[0].dot(basis[1]):.6f}&quot;)\nprint(f&quot;u1 · u3 = {basis[0].dot(basis[2]):.6f}&quot;)\nprint(f&quot;u2 · u3 = {basis[1].dot(basis[2]):.6f}&quot;)\n</code></pre>",
+      "lines": [
+        306,
+        361
+      ]
+    }
+  ]
+}

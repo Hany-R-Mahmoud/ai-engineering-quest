@@ -1,0 +1,47 @@
+{
+  "id": "p08-U069",
+  "heading": "Production note: running Flux-12B on an 8GB consumer GPU",
+  "header": "<p>Pixel-space diffusion on 512×512 images is a computational war crime. Rombach et al. (2022) noticed that you do not need all 786k dimensions to generate an image — you need enough to capture semantic structure, and a separate decoder for the rest. Run diffusion inside a VAE's latent space. That one idea is Stable Diffusion.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>the reference Flux integration is the canonical &quot;I have a consumer GPU, can I ship this?&quot; recipe. The trick is the same three-knob recipe production inference literature lists applied to a diffusion DiT:</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Staggered loading.</strong> Flux has four networks that never need to coexist in VRAM: T5-XXL text encoder (~10 GB in fp32), CLIP-L (small), the 12B MMDiT, and the VAE. Encode the prompt first, <em>delete</em> the encoders, load the DiT, denoise, <em>delete</em> the DiT, load the VAE, decode. Consumer 8GB GPUs only fit one stage at a time.</li></ol>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>4-bit quantization via bitsandbytes.</strong> <code>BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)</code> on both the T5 encoder and the DiT. Cuts memory 8×, quality drop is imperceptible for text-to-image per Aritra's benchmarks (linked in the notebook).</li></ol>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>CPU offload.</strong> <code>pipe.enable_model_cpu_offload()</code> auto-swaps modules between CPU and GPU as each forward pass advances. Adds 10-20% latency but makes the pipeline run at all.</li></ol>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The memory accounting is: <code>10 GB T5 / 8 = 1.25 GB</code> quantized, <code>12 B params × 0.5 bytes = ~6 GB</code> quantized DiT, plus activations. In stas00's terms this is the extreme-end of TP=1 inference — no model parallelism, maximum quantization. For production you'd run TP=2 or TP=4 on H100s; for a single dev laptop, this is the recipe.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    }
+  ]
+}

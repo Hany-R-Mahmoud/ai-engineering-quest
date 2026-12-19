@@ -1,0 +1,344 @@
+{
+  "id": "p10-U183",
+  "heading": "The Concept",
+  "header": "<p>Gradient checkpointing is a training technique that saves memory by keeping only some intermediate activations during the forward pass and recomputing the rest during backpropagation. In this lesson you build it in NumPy, with a cost model and a memory estimator, and work out which segments are worth recomputing. Backprop keeps every intermediate activation. At 70B parameters and 128K context that is 3 TB of activations per rank. Checkpointing trades FLOPs for memory: recompute instead of save. The question is which segments to drop, and the answer is not &quot;all of them.&quot;</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy, optional torch)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 Lesson 04 (Pre-Training Mini-GPT), Phase 10 Lesson 05 (Scaling &amp; Distributed)</dd></div><div><dt>Time</dt><dd>~70 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What Backward Actually Needs</h3>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>output = layer(input)</code>. Backward wants <code>grad_input</code> and <code>grad_params</code>. To compute them it needs:</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>input</code> (to compute <code>grad_params = input.T @ grad_output</code> for linear layers)</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>some activation derivative intermediates (the derivative of ReLU/GELU/softmax depends on the activation value)</li></ul>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The forward pass stores these automatically in the autograd graph. Every <code>tensor.retain_grad()</code> and every op that needs its input retains a reference.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Naive Full Checkpointing</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split the network into <code>N</code> segments. During forward, store only the <em>input</em> to each segment. When backward needs intermediates, rerun the segment's forward pass to materialize them, then differentiate.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Example: 32-layer transformer split into 32 segments of 1 layer each.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Memory: 32 layer-inputs (small) vs 32 * (activation volume per layer) (huge).</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Extra compute: 1 extra forward per segment, i.e., ~33% more forward FLOPs total (since backward is 2x forward, full step becomes 1 + 1 + 2 = 4 units instead of 1 + 2 = 3).</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the original Chen et al. 2016 recipe: one checkpoint every <code>sqrt(L)</code> layers to balance memory and compute. For <math><mrow><mi>L</mi><mo>=</mo><mn>64</mn></mrow></math>, that's 8 checkpoints.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Selective Checkpointing (Korthikanti 2022)</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not all activations cost the same. The attention softmax output is <code>B*L*L*heads</code> and grows <em>quadratically</em> with sequence length. The FFN hidden activation is <code>B*L*4d</code> and grows linearly. For long sequences the softmax dominates.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Selective checkpointing keeps the cheap-to-store activations (linear projections, residuals) and recomputes only the expensive ones (attention). You pay minimal FLOPs to recompute but save the <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>L</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> memory.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Megatron-Core implements this as &quot;selective&quot; activation recomputation. Used in most 2024+ frontier training runs.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Offload</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Alternative to recompute: ship activations to CPU RAM between forward and backward. Requires PCIe bandwidth; beneficial when idle bandwidth exceeds the cost of rematerialization. Mixed strategies are common: checkpoint some layers, offload others.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FSDP2 ships offload as a first-class option. Offload shines when GPU is bottlenecked on memory but CPU-GPU transfer has headroom.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Recompute Cost Model</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-step FLOPs with naive checkpointing every <code>k</code> layers out of <code>L</code>:</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>flops_fwd_normal = L * f_layer\nflops_bwd_normal = 2 * L * f_layer\nflops_total_normal = 3 * L * f_layer\n\nflops_fwd_ckpt = L * f_layer\nflops_recompute = L * f_layer  # one extra forward per layer in the segment\nflops_bwd_ckpt = 2 * L * f_layer\nflops_total_ckpt = 4 * L * f_layer\noverhead = 4 / 3 - 1 = 0.33 = 33%\n</code></pre>",
+      "lines": [
+        60,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With selective checkpointing you recompute only the attention kernel, not the whole layer:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>flops_recompute_selective = L * f_attention ~= L * f_layer * 0.15\noverhead_selective = (3 + 0.15) / 3 - 1 = 0.05 = 5%\n</code></pre>",
+      "lines": [
+        74,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Memory Savings Model</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Activation volume per layer: <code>A</code>. For <code>L</code> layers, total activation memory: <code>L * A</code>.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full checkpoint (segment size 1): store only <code>L * input_volume</code> (~<code>L * 1/10 A</code> for a standard transformer). Saves ~<code>9 * L * A * 1/10</code>.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Checkpoint every <code>k</code> layers: store <code>L/k * A</code> plus <code>k-1</code> layers' worth within the active segment.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At <code>k = sqrt(L)</code>, memory and recompute cost both scale with <code>sqrt(L)</code> — the optimal tradeoff for uniform-cost layers.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When Not to Checkpoint</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The innermost layers of a pipeline stage already in-flight. They have to finish anyway.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The first and last layers if they dominate the stage's compute (rare in transformers).</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Attention kernels already using FlashAttention — Flash already recomputes the softmax fast, so additional layer-level checkpointing adds little on top.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Implementation Patterns</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Function wrapper:</strong> wrap a segment in <code>torch.utils.checkpoint.checkpoint(fn, input)</code>. PyTorch stores only <code>input</code>, recomputes everything else on backward.</li></ol>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Decorator-based:</strong> label layers as checkpointable; the trainer decides at config time which segments get wrapped.</li></ol>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Manual explicit recompute:</strong> write the backward pass yourself, calling a custom <code>recompute_forward</code> that duplicates the forward with the stored input.</li></ol>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All three give the same functional result. Wrappers are the standard idiom.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Interaction with TP / PP / FP8</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tensor parallel:</strong> checkpoint inputs must be gathered or rescattered on recompute; handle the communication cost.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pipeline parallel:</strong> typical pattern is to checkpoint each pipeline-stage's forward so reverse-order microbatches can reuse activation memory.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>FP8 recompute:</strong> amax histories updated during recompute must match the original forward's, or the FP8 scale drifts. Most frameworks snapshot the scale.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-34/p10-U183--activation-recompute.webp\" width=\"1280\" height=\"800\" alt=\"activation-recompute\" loading=\"lazy\"><figcaption>activation-recompute</figcaption></figure>",
+      "lines": [
+        111,
+        113
+      ],
+      "asset": "book/assets/p10-34/p10-U183--activation-recompute.webp"
+    }
+  ]
+}

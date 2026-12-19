@@ -1,0 +1,63 @@
+{
+  "id": "p07-U020",
+  "heading": "Use It",
+  "header": "<p>One attention head learns one relation at a time. Eight heads learn eight. Heads are free. Take more of them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>In PyTorch, the one-line version:</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\n\nmha = nn.MultiheadAttention(embed_dim=512, num_heads=8, batch_first=True)\n</code></pre>",
+      "lines": [
+        106,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GQA as of PyTorch 2.5+:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.nn.functional import scaled_dot_product_attention\n\n# scaled_dot_product_attention auto-dispatches Flash Attention on CUDA.\n# For GQA, pass Q of shape (B, n_heads, N, d_head) and K,V of shape\n# (B, n_kv_heads, N, d_head). PyTorch handles the repeat.\nout = scaled_dot_product_attention(q, k, v, is_causal=True, enable_gqa=True)\n</code></pre>",
+      "lines": [
+        114,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How many heads?</strong> Rules of thumb from production models in 2026:</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model size</th>\n<th>d_model</th>\n<th>n_heads</th>\n<th>d_head</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Small (~125M)</td>\n<td>768</td>\n<td>12</td>\n<td>64</td>\n</tr>\n<tr>\n<td>Base (~350M)</td>\n<td>1024</td>\n<td>16</td>\n<td>64</td>\n</tr>\n<tr>\n<td>Large (~1B)</td>\n<td>2048</td>\n<td>16</td>\n<td>128</td>\n</tr>\n<tr>\n<td>Frontier (~70B)</td>\n<td>8192</td>\n<td>64</td>\n<td>128</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        125,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>d_head</code> almost always lands at 64 or 128. It is the unit of how much one head can &quot;see.&quot; Drop below 32 and heads start fighting the scaling factor <math><msqrt><msub><mi>d</mi><mtext>head</mtext></msub></msqrt></math>; go above 256 and you lose the &quot;many small specialists&quot; benefit.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    }
+  ]
+}

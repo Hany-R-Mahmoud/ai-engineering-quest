@@ -1,0 +1,328 @@
+{
+  "id": "p13-U167",
+  "heading": "The Concept",
+  "header": "<p>MCP is agent-to-tool. A2A (Agent2Agent) is agent-to-agent — an open protocol for letting opaque agents built on different frameworks collaborate. Released by Google in April 2025, donated to the Linux Foundation in June 2025, reaching v1.0 in April 2026 with 150+ supporters including AWS, Cisco, Microsoft, Salesforce, SAP, and ServiceNow. It absorbed IBM's ACP and added the AP2 payments extension. This lesson walks the Agent Card, Task lifecycle, and the three protocol bindings, using the A2A 1.0.1 wire names.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, Agent Card + Task harness)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 06 (MCP fundamentals), Phase 13 · 08 (MCP client)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Agent Card</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every A2A-compliant agent publishes a card at <code>/.well-known/agent-card.json</code>:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;name&quot;: &quot;research-agent&quot;,\n  &quot;description&quot;: &quot;Summarizes academic papers and drafts citations.&quot;,\n  &quot;version&quot;: &quot;1.2.0&quot;,\n  &quot;supportedInterfaces&quot;: [\n    {\n      &quot;url&quot;: &quot;https://research.example.com/a2a&quot;,\n      &quot;protocolBinding&quot;: &quot;JSONRPC&quot;,\n      &quot;protocolVersion&quot;: &quot;1.0&quot;\n    }\n  ],\n  &quot;capabilities&quot;: {&quot;streaming&quot;: true, &quot;pushNotifications&quot;: true},\n  &quot;securitySchemes&quot;: {\n    &quot;bearer&quot;: {&quot;httpAuthSecurityScheme&quot;: {&quot;scheme&quot;: &quot;Bearer&quot;}}\n  },\n  &quot;securityRequirements&quot;: [{&quot;schemes&quot;: {&quot;bearer&quot;: {&quot;list&quot;: []}}}],\n  &quot;defaultInputModes&quot;: [&quot;text/plain&quot;],\n  &quot;defaultOutputModes&quot;: [&quot;text/markdown&quot;],\n  &quot;skills&quot;: [\n    {\n      &quot;id&quot;: &quot;summarize_paper&quot;,\n      &quot;name&quot;: &quot;Summarize a paper&quot;,\n      &quot;description&quot;: &quot;Read a paper PDF and produce a 3-paragraph summary.&quot;,\n      &quot;tags&quot;: [&quot;research&quot;, &quot;summarization&quot;],\n      &quot;inputModes&quot;: [&quot;text/plain&quot;, &quot;application/pdf&quot;],\n      &quot;outputModes&quot;: [&quot;text/markdown&quot;]\n    }\n  ]\n}\n</code></pre>",
+      "lines": [
+        35,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Discovery is URL-based: fetch the card, pick the first <code>supportedInterfaces</code> entry whose <code>protocolBinding</code> your client speaks, and enumerate skills. Input and output modes are media types.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Signed Agent Cards</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A card can carry a <code>signatures</code> array. Each entry is a JWS (RFC 7515) computed over the card's RFC 8785 canonical JSON, with the <code>signatures</code> field left out. Consumers canonicalize the card the same way and verify. Prevents impersonation.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Task lifecycle</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>TASK_STATE_SUBMITTED\n  -&gt; TASK_STATE_WORKING\n  -&gt; TASK_STATE_COMPLETED | TASK_STATE_FAILED | TASK_STATE_CANCELED | TASK_STATE_REJECTED\n\nTASK_STATE_WORKING\n  -&gt; TASK_STATE_INPUT_REQUIRED\n  -&gt; TASK_STATE_WORKING (the client sends a message with the same taskId)\n</code></pre>",
+      "lines": [
+        75,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Clients initiate with <code>SendMessage</code>, and the server creates the Task. The called agent transitions through states; clients poll with <code>GetTask</code> or stream over SSE with <code>SendStreamingMessage</code> and <code>SubscribeToTask</code>. A stream carries <code>statusUpdate</code> and <code>artifactUpdate</code> events and closes when the task reaches a terminal state. There is no <code>final</code> flag.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Messages and Parts</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A message has a <code>messageId</code>, a <code>role</code> (<code>ROLE_USER</code> or <code>ROLE_AGENT</code>), and one or more Parts. Each Part holds exactly one content field, and that field name is the type. There is no <code>kind</code> field.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>text</code>: plain content.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>raw</code>: file bytes, base64 in JSON, usually with <code>filename</code> and <code>mediaType</code>.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>url</code>: a link to file content.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>data</code>: structured JSON payload (structured input for the called agent).</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Example:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;messageId&quot;: &quot;msg-001&quot;,\n  &quot;role&quot;: &quot;ROLE_USER&quot;,\n  &quot;parts&quot;: [\n    {&quot;text&quot;: &quot;Summarize this paper.&quot;},\n    {&quot;raw&quot;: &quot;...&quot;, &quot;filename&quot;: &quot;paper.pdf&quot;, &quot;mediaType&quot;: &quot;application/pdf&quot;},\n    {&quot;data&quot;: {&quot;targetLength&quot;: &quot;3 paragraphs&quot;}, &quot;mediaType&quot;: &quot;application/json&quot;}\n  ]\n}\n</code></pre>",
+      "lines": [
+        98,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Artifacts</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Outputs are Artifacts, not raw strings. An Artifact is a named, typed output:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;artifactId&quot;: &quot;art-001&quot;,\n  &quot;name&quot;: &quot;summary&quot;,\n  &quot;parts&quot;: [{&quot;text&quot;: &quot;...&quot;, &quot;mediaType&quot;: &quot;text/markdown&quot;}]\n}\n</code></pre>",
+      "lines": [
+        114,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Artifacts can be streamed as chunks. Each <code>artifactUpdate</code> event carries the artifact plus <code>append</code> and <code>lastChunk</code>. The caller accumulates.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three protocol bindings</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>JSON-RPC 2.0 over HTTP</strong> (<code>JSONRPC</code>). POST for requests, SSE for streaming. Methods are PascalCase: <code>SendMessage</code>, <code>SendStreamingMessage</code>, <code>GetTask</code>, <code>ListTasks</code>, <code>CancelTask</code>, <code>SubscribeToTask</code>, <code>CreateTaskPushNotificationConfig</code>, <code>GetTaskPushNotificationConfig</code>, <code>ListTaskPushNotificationConfigs</code>, <code>DeleteTaskPushNotificationConfig</code>, and <code>GetExtendedAgentCard</code>.</li></ol>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>gRPC</strong> (<code>GRPC</code>). For enterprise environments where gRPC is native. Same method names.</li></ol>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>HTTP+JSON/REST</strong> (<code>HTTP+JSON</code>). Resource URLs such as <code>POST /message:send</code> and <code>GET /tasks/{id}</code>.</li></ol>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All three bindings carry the same data model. Each <code>supportedInterfaces</code> entry names one binding and its <code>protocolVersion</code>. Clients send the header <code>A2A-Version: 1.0</code> on every request, because a server reads a request without it as version 0.3.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>POST /a2a HTTP/1.1\nHost: research.example.com\nContent-Type: application/json\nA2A-Version: 1.0\n\n{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;method&quot;: &quot;SendMessage&quot;,\n  &quot;params&quot;: {\n    &quot;message&quot;: {\n      &quot;messageId&quot;: &quot;msg-001&quot;,\n      &quot;role&quot;: &quot;ROLE_USER&quot;,\n      &quot;parts&quot;: [{&quot;text&quot;: &quot;Summarize this paper.&quot;}]\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        132,
+        150
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Opacity preservation</h3>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A key design principle: the called agent's internal state is opaque. The caller sees task state and artifacts. The called agent's chain-of-thought, its tool calls, its sub-agent delegation — all invisible. This is different from MCP, where tool calls are transparent.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rationale: A2A enables competitors to collaborate without revealing internals. A2A can be &quot;call this customer-service agent&quot; without the caller learning how that agent implements the service.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Timeline</h3>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>2025-04-09.</strong> Google announces A2A.</li></ul>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>2025-06-23.</strong> Donated to Linux Foundation.</li></ul>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>2025-08.</strong> Absorbs IBM's ACP.</li></ul>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>2025-09.</strong> AP2 extension (Agent Payments) ships.</li></ul>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>2026-04.</strong> v1.0 released with 150+ supporting organizations.</li></ul>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Relationship to MCP</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Dimension</th>\n<th>MCP</th>\n<th>A2A</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Use case</td>\n<td>Agent-to-tool</td>\n<td>Agent-to-agent</td>\n</tr>\n<tr>\n<td>Opacity</td>\n<td>Transparent tool calls</td>\n<td>Opaque inner reasoning</td>\n</tr>\n<tr>\n<td>Typical caller</td>\n<td>Agent runtime</td>\n<td>Another agent</td>\n</tr>\n<tr>\n<td>State</td>\n<td>Tool-call result</td>\n<td>Task with lifecycle</td>\n</tr>\n<tr>\n<td>Authorization</td>\n<td>OAuth 2.1 (Phase 13 · 16)</td>\n<td>Agent Card <code>securitySchemes</code> + <code>securityRequirements</code></td>\n</tr>\n<tr>\n<td>Transport</td>\n<td>Stdio / Streamable HTTP</td>\n<td>JSON-RPC / gRPC / HTTP+JSON</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        168,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use MCP when you want to invoke a specific tool. Use A2A when you want to delegate a whole task to another agent. Many production systems use both: an agent uses MCP for its tool layer and A2A for its collaboration layer.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-19/a2a.svg\" width=\"960\" height=\"540\" alt=\"a2a task lifecycle\" loading=\"lazy\"><figcaption>a2a task lifecycle</figcaption></figure>",
+      "lines": [
+        179,
+        181
+      ],
+      "asset": "book/assets/p13-19/a2a.svg"
+    }
+  ]
+}

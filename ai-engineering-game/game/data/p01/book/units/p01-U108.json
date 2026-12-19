@@ -1,0 +1,31 @@
+{
+  "id": "p01-U108",
+  "heading": "Use It",
+  "header": "<p>Your distance function defines what &quot;similar&quot; means. Choose wrong and everything downstream breaks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices &amp; Operations)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The most common practical use: finding similar items in a vector database.</p>",
+      "lines": [
+        451,
+        451
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef cosine_similarity_matrix(X):\n    norms = np.linalg.norm(X, axis=1, keepdims=True)\n    norms = np.where(norms == 0, 1, norms)\n    X_normalized = X / norms\n    return X_normalized @ X_normalized.T\n\nembeddings = np.random.randn(1000, 768)\n\nsim_matrix = cosine_similarity_matrix(embeddings)\n\nquery_idx = 0\nsimilarities = sim_matrix[query_idx]\ntop_k = np.argsort(similarities)[::-1][1:6]\nprint(f&quot;Top 5 most similar to item 0: {top_k}&quot;)\nprint(f&quot;Similarities: {similarities[top_k]}&quot;)\n</code></pre>",
+      "lines": [
+        453,
+        471
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you call <code>model.encode(text)</code> and then search a vector database, this is what happens under the hood. The embedding model maps text to vectors. The vector database computes cosine similarity (or dot product) between your query vector and every stored vector, using ANN algorithms to avoid checking all of them.</p>",
+      "lines": [
+        473,
+        473
+      ]
+    }
+  ]
+}

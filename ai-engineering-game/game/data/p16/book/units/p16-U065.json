@@ -1,0 +1,119 @@
+{
+  "id": "p16-U065",
+  "heading": "Concept",
+  "header": "<p>Contrast with supervisor: no central decider. Agents read a shared event bus, pick up work asynchronously, write results back. LangGraph explicitly supports &quot;Swarm Architecture&quot; for decentralized, dynamic environments. Matrix (arXiv:2511.21686) represents both control and data flow as serialized messages passed through distributed queues to eliminate the orchestrator bottleneck. The tradeoff is explicit: determinism and traceability for scalability. Swarm fits tasks with many independent sub-problems; it does not fit tasks that need a single coherent plan.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>, <code>queue</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 05 (Supervisor Pattern), Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The shape</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>                ┌──── shared queue ────┐\n                │                      │\n       ┌────────┼────────┐  ◄──────┬───┘\n       ▼        ▼        ▼         │\n     Worker  Worker  Worker   Worker\n      A       B       C        D\n       │        │        │         │\n       └────────┴────────┴─────────┘\n                 │\n                 ▼\n            results pool\n</code></pre>",
+      "lines": [
+        20,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No orchestrator. Each worker repeats: pull a task, process, write result (and optionally enqueue follow-ups).</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When swarm fits</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Many independent tasks.</strong> Scraping, transforming, classifying. Tasks do not depend on each other.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Variable-duration work.</strong> If some tasks take 100ms and others take 10s, a swarm balances load automatically — fast workers pull next jobs. A supervisor has to anticipate duration.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Throughput over determinism.</strong> You care about total completion time, not strict ordering.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When swarm fails</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Ordered workflows.</strong> If step 3 needs step 2's output, a swarm risks step 3 firing before step 2 is done.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Global-plan tasks.</strong> Complex research questions benefit from a planner. A swarm of researchers produces independent facts, not a coherent report.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Debugging.</strong> With no central log and asynchronous work, reproducing a bug is expensive.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Matrix (arXiv:2511.21686)</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matrix is the 2025 paper that takes swarm to its natural conclusion: both control flow and data flow are serialized messages on distributed queues. No central coordinator. Fault tolerance comes from message durability. Scalability is the message broker's problem, not the system's.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Contribution: a programming model where multi-agent coordination is &quot;what message topic does this agent subscribe to?&quot; rather than &quot;which agent does the supervisor pick next?&quot; This makes the system look like a pub/sub event mesh.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    }
+  ]
+}

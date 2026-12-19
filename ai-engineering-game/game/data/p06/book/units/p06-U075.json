@@ -1,0 +1,71 @@
+{
+  "id": "p06-U075",
+  "heading": "Use It",
+  "header": "<p>Batch pipelines process a file. Real-time pipelines process the next 20 milliseconds before the next 20 arrive. Every conversational AI, broadcast studio, and telephony bot lives and dies by this latency budget.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The 2026 stack:</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Layer</th>\n<th>Pick</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Transport</td>\n<td>LiveKit (WebRTC) or Pion (Go)</td>\n</tr>\n<tr>\n<td>VAD</td>\n<td>Silero VAD 4.0</td>\n</tr>\n<tr>\n<td>Streaming ASR</td>\n<td>Parakeet-CTC-0.6B or Whisper-Streaming</td>\n</tr>\n<tr>\n<td>LLM first-token</td>\n<td>Groq, Cerebras, vLLM-streaming</td>\n</tr>\n<tr>\n<td>Streaming TTS</td>\n<td>Kokoro or ElevenLabs Turbo v2.5</td>\n</tr>\n<tr>\n<td>Echo cancel</td>\n<td>WebRTC AEC3</td>\n</tr>\n<tr>\n<td>End-to-end native</td>\n<td>OpenAI Realtime API or Moshi</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        128,
+        136
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h2>Pitfalls</h2>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Buffering 500 ms to be safe.</strong> The buffer <em>is</em> your latency floor. Shrink it.</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Not pinning threads.</strong> Audio callback on a priority-lower-than-UI thread = glitches under load.</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TTS chunks too small.</strong> Sub-200 ms chunks make vocoder artifacts audible. 320 ms chunks are the sweet spot.</li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No jitter buffer.</strong> Real networks are jittery; without smoothing you get pops.</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Single-shot error handling.</strong> Audio pipelines must be crash-proof. One exception kills the session.</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    }
+  ]
+}

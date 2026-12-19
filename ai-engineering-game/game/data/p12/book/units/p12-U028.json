@@ -1,0 +1,191 @@
+{
+  "id": "p12-U028",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>DeepMind's Flamingo (2022) did two things before anyone else. It showed a single model could process arbitrarily interleaved sequences of images, videos, and text. And it showed VLMs could learn in-context — give a few-shot prompt with three example (image, caption) pairs and the model captions a new image without any gradient step. The mechanism: gated cross-attention layers, inserted between the frozen LLM's existing layers, with a learned tanh gate that starts at zero so the LLM's text capability is preserved at initialization. This lesson walks Flamingo's Perceiver resampler and gated cross-attention architecture — the ancestor of Gemini's interleaved inputs and Idefics2's visual tokens.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, gated cross-attention + Perceiver resampler demo)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 03 (BLIP-2 Q-Former)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The frozen LLM</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flamingo starts with a frozen Chinchilla 70B LLM. All 70B weights untouched. The existing text self-attention and FFN operate normally.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Perceiver resampler</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For each image in the prompt, the ViT produces <math><mi>N</mi></math> patch tokens. The Perceiver resampler has <math><mi>K</mi></math> fixed learnable latents (Flamingo uses <math><mrow><mi>K</mi><mo>=</mo><mn>64</mn></mrow></math>). Each resampler block is two sub-steps:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Cross-attention: the <math><mi>K</mi></math> latents attend over the <math><mi>N</mi></math> patch tokens (Q from latents, K/V from patches).</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Self-attention + FFN within the latents.</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After 6 resampler blocks, the output is <math><mrow><mi>K</mi><mo>=</mo><mn>64</mn></mrow></math> visual tokens of dim 1024, regardless of how many patches the ViT produced. A 224x224 image (196 patches) and a 480x480 image (900 patches) both exit as 64 resampler tokens.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For video, the resampler is applied temporally: each frame's patches produce 64 latents, and a temporal positional encoding lets the model distinguish <math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math> from <math><mrow><mi>t</mi><mo>=</mo><mi>N</mi></mrow></math>. The full video becomes <math><mrow><mi>T</mi><mo>⋅</mo><mn>64</mn></mrow></math> visual tokens.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gated cross-attention</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Between every <math><mi>M</mi></math> layers of the frozen LLM (Flamingo uses <math><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow></math>), insert a new gated cross-attention block:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>x_after_llm_block = llm_block(x_before)\ncross = cross_attn(x_after, resampler_output)\ngated = tanh(alpha) * cross + x_after\nx_before_next_block = gated\n</code></pre>",
+      "lines": [
+        46,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>alpha</code> is a learnable scalar initialized to zero.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tanh(0) = 0</code>, so at init the gated branch contributes zero.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>As <code>alpha</code> moves away from zero, the cross-attention contribution grows smoothly.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The residual connection means even a fully-open gate does not overwrite the LLM's text representation; it just adds visual information on top.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the single most important design choice in Flamingo: visual conditioning is additive, gated, and zero at initialization. A Flamingo at step 0 is a perfect Chinchilla 70B on text-only inputs.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Masked cross-attention for interleaved inputs</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In a prompt like &quot;&lt;image A&gt; caption A &lt;image B&gt; caption B &lt;image C&gt; ?&quot;, each text token should only see images that came before it in the sequence. The cross-attention mask enforces: text token at position <code>t</code> attends only to the resampler tokens of image <code>i_t</code>, where <code>i_t</code> is the most recent image before position <code>t</code>; tokens from every other image are masked. &quot;Sees only the last preceding image&quot; or &quot;sees all preceding images&quot; are both valid choices; Flamingo chose the former.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>In-context few-shot learning</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A Flamingo prompt looks like:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&lt;image1&gt; A photo of a cat. &lt;image2&gt; A photo of a dog. &lt;image3&gt; A photo of a\n</code></pre>",
+      "lines": [
+        68,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model sees the completion pattern and outputs &quot;bird&quot; (or whatever image3 shows). No gradient steps. The frozen LLM's in-context learning capability carries through the gated cross-attention — this is the punchline of the paper and why it matters.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    }
+  ]
+}

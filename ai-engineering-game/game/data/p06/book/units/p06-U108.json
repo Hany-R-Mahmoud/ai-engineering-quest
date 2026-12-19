@@ -1,0 +1,257 @@
+{
+  "id": "p06-U108",
+  "heading": "The Concept",
+  "header": "<p>Voice cloning shipped faster than defenses. 2026 production voice systems need two things: a detector (AASIST, RawNet2) that classifies real vs fake speech, and a watermark (AudioSeal) that survives compression and editing. Ship both or do not ship voice cloning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 06 (Speaker Recognition), Phase 6 · 08 (Voice Cloning)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-16/spoofing-watermark.svg\" width=\"880\" height=\"460\" alt=\"Anti-spoofing vs watermarking vs provenance — three defense layers\" loading=\"lazy\"><figcaption>Anti-spoofing vs watermarking vs provenance — three defense layers</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p06-16/spoofing-watermark.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ASVspoof 5 — the 2024-2025 benchmark</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Biggest change from prior editions:</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Crowdsourced data</strong> (not studio clean) — realistic conditions.</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>~2000 speakers</strong> (vs ~100 before).</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>32 attack algorithms.</strong> TTS + voice conversion + adversarial perturbation.</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Two tracks.</strong> Countermeasure (CM) standalone detection; Spoofing-robust ASV (SASV) for biometric systems.</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>State-of-the-art on ASVspoof 5: ~7.23% EER. On the older ASVspoof 2019 LA: 0.42% EER. Real-world deployment: expect 5-10% EER on in-the-wild clips.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AASIST and RawNet2 — detection model families</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AASIST</strong> (2021, updated through 2026). Graph-attention on spectral features. Current SOTA on ASVspoof 5 countermeasure task.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>RawNet2.</strong> Convolutional front-end over raw waveform + TDNN backbone. Simpler baseline; still competitive with fine-tuning.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>NeXt-TDNN + SSL features.</strong> 2025 variant: ECAPA-style + WavLM features + focal loss. Achieves the 0.42% EER on ASVspoof 2019 LA.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AudioSeal — the 2024 watermark default</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Meta's <strong>AudioSeal</strong> (Jan 2024, v0.2 Dec 2024). Key design:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Localized.</strong> Detects the watermark per-frame at 16 kHz sample resolution (1/16000 s).</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Generator + detector jointly trained.</strong> Generator learns to embed inaudible signal; detector learns to find it through augmentations.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Robust.</strong> Survives MP3 / AAC compression, EQ, speed-shift ±10%, noise mix +10 dB SNR.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fast.</strong> Detector runs at 485× realtime; 1000× faster than WavMark.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Capacity.</strong> 16-bit payload (can encode model ID, generation timestamp, user ID) embeddable in each utterance.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>WavMark</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pre-AudioSeal open baseline. Invertible neural network, 32 bits/sec. Problems:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Synchronization brute-force is slow.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Can be removed by Gaussian noise or MP3 compression.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Not real-time friendly.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>WaveVerify (July 2025)</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Addresses AudioSeal's weaknesses — specifically temporal manipulations (reversal, speed). Uses FiLM-based generator + Mixture-of-Experts detector. Competitive with AudioSeal on standard attacks; handles temporal edits.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The gap adversaries exploit</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From AudioMarkBench: &quot;under pitch shift, all watermarks show Bit Recovery Accuracy below 0.6, indicating near-complete removal.&quot; <strong>Pitch-shift is the universal attack.</strong> No 2026 watermark is fully robust to aggressive pitch modification. This is why you need detection (AASIST) alongside watermarking.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>C2PA / Content Authenticity Initiative</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not an ML technique — a manifest format. Audio files carry cryptographically signed metadata about creation tool, author, date. Audobox / Seamless use it. Good for provenance; does nothing if a bad actor re-encodes and strips metadata.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-16/spoofing-watermark.svg\" width=\"880\" height=\"460\" alt=\"Anti-spoofing vs watermarking vs provenance — three defense layers\" loading=\"lazy\"><figcaption>Anti-spoofing vs watermarking vs provenance — three defense layers</figcaption></figure>",
+      "lines": [
+        73,
+        75
+      ],
+      "asset": "book/assets/p06-16/spoofing-watermark.svg"
+    }
+  ]
+}

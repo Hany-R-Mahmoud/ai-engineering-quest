@@ -1,0 +1,88 @@
+{
+  "id": "p05-U038",
+  "heading": "The Concept",
+  "header": "<p>Pull the names out. Sounds easy until you deal with ambiguous boundaries, nested entities, and domain jargon.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><strong>BIO tagging</strong> (or BILOU) turns entity extraction into a sequence-labeling problem. Label each token with <code>B-TYPE</code> (beginning of entity), <code>I-TYPE</code> (inside entity), or <code>O</code> (outside any entity).</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Apple    B-ORG\nsued     O\nGoogle   B-ORG\nover     O\nits      O\niPhone   B-PRODUCT\nsearch   O\ndeal     O\nin       O\nthe      O\nUS       B-GPE\n.        O\n</code></pre>",
+      "lines": [
+        22,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-token entities chain: <code>New B-GPE</code>, <code>York I-GPE</code>, <code>City I-GPE</code>. A model that understands BIO can extract arbitrary spans.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The architecture progression:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rule-based.</strong> Regex + gazetteer lookups. High precision on known entities, zero coverage on new ones.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>HMM.</strong> Hidden Markov Model. Emission probability of token given tag, transition probability of tag-to-tag. Viterbi decode. Trained on labeled data.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CRF.</strong> Conditional Random Field. Like HMM but discriminative, so you can mix arbitrary features (word shape, capitalization, neighboring words). Still the classical production workhorse in 2026 for low-resource deployments.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>BiLSTM-CRF.</strong> Neural features instead of hand-crafted. LSTM reads the sentence both directions, CRF layer on top enforces consistent tag sequences.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Transformer-based.</strong> Fine-tune BERT with a token-classification head. Best accuracy. Most compute.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-06/ner.svg\" width=\"900\" height=\"380\" alt=\"ner-bio-tagging\" loading=\"lazy\"><figcaption>ner-bio-tagging</figcaption></figure>",
+      "lines": [
+        47,
+        49
+      ],
+      "asset": "book/assets/p05-06/ner.svg"
+    }
+  ]
+}

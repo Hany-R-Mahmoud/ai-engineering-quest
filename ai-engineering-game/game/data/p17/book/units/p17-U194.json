@@ -1,0 +1,207 @@
+{
+  "id": "p17-U194",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Eliminate secret sprawl via centralized vaults (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault). Never store credentials in config files, env files in VCS, spreadsheets. Use IAM roles over static keys; OIDC for CI/CD. The AI-gateway pattern is the 2026 solution: apps → gateway → model provider, with gateway pulling credentials from vault at runtime. Rotate in vault and all apps pick up in minutes — no redeploys, no Slack &quot;who has the new key&quot; messages. Rotation policy ≤90 days; scan with TruffleHog / GitGuardian / Gitleaks on every commit. Zero-trust: MFA, SSO, RBAC/ABAC, short-lived tokens, device posture. PII scrubbing uses entity recognition to mask PHI/PII before forwarding; consistent tokenization (Mesh approach) maps sensitive values to stable placeholders so the LLM preserves code/relationship semantics. Network egress: LLM services in dedicated VPC/VNet subnet whitelisting only <code>api.openai.com</code>, <code>api.anthropic.com</code> etc; block all other outbound. The 2026 incident driver: Vercel supply-chain attack via compromised CI/CD credentials exfiltrated env vars across thousands of customer deployments.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy PII-scrubber + audit-log writer)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 19 (AI Gateways), Phase 17 · 13 (Observability)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Centralized vault + IAM-role pull</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Vault</strong>: HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret Manager. One source of truth.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>IAM role</strong>: app/gateway authenticates via its IAM identity, not a static key. Vault returns the secret for the lifetime of the token.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The AI-gateway pattern</strong>: gateway pulls <code>OPENAI_API_KEY</code> from vault at request time. Rotate in vault; next request gets the new key. No redeploys.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rotation policy ≤ 90 days</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All API keys, vault root tokens, CI/CD credentials. Automated rotation where possible. Manual rotation logged and tracked.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Secret scanning</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TruffleHog</strong> — regex + entropy on commits.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GitGuardian</strong> — commercial, high accuracy.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gitleaks</strong> — OSS, runs in CI.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run on every commit. Block PR if new secret detected.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Zero-trust posture</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MFA required on all accounts.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SSO via SAML/OIDC.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>RBAC (role-based) or ABAC (attribute-based) for fine grained access.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Short-lived tokens (hours, not days).</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Device posture — only corp devices with disk encryption.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PII / PHI scrubbing</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before the prompt leaves your infra:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Entity recognition (spaCy NER, Presidio, commercial).</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Mask matched entities: <code>&quot;My SSN is 123-45-6789&quot;</code> → <code>&quot;My SSN is [SSN_TOKEN_A3F]&quot;</code>.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Consistent tokenization (Mesh approach): same value maps to the same placeholder so the LLM preserves relationships.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Optional reverse mapping for LLM response.</li></ol>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Static regex filters catch basic patterns; NER catches more. Use both.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    }
+  ]
+}

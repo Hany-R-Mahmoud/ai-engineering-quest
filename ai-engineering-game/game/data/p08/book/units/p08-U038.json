@@ -1,0 +1,31 @@
+{
+  "id": "p08-U038",
+  "heading": "Production note: Pix2Pix as a latency-bound baseline",
+  "header": "<p>The first big unlock of 2014-2017 was controlling what a GAN makes. Attach a label, or an image, or a sentence. Pix2Pix did the image version and it still beats every generic text-to-image model on narrow image-to-image tasks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 06 (U-Net), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>When you have paired data and a narrow task (sketch → render, semantic map → photo, day → night), Pix2Pix's one-shot inference beats diffusion by an order of magnitude on latency. The production comparison is usually:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Path</th>\n<th>Steps</th>\n<th>Typical latency at 512² on a single L4</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Pix2Pix (U-Net forward)</td>\n<td>1</td>\n<td>~30 ms</td>\n</tr>\n<tr>\n<td>SD-Inpaint or SD-Img2Img</td>\n<td>20</td>\n<td>~1.2 s</td>\n</tr>\n<tr>\n<td>SDXL-Turbo Img2Img</td>\n<td>1-4</td>\n<td>~0.15-0.35 s</td>\n</tr>\n<tr>\n<td>ControlNet + SDXL base</td>\n<td>20-30</td>\n<td>~3-5 s</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        137,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pix2Pix wins on throughput in static batches (every request is the same FLOPs). Diffusion wins on quality and generalization. The modern play is often to ship a Pix2Pix-style distilled model for the narrow task and a diffusion fallback for tail inputs.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "p08-U032",
+  "heading": "The Concept",
+  "header": "<p>The first big unlock of 2014-2017 was controlling what a GAN makes. Attach a label, or an image, or a sentence. Pix2Pix did the image version and it still beats every generic text-to-image model on narrow image-to-image tasks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 06 (U-Net), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-04/pix2pix.svg\" width=\"900\" height=\"500\" alt=\"Pix2Pix: U-Net generator, PatchGAN discriminator\" loading=\"lazy\"><figcaption>Pix2Pix: U-Net generator, PatchGAN discriminator</figcaption></figure>",
+      "lines": [
+        18,
+        18
+      ],
+      "asset": "book/assets/p08-04/pix2pix.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Conditional G.</strong> <math><mrow><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>→</mo><mi>y</mi></mrow></math>. In Pix2Pix, <math><mi>z</mi></math> is dropout inside G (no input noise — Isola found explicit noise got ignored).</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Conditional D.</strong> <math><mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>→</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>. Input is the <em>pair</em> (condition, output). This is the key difference: D must judge whether <math><mi>y</mi></math> is consistent with <math><mi>x</mi></math>, not just whether <math><mi>y</mi></math> looks real.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>U-Net generator.</strong> Encoder-decoder with skip connections across the bottleneck. Critical for tasks where input and output share low-level structure (edges, silhouette). Without the skips, high-frequency detail vanishes.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>PatchGAN discriminator.</strong> Instead of outputting a single real/fake score, D outputs an <math><mrow><mi>N</mi><mo>×</mo><mi>N</mi></mrow></math> grid where each cell judges a receptive field of ~70×70 pixels. Averaged. This is a Markov random field assumption: realism is local. Much faster to train, fewer parameters, sharper output.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loss.</strong></p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mtext>loss</mtext><mi>G</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>λ</mi><mo>⋅</mo><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>y</mi><mo>−</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mtext>loss</mtext><mi>D</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        30,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The L1 term stabilizes training and pushes G toward the known target. L1 gives sharper edges than L2 (medians, not means). <math><mrow><mi>λ</mi><mo>=</mo><mn>100</mn></mrow></math> was the Pix2Pix default.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    }
+  ]
+}

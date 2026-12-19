@@ -1,0 +1,191 @@
+{
+  "id": "p12-U138",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>A 1-hour 4K video at 24 FPS, patched and embedded, produces on the order of 60 million tokens. A 2-hour podcast episode transcribed is 30,000 tokens. A full Blu-ray feature film, even compressed with aggressive pooling, is hundreds of thousands of tokens. Google's Gemini 1.5 (March 2024) opened this era with a 10-million-token context, doing reliable needle-in-a-haystack recall over hour-long videos. LWM (Liu et al., February 2024) showed ring attention's scaling path. LongVILA and Video-XL scaled ingestion further. VideoAgent swapped raw context for agentic retrieval. Each approach is a different trade-off on compute, recall, and engineering complexity. This lesson reads them side by side.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, needle-in-haystack simulator + agentic-retrieval router), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 17 (video temporal tokens)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Path 1: Brute context (Gemini 1.5, Claude Opus)</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Throw hardware at the problem. Scale context to millions of tokens, process everything in one forward pass.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gemini 1.5 Pro launched with 1M tokens; Gemini 1.5 Ultra to 10M; Gemini 2.5 Pro in 2026 does hours of video reliably. The paper (arXiv:2403.05530) documents needle-in-a-haystack recall at 99.7% up to ~9.5M tokens.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Engineering: a custom attention implementation with memory hierarchy (local + global + sparse) plus MoE expert routing for long-context efficiency. Not published in full detail. Not open-source.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Path 2: Ring attention (LWM, LongVILA)</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ring attention distributes long sequences across devices in a &quot;ring&quot; where each device holds a chunk. Attention across the full sequence happens by each device sending its chunk to the next in a ring pattern, computing partial attention, and aggregating.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LWM (Liu et al., 2024) trained a 1M-token context model this way. Per-device memory scales with the chunk each device holds, so adding devices extends the context roughly linearly. Total attention compute is still quadratic in context; the ring splits that work across devices and overlaps the key/value passing with compute.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LongVILA (arXiv:2408.10188) adapted the pattern to VLMs. 1400-frame videos at 192 tokens per frame = 268k context, trained with ring attention across 8-way parallelism.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Path 3: Token compression (Video-XL, LongVA)</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cheaper than brute context: compress aggressively before the LLM sees the sequence.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Video-XL (arXiv:2409.14485) uses a visual summary token: each clip of N frames produces a single &quot;summary&quot; token that attends over the N. At inference, the LLM sees one summary token per clip, drastically shrinking the context.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LongVA extends LLM context from 200k to 2M with a &quot;long context transfer&quot; technique. Train on long-context text, transfer to long-context video via shared representation.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Token compression trades off recall at specific timestamps for scalability. The model knows generally what happened but sometimes misses exact frames.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Path 4: Agentic retrieval (VideoAgent)</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not feed the full video to the LLM. Instead, treat the video as a database and use an LLM to query it.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VideoAgent (arXiv:2403.10517):</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>LLM reads the question.</li></ol>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>LLM asks a retrieval tool for relevant clips (&quot;show me segments with a cat&quot;).</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Tool returns matching clip timestamps.</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>LLM reads those clips via a VLM.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>LLM composes the answer or asks follow-up queries.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the LLM-as-agent pattern applied to long video. Cheaper inference (only relevant clips encoded), harder engineering (retrieval quality becomes the bottleneck).</p>",
+      "lines": [
+        65,
+        65
+      ]
+    }
+  ]
+}

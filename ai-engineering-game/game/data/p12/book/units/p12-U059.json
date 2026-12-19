@@ -1,0 +1,191 @@
+{
+  "id": "p12-U059",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>LLaVA-OneVision is an open vision-language model that handles single images, multiple images, and video in one model. In this lesson you work through its visual-token budget and its training curriculum, and build a token budget solver and a curriculum planner to see why single-image skills transfer to video. Before LLaVA-OneVision (Li et al., August 2024) the open-VLM world had separate lineages: LLaVA-1.5 for single images, multi-image models like Mantis and VILA, video models like Video-LLaVA and Video-LLaMA. Each won its benchmark and failed at the others. LLaVA-OneVision argued a single curriculum could train one model to dominate all three scenarios, and that the emergent task-transfer effects (single-image skills exported to video, multi-image reasoning exported to single-image) beat the sum of specialists. The recipe is deceptively simple: a visual-token budget balanced across scenarios, plus an explicit curriculum that moves from single-image to OneVision (multi-image) to video. This lesson reads the budget, the curriculum, and the emergent behaviors.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, token budget solver + curriculum planner)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05 (LLaVA), Phase 12 · 06 (any-resolution)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The OneVision token budget</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LLaVA-OneVision does not fix one exact token count. It balances the maximum visual-token count per sample so the three scenarios land in the same range, roughly 6,000 to 9,000 tokens, allocated differently per scenario:</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Single image: AnyRes-Max-9 (up to 9 tiles + one base view), each 384x384 view giving 729 tokens from SigLIP SO400M. Maximum: 729 * (1 + 9) = 7290 tokens.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Multi-image: each image at 384 with no tiling, 729 tokens with no pooling. Up to 12 images → 8748 tokens.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Video: up to 32 frames at 384 with 2x2 bilinear pooling → 196 tokens per frame. Total: 32 * 196 = 6272 tokens.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The allocation keeps the maximum totals in the same band, so no scenario dominates the context or the gradient. The encoder produces different geometry per scenario, but the LLM consumes a similar budget. The <code>code/main.py</code> planner below uses a smaller toy budget of 4096 to show the same balancing logic.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three-stage curriculum</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LLaVA-OneVision trains in three stages:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Single-image SFT (stage SI). All data is single-image-plus-text. Train on high-resolution AnyRes input. This teaches perception, OCR, and fine-grained understanding. Uses LLaVA-NeXT data plus OneVision-specific single-image data.</li></ol>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>OneVision SFT (stage OV). Mix single-image + multi-image + video (uniformly sampled frames). Train on the unified token budget. This teaches the model to handle heterogeneous batch shapes. No weight reset — continues from stage SI.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Task transfer (stage TT). Continue with a target task mix, typically heavier on multi-image or video depending on product. Optional fine-tune for deployment.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Critical: the curriculum order matters. Training video-first or multi-image-first produces worse image performance than single-image-first, even with the same data. The paper ablates this explicitly.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why curriculum works</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Single-image training builds the perceptual base. Patch tokens carry fine-grained visual features; the LLM learns to integrate them with text. Multi-image and video introduce structural challenges (which image is which, what happened first) that are hard to learn without a strong perceptual base.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you train all scenarios from scratch together, the model underfits perception (limited single-image data per batch) and overfits structure (lots of multi-image / video data). Result: a model that follows cross-image reasoning patterns but is visually shallow.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Curriculum ordering gives you perception strength from stage SI, then compositional/temporal reasoning from stage OV, without losing either.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Emergent cross-scenario skills</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The LLaVA-OneVision paper reports three emergent capabilities:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Multi-camera reasoning. Trained on multi-image + video separately; at inference, asked to reason about a multi-camera driving scene. The model correctly integrates the views despite never seeing that exact format in training.</li></ol>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Set-of-mark prompting. User annotates objects in an image with numbered marks; the model reasons about &quot;what is mark 3 doing relative to mark 7.&quot; Trained on neither marks nor annotation; learned from the combination of spatial grounding + multi-image reference.</li></ol>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>iPhone-screenshot agent. User provides a screenshot of an iPhone screen and asks to plan the next click. Trained on UI screenshots, video of user workflows, and multi-image before/after pairs. Generalizes to the agent use case.</li></ol>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are not trained tasks; they emerge from the curriculum's compositional structure.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    }
+  ]
+}

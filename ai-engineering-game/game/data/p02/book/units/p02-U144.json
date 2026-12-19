@@ -1,0 +1,207 @@
+{
+  "id": "p02-U144",
+  "heading": "Build It",
+  "header": "<p>A model is one part of a system. The design decides what the model predicts, who acts on it, what it costs, and what happens when it fails.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 09 (Model Evaluation) and 13 (ML Pipelines)</dd></div><div><dt>Time</dt><dd>~110 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/main.py</code> uses only the standard library. It has three tools: a serving cost model, a baseline comparator, and a design-document checker.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Describe the workload and the prices</h3>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A workload holds the traffic numbers and the budgets. A cost model holds the prices. The prices are round numbers for the exercise, not vendor quotes.</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@dataclass(frozen=True)\nclass Workload:\n    name: str\n    entities: int\n    requests_per_day: int\n    peak_qps: float\n    max_staleness_hours: float\n    latency_budget_ms: float\n\n\n@dataclass(frozen=True)\nclass CostModel:\n    batch_dollars_per_million: float = 0.40\n    batch_job_hours: float = 1.0\n    lookup_dollars_per_million: float = 0.25\n    lookup_latency_ms: float = 4.0\n    replica_dollars_per_hour: float = 0.50\n    replica_qps: float = 200.0\n    min_replicas: int = 2\n    online_latency_ms: float = 35.0\n</code></pre>",
+      "lines": [
+        195,
+        216
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Price batch and online serving</h3>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A batch job must finish inside the staleness limit. The time between runs is the limit minus the job time. Each run scores every entity, whether or not anyone asks for that score.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def batch_plan(workload: Workload, costs: CostModel) -&gt; ServingPlan:\n    refresh_hours = workload.max_staleness_hours - costs.batch_job_hours\n    if refresh_hours &lt;= 0:\n        return ServingPlan(\n            &quot;batch&quot;, False, math.inf, costs.lookup_latency_ms, math.inf, 0.0,\n            &quot;staleness limit is shorter than one batch job&quot;,\n        )\n    runs_per_day = 24.0 / refresh_hours\n    predictions = workload.entities * runs_per_day\n    dollars = (\n        predictions / 1e6 * costs.batch_dollars_per_million\n        + workload.requests_per_day / 1e6 * costs.lookup_dollars_per_million\n    )\n    ...\n</code></pre>",
+      "lines": [
+        222,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Online serving pays for enough replicas to handle the peak, with a minimum of two for availability:</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def online_plan(workload: Workload, costs: CostModel) -&gt; ServingPlan:\n    replicas = max(costs.min_replicas, math.ceil(workload.peak_qps / costs.replica_qps))\n    dollars = replicas * costs.replica_dollars_per_hour * 24.0\n    feasible = costs.online_latency_ms &lt;= workload.latency_budget_ms\n    ...\n</code></pre>",
+      "lines": [
+        241,
+        247
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>choose_serving</code> keeps the plans that meet the latency and staleness limits and returns the cheapest one. It returns <code>None</code> when no plan fits, which tells you to change the budgets.</p>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Compare a model with its baselines</h3>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The comparator scores the model and every baseline with the same metric. It measures the lift against the strongest baseline, not the weakest.</p>",
+      "lines": [
+        253,
+        253
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compare_to_baselines(\n    y_true: list,\n    model_pred: list,\n    baselines: dict[str, list],\n    metric,\n    metric_name: str,\n    higher_is_better: bool = True,\n    min_lift: float = 0.02,\n) -&gt; BaselineReport:\n    if not baselines:\n        raise ValueError(&quot;a model needs at least one baseline&quot;)\n    scores = {name: metric(y_true, pred) for name, pred in baselines.items()}\n    pick = max if higher_is_better else min\n    best_name = pick(scores, key=scores.get)\n    model_score = metric(y_true, model_pred)\n    lift = model_score - scores[best_name] if higher_is_better else scores[best_name] - model_score\n    return BaselineReport(metric_name, {&quot;model&quot;: model_score, **scores}, best_name, lift, min_lift)\n</code></pre>",
+      "lines": [
+        255,
+        273
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The heuristic baseline is a one-feature rule. <code>fit_rule</code> tries each value of the feature as a threshold on the training data and keeps the threshold with the best F1. The demo trains a small logistic regression on synthetic churn data and compares it with three baselines.</p>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Score a design document</h3>",
+      "lines": [
+        277,
+        277
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each checklist item has a key, a weight, a blocking flag, a message, and a check function. A blocking item has weight 2.</p>",
+      "lines": [
+        279,
+        279
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>CheckItem(&quot;decision&quot;, 2, True, &quot;name the action that uses each prediction&quot;, lambda d: _text(d, &quot;problem.decision&quot;)),\nCheckItem(&quot;baselines&quot;, 2, True, &quot;add a heuristic or current-system baseline&quot;, check_baselines),\nCheckItem(&quot;no_leakage&quot;, 2, True, &quot;confirm every feature exists at prediction time&quot;,\n          lambda d: get_path(d, &quot;data.features_available_at_prediction_time&quot;) is True),\nCheckItem(&quot;serving_fit&quot;, 1, False, &quot;pick a serving mode that meets the staleness, latency, and cost budgets&quot;,\n          check_serving_fit),\n</code></pre>",
+      "lines": [
+        281,
+        288
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>check_serving_fit</code> reuses the cost model. It reads the workload numbers from the document and prices the chosen mode. The check fails when that mode misses the staleness limit, the latency budget, or the daily cost budget. A document that says &quot;batch&quot; with a three-minute staleness limit fails this check. The cost model has no hybrid plan, so a document that says &quot;hybrid&quot; fails this check until you add that plan in Exercise 1.</p>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>review_design_doc</code> adds the weights of the passed items and divides by the total. The verdict is &quot;ready for review&quot; only when the score reaches 0.85 and no blocking item fails.</p>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Run it</h3>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py\nnpx tsx code/main.ts\n</code></pre>",
+      "lines": [
+        296,
+        299
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">console</span><pre><code>nightly churn scores\n  ok batch        $0.91/day      4 ms  1.0 runs per day over 2,000,000 entities\n  ok online      $24.00/day     35 ms  2 replicas sized for 40 peak QPS\n  choose: batch\n\nfeed ranking, 2-hour freshness\n  ok batch       $48.50/day      4 ms  24.0 runs per day over 5,000,000 entities\n  ok online      $24.00/day     35 ms  2 replicas sized for 120 peak QPS\n  choose: online\n\n=== Model versus baselines (churn, metric F1) ===\n  model                    0.564\n  days_idle &gt; 12.8688      0.500\n  random at base rate      0.232\n  majority class           0.000\n  model beats the strongest baseline (days_idle &gt; 12.8688) by +0.064\n</code></pre>",
+      "lines": [
+        301,
+        318
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The majority baseline scores 0 on F1, because it never predicts churn. The fitted rule is the real competitor. The model beats it by 0.064, so the model earns its place. With weaker features the rule can win, and then the rule is the right system to deploy.</p>",
+      "lines": [
+        320,
+        320
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The design-document review prints the weak document with six blocking items and the complete document with a score of 1.00. Pass a path to review your own document:</p>",
+      "lines": [
+        322,
+        322
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py my_design_doc.json\nnpx tsx code/main.ts my_design_doc.json\n</code></pre>",
+      "lines": [
+        324,
+        327
+      ]
+    }
+  ]
+}

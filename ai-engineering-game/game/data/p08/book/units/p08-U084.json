@@ -1,0 +1,87 @@
+{
+  "id": "p08-U084",
+  "heading": "Build It",
+  "header": "<p>Text-to-image makes new things. Inpainting fixes old ones. In production, 70% of billable image work is editing — swap a background, remove a logo, extend the canvas, regenerate a hand. Inpainting is where diffusion earns its keep.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 8 · 08 (ControlNet &amp; LoRA)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a toy 1-D inpainting scheme on 5-dimensional data. We train a DDPM on 5-D mixture data where each sample is 5 floats from one of two clusters. At inference, we &quot;mask&quot; 2 of the 5 dimensions, inject the noisy-forward version of the unmasked three at each step, and regenerate only the masked dimensions.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: 5-D DDPM data</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sample_data(rng):\n    cluster = rng.choice([0, 1])\n    center = [-1.0] * 5 if cluster == 0 else [1.0] * 5\n    return [c + rng.gauss(0, 0.2) for c in center], cluster\n</code></pre>",
+      "lines": [
+        68,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: train denoiser over all 5 dims</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard DDPM. Net outputs 5-D noise prediction for 5-D noisy input.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: at inference, mask-aware reverse</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def inpaint_step(x_t, mask, clean_image, alpha_bars, t, rng):\n    # replace unmasked dims with a freshly noised version of the clean source\n    a_bar = alpha_bars[t]\n    for i in range(len(x_t)):\n        if not mask[i]:\n            x_t[i] = math.sqrt(a_bar) * clean_image[i] + math.sqrt(1 - a_bar) * rng.gauss(0, 1)\n    # ...then run the normal reverse step on x_t\n</code></pre>",
+      "lines": [
+        81,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the naive approach and it works on toy 1-D data. Real image inpainting uses the 9-channel input because texture coherence matters more.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: outpainting</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Outpainting is inpainting with the mask inverted: mask the new (previously non-existent) canvas, fill the rest with the original. Identical training objective.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    }
+  ]
+}

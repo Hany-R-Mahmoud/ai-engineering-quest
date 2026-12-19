@@ -1,0 +1,120 @@
+{
+  "id": "p08-U073",
+  "heading": "The Concept",
+  "header": "<p>Text alone is a clumsy control signal. ControlNet lets you clone a pretrained diffusion model and steer it with a depth map, pose skeleton, scribble, or edge image. LoRA lets you fine-tune a 2B-parameter model by training 10 million parameters. Together they turned Stable Diffusion from a toy into the 2026 image pipeline that ships at every agency.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 10 (LLMs from Scratch — for LoRA foundation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-08/controlnet-lora.svg\" width=\"900\" height=\"540\" alt=\"ControlNet clones the encoder; LoRA adds low-rank deltas\" loading=\"lazy\"><figcaption>ControlNet clones the encoder; LoRA adds low-rank deltas</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p08-08/controlnet-lora.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ControlNet (Zhang et al., 2023)</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take a pretrained SD. <em>Clone</em> the encoder half of the U-Net. Freeze the original. Train the clone to accept an extra conditioning input (edges, depth, pose). Connect the clone back to the decoder half of the original with <em>zero-convolution</em> skip connections (1×1 convs initialized to zero — start as a no-op, learn a delta).</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>SD U-Net decoder:   ... ← orig_enc_features + zero_conv(controlnet_enc(condition))\n</code></pre>",
+      "lines": [
+        28,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Zero-conv init means ControlNet starts as identity — no harm even before training. Train on 1M (prompt, condition, image) triples with the standard diffusion loss.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-modality ControlNets ship as small side models (~360M for SDXL, ~70M for SD 1.5). You can compose them at inference:</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>features += weight_a * control_a(depth) + weight_b * control_b(pose)\n</code></pre>",
+      "lines": [
+        36,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LoRA (Hu et al., 2021)</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For any linear layer <math><mrow><mi>W</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>d</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow></math> in the model, freeze <math><mi>W</mi></math> and add a low-rank delta:</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>W</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo>=</mo><mi>W</mi><mo>+</mo><mrow><mi mathvariant=\"normal\">Δ</mi><mspace></mspace></mrow><mi>W</mi><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mrow><mi mathvariant=\"normal\">Δ</mi><mspace></mspace></mrow><mi>W</mi><mo>=</mo><mi>B</mi><mi>A</mi><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mi>A</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>r</mi><mo>×</mo><mi>d</mi></mrow></msup><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mi>B</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>d</mi><mo>×</mo><mi>r</mi></mrow></msup></mrow></math>",
+      "lines": [
+        44,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>with <math><mrow><mi>r</mi><mo>≪</mo><mi>d</mi></mrow></math>. Rank 4-16 is standard for attention, rank 64-128 for heavy fine-tunes. Number of new parameters: <math><mrow><mn>2</mn><mo>⋅</mo><mi>d</mi><mo>⋅</mo><mi>r</mi></mrow></math> instead of <math><msup><mi>d</mi><mn class=\"tml-lrg-pad\">2</mn></msup></math>. For SDXL attention with <math><mrow><mi>d</mi><mo>=</mo><mn>640</mn></mrow></math>, <math><mrow><mi>r</mi><mo>=</mo><mn>16</mn></mrow></math>: 20k params per adapter instead of 410k — a 20x reduction. Across the whole model: a LoRA is usually 20-200MB vs the base 5GB.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference you can scale the LoRA: <math><mrow><msup><mi>W</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo>=</mo><mi>W</mi><mo>+</mo><mi>α</mi><mo>⋅</mo><mi>B</mi><mi>A</mi></mrow></math>. <math><mrow><mi>α</mi><mo>=</mo><mn>0.5</mn><mtext>-</mtext><mn>1.5</mn></mrow></math> is normal. Multiple LoRAs stack additively (with the usual caveat that they interact in non-linear ways).</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>IP-Adapter (Ye et al., 2023)</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A tiny adapter that accepts an <em>image</em> as conditioning (alongside text). Uses the CLIP image encoder to produce image tokens, injects them into cross-attention alongside text tokens. ~20MB per base model. Lets you do &quot;generate an image in the style of this reference&quot; without a LoRA.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    }
+  ]
+}

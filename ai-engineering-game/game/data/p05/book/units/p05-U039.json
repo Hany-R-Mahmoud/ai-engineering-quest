@@ -1,0 +1,151 @@
+{
+  "id": "p05-U039",
+  "heading": "Build It",
+  "header": "<p>Pull the names out. Sounds easy until you deal with ambiguous boundaries, nested entities, and domain jargon.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: BIO tagging helpers</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def spans_to_bio(tokens, spans):\n    labels = [&quot;O&quot;] * len(tokens)\n    for start, end, label in spans:\n        labels[start] = f&quot;B-{label}&quot;\n        for i in range(start + 1, end):\n            labels[i] = f&quot;I-{label}&quot;\n    return labels\n\n\ndef bio_to_spans(tokens, labels):\n    spans = []\n    current = None\n    for i, label in enumerate(labels):\n        if label.startswith(&quot;B-&quot;):\n            if current:\n                spans.append(current)\n            current = (i, i + 1, label[2:])\n        elif label.startswith(&quot;I-&quot;) and current and current[2] == label[2:]:\n            current = (current[0], i + 1, current[2])\n        else:\n            if current:\n                spans.append(current)\n                current = None\n    if current:\n        spans.append(current)\n    return spans\n</code></pre>",
+      "lines": [
+        55,
+        82
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; tokens = [&quot;Apple&quot;, &quot;sued&quot;, &quot;Google&quot;, &quot;over&quot;, &quot;iPhone&quot;, &quot;sales&quot;, &quot;.&quot;]\n&gt;&gt;&gt; labels = [&quot;B-ORG&quot;, &quot;O&quot;, &quot;B-ORG&quot;, &quot;O&quot;, &quot;B-PRODUCT&quot;, &quot;O&quot;, &quot;O&quot;]\n&gt;&gt;&gt; bio_to_spans(tokens, labels)\n[(0, 1, 'ORG'), (2, 3, 'ORG'), (4, 5, 'PRODUCT')]\n</code></pre>",
+      "lines": [
+        84,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: hand-crafted features</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For classical (non-neural) NER, features are the game. Useful ones:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def token_features(token, prev_token, next_token):\n    return {\n        &quot;lower&quot;: token.lower(),\n        &quot;is_upper&quot;: token.isupper(),\n        &quot;is_title&quot;: token.istitle(),\n        &quot;has_digit&quot;: any(c.isdigit() for c in token),\n        &quot;suffix_3&quot;: token[-3:].lower(),\n        &quot;shape&quot;: word_shape(token),\n        &quot;prev_lower&quot;: prev_token.lower() if prev_token else &quot;&lt;BOS&gt;&quot;,\n        &quot;next_lower&quot;: next_token.lower() if next_token else &quot;&lt;EOS&gt;&quot;,\n    }\n\n\ndef word_shape(word):\n    out = []\n    for c in word:\n        if c.isupper():\n            out.append(&quot;X&quot;)\n        elif c.islower():\n            out.append(&quot;x&quot;)\n        elif c.isdigit():\n            out.append(&quot;d&quot;)\n        else:\n            out.append(c)\n    return &quot;&quot;.join(out)\n</code></pre>",
+      "lines": [
+        95,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>word_shape(&quot;iPhone&quot;)</code> returns <code>xXxxxx</code>. <code>word_shape(&quot;USA-2024&quot;)</code> returns <code>XXX-dddd</code>. Capitalization patterns are high-signal for proper nouns.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: a simple rule-based + dictionary baseline</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>ORG_GAZETTEER = {&quot;Apple&quot;, &quot;Google&quot;, &quot;Microsoft&quot;, &quot;OpenAI&quot;, &quot;Meta&quot;, &quot;Amazon&quot;, &quot;Netflix&quot;}\nGPE_GAZETTEER = {&quot;US&quot;, &quot;USA&quot;, &quot;UK&quot;, &quot;India&quot;, &quot;Germany&quot;, &quot;France&quot;}\nPRODUCT_GAZETTEER = {&quot;iPhone&quot;, &quot;Android&quot;, &quot;Windows&quot;, &quot;ChatGPT&quot;, &quot;Claude&quot;}\n\n\ndef rule_based_ner(tokens):\n    labels = []\n    for token in tokens:\n        if token in ORG_GAZETTEER:\n            labels.append(&quot;B-ORG&quot;)\n        elif token in GPE_GAZETTEER:\n            labels.append(&quot;B-GPE&quot;)\n        elif token in PRODUCT_GAZETTEER:\n            labels.append(&quot;B-PRODUCT&quot;)\n        else:\n            labels.append(&quot;O&quot;)\n    return labels\n</code></pre>",
+      "lines": [
+        127,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production gazetteers have millions of entries scraped from Wikipedia and DBpedia. Coverage is good. Disambiguation (<code>Apple</code> the company vs the fruit) is terrible. That is why statistical models won.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: the CRF step (sketch, not full impl)</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full CRF from scratch in 50 lines is not enlightening without the probability-theory foundations. Use <code>sklearn-crfsuite</code> instead:</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sklearn_crfsuite\n\ndef to_features(tokens):\n    out = []\n    for i, tok in enumerate(tokens):\n        prev = tokens[i - 1] if i &gt; 0 else &quot;&quot;\n        nxt = tokens[i + 1] if i + 1 &lt; len(tokens) else &quot;&quot;\n        out.append({\n            &quot;word.lower()&quot;: tok.lower(),\n            &quot;word.isupper()&quot;: tok.isupper(),\n            &quot;word.istitle()&quot;: tok.istitle(),\n            &quot;word.isdigit()&quot;: tok.isdigit(),\n            &quot;word.suffix3&quot;: tok[-3:].lower(),\n            &quot;word.shape&quot;: word_shape(tok),\n            &quot;prev.word.lower()&quot;: prev.lower(),\n            &quot;next.word.lower()&quot;: nxt.lower(),\n            &quot;BOS&quot;: i == 0,\n            &quot;EOS&quot;: i == len(tokens) - 1,\n        })\n    return out\n\n\ncrf = sklearn_crfsuite.CRF(algorithm=&quot;lbfgs&quot;, c1=0.1, c2=0.1, max_iterations=100, all_possible_transitions=True)\nX_train = [to_features(s) for s in sentences_tokenized]\ncrf.fit(X_train, bio_labels_train)\n</code></pre>",
+      "lines": [
+        153,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>c1</code> and <code>c2</code> are L1 and L2 regularization. <code>all_possible_transitions=True</code> lets the model learn illegal sequences (e.g., <code>I-ORG</code> after <code>O</code>) are unlikely, which is how a CRF enforces BIO consistency without you writing the constraint.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: what a BiLSTM-CRF adds</h3>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Features become learned. Inputs: token embeddings (GloVe or fastText). LSTM reads left-to-right and right-to-left. Concatenated hidden states go through a CRF output layer. The CRF still enforces tag-sequence consistency; the LSTM replaces hand-crafted features with learned ones.</p>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\n\nclass BiLSTM_CRF_Head(nn.Module):\n    def __init__(self, vocab_size, embed_dim, hidden_dim, n_labels):\n        super().__init__()\n        self.embed = nn.Embedding(vocab_size, embed_dim)\n        self.lstm = nn.LSTM(embed_dim, hidden_dim, bidirectional=True, batch_first=True)\n        self.fc = nn.Linear(hidden_dim * 2, n_labels)\n\n    def forward(self, token_ids):\n        e = self.embed(token_ids)\n        h, _ = self.lstm(e)\n        emissions = self.fc(h)\n        return emissions\n</code></pre>",
+      "lines": [
+        187,
+        204
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For the CRF layer, use <code>torchcrf.CRF</code> (pip install pytorch-crf). The gain over hand-crafted CRF is measurable but smaller than you expect unless you have tens of thousands of labeled sentences.</p>",
+      "lines": [
+        206,
+        206
+      ]
+    }
+  ]
+}

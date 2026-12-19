@@ -1,0 +1,87 @@
+{
+  "id": "p01-U126",
+  "heading": "Build It",
+  "header": "<p>Solving <math><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math> is the oldest problem in mathematics that still runs your neural network.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors &amp; Matrices), 03 (Matrix Transformations)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Gaussian elimination with partial pivoting</h3>",
+      "lines": [
+        402,
+        402
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef gaussian_elimination(A, b):\n    n = len(b)\n    Ab = np.hstack([A.astype(float), b.reshape(-1, 1).astype(float)])\n\n    for k in range(n):\n        max_row = k + np.argmax(np.abs(Ab[k:, k]))\n        Ab[[k, max_row]] = Ab[[max_row, k]]\n\n        if abs(Ab[k, k]) &lt; 1e-12:\n            raise ValueError(f&quot;Matrix is singular or nearly singular at pivot {k}&quot;)\n\n        for i in range(k + 1, n):\n            m = Ab[i, k] / Ab[k, k]\n            Ab[i, k:] -= m * Ab[k, k:]\n\n    x = np.zeros(n)\n    for i in range(n - 1, -1, -1):\n        x[i] = (Ab[i, -1] - Ab[i, i+1:n] @ x[i+1:n]) / Ab[i, i]\n\n    return x\n</code></pre>",
+      "lines": [
+        404,
+        427
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: LU decomposition</h3>",
+      "lines": [
+        429,
+        429
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def lu_decompose(A):\n    n = A.shape[0]\n    L = np.eye(n)\n    U = A.astype(float).copy()\n    P = np.eye(n)\n\n    for k in range(n):\n        max_row = k + np.argmax(np.abs(U[k:, k]))\n        if max_row != k:\n            U[[k, max_row]] = U[[max_row, k]]\n            P[[k, max_row]] = P[[max_row, k]]\n            if k &gt; 0:\n                L[[k, max_row], :k] = L[[max_row, k], :k]\n\n        for i in range(k + 1, n):\n            L[i, k] = U[i, k] / U[k, k]\n            U[i, k:] -= L[i, k] * U[k, k:]\n\n    return P, L, U\n\ndef lu_solve(P, L, U, b):\n    n = len(b)\n    Pb = P @ b.astype(float)\n\n    y = np.zeros(n)\n    for i in range(n):\n        y[i] = Pb[i] - L[i, :i] @ y[:i]\n\n    x = np.zeros(n)\n    for i in range(n - 1, -1, -1):\n        x[i] = (y[i] - U[i, i+1:] @ x[i+1:]) / U[i, i]\n\n    return x\n</code></pre>",
+      "lines": [
+        431,
+        465
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Cholesky decomposition</h3>",
+      "lines": [
+        467,
+        467
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cholesky(A):\n    n = A.shape[0]\n    L = np.zeros_like(A, dtype=float)\n\n    for i in range(n):\n        for j in range(i + 1):\n            s = A[i, j] - L[i, :j] @ L[j, :j]\n            if i == j:\n                if s &lt;= 0:\n                    raise ValueError(&quot;Matrix is not positive definite&quot;)\n                L[i, j] = np.sqrt(s)\n            else:\n                L[i, j] = s / L[j, j]\n\n    return L\n</code></pre>",
+      "lines": [
+        469,
+        485
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Least squares via normal equations</h3>",
+      "lines": [
+        487,
+        487
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def least_squares_normal(A, b):\n    AtA = A.T @ A\n    Atb = A.T @ b\n    return gaussian_elimination(AtA, Atb)\n\ndef ridge_regression(A, b, lam):\n    n = A.shape[1]\n    AtA = A.T @ A + lam * np.eye(n)\n    Atb = A.T @ b\n    L = cholesky(AtA)\n    y = np.zeros(n)\n    for i in range(n):\n        y[i] = (Atb[i] - L[i, :i] @ y[:i]) / L[i, i]\n    x = np.zeros(n)\n    for i in range(n - 1, -1, -1):\n        x[i] = (y[i] - L.T[i, i+1:] @ x[i+1:]) / L.T[i, i]\n    return x\n</code></pre>",
+      "lines": [
+        489,
+        507
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Condition number</h3>",
+      "lines": [
+        509,
+        509
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def condition_number(A):\n    U, S, Vt = np.linalg.svd(A)\n    return S[0] / S[-1]\n</code></pre>",
+      "lines": [
+        511,
+        515
+      ]
+    }
+  ]
+}

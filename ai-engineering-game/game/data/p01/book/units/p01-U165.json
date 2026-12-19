@@ -1,0 +1,648 @@
+{
+  "id": "p01-U165",
+  "heading": "The Concept",
+  "header": "<p>Randomness with structure. The math behind random walks, Markov chains, and diffusion models.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 06-07 (probability, Bayes)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Random Walks</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start at position 0. At each step, flip a fair coin. Heads: move right (+1). Tails: move left (-1).</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After <math><mi>n</mi></math> steps, your position is the sum of <math><mi>n</mi></math> random <math><mrow><mo form=\"prefix\" stretchy=\"false\">±</mo><mn>1</mn></mrow></math> values. The expected position is 0 (the walk is unbiased). But the expected distance from the origin grows as <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math>.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is counterintuitive. The walk is fair -- no drift in either direction. But over time, it wanders further and further from where it started. The standard deviation after <math><mi>n</mi></math> steps is <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math>.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Step 0:  Position = 0\nStep 1:  Position = +1 or -1\nStep 2:  Position = +2, 0, or -2\n...\nStep 100: Expected distance from origin ~ 10 (sqrt(100))\nStep 10000: Expected distance from origin ~ 100 (sqrt(10000))\n</code></pre>",
+      "lines": [
+        45,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>In 2D</strong>, the walk moves up, down, left, or right with equal probability. The same <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math> scaling applies to the distance from the origin. The path traces a fractal-like pattern.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math>?</strong> Each step is +1 or -1 with equal probability. After <math><mi>n</mi></math> steps, the position <math><mrow><msub><mi>S</mi><mi>n</mi></msub><mo>=</mo><msub><mi>X</mi><mn>1</mn></msub><mo>+</mo><msub><mi>X</mi><mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>X</mi><mi>n</mi></msub></mrow></math> where each <math><msub><mi>X</mi><mi>i</mi></msub></math> is <math><mrow><mo form=\"prefix\" stretchy=\"false\">±</mo><mn>1</mn></mrow></math>. The variance of each step is 1, and the steps are independent, so <math><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>Var</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>S</mi><mi>n</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>n</mi></mrow></math>. Standard deviation = <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math>. By the central limit theorem, <math><mrow><msub><mi>S</mi><mi>n</mi></msub><mi>/</mi><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></mrow></math> converges to a standard normal distribution.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math> scaling shows up everywhere in ML. SGD noise scales as 1/sqrt(batch_size). Embedding dimensions scale as <math><msqrt><mi>d</mi></msqrt></math>. The square root is the signature of independent random additions.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Connection to Brownian motion.</strong> Take a random walk with step size <math><mrow><mn>1</mn><mi>/</mi><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></mrow></math> and <math><mi>n</mi></math> steps per unit time. As <math><mi>n</mi></math> goes to infinity, the walk converges to Brownian motion <math><mrow><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> -- a continuous-time process where <math><mrow><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is normally distributed with mean 0 and variance <math><mi>t</mi></math>.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Brownian motion is the mathematical foundation of diffusion. It models the random jiggling of particles in a fluid, the fluctuations of stock prices, and -- crucially -- the noise process in diffusion models.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gambler's ruin.</strong> A random walker starting at position <math><mi>k</mi></math>, with absorbing barriers at 0 and <math><mi>N</mi></math>. What is the probability of reaching <math><mi>N</mi></math> before 0? For a fair walk: <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>reach </mtext><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>k</mi><mi>/</mi><mi>N</mi></mrow></math>. This is surprisingly simple and elegant. It connects to the theory of martingales -- the fair random walk is a martingale (expected future value = current value).</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Markov Chains</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A Markov chain is a system that transitions between states according to fixed probabilities. The key property: the next state depends only on the current state, not on the history.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>X</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>j</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>X</mi><mi>t</mi></msub><mo>=</mo><mi>i</mi><mo separator=\"true\">,</mo><msub><mi>X</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>…</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>X</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>j</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>X</mi><mi>t</mi></msub><mo>=</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        70,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the Markov property. It means you can describe the entire dynamics with a transition matrix <math><mi>P</mi></math>:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mtext>probability of going from state </mtext><mi>i</mi><mtext> to state </mtext><mi>j</mi></mrow></math>",
+      "lines": [
+        76,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each row of <math><mi>P</mi></math> sums to 1 (you must go somewhere).</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Example -- Weather:</strong></p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>States: Sunny (0), Rainy (1), Cloudy (2)\n\nP = [[0.7, 0.1, 0.2],    (if sunny: 70% sunny, 10% rainy, 20% cloudy)\n     [0.3, 0.4, 0.3],    (if rainy: 30% sunny, 40% rainy, 30% cloudy)\n     [0.4, 0.2, 0.4]]    (if cloudy: 40% sunny, 20% rainy, 40% cloudy)\n</code></pre>",
+      "lines": [
+        84,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start in any state. After many transitions, the distribution of states converges to the stationary distribution <math><mi>π</mi></math>, where <math><mrow><mi>π</mi><mi>P</mi><mo>=</mo><mi>π</mi></mrow></math>. This is the left eigenvector of <math><mi>P</mi></math> with eigenvalue 1.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For the weather chain, the stationary distribution is [0.55, 0.18, 0.27] -- over the long run, it is sunny 55% of the time regardless of the starting state.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    S[&quot;Sunny&quot;] --&gt;|0.7| S\n    S --&gt;|0.1| R[&quot;Rainy&quot;]\n    S --&gt;|0.2| C[&quot;Cloudy&quot;]\n    R --&gt;|0.3| S\n    R --&gt;|0.4| R\n    R --&gt;|0.3| C\n    C --&gt;|0.4| S\n    C --&gt;|0.2| R\n    C --&gt;|0.4| C\n</code></pre>",
+      "lines": [
+        96,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Computing the stationary distribution.</strong> There are two approaches:</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Power method</strong>: multiply any initial distribution by <math><mi>P</mi></math> repeatedly. After enough iterations, it converges.</li></ol>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Eigenvalue method</strong>: find the left eigenvector of <math><mi>P</mi></math> with eigenvalue 1. This is the eigenvector of <math><msup><mi>P</mi><mi class=\"tml-med-pad\">T</mi></msup></math> with eigenvalue 1.</li></ol>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both approaches require the chain to satisfy convergence conditions.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Convergence conditions.</strong> A Markov chain converges to a unique stationary distribution if it is:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Irreducible</strong>: every state is reachable from every other state</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Aperiodic</strong>: the chain does not cycle with a fixed period</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most chains you encounter in ML satisfy both conditions.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Absorbing states.</strong> A state is absorbing if once you enter it, you never leave (<math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>). Absorbing Markov chains model processes with terminal states -- a game that ends, a customer who churns, a token sequence that hits the end-of-text token.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mixing time.</strong> How many steps until the chain is &quot;close&quot; to the stationary distribution? Formally, the number of steps until the total variation distance from stationarity drops below some threshold. Fast mixing = few steps needed. For a reversible chain, the spectral gap of <math><mi>P</mi></math> (1 minus the largest eigenvalue magnitude other than the eigenvalue 1) controls the mixing time. Larger gap = faster mixing.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Connection to Language Models</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Token generation in a language model is approximately a Markov process. Given the current context, the model outputs a distribution over the next token. Temperature controls the sharpness:</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>token</mtext><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>logit</mtext><mi>i</mi></msub><mi>/</mi><mtext>temperature</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>j</mi></msub><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>logit</mtext><mi>j</mi></msub><mi>/</mi><mtext>temperature</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        130,
+        132
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature = 1.0: standard distribution</li></ul>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature &lt; 1.0: sharper (more deterministic)</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature &gt; 1.0: flatter (more random)</li></ul>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature <math><mrow><mo>→</mo><mn>0</mn></mrow></math>: argmax (greedy)</li></ul>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-k sampling truncates to the <math><mi>k</mi></math> highest-probability tokens. Top-p (nucleus) sampling truncates to the smallest set of tokens whose cumulative probability exceeds <math><mi>p</mi></math>. Both modify the Markov transition probabilities.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Brownian Motion</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The continuous-time limit of the random walk. Position <math><mrow><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> has three properties:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><math><mrow><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math></li></ol>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><math><mrow><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is normally distributed with mean 0 and variance <math><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></math> (for <math><mrow><mi>t</mi><mo>&gt;</mo><mi>s</mi></mrow></math>)</li></ol>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Increments on non-overlapping intervals are independent</li></ol>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Brownian motion is continuous but nowhere differentiable -- it jiggles at every scale. The path has fractal dimension 2 in the plane.</p>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In discrete simulation, you approximate Brownian motion by:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo>+</mo><mi>d</mi><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>B</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msqrt><mrow><mi>d</mi><mi>t</mi></mrow></msqrt><mspace width=\"0.1667em\"></mspace><mi>z</mi><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mtext>where </mtext><mi>z</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        152,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><msqrt><mrow><mi>d</mi><mi>t</mi></mrow></msqrt></math> scaling is important. It comes from the central limit theorem applied to random walks.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Langevin Dynamics</h3>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient descent finds the minimum of a function. Langevin dynamics finds the probability distribution proportional to <math><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>U</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>T</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, where <math><mi>U</mi></math> is an energy function and <math><mi>T</mi></math> is temperature.</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><mi>d</mi><mi>t</mi><mspace width=\"0.1667em\"></mspace><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>U</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msqrt><mrow><mn>2</mn><mi>T</mi><mspace width=\"0.1667em\"></mspace><mi>d</mi><mi>t</mi></mrow></msqrt><mspace width=\"0.1667em\"></mspace><msub><mi>z</mi><mi>t</mi></msub></mrow></math>",
+      "lines": [
+        162,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two forces act on the particle:</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Gradient force</strong> (<math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>d</mi><mi>t</mi><mo>⋅</mo><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>U</mi></mrow></math>): pushes toward low energy (like gradient descent)</li></ol>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Random force</strong> (<math><mrow><msqrt><mrow><mn>2</mn><mi>T</mi><mi>d</mi><mi>t</mi></mrow></msqrt><mo>⋅</mo><mi>z</mi></mrow></math>): pushes in random directions (exploration)</li></ol>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At temperature <math><mrow><mi>T</mi><mo>=</mo><mn>0</mn></mrow></math>, this is pure gradient descent. At high temperature, it is nearly a random walk. At the right temperature, the particle explores the energy landscape and spends more time in low-energy regions.</p>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Connection to diffusion models.</strong> The forward process of a diffusion model is:</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><msqrt><msub><mi>α</mi><mi>t</mi></msub></msqrt><mspace width=\"0.1667em\"></mspace><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msub><mi>α</mi><mi>t</mi></msub></mrow></msqrt><mo>⋅</mo><mtext>noise</mtext></mrow></math>",
+      "lines": [
+        174,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a Markov chain that gradually mixes the data with noise. After enough steps, <math><msub><mi>x</mi><mi>T</mi></msub></math> is pure Gaussian noise.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reverse process -- going from noise back to data -- is also a Markov chain, but its transition probabilities are learned by a neural network. The network learns to predict the noise that was added at each step, then subtracts it.</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Forward Process (add noise)&quot;\n        X0[&quot;x_0 (data)&quot;] --&gt;|&quot;+ noise&quot;| X1[&quot;x_1&quot;]\n        X1 --&gt;|&quot;+ noise&quot;| X2[&quot;x_2&quot;]\n        X2 --&gt;|&quot;...&quot;| XT[&quot;x_T (pure noise)&quot;]\n    end\n    subgraph &quot;Reverse Process (denoise)&quot;\n        XT2[&quot;x_T (noise)&quot;] --&gt;|&quot;neural net&quot;| XR2[&quot;x_{T-1}&quot;]\n        XR2 --&gt;|&quot;neural net&quot;| XR1[&quot;x_{T-2}&quot;]\n        XR1 --&gt;|&quot;...&quot;| XR0[&quot;x_0 (generated data)&quot;]\n    end\n</code></pre>",
+      "lines": [
+        182,
+        194
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MCMC: Markov Chain Monte Carlo</h3>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sometimes you need to sample from a distribution <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> that you can evaluate (up to a constant) but cannot sample from directly. Bayesian posteriors are the classic example -- you know the likelihood times the prior, but the normalizing constant is intractable.</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Metropolis-Hastings</strong> constructs a Markov chain whose stationary distribution is <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Start at some position <math><mi>x</mi></math></li></ol>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Propose a new position <math><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup></math> from a proposal distribution <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ol>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Compute acceptance ratio: <math><mrow><mi>a</mi><mo>=</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ol>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Accept <math><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup></math> with probability <math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Otherwise stay at <math><mi>x</mi></math>.</li></ol>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Repeat.</li></ol>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mi>Q</mi></math> is symmetric (e.g., <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow></mrow></mrow></math>), the ratio simplifies to <math><mrow><mi>a</mi><mo>=</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. You only need the ratio of probabilities -- the normalizing constant cancels.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The chain is guaranteed to converge to <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> under mild conditions. But convergence can be slow if the proposal is too small (random walk) or too large (high rejection). Tuning the proposal is the art of MCMC.</p>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it works.</strong> The acceptance ratio ensures detailed balance: the probability of being at <math><mi>x</mi></math> and moving to <math><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup></math> equals the probability of being at <math><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup></math> and moving to <math><mi>x</mi></math>. Detailed balance implies that <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is the stationary distribution of the chain. So after enough steps, the samples come from <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Practical considerations:</strong></p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Burn-in</strong>: discard the first <math><mi>N</mi></math> samples. The chain needs time to reach the stationary distribution from its starting point.</li></ul>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Thinning</strong>: keep every <math><mi>k</mi></math>-th sample to reduce autocorrelation.</li></ul>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Multiple chains</strong>: run several chains from different starting points. If they converge to the same distribution, you have evidence of convergence.</li></ul>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Acceptance rate</strong>: for Gaussian proposals in <math><mi>d</mi></math> dimensions, the optimal acceptance rate is about 23% (Roberts &amp; Rosenthal, 2001). Too high means the chain barely moves. Too low means it rejects everything.</li></ul>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stochastic Processes in AI</h3>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Process</th>\n<th>AI Application</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Random walk</td>\n<td>Exploration in RL, Node2Vec embeddings</td>\n</tr>\n<tr>\n<td>Markov chain</td>\n<td>Text generation, MCMC sampling</td>\n</tr>\n<tr>\n<td>Brownian motion</td>\n<td>Diffusion models (forward process)</td>\n</tr>\n<tr>\n<td>Langevin dynamics</td>\n<td>Score-based generative models, SGLD</td>\n</tr>\n<tr>\n<td>Markov decision process</td>\n<td>Reinforcement learning</td>\n</tr>\n<tr>\n<td>Metropolis-Hastings</td>\n<td>Bayesian inference, posterior sampling</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        222,
+        229
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-22/p01-U165--random-walk-diffusion.webp\" width=\"1280\" height=\"800\" alt=\"random-walk-diffusion\" loading=\"lazy\"><figcaption>random-walk-diffusion</figcaption></figure>",
+      "lines": [
+        231,
+        233
+      ],
+      "asset": "book/assets/p01-22/p01-U165--random-walk-diffusion.webp"
+    }
+  ]
+}

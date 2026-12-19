@@ -1,0 +1,119 @@
+{
+  "id": "p17-U068",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Quantization format is not a universal choice — it is a function of hardware, serving engine, and workload. GGUF Q4_K_M or Q5_K_M owns CPU and edge, delivered through llama.cpp and Ollama. GPTQ wins inside vLLM when you need multi-LoRA on the same base. AWQ with Marlin-AWQ kernels delivers ~741 tok/s on a 7B class model with the best Pass@1 at INT4 — the 2026 default for datacenter production. FP8 stays the middle ground on Hopper, Ada, and Blackwell — near-lossless and widely supported. NVFP4 and MXFP4 (Blackwell microscaling) are aggressive and require per-block validation. Two traps bite teams: calibration dataset must match deployment domain, and KV cache is separate from weight quantization — the AWQ lesson &quot;my model is 4 GB now&quot; forgets the 10-30 GB KV cache at production batch sizes.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy memory and throughput comparison across formats)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 13 (Quantization foundations), Phase 17 · 04 (Serving Engine Internals)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The six formats</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Format</th>\n<th>Bits</th>\n<th>Sweet spot</th>\n<th>Engines</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>GGUF Q4_K_M / Q5_K_M</td>\n<td>4-5</td>\n<td>CPU, edge, laptops</td>\n<td>llama.cpp, Ollama</td>\n</tr>\n<tr>\n<td>GPTQ</td>\n<td>4-8</td>\n<td>Multi-LoRA on vLLM</td>\n<td>vLLM, TGI</td>\n</tr>\n<tr>\n<td>AWQ</td>\n<td>4</td>\n<td>Datacenter GPU production</td>\n<td>vLLM (Marlin-AWQ), TGI</td>\n</tr>\n<tr>\n<td>FP8</td>\n<td>8</td>\n<td>Hopper/Ada/Blackwell datacenter</td>\n<td>vLLM, TRT-LLM, SGLang</td>\n</tr>\n<tr>\n<td>MXFP4</td>\n<td>4</td>\n<td>Blackwell multi-user</td>\n<td>TRT-LLM</td>\n</tr>\n<tr>\n<td>NVFP4</td>\n<td>4</td>\n<td>Blackwell multi-user</td>\n<td>TRT-LLM</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        27,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GGUF — the CPU/edge default</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GGUF is a file format, not a quantization scheme per se — it bundles K-quant variants (Q2_K, Q3_K_M, Q4_K_M, Q5_K_M, Q6_K, Q8_0) in one container. Q4_K_M and Q5_K_M are the production defaults — near-BF16 quality at 4-5 bits. Best choice for CPU or edge serving because llama.cpp is by far the fastest CPU inference engine.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Throughput penalty in vLLM: ~93 tok/s on 7B — the format is not optimized for GPU kernels. Use GGUF when the deployment target is CPU/edge. Not otherwise.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GPTQ — multi-LoRA in vLLM</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPTQ is a post-training quantization algorithm with a calibration pass. Marlin kernels make it fast on GPU (2.6x speedup vs non-Marlin GPTQ). ~712 tok/s on 7B.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The unique win: GPTQ-Int4 supports LoRA adapters in vLLM. If you are serving a base model plus 10-50 fine-tuned variants (each as a LoRA), GPTQ is your path. NVFP4 does not support LoRA yet as of early 2026.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AWQ — the datacenter GPU default</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Activation-aware Weight Quantization. Protects the ~1% most-salient weights during quantization. Marlin-AWQ kernels: 10.9x speedup vs naive. ~741 tok/s on 7B, best Pass@1 among INT4 formats.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick AWQ for new GPU serving unless you need multi-LoRA (GPTQ) or aggressive Blackwell FP4 (NVFP4).</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>FP8 — the reliable middle</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>8-bit floating point. Near-lossless. Widely supported. Hopper Tensor Cores accelerate FP8 natively. Blackwell inherits. FP8 is the safe 2026 default when quality is non-negotiable (reasoning, medical, code-gen). Memory savings are half of INT4 but quality risk is far lower.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    }
+  ]
+}

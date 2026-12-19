@@ -1,0 +1,87 @@
+{
+  "id": "p09-U074",
+  "heading": "Build It",
+  "header": "<p>A policy trained in a simulator that fails on hardware is a policy that memorized the simulator. Domain randomization, domain adaptation, and system identification are the three tools to make learned controllers cross the reality gap.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 08 (PPO), Phase 2 · 10 (Bias/Variance)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>This lesson's code is a tiny demonstration of domain randomization on a GridWorld with <em>noisy</em> transitions. We train a policy that experiences randomized slip probabilities in &quot;sim&quot; and evaluate on &quot;real&quot; with a slip level it never saw during training. The shape maps directly to MuJoCo-to-hardware transfer.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: parameterized sim</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def step(state, action, slip):\n    if rng.random() &lt; slip:\n        action = random_perpendicular(action)\n    ...\n</code></pre>",
+      "lines": [
+        59,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>slip</code> is a parameter the simulator exposes. In real robotics it could be friction, mass, motor gain — anything that shifts between sim and real.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: train with DR</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At the start of each episode, sample <code>slip ~ Uniform[0.0, 0.4]</code>. Train PPO / Q-learning / anything. Do this for many episodes.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: evaluate zero-shot on &quot;real&quot; slips</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Evaluate on <code>slip ∈ {0.0, 0.1, 0.2, 0.3, 0.5, 0.7}</code>. The first four are within training support; <code>0.5</code> and <code>0.7</code> are outside. A DR-trained policy should stay near-optimal inside support and degrade gracefully outside. A fixed-slip-trained policy will be brittle outside its training slip.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: compare to narrow training</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train a second policy with <code>slip = 0.0</code> only. Evaluate on the same <code>slip</code> sweep. You should see a catastrophic drop as soon as real slip &gt; 0.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    }
+  ]
+}

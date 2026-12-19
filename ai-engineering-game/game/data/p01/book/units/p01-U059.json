@@ -1,0 +1,376 @@
+{
+  "id": "p01-U059",
+  "heading": "The Concept",
+  "header": "<p>Training a neural network is nothing more than finding the bottom of a valley.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 04-05 (Derivatives, Gradients)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What optimization means</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Optimization is finding the input values that minimize (or maximize) a function. In machine learning, the function is the loss. The inputs are the model's weights. Training is optimization.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>minimize L(w) where:\n  L = loss function\n  w = model weights (could be millions of parameters)\n</code></pre>",
+      "lines": [
+        31,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient descent (vanilla)</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest optimizer. Compute the gradient of the loss with respect to every weight. Move each weight in the opposite direction of its gradient. Scale the step by the learning rate.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>gradient</mtext></mrow></math>",
+      "lines": [
+        41,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire algorithm. One line.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    A[&quot;* Starting point (high loss)&quot;] --&gt; B[&quot;Moving downhill, against the gradient&quot;]\n    B --&gt; C[&quot;Approaching minimum&quot;]\n    C --&gt; D[&quot;o Minimum (low loss)&quot;]\n</code></pre>",
+      "lines": [
+        47,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning rate: the most important hyperparameter</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The learning rate controls step size. It determines everything about convergence.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph TooLarge[&quot;Too Large (lr = 1.0)&quot;]\n        A1[&quot;Step 1&quot;] --&gt;|overshoot| A2[&quot;Step 2&quot;]\n        A2 --&gt;|overshoot| A3[&quot;Step 3&quot;]\n        A3 --&gt;|diverging| A4[&quot;...&quot;]\n    end\n    subgraph TooSmall[&quot;Too Small (lr = 0.0001)&quot;]\n        B1[&quot;Step 1&quot;] --&gt;|tiny step| B2[&quot;Step 2&quot;]\n        B2 --&gt;|tiny step| B3[&quot;Step 3&quot;]\n        B3 --&gt;|10,000 steps later| B4[&quot;Minimum&quot;]\n    end\n    subgraph JustRight[&quot;Just Right (lr = 0.01)&quot;]\n        C1[&quot;Start&quot;] --&gt; C2[&quot;...&quot;] --&gt; C3[&quot;Converged in ~100 steps&quot;]\n    end\n</code></pre>",
+      "lines": [
+        58,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There is no formula for the right learning rate. You find it by experiment. Common starting points: 0.001 for Adam, 0.01 for SGD with momentum.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SGD vs batch vs mini-batch</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Vanilla gradient descent computes the gradient over the entire dataset before taking one step. This is called batch gradient descent. It is stable but slow.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stochastic gradient descent (SGD) computes the gradient on a single random sample and steps immediately. It is noisy but fast.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mini-batch gradient descent splits the difference. Compute the gradient over a small batch (32, 64, 128, 256 samples), then step. This is what everyone actually uses.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Batch size</th>\n<th>Gradient quality</th>\n<th>Speed per step</th>\n<th>Noise</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Batch GD</td>\n<td>Entire dataset</td>\n<td>Exact</td>\n<td>Slow</td>\n<td>None</td>\n</tr>\n<tr>\n<td>SGD</td>\n<td>1 sample</td>\n<td>Very noisy</td>\n<td>Fast</td>\n<td>High</td>\n</tr>\n<tr>\n<td>Mini-batch</td>\n<td>32-256</td>\n<td>Good estimate</td>\n<td>Balanced</td>\n<td>Moderate</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        85,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The noise in SGD and mini-batch is not a bug. It helps escape shallow local minima and saddle points.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Momentum: the ball rolling downhill</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Vanilla gradient descent only looks at the current gradient. If the gradient zigzags (common in narrow valleys), progress is slow. Momentum fixes this by accumulating past gradients into a velocity term.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>v</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>β</mi><mo>⋅</mo><mi>v</mi><mo>+</mo><mtext>gradient</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><mi>v</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        97,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The analogy: a ball rolling downhill. It does not stop and restart at every bump. It builds speed in consistent directions and dampens oscillations.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Without[&quot;Without Momentum (zigzag, slow)&quot;]\n        W1[&quot;Start&quot;] --&gt;|left| W2[&quot; &quot;]\n        W2 --&gt;|right| W3[&quot; &quot;]\n        W3 --&gt;|left| W4[&quot; &quot;]\n        W4 --&gt;|right| W5[&quot; &quot;]\n        W5 --&gt;|left| W6[&quot; &quot;]\n        W6 --&gt; W7[&quot;Minimum&quot;]\n    end\n    subgraph With[&quot;With Momentum (smooth, fast)&quot;]\n        M1[&quot;Start&quot;] --&gt; M2[&quot; &quot;] --&gt; M3[&quot; &quot;] --&gt; M4[&quot;Minimum&quot;]\n    end\n</code></pre>",
+      "lines": [
+        106,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>beta</code> (typically 0.9) controls how much history to keep. Higher beta means more momentum, smoother paths, but slower response to direction changes.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Adam: adaptive learning rates</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Different weights need different learning rates. A weight that rarely gets large gradients should take bigger steps when it finally does. A weight that gets huge gradients constantly should take smaller steps.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Adam (Adaptive Moment Estimation) tracks two things per weight:</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>First moment (<math><mi>m</mi></math>): running average of gradients (like momentum)</li></ol>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Second moment (<math><mi>v</mi></math>): running average of squared gradients (gradient magnitude)</li></ol>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>m</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>β</mi><mn>1</mn></msub><mo>⋅</mo><mi>m</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>gradient</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>v</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>β</mi><mn>2</mn></msub><mo>⋅</mo><mi>v</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msup><mtext>gradient</mtext><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mover><mi>m</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>m</mi><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>β</mi><mn>1</mn><mi>t</mi></msubsup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>bias correction</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mover><mi>v</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>v</mi><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>β</mi><mn>2</mn><mi>t</mi></msubsup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>bias correction</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><mover><mi>m</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msqrt><mover><mi>v</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></msqrt><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        132,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The division by <code>sqrt(v_hat)</code> is the key insight. Weights with large gradients get divided by a large number (small effective step). Weights with small gradients get divided by a small number (large effective step). Each weight gets its own adaptive learning rate.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Default hyperparameters: <code>lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8</code>. These defaults work well for most problems.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning rate schedules</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A fixed learning rate is a compromise. Early in training, you want large steps to make fast progress. Late in training, you want small steps to fine-tune near the minimum.</p>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common schedules:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Schedule</th>\n<th>Formula</th>\n<th>Use case</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Step decay</td>\n<td><math><mrow><mtext>lr</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>lr</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>factor</mtext></mrow></math> every <math><mi>N</mi></math> epochs</td>\n<td>Simple, manual control</td>\n</tr>\n<tr>\n<td>Exponential decay</td>\n<td><math><mrow><mtext>lr</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><msub><mtext>lr</mtext><mn>0</mn></msub><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><msup><mtext>decay</mtext><mi>t</mi></msup></mrow></math></td>\n<td>Smooth reduction</td>\n</tr>\n<tr>\n<td>Cosine annealing</td>\n<td><math><mrow><mtext>lr</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><msub><mtext>lr</mtext><mrow><mi>min</mi><mo>⁡</mo></mrow></msub><mo>+</mo><mn>0.5</mn><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>lr</mtext><mrow><mi>max</mi><mo>⁡</mo></mrow></msub><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><msub><mtext>lr</mtext><mrow><mi>min</mi><mo>⁡</mo></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>π</mi><mi>t</mi><mi>/</mi><mi>T</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Transformers, modern training</td>\n</tr>\n<tr>\n<td>Warmup + decay</td>\n<td>Linear ramp up, then decay</td>\n<td>Large models, prevents early instability</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        152,
+        157
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Convex vs non-convex</h3>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A convex function has no bad local minima: every local minimum is a global minimum. For a smooth convex function that has a minimum, gradient descent with a small enough learning rate converges to it. A quadratic like <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math> is convex, and its minimum is unique.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Neural network loss functions are non-convex. They have many local minima, saddle points, and flat regions.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Convex[&quot;Convex: One valley, one answer&quot;]\n        direction TB\n        CV1[&quot;High loss&quot;] --&gt; CV2[&quot;Global minimum&quot;]\n    end\n    subgraph NonConvex[&quot;Non-convex: Multiple valleys, saddle points&quot;]\n        direction TB\n        NC1[&quot;Start&quot;] --&gt; NC2[&quot;Local minimum&quot;]\n        NC1 --&gt; NC3[&quot;Saddle point&quot;]\n        NC1 --&gt; NC4[&quot;Global minimum&quot;]\n    end\n</code></pre>",
+      "lines": [
+        165,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, local minima in high-dimensional neural networks are rarely a problem. Most local minima have loss values close to the global minimum. Saddle points (flat in some directions, curved in others) are the real obstacle. Momentum and noise from mini-batches help escape them.</p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Loss landscape visualization</h3>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss is a function of all weights. For a model with 1 million weights, the loss landscape lives in 1,000,001-dimensional space. We visualize it by picking two random directions in weight space and plotting the loss along those directions, producing a 2D surface.</p>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    HL[&quot;High loss region&quot;] --&gt; SP[&quot;Saddle point&quot;]\n    HL --&gt; LM[&quot;Local minimum&quot;]\n    SP --&gt; LM\n    SP --&gt; GM[&quot;Global minimum&quot;]\n    LM -.-&gt;|&quot;shallow barrier&quot;| GM\n    style HL fill:#ff6666,color:#000\n    style SP fill:#ffcc66,color:#000\n    style LM fill:#66ccff,color:#000\n    style GM fill:#66ff66,color:#000\n</code></pre>",
+      "lines": [
+        185,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sharp minima generalize poorly. Flat minima generalize well. This is one reason SGD with momentum often outperforms Adam on final test accuracy: its noise prevents settling into sharp minima.</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-08/p01-U059--gradient-descent.webp\" width=\"1280\" height=\"800\" alt=\"gradient-descent\" loading=\"lazy\"><figcaption>gradient-descent</figcaption></figure>",
+      "lines": [
+        200,
+        202
+      ],
+      "asset": "book/assets/p01-08/p01-U059--gradient-descent.webp"
+    }
+  ]
+}

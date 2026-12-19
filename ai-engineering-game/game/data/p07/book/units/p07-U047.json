@@ -1,0 +1,87 @@
+{
+  "id": "p07-U047",
+  "heading": "Build It",
+  "header": "<p>BERT sees both sides. GPT sees only the past. The triangle mask is the most consequential single line of code in modern AI.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the causal mask</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. A one-liner:</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def causal_mask(n):\n    return [[0.0 if j &lt;= i else float(&quot;-inf&quot;) for j in range(n)] for i in range(n)]\n</code></pre>",
+      "lines": [
+        126,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add it to attention scores before softmax. That's the entire mechanism.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: a 2-layer GPT-ish model</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stack two decoder blocks (masked self-attention + FFN, no cross-attention). Add a token embedding, a positional encoding, and an unembedding (tied to the token embedding matrix — a standard trick since GPT-2).</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: next-token prediction, end-to-end</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On a 20-token toy vocab, produce logits at every position. Compute cross-entropy loss against the shift-by-one target. No gradient — this is a forward-pass sanity check.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: sampling</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement greedy, temperature, top-k, top-p, min-p. Run each on a fixed prompt and compare outputs. A sampling function is 10 lines.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    }
+  ]
+}

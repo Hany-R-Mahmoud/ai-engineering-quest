@@ -1,0 +1,63 @@
+{
+  "id": "p12-U022",
+  "heading": "Use It",
+  "header": "<p>CLIP aligns image and text but cannot generate captions, answer questions, or hold a conversation. BLIP-2 (Salesforce, 2023) solved that with a small trainable bridge: 32 learnable query vectors attend over a frozen ViT's features via cross-attention, then slot directly into a frozen LLM's input stream. 188M parameters of bridge connected a ViT-g/14 to frozen LLMs as large as the 11B Flan-T5-XXL. Every adapter-based VLM through 2026 — MiniGPT-4, InstructBLIP, LLaVA's cousins — is a descendant. This lesson reads the Q-Former's architecture, explains its two-stage training, and builds a toy version that feeds visual tokens into a frozen text decoder.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, cross-attention + learnable-query demo)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 02 (CLIP), Phase 7 (Transformers)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> builds a stdlib Q-Former-style cross-attention:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Simulate 256 image patch tokens (dim 128).</li></ol>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Instantiate 32 learnable queries (dim 128).</li></ol>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Run scaled-dot-product cross-attention (Q from queries, K/V from patches).</li></ol>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Project to LLM-dim (512) via a linear layer.</li></ol>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Output the 32 LLM-ready visual tokens.</li></ol>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All math in pure Python (nested loops over vectors). Toy but correct shape. The attention-weight matrix is printed so you can see which patches each query pulled from.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    }
+  ]
+}

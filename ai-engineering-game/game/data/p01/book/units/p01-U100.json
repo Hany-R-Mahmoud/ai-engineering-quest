@@ -1,0 +1,63 @@
+{
+  "id": "p01-U100",
+  "heading": "Use It",
+  "header": "<p>Floating point is a leaky abstraction. It will bite you during training, and you will not see it coming.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Mixed precision simulation</h3>",
+      "lines": [
+        509,
+        509
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import struct\n\ndef float32_to_float16_round(x):\n    packed = struct.pack('f', x)\n    f32 = struct.unpack('f', packed)[0]\n    packed16 = struct.pack('e', f32)\n    return struct.unpack('e', packed16)[0]\n\ndef simulate_bfloat16(x):\n    packed = struct.pack('f', x)\n    as_int = int.from_bytes(packed, 'little')\n    truncated = as_int &amp; 0xFFFF0000\n    repacked = truncated.to_bytes(4, 'little')\n    return struct.unpack('f', repacked)[0]\n</code></pre>",
+      "lines": [
+        511,
+        526
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient clipping</h3>",
+      "lines": [
+        528,
+        528
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def clip_by_norm(gradients, max_norm):\n    total_norm = math.sqrt(sum(g**2 for g in gradients))\n    if total_norm &gt; max_norm:\n        scale = max_norm / total_norm\n        return [g * scale for g in gradients]\n    return gradients\n\ngrads = [10.0, 20.0, 30.0]\nclipped = clip_by_norm(grads, max_norm=5.0)\nprint(f&quot;Original norm: {math.sqrt(sum(g**2 for g in grads)):.2f}&quot;)\nprint(f&quot;Clipped norm:  {math.sqrt(sum(g**2 for g in clipped)):.2f}&quot;)\nprint(f&quot;Direction preserved: {[c/clipped[0] for c in clipped]} == {[g/grads[0] for g in grads]}&quot;)\n</code></pre>",
+      "lines": [
+        530,
+        543
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>NaN/Inf detection</h3>",
+      "lines": [
+        545,
+        545
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def check_tensor(name, values):\n    has_nan = any(math.isnan(v) for v in values)\n    has_inf = any(math.isinf(v) for v in values)\n    if has_nan or has_inf:\n        print(f&quot;WARNING {name}: nan={has_nan} inf={has_inf}&quot;)\n        return False\n    return True\n\ncheck_tensor(&quot;good&quot;, [1.0, 2.0, 3.0])\ncheck_tensor(&quot;bad&quot;,  [1.0, float('nan'), 3.0])\ncheck_tensor(&quot;ugly&quot;, [1.0, float('inf'), 3.0])\n</code></pre>",
+      "lines": [
+        547,
+        559
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/numerical.py</code> for complete implementations with all edge cases demonstrated. The file <code>code/numerical.ts</code> is a TypeScript port with the same functions and demos.</p>",
+      "lines": [
+        561,
+        561
+      ]
+    }
+  ]
+}

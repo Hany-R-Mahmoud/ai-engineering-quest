@@ -1,0 +1,153 @@
+{
+  "id": "p07-U025",
+  "heading": "The Concept",
+  "header": "<p>Attention is permutation-invariant. &quot;The cat sat on the mat&quot; and &quot;mat the on sat cat the&quot; produce the same output without positional signal. Three algorithms fix it — each with a different bet on what &quot;position&quot; means.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-04/positional-encoding.svg\" width=\"900\" height=\"480\" alt=\"Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias\" loading=\"lazy\"><figcaption>Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias</figcaption></figure>",
+      "lines": [
+        26,
+        26
+      ],
+      "asset": "book/assets/p07-04/positional-encoding.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Absolute sinusoidal</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pre-compute a fixed matrix <code>PE</code> of shape <code>(max_len, d_model)</code>:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><msub><mi>E</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo separator=\"true\">,</mo><mn>2</mn><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msub></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mi>/</mi><msup><mn>10000</mn><mrow><mn>2</mn><mi>i</mi><mi>/</mi><msub><mi>d</mi><mtext>model</mtext></msub></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><msub><mi>E</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo separator=\"true\">,</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msub></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mi>/</mi><msup><mn>10000</mn><mrow><mn>2</mn><mi>i</mi><mi>/</mi><msub><mi>d</mi><mtext>model</mtext></msub></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        32,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Then <code>X' = X + PE[:N]</code> before attention. Each dimension is a sinusoid at a different frequency. The model learns to read position from the phase pattern. Fails beyond <code>max_len</code>: nothing told the model what happens at position 2048 when it only saw positions 0–2047.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>RoPE</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rotate the Q and K vectors (not embeddings). For a pair of dimensions <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mi>i</mi><mo separator=\"true\">,</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>:</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none\"><msubsup><mi>q</mi><mrow><mn>2</mn><mi>i</mi></mrow><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-med-pad\">′</mo></msubsup></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none\"><msubsup><mi>q</mi><mrow><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn></mrow><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-med-pad\">′</mo></msubsup></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mrow><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>⋅</mo><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-align pad-right-none\"><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>⋅</mo><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mrow><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>⋅</mo><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-align pad-right-none\"><mrow><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mi>o</mi><mi>s</mi><mo>⋅</mo><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none\"><msub><mi>q</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none\"><msub><mi>q</mi><mrow><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mspace width=\"2em\"></mspace><msub><mi>θ</mi><mi>i</mi></msub><mo>=</mo><msup><mtext>base</mtext><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>2</mn><mi>i</mi><mi>/</mi><msub><mi>d</mi><mtext>head</mtext></msub></mrow></msup><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mtext>base</mtext><mo>=</mo><mn>10000</mn><mtext> by default</mtext></mrow></math>",
+      "lines": [
+        45,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Apply the same rotation to keys with position <code>pos_k</code>. The dot product <math><mrow><msubsup><mi>q</mi><mi>m</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-med-pad\">′</mo></msubsup><mo>⋅</mo><msubsup><mi>k</mi><mi>n</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msubsup></mrow></math> becomes a function of <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><mo>−</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> alone. That is: <strong>the attention score depends only on the relative distance</strong>, even though the rotation was keyed off absolute positions. Beautiful trick.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Extending RoPE: <code>base</code> can be scaled (NTK-aware, YaRN, LongRoPE) to extrapolate to longer contexts without retraining. Llama 3 extended from 8K to 128K context this way.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ALiBi</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Skip the embedding trick. Bias the attention scores directly:</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>attn_score</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>k</mi><mi>j</mi></msub></mrow><msqrt><mi>d</mi></msqrt></mfrac><mo>−</mo><msub><mi>m</mi><mi>h</mi></msub><mo>⋅</mo><mi>|</mi><mi>i</mi><mo>−</mo><mi>j</mi><mi>|</mi></mrow></math>",
+      "lines": [
+        58,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><msub><mi>m</mi><mi>h</mi></msub></math> is a head-specific slope (e.g. <math><mrow><mn>1</mn><mi>/</mi><msup><mn>2</mn><mrow><mn>8</mn><mi>h</mi><mi>/</mi><mi>H</mi></mrow></msup></mrow></math>). Closer tokens get boosted; far tokens get penalized. No training-time cost. The paper shows length extrapolation beats sinusoidal and matches RoPE on its original trained length.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What to pick in 2026</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Extrapolation</th>\n<th>Training cost</th>\n<th>Used by</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Absolute sinusoidal</td>\n<td>poor</td>\n<td>free</td>\n<td>original transformer, early BERT</td>\n</tr>\n<tr>\n<td>Learned absolute</td>\n<td>none</td>\n<td>tiny</td>\n<td>GPT-2, GPT-3</td>\n</tr>\n<tr>\n<td>RoPE</td>\n<td>good with scaling</td>\n<td>free</td>\n<td>Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi</td>\n</tr>\n<tr>\n<td>RoPE + YaRN</td>\n<td>excellent</td>\n<td>fine-tune stage</td>\n<td>Qwen2-1M, Llama 3.1 128K</td>\n</tr>\n<tr>\n<td>ALiBi</td>\n<td>excellent</td>\n<td>free</td>\n<td>BLOOM, MPT, Baichuan</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        66,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RoPE won because it slots into attention without changing the architecture, encodes relative position, and its <code>base</code> hyperparameter gives a clean knob for long-context fine-tuning.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-04/positional-encoding.svg\" width=\"900\" height=\"480\" alt=\"Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias\" loading=\"lazy\"><figcaption>Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias</figcaption></figure>",
+      "lines": [
+        76,
+        78
+      ],
+      "asset": "book/assets/p07-04/positional-encoding.svg"
+    }
+  ]
+}

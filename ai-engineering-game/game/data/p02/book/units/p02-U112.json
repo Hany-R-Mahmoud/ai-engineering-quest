@@ -1,0 +1,151 @@
+{
+  "id": "p02-U112",
+  "heading": "Build It",
+  "header": "<p>Past performance does predict future results -- if you check for stationarity first.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/time_series.py</code> implements the core building blocks from scratch.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Lag Feature Creator</h3>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_lag_features(series, n_lags):\n    n = len(series)\n    X = np.full((n, n_lags), np.nan)\n    for lag in range(1, n_lags + 1):\n        X[lag:, lag - 1] = series[:-lag]\n    valid = ~np.isnan(X).any(axis=1)\n    return X[valid], series[valid]\n</code></pre>",
+      "lines": [
+        247,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This converts a 1D series into a feature matrix where each row has the last <code>n_lags</code> values as features, and the current value as the target.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Walk-Forward Cross-Validation</h3>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def walk_forward_split(n_samples, n_splits=5, min_train=50):\n    assert min_train &lt; n_samples, &quot;min_train must be less than n_samples&quot;\n    step = max(1, (n_samples - min_train) // n_splits)\n    for i in range(n_splits):\n        train_end = min_train + i * step\n        test_end = min(train_end + step, n_samples)\n        if train_end &gt;= n_samples:\n            break\n        yield slice(0, train_end), slice(train_end, test_end)\n</code></pre>",
+      "lines": [
+        261,
+        271
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each split ensures training data comes strictly before test data. The training window expands with each fold.</p>",
+      "lines": [
+        273,
+        273
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Simple Autoregressive Model</h3>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A pure AR model is just linear regression on lag features:</p>",
+      "lines": [
+        277,
+        277
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SimpleAR:\n    def __init__(self, n_lags=5):\n        self.n_lags = n_lags\n        self.weights = None\n        self.bias = None\n\n    def fit(self, series):\n        X, y = make_lag_features(series, self.n_lags)\n        # Solve via normal equations\n        X_b = np.column_stack([np.ones(len(X)), X])\n        theta = np.linalg.lstsq(X_b, y, rcond=None)[0]\n        self.bias = theta[0]\n        self.weights = theta[1:]\n        return self\n</code></pre>",
+      "lines": [
+        279,
+        294
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is conceptually identical to linear regression from Lesson 02, but applied to time-lagged versions of the same variable.</p>",
+      "lines": [
+        296,
+        296
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stationarity Check</h3>",
+      "lines": [
+        298,
+        298
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code computes rolling statistics to visually and numerically assess stationarity:</p>",
+      "lines": [
+        300,
+        300
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def check_stationarity(series, window=50):\n    rolling_mean = np.array([\n        series[max(0, i - window):i].mean()\n        for i in range(1, len(series) + 1)\n    ])\n    rolling_std = np.array([\n        series[max(0, i - window):i].std()\n        for i in range(1, len(series) + 1)\n    ])\n    return rolling_mean, rolling_std\n</code></pre>",
+      "lines": [
+        302,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the rolling mean drifts or the rolling std changes, the series is non-stationary. Apply differencing and check again.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code also checks stationarity by comparing the first half and second half of the series. If the means differ by more than half a standard deviation or the variance ratio exceeds 2x, the series is flagged as non-stationary.</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Autocorrelation</h3>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def autocorrelation(series, max_lag=20):\n    n = len(series)\n    mean = series.mean()\n    var = series.var()\n    acf = np.zeros(max_lag + 1)\n    for k in range(max_lag + 1):\n        cov = np.mean((series[:n-k] - mean) * (series[k:] - mean))\n        acf[k] = cov / var if var &gt; 0 else 0\n    return acf\n</code></pre>",
+      "lines": [
+        321,
+        331
+      ]
+    }
+  ]
+}

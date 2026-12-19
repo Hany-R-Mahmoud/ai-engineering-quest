@@ -1,0 +1,79 @@
+{
+  "id": "p06-U095",
+  "heading": "Build It",
+  "header": "<p>Every voice agent lives or dies on two decisions: is the user speaking now, and are they done? VAD answers the first. Turn-detection (VAD + silence-hangover + semantic endpoint model) answers the second. Get either wrong and your assistant either cuts users off or never shuts up.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 11 (Real-Time Audio), Phase 6 · 12 (Voice Assistant)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the energy gate</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def energy_vad(chunk, threshold_dbfs=-40.0):\n    rms = (sum(x * x for x in chunk) / len(chunk)) ** 0.5\n    dbfs = 20.0 * math.log10(max(rms, 1e-10))\n    return dbfs &gt; threshold_dbfs\n</code></pre>",
+      "lines": [
+        64,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Silero VAD in Python</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from silero_vad import load_silero_vad, get_speech_timestamps\n\nvad = load_silero_vad()\naudio = torch.tensor(waveform_16k, dtype=torch.float32)\nsegments = get_speech_timestamps(\n    audio, vad, sampling_rate=16000,\n    threshold=0.5,\n    min_speech_duration_ms=250,\n    min_silence_duration_ms=500,\n    speech_pad_ms=300,\n)\nfor s in segments:\n    print(f&quot;{s['start']/16000:.2f}s - {s['end']/16000:.2f}s&quot;)\n</code></pre>",
+      "lines": [
+        73,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: turn-end state machine</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TurnDetector:\n    def __init__(self, silence_hangover_ms=500, min_speech_ms=250):\n        self.state = &quot;idle&quot;\n        self.speech_ms = 0\n        self.silence_ms = 0\n        self.silence_hangover_ms = silence_hangover_ms\n        self.min_speech_ms = min_speech_ms\n\n    def update(self, is_speech, chunk_ms=20):\n        if is_speech:\n            self.speech_ms += chunk_ms\n            self.silence_ms = 0\n            if self.state == &quot;idle&quot; and self.speech_ms &gt;= self.min_speech_ms:\n                self.state = &quot;speaking&quot;\n                return &quot;START&quot;\n        else:\n            self.silence_ms += chunk_ms\n            if self.state == &quot;speaking&quot; and self.silence_ms &gt;= self.silence_hangover_ms:\n                self.state = &quot;idle&quot;\n                self.speech_ms = 0\n                return &quot;END&quot;\n        return None\n</code></pre>",
+      "lines": [
+        91,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: the flush trick skeleton</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def flush_on_end(stt_client, audio_buffer):\n    stt_client.send_audio(audio_buffer)\n    stt_client.send_flush()\n    return stt_client.recv_transcript(timeout_ms=150)\n</code></pre>",
+      "lines": [
+        118,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>STT (Kyutai, Deepgram, AssemblyAI) must support flush for this to work. Whisper streaming does not — it's block-based and always waits for chunks.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    }
+  ]
+}

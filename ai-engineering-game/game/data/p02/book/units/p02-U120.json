@@ -1,0 +1,159 @@
+{
+  "id": "p02-U120",
+  "heading": "Build It",
+  "header": "<p>Normal is easy to define. Abnormal is whatever doesn't fit.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/anomaly_detection.py</code> implements Z-score, IQR, and Isolation Forest from scratch.</p>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Z-Score Detector</h3>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def zscore_detect(X, threshold=3.0):\n    mean = X.mean(axis=0)\n    std = X.std(axis=0)\n    std[std == 0] = 1.0\n    z = np.abs((X - mean) / std)\n    return z.max(axis=1) &gt; threshold\n</code></pre>",
+      "lines": [
+        240,
+        247
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simple and vectorized. Flags a point if any feature exceeds the threshold.</p>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>IQR Detector</h3>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def iqr_detect(X, factor=1.5):\n    q1 = np.percentile(X, 25, axis=0)\n    q3 = np.percentile(X, 75, axis=0)\n    iqr = q3 - q1\n    iqr[iqr == 0] = 1.0\n    lower = q1 - factor * iqr\n    upper = q3 + factor * iqr\n    outside = (X &lt; lower) | (X &gt; upper)\n    return outside.any(axis=1)\n</code></pre>",
+      "lines": [
+        253,
+        263
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Isolation Forest from Scratch</h3>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The from-scratch implementation builds isolation trees that randomly partition the feature space:</p>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def _c_factor(n):\n    if n &lt;= 1:\n        return 0.0\n    if n == 2:\n        return 1.0\n    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1.0) / n\n\n\nclass IsolationTree:\n    def __init__(self, max_depth):\n        self.max_depth = max_depth\n\n    def fit(self, X, depth=0):\n        n, p = X.shape\n        if depth &gt;= self.max_depth or n &lt;= 1:\n            self.is_leaf = True\n            self.size = n\n            return self\n        self.is_leaf = False\n        self.feature = np.random.randint(p)\n        x_min = X[:, self.feature].min()\n        x_max = X[:, self.feature].max()\n        if x_min == x_max:\n            self.is_leaf = True\n            self.size = n\n            return self\n        self.threshold = np.random.uniform(x_min, x_max)\n        left_mask = X[:, self.feature] &lt; self.threshold\n        self.left = IsolationTree(self.max_depth).fit(X[left_mask], depth + 1)\n        self.right = IsolationTree(self.max_depth).fit(X[~left_mask], depth + 1)\n        return self\n\n    def path_length(self, x, depth=0):\n        if self.is_leaf:\n            return depth + _c_factor(self.size)\n        if x[self.feature] &lt; self.threshold:\n            return self.left.path_length(x, depth + 1)\n        return self.right.path_length(x, depth + 1)\n</code></pre>",
+      "lines": [
+        269,
+        308
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The path length to isolate a point determines its anomaly score. Shorter paths mean more anomalous.</p>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>IsolationForest</code> class wraps multiple trees:</p>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class IsolationForest:\n    def __init__(self, n_estimators=100, max_samples=256, seed=42):\n        self.n_estimators = n_estimators\n        self.max_samples = max_samples\n        self.seed = seed\n        self.trees = []\n        self.n_train = 0\n\n    def fit(self, X):\n        self.n_train = X.shape[0]\n        rng = np.random.RandomState(self.seed)\n        self.trees = []\n        sample_size = min(self.max_samples, X.shape[0])\n        max_depth = int(np.ceil(np.log2(sample_size)))\n        for _ in range(self.n_estimators):\n            idx = rng.choice(X.shape[0], size=sample_size, replace=False)\n            tree = IsolationTree(max_depth=max_depth)\n            tree.fit(X[idx])\n            self.trees.append(tree)\n        return self\n\n    def anomaly_score(self, X):\n        avg_path = np.zeros(X.shape[0])\n        for tree in self.trees:\n            for i in range(X.shape[0]):\n                avg_path[i] += tree.path_length(X[i])\n        avg_path /= self.n_estimators\n        c = _c_factor(min(self.max_samples, self.n_train))\n        return 2.0 ** (-avg_path / c) if c &gt; 0 else np.zeros(X.shape[0])\n</code></pre>",
+      "lines": [
+        314,
+        344
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The normalization factor <code>c(n)</code> (<code>_c_factor</code> in the code) is the expected path length of an unsuccessful search in a binary search tree with <math><mi>n</mi></math> elements. It equals <code>2 * H(n-1) - 2*(n-1)/n</code> where <code>H</code> is the harmonic number. The code uses the standard approximation <code>H(i) ≈ ln(i) + 0.5772</code> (Euler's constant), as the original Isolation Forest paper does. This normalization ensures scores are comparable across datasets of different sizes.</p>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Demo Scenarios</h3>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code generates multiple test scenarios:</p>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Single cluster with outliers.</strong> A 2D Gaussian cluster with anomalies injected far from the center. All methods should work here.</li></ol>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Multimodal data.</strong> Three clusters of different sizes and densities. Points between clusters are anomalous. Z-score struggles because the per-feature ranges are wide.</li></ol>",
+      "lines": [
+        353,
+        353
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>High-dimensional data.</strong> 50 features, but anomalies differ in only 5 of them. Tests whether methods can find anomalies in a subset of features.</li></ol>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each demo compares all methods using precision, recall, F1, and Precision@k.</p>",
+      "lines": [
+        356,
+        356
+      ]
+    }
+  ]
+}

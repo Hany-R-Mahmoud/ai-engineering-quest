@@ -1,0 +1,31 @@
+{
+  "id": "p08-U127",
+  "heading": "Production note: Flux.1-schnell is flow matching at its fastest",
+  "header": "<p>Diffusion models take 20-50 sampling steps because they walk a curved path from noise to data. Flow matching (Lipman et al., 2023) and rectified flow (Liu et al., 2022) trained straight paths. Straighter paths mean fewer steps mean faster inference. Stable Diffusion 3, Flux.1, and AudioCraft 2 all switched to flow matching in 2024.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 06 (DDPM), Phase 1 · Calculus</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Flow matching's production win is Flux.1-schnell — a flow-matched DiT distilled to 1-4 inference steps while keeping Flux-dev-grade quality. Niels' &quot;Run Flux on an 8GB machine&quot; notebook is the reference deployment recipe: T5 + CLIP encode, quantized MMDiT denoise (in 4 steps for schnell vs 50 for dev), VAE decode. The cost accounting:</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Steps</th>\n<th>Latency at 1024² on L4</th>\n<th>Total FLOPs (relative)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Flux.1-dev (raw)</td>\n<td>50</td>\n<td>~15 s</td>\n<td>1.0×</td>\n</tr>\n<tr>\n<td>Flux.1-schnell</td>\n<td>4</td>\n<td>~1.2 s</td>\n<td>0.08× (12× faster)</td>\n</tr>\n<tr>\n<td>SDXL-base</td>\n<td>30</td>\n<td>~4 s</td>\n<td>0.25×</td>\n</tr>\n<tr>\n<td>SDXL-Lightning 2-step</td>\n<td>2</td>\n<td>~0.3 s</td>\n<td>0.03×</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        163,
+        168
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The production rule: <strong>flow-matched base + distillation = the 2026 default for fast text-to-image.</strong> Every major vendor ships this combo: SD3-Turbo (SD3 + flow + distillation), Flux-schnell (Flux-dev + rectified-flow straightening), CogView-4-Flash. Pure diffusion bases exist only for legacy checkpoints.</p>",
+      "lines": [
+        170,
+        170
+      ]
+    }
+  ]
+}

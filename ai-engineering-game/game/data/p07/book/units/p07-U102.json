@@ -1,0 +1,176 @@
+{
+  "id": "p07-U102",
+  "heading": "The Concept",
+  "header": "<p>Full attention is a circle. Every token sees every token, and memory pays the price. Three variants bend the shape of the circle and recover half the cost.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Sliding Window Attention (SWA)</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each query at position <math><mi>i</mi></math> attends only to positions in <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo>−</mo><mi>W</mi><mo separator=\"true\">,</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math> (causal SWA) or <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo>−</mo><mi>W</mi><mi>/</mi><mn>2</mn><mo separator=\"true\">,</mo><mi>i</mi><mo>+</mo><mi>W</mi><mi>/</mi><mn>2</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math> (bidirectional). Tokens outside the window get <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>∞</mi></mrow></math> in the score matrix.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>full causal:           sliding window (W=4):\npositions 0-7          positions 0-7, W=4\n    0 1 2 3 4 5 6 7        0 1 2 3 4 5 6 7\n0 | x                0 |  x\n1 | x x              1 |  x x\n2 | x x x            2 |  x x x\n3 | x x x x          3 |  x x x x\n4 | x x x x x        4 |    x x x x\n5 | x x x x x x      5 |      x x x x\n6 | x x x x x x x    6 |        x x x x\n7 | x x x x x x x x  7 |          x x x x\n</code></pre>",
+      "lines": [
+        28,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>N</mi><mo>=</mo><mn>8192</mn></mrow></math> and <math><mrow><mi>W</mi><mo>=</mo><mn>1024</mn></mrow></math>, the score matrix has 1024 × 8192 non-zero rows in expectation — an 8× reduction.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>KV cache shrinks with SWA.</strong> Only the last <math><mi>W</mi></math> tokens of K and V need to be kept per layer. For a Gemma-3-ish config (1024 window, 128K context), KV cache drops 128×.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Quality cost.</strong> SWA-only transformers struggle with long-range retrieval. The fix: interleave SWA layers with full-attention layers. Gemma 3 uses 5:1 SWA:global. Mistral 7B used a causal-SWA stack where information &quot;flows forward&quot; through overlapping windows — each layer extends effective receptive field by <math><mi>W</mi></math>, and after <code>L</code> layers the model can attend <code>L × W</code> tokens back.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sparse / Block Attention</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick an <code>N × N</code> sparsity pattern ahead of time. Three canonical shapes:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Local + strided (OpenAI sparse transformer).</strong> Attend to the last <math><mi>W</mi></math> tokens plus every <code>stride</code>-th token before that. Captures both local and long-range at <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo>⋅</mo><msqrt><mi>N</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> compute.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Longformer / BigBird.</strong> Local window + a small set of global tokens (e.g. <code>[CLS]</code>) that attend to everyone and are attended by everyone + random-sparse links. Empirical 2× context at matched quality.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Native Sparse Attention (DeepSeek, 2025).</strong> Learn which blocks of <code>(Q, K)</code> matter; skip the zero blocks at kernel level. FlashAttention-compatible.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sparse attention is a kernel-engineering story. The math is simple (mask the score matrix); the win comes from never loading the zero entries into SRAM. FlashAttention-3 and the 2026 FlexAttention API make custom sparse patterns first-class in PyTorch.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Differential Attention (DIFF Transformer, 2024)</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Regular attention has an &quot;attention sink&quot; problem: softmax forces every row to sum to 1, so tokens that don't want to attend to anything in particular dump weight on the first token (or the first few). This steals capacity that should have gone to real content.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Differential attention fixes this by computing <strong>two</strong> attention maps and subtracting:</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>A</mi><mn>1</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>Q</mi><mn>1</mn></msub><msubsup><mi>K</mi><mn>1</mn><mi class=\"tml-sml-pad\">T</mi></msubsup><mi>/</mi><msqrt><mi>d</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>A</mi><mn>2</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>Q</mi><mn>2</mn></msub><msubsup><mi>K</mi><mn>2</mn><mi class=\"tml-sml-pad\">T</mi></msubsup><mi>/</mi><msqrt><mi>d</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>DiffAttn</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>A</mi><mn>1</mn></msub><mo>−</mo><mi>λ</mi><mo>⋅</mo><msub><mi>A</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>V</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        64,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mi>λ</mi></math> is a learned scalar (typically 0.5–0.8). A1 captures real content weights; A2 captures the sink. Subtraction cancels the sink, reallocates weight to relevant tokens.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reported results (Microsoft 2024): 5–10% lower perplexity, 1.5–2× longer effective context at same trained length, sharper needle-in-haystack retrieval.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Variant Comparison</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Compute</th>\n<th>KV cache</th>\n<th>Quality vs full</th>\n<th>Production use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Full attention</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per layer</td>\n<td>baseline</td>\n<td>every model's default layer</td>\n</tr>\n<tr>\n<td>SWA (window 1024)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo>⋅</mo><mi>W</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>W</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per layer</td>\n<td>-0.1 ppl, good with global layers</td>\n<td>Gemma 2/3, Phi-3-Long</td>\n</tr>\n<tr>\n<td>Local + strided sparse</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo>⋅</mo><msqrt><mi>N</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>mixed</td>\n<td>similar to SWA</td>\n<td>OpenAI sparse transformer, Longformer</td>\n</tr>\n<tr>\n<td>BigBird (local + global + random)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> approx</td>\n<td>mixed</td>\n<td>matches full at 2× context</td>\n<td>early long-context BERT</td>\n</tr>\n<tr>\n<td>Native Sparse (DeepSeek-V3.2)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo>⋅</mo><mtext>active fraction</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>within 0.05 ppl</td>\n<td>DeepSeek-V3.2, 2025</td>\n</tr>\n<tr>\n<td>Differential</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo>⋅</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>-5 to -10% ppl</td>\n<td>DIFF Transformer, early 2026 models</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        78,
+        85
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-15/p07-U102--gqa-kv-sharing.webp\" width=\"1280\" height=\"800\" alt=\"gqa-kv-sharing\" loading=\"lazy\"><figcaption>gqa-kv-sharing</figcaption></figure>",
+      "lines": [
+        87,
+        89
+      ],
+      "asset": "book/assets/p07-15/p07-U102--gqa-kv-sharing.webp"
+    }
+  ]
+}

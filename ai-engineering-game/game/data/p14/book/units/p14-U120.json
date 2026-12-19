@@ -1,0 +1,119 @@
+{
+  "id": "p14-U120",
+  "heading": "Build It",
+  "header": "<p>Four primitives: Agent, Task, Crew, Process. Two top-level shapes: Crews (autonomous, role-based collaboration) and Flows (event-driven, deterministic). CrewAI is the 2026 reference implementation, and its docs are blunt: &quot;for any production-ready application, start with a Flow.&quot;</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 12 (Workflow Patterns), Phase 14 · 14 (Actor Model)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements plain-Python versions of both shapes plus a three-agent crew. The only dependency outside the standard library is numpy, for the mocked similarity.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Shape:</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Agent</code>, <code>Task</code> dataclasses matching CrewAI's surface.</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>SequentialCrew.kickoff(inputs)</code> runs tasks in declaration order, threading outputs as <code>context</code>.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>HierarchicalCrew.kickoff(topic)</code> adds a manager Agent picking the next specialist each round, stops at &quot;done&quot;.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Flow</code> with <code>@start</code> and <code>@listen(topic)</code> decorators, a tiny event loop, and a trace.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tool(name)</code> decorator mirroring CrewAI's <code>@tool</code> shape.</li></ul>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Memory</code> with <code>short_term</code>, <code>long_term</code>, <code>entity</code> stores; mocked similarity uses numpy.</li></ul>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mock LLM responses are hardcoded strings keyed off role plus input prefix. No network. Deterministic.</li></ul>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Concrete demo: researcher, writer, editor crew producing a brief on &quot;agent engineering 2026&quot;. Researcher pulls (mocked) sources. Writer drafts. Editor tightens. Same crew runs through a Flow to show the deterministic shape.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run it:</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py\n</code></pre>",
+      "lines": [
+        158,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Trace covers: sequential crew threading outputs through <code>context</code>, hierarchical crew with manager picks (researcher, writer, editor, then &quot;done&quot;), flow running the same three steps with explicit topics (<code>researched</code>, <code>drafted</code>, <code>edited</code>), tool calls routed through <code>@tool</code>, and long-term memory surviving across two kickoffs.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Crew trace is fluid; the manager could in principle re-order. The Flow trace is fixed. That choice is the lesson.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    }
+  ]
+}

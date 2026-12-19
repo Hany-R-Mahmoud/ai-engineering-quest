@@ -1,0 +1,752 @@
+{
+  "id": "p02-U119",
+  "heading": "The Concept",
+  "header": "<p>Normal is easy to define. Abnormal is whatever doesn't fit.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Types of Anomalies</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not all anomalies are the same:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Point anomalies.</strong> A single data point that is unusual regardless of context. A temperature reading of 500 degrees. A transaction of $50,000 from an account that normally spends $50.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Contextual anomalies.</strong> A data point that is unusual given its context. A temperature of 90 degrees is normal in summer, anomalous in winter. Same value, different context.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Collective anomalies.</strong> A sequence of data points that is unusual as a group, even though each individual point might be normal. Five login failures is normal. Fifty in a row is a brute-force attack.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most methods detect point anomalies. Contextual anomalies need time or location features. Collective anomalies need sequence-aware methods.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Anomaly Types] --&gt; B[Point Anomaly]\n    A --&gt; C[Contextual Anomaly]\n    A --&gt; D[Collective Anomaly]\n\n    B --&gt; B1[&quot;Single unusual value&lt;br/&gt;Temperature: 500F&quot;]\n    C --&gt; C1[&quot;Unusual in context&lt;br/&gt;90F in January&quot;]\n    D --&gt; D1[&quot;Unusual sequence&lt;br/&gt;50 failed logins&quot;]\n\n    style B fill:#fdd,stroke:#333\n    style C fill:#ffd,stroke:#333\n    style D fill:#fdf,stroke:#333\n</code></pre>",
+      "lines": [
+        39,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Unsupervised Framing</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In standard classification, you have labels for both classes. In anomaly detection, you typically have one of three situations:</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Fully unsupervised.</strong> No labels at all. You fit the detector on all data and hope anomalies are rare enough not to corrupt the &quot;normal&quot; model.</li></ol>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Semi-supervised.</strong> You have a clean dataset of normal data only. You fit on this clean set and score everything else. This is the strongest setup when possible.</li></ol>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Weakly supervised.</strong> You have a few labeled anomalies. Use them for evaluation, not training. Train unsupervised, then measure precision/recall on the labeled subset.</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: anomaly detection is fundamentally different from classification. You are modeling the distribution of normal data, not the decision boundary between two classes.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Supervised vs Unsupervised: The Tradeoff</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you do have labeled anomalies, should you use them for training (supervised classification) or for evaluation only (unsupervised detection)?</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Supervised (treat as classification):</strong></p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Catches the exact types of anomalies you have seen before</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Higher precision on known anomaly types</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Misses novel anomaly types entirely</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Requires retraining when new anomaly types emerge</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Needs enough anomaly examples (often too few)</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Unsupervised (model normal, flag deviations):</strong></p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Catches any deviation from normal, including novel types</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Does not require labeled anomalies</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Higher false positive rate (not everything unusual is bad)</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>More robust to distribution shift</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, the best systems combine both: unsupervised detection for broad coverage, supervised models for known high-priority anomaly types, and human review for ambiguous cases.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Z-Score Method</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest approach. Compute the mean and standard deviation of each feature. Flag any point more than <math><mi>k</mi></math> standard deviations from the mean.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>z_score = (x - mean) / std\nanomaly if |z_score| &gt; threshold\n</code></pre>",
+      "lines": [
+        87,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The default threshold is 3.0 (99.7% of normal data falls within 3 standard deviations for a Gaussian distribution).</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Strengths:</strong> Simple. Fast. Interpretable (&quot;this value is 4.5 standard deviations from normal&quot;).</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Weaknesses:</strong> Assumes data is normally distributed. Sensitive to outliers in the training data (the outliers shift the mean and inflate the std, making them harder to detect). Fails on multimodal distributions.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When it works well:</strong> Single-feature monitoring where data is roughly bell-shaped. Server response times, manufacturing tolerances, sensor readings with stable baselines.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When it fails:</strong> Multi-cluster data (two office locations with different baseline temperatures), skewed data (transaction amounts where $1000 is rare but not anomalous), data with outliers in the training set.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>IQR Method</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>More robust than Z-score. Uses the interquartile range instead of mean and standard deviation.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Q1 = 25th percentile\nQ3 = 75th percentile\nIQR = Q3 - Q1\nlower_bound = Q1 - factor * IQR\nupper_bound = Q3 + factor * IQR\nanomaly if x &lt; lower_bound or x &gt; upper_bound\n</code></pre>",
+      "lines": [
+        106,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The default factor is 1.5.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Strengths:</strong> Robust to outliers (percentiles are not affected by extreme values). Works on skewed distributions. No normality assumption.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Weaknesses:</strong> Univariate only (applies per feature independently). Cannot detect anomalies that are unusual only when features are considered together (a point might be normal in each feature individually but anomalous in the joint space).</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Practical note:</strong> The 1.5 factor in IQR corresponds to the whiskers in a box plot. Points outside the whiskers are potential outliers. Using 3.0 instead of 1.5 makes the detector more conservative (fewer flags, fewer false positives). The right factor depends on your tolerance for false alarms.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Isolation Forest</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: anomalies are few and different. In a random partitioning of the data, anomalies are easier to isolate -- they need fewer random splits to be separated from the rest.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[All Data Points] --&gt; B{Random Feature + Random Split}\n    B --&gt; C[Left Partition]\n    B --&gt; D[Right Partition]\n    C --&gt; E{Random Feature + Random Split}\n    E --&gt; F[Normal Point - deep in tree]\n    E --&gt; G[More splits needed...]\n    D --&gt; H[&quot;Anomaly - isolated quickly (short path)&quot;]\n\n    style H fill:#fdd,stroke:#333\n    style F fill:#dfd,stroke:#333\n</code></pre>",
+      "lines": [
+        127,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How it works:</strong></p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Build many random trees (an isolation forest)</li></ol>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>At each node, pick a random feature and a random split value between the feature's min and max</li></ol>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Keep splitting until every point is isolated (in its own leaf)</li></ol>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Anomalies have shorter average path lengths across all trees</li></ol>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it works:</strong> Normal points live in dense regions. Many random splits are needed to isolate one from its neighbors. Anomalies live in sparse regions. One or two random splits are enough to isolate them.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The anomaly score is based on the average path length across all trees, normalized by the expected path length of a random binary search tree:</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>score</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mn>2</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mtext>average_path_length</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>c</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></msup></mrow></math>",
+      "lines": [
+        151,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <code>c(n)</code> is the expected path length for <math><mi>n</mi></math> samples. Score near 1 means anomaly. Score near 0.5 means normal. Score near 0 means very normal (deep in dense clusters).</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Strengths:</strong> No distribution assumptions. Works in high dimensions. Scales well (sublinear in sample size because each tree uses a subsample). Handles mixed feature types.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Weaknesses:</strong> Struggles with anomalies in dense regions (masking effect). Random splitting is less effective when many features are irrelevant.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Key hyperparameters:</strong></p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>n_estimators</code>: Number of trees. 100 is usually enough. More trees give more stable scores but slower computation.</li></ul>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>max_samples</code>: Number of samples per tree. 256 is the default in the original paper. Smaller values make individual trees less accurate but increase diversity. The subsampling is what makes Isolation Forest fast -- each tree sees a small fraction of the data.</li></ul>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>contamination</code>: Expected fraction of anomalies. Used only for setting the threshold. Does not affect the scores themselves.</li></ul>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Local Outlier Factor (LOF)</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LOF compares the local density around a point to the density around its neighbors. A point in a sparse region surrounded by dense regions is anomalous.</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How it works:</strong></p>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>For each point, find its <math><mi>k</mi></math> nearest neighbors</li></ol>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Compute the local reachability density (how dense is the neighborhood)</li></ol>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Compare each point's density to its neighbors' densities</li></ol>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>If a point has much lower density than its neighbors, it is an outlier</li></ol>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>LOF score:</strong></p>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LOF close to 1.0 means similar density as neighbors (normal)</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LOF greater than 1.0 means lower density than neighbors (potentially anomalous)</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LOF much greater than 1.0 (e.g., 2.0+) means significantly lower density (likely anomaly)</li></ul>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;local&quot; part is critical. Consider a dataset with two clusters: a dense cluster of 1000 points and a sparse cluster of 50 points. A point on the edge of the sparse cluster is not globally unusual -- it has 50 neighbors. But it is locally unusual if its immediate neighbors are denser than it is. LOF captures this nuance that global methods miss.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Strengths:</strong> Detects local anomalies (points that are unusual in their neighborhood, even if they are not globally unusual). Works on clusters of different densities.</p>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Weaknesses:</strong> Slow on large datasets (<math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for naive implementation). Sensitive to the choice of <math><mi>k</mi></math>. Does not work well in very high dimensions (curse of dimensionality affects distance calculations).</p>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Comparison</h3>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Assumptions</th>\n<th>Speed</th>\n<th>Handles High Dims</th>\n<th>Detects Local Anomalies</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Z-score</td>\n<td>Normal distribution</td>\n<td>Very fast</td>\n<td>Yes (per feature)</td>\n<td>No</td>\n</tr>\n<tr>\n<td>IQR</td>\n<td>None (per feature)</td>\n<td>Very fast</td>\n<td>Yes (per feature)</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Isolation Forest</td>\n<td>None</td>\n<td>Fast</td>\n<td>Yes</td>\n<td>Partially</td>\n</tr>\n<tr>\n<td>LOF</td>\n<td>Distance is meaningful</td>\n<td>Slow</td>\n<td>Poorly</td>\n<td>Yes</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        189,
+        194
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation Challenges</h3>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Evaluating anomaly detectors is harder than evaluating classifiers:</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Extreme class imbalance.</strong> With 0.1% anomalies, predicting &quot;normal&quot; for everything gives 99.9% accuracy. Accuracy is useless.</li></ul>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AUROC is misleading.</strong> With heavy imbalance, AUROC can look good even when the model misses most anomalies at practical thresholds.</li></ul>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Better metrics:</strong> Precision@k (of the top <math><mi>k</mi></math> flagged items, how many are real anomalies), AUPRC (area under precision-recall curve), and recall at a fixed false positive rate.</li></ul>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Raw Data] --&gt; B[Train on Normal Data Only]\n    B --&gt; C[Score All Test Data]\n    C --&gt; D[Rank by Anomaly Score]\n    D --&gt; E[Evaluate Top-K Flagged Items]\n    E --&gt; F[Precision at K / AUPRC]\n\n    style A fill:#f9f,stroke:#333\n    style F fill:#9f9,stroke:#333\n</code></pre>",
+      "lines": [
+        204,
+        214
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Anomaly Detection Pipeline</h3>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, anomaly detection follows this workflow:</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Collect baseline data.</strong> Ideally, a period where you know there are no (or very few) anomalies.</li></ol>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Feature engineering.</strong> Raw features plus derived features (rolling statistics, time features, ratios).</li></ol>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Train the detector.</strong> Fit on the baseline data. The model learns what &quot;normal&quot; looks like.</li></ol>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Score new data.</strong> Each new observation gets an anomaly score.</li></ol>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Threshold selection.</strong> Choose the score cutoff. This is a business decision: higher threshold means fewer false alarms but more missed anomalies.</li></ol>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Alert and investigate.</strong> Flagged points go to human review or automated response.</li></ol>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Feedback collection.</strong> Record whether flagged items were true anomalies or false alarms. Use this data to evaluate the detector and tune the threshold over time.</li></ol>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pipeline is never &quot;done.&quot; Data distributions shift, new anomaly types emerge, and thresholds need adjustment. Treat anomaly detection as a living system, not a one-time model.</p>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-16/p02-U119--f3-anomaly-fence.webp\" width=\"1280\" height=\"800\" alt=\"f3-anomaly-fence\" loading=\"lazy\"><figcaption>f3-anomaly-fence</figcaption></figure>",
+      "lines": [
+        230,
+        232
+      ],
+      "asset": "book/assets/p02-16/p02-U119--f3-anomaly-fence.webp"
+    }
+  ]
+}

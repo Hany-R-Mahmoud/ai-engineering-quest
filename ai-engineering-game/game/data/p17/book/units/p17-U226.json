@@ -1,0 +1,271 @@
+{
+  "id": "p17-U226",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>A model demo has one contract: an input, a model call, and an output. Put a limit on each part before you share the link.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 13 (Building a Production LLM Application), Phase 17 · 08 (Inference Metrics), Phase 17 · 19 (AI Gateways)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A demo is a contract</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every demo has three parts. The input is what the user can send. The model call turns the input into an output. The output is what the user sees, and that includes errors.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Write the contract down before you write the page:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Part</th>\n<th>Question to answer</th>\n<th>Answer in this lesson</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Input</td>\n<td>What type, what size, which characters?</td>\n<td>A string of 1 to 500 characters, with no control characters</td>\n</tr>\n<tr>\n<td>Model call</td>\n<td>How long does one call take, and what does it cost?</td>\n<td>A toy keyword model that runs in under a millisecond at no cost</td>\n</tr>\n<tr>\n<td>Output</td>\n<td>What does the user see on success and on failure?</td>\n<td>A label, a score, and a reply, or a JSON error with a hint</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        40,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A notebook has no limit on any of the three parts. A demo sets a limit on each part, and the server applies the limits to every client.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  Page[HTML form] --&gt; Size[Body size check]\n  Size --&gt; Token[Access token check]\n  Token --&gt; Bucket[Token bucket per client]\n  Bucket --&gt; Valid[Input validation]\n  Valid --&gt; Cap[Daily usage cap]\n  Cap --&gt; Model[Model call]\n  Model --&gt; Reply[JSON reply or token events]\n  Size -.-&gt;|413| Err[JSON error with a hint]\n  Token -.-&gt;|401| Err\n  Bucket -.-&gt;|429| Err\n  Valid -.-&gt;|422| Err\n  Cap -.-&gt;|503| Err\n</code></pre>",
+      "lines": [
+        48,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The checks run in order of cost. A bad request stops at the first check that it fails, so it costs the server almost nothing. The model call comes last, because it is the only step that costs money.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Validate before the model runs</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The browser can check input before it sends anything. The <code>maxlength</code> and <code>required</code> attributes on a text area give the user feedback with no network call. These checks help honest users only. Any client can send a request without the page, so the server repeats every check.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Put the server checks in order of cost:</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Read the <code>Content-Length</code> header. Refuse a body over the limit before you read it.</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Parse the JSON body. Refuse a body that is not a JSON object.</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Check the fields. Refuse empty text, text over the limit, and control characters.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Spend a model call only on a request that passed every check.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Failed check</th>\n<th>HTTP status</th>\n<th>Error code</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>No <code>Content-Length</code> header</td>\n<td>411 Length Required</td>\n<td><code>length_required</code></td>\n</tr>\n<tr>\n<td><code>Content-Length</code> is not a number</td>\n<td>400 Bad Request</td>\n<td><code>bad_length</code></td>\n</tr>\n<tr>\n<td>Body over 4,096 bytes</td>\n<td>413 Content Too Large</td>\n<td><code>body_too_large</code></td>\n</tr>\n<tr>\n<td>Body stops before <code>Content-Length</code> bytes arrive</td>\n<td>408 Request Timeout</td>\n<td><code>request_timeout</code></td>\n</tr>\n<tr>\n<td>Content type is not JSON</td>\n<td>415 Unsupported Media Type</td>\n<td><code>unsupported_media_type</code></td>\n</tr>\n<tr>\n<td>Body is not a JSON object</td>\n<td>400 Bad Request</td>\n<td><code>bad_json</code></td>\n</tr>\n<tr>\n<td>Text is missing, empty, too long, or has control characters</td>\n<td>422 Unprocessable Content</td>\n<td><code>missing_text</code>, <code>empty_text</code>, <code>text_too_long</code>, <code>control_characters</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        77,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RFC 9110 defines these status codes and their names.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Examples are part of the input design. An example shows the user what a good input looks like. It also gives a reviewer a test with one click. Pick one example for each output class. This demo has a positive, a negative, and a neutral example.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Show that the model is working</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A model call can take several seconds. With no feedback, the user cannot tell a slow model from a broken page. A user who sees no change can click again, and then the server gets a second paid request.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The page in this lesson gives four kinds of feedback:</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It disables the submit button while a request runs.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It shows the elapsed time and updates it every 100 milliseconds.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It shows the time to first token when the first token arrives.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It shows the total time when the request ends.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you studied <a href=\"../../08-inference-metrics-goodput/\" target=\"_blank\" rel=\"noopener noreferrer\">inference metrics</a>, time to first token (TTFT) was a server metric. The demo page shows the same number to the user, measured in the browser.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Send the output as a stream</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A language model produces its reply one token at a time. If the server waits for the last token, the user waits for the full generation. If the server sends each token when it is ready, the user starts to read after the first token.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Server-Sent Events (SSE) is the standard format for this. The response has the content type <code>text/event-stream</code>. Each event is a group of <code>event:</code> and <code>data:</code> lines, and a blank line ends the event. The WHATWG HTML standard defines the format.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>event: token\ndata: {&quot;index&quot;:0,&quot;text&quot;:&quot;Label:&quot;}\n\nevent: token\ndata: {&quot;index&quot;:1,&quot;text&quot;:&quot; positive.&quot;}\n\nevent: done\ndata: {&quot;label&quot;:&quot;positive&quot;,&quot;score&quot;:1.0,&quot;tokens&quot;:11}\n</code></pre>",
+      "lines": [
+        110,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The browser has an <code>EventSource</code> interface for SSE, but it only sends GET requests. A GET request puts the input in the URL, and web servers and proxies write URLs into their access logs. This demo sends a POST request with a JSON body instead. The page reads the response with <code>fetch()</code> and <code>response.body.getReader()</code>, and it parses the event format itself.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A stream has one problem that a single JSON reply does not have. The server sends status 200 before the first token. If the model fails after that, the server cannot change the status. So the server sends an <code>error</code> event in the stream, and the page shows that event as an error.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you built the <a href=\"../../../11-llm-engineering/13-production-app/\" target=\"_blank\" rel=\"noopener noreferrer\">production LLM application</a>, a framework sent the tokens over SSE for you. This lesson writes the same protocol by hand, so you can see each line that the server sends.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    }
+  ]
+}

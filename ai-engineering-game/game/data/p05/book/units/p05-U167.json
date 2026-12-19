@@ -1,0 +1,113 @@
+{
+  "id": "p05-U167",
+  "heading": "The Concept",
+  "header": "<p>Chunking configuration influences retrieval quality as much as the choice of embedding model (Vectara NAACL 2025). Get chunking wrong and no amount of reranking saves you.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 14 (Information Retrieval), Phase 5 · 22 (Embedding Models)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-23/chunking.svg\" width=\"900\" height=\"460\" alt=\"Six chunking strategies visualized on one passage\" loading=\"lazy\"><figcaption>Six chunking strategies visualized on one passage</figcaption></figure>",
+      "lines": [
+        26,
+        26
+      ],
+      "asset": "book/assets/p05-23/chunking.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Fixed chunking.</strong> Split every N characters or tokens. Simplest baseline. Breaks mid-sentence. Good compression, bad coherence.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recursive.</strong> LangChain's <code>RecursiveCharacterTextSplitter</code>. Try splitting on <code>\\n\\n</code> first, then <code>\\n</code>, then <code>.</code>, then space. Falls back cleanly. The 2026 default.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Semantic.</strong> Embed each sentence. Compute cosine similarity between adjacent sentences. Split where similarity drops below a threshold. Preserves topic coherence. Slower; sometimes produces tiny 40-token fragments that hurt retrieval.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sentence.</strong> Split on sentence boundaries. One sentence per chunk or a window of N sentences. Matches semantic chunking up to ~5k tokens at a fraction of the cost.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Parent-document.</strong> Store small child chunks for retrieval <em>and</em> the larger parent chunk for context. Retrieve by child; return parent. Degrades gracefully: bad child chunks still return reasonable parents.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Late chunking (2024).</strong> Embed the whole document at the token level first, then pool token embeddings into chunk embeddings. Preserves cross-chunk context. Works with long-context embedders (BGE-M3, Jina v3). Higher compute.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Contextual retrieval (Anthropic, 2024).</strong> Prepend each chunk with an LLM-generated summary of its position in the document (&quot;This chunk is section 3.2 of the termination clauses...&quot;). 35-50% retrieval improvement in Anthropic's own benchmark. Expensive to index.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The rule that beats every default</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Match the chunk size to the query type:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Query type</th>\n<th>Chunk size</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Factoid (&quot;what is the CEO's name?&quot;)</td>\n<td>256-512 tokens</td>\n</tr>\n<tr>\n<td>Analytical / multi-hop</td>\n<td>512-1024 tokens</td>\n</tr>\n<tr>\n<td>Whole-section comprehension</td>\n<td>1024-2048 tokens</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        46,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NVIDIA's 2026 benchmark. The chunk should be big enough to contain the answer plus local context, small enough that the retriever's top-K returns focus on the answer rather than context noise.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-23/chunking.svg\" width=\"900\" height=\"460\" alt=\"n5-chunk-cuts\" loading=\"lazy\"><figcaption>n5-chunk-cuts</figcaption></figure>",
+      "lines": [
+        54,
+        56
+      ],
+      "asset": "book/assets/p05-23/chunking.svg"
+    }
+  ]
+}

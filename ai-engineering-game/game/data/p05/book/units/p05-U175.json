@@ -1,0 +1,169 @@
+{
+  "id": "p05-U175",
+  "heading": "The Concept",
+  "header": "<p>&quot;She called him. He did not answer. The doctor was at lunch.&quot; Three references to two people and nobody is named. Coreference resolution figures out who is who.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 06 (NER), Phase 5 · 07 (POS &amp; Parsing)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-24/coref.svg\" width=\"900\" height=\"440\" alt=\"Coreference clustering: mentions → entities\" loading=\"lazy\"><figcaption>Coreference clustering: mentions → entities</figcaption></figure>",
+      "lines": [
+        25,
+        25
+      ],
+      "asset": "book/assets/p05-24/coref.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The task.</strong> Input: a document. Output: a clustering of mentions (spans) where each cluster refers to one entity.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mention types.</strong></p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Named entity.</strong> &quot;Tim Cook&quot;</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Nominal.</strong> &quot;the CEO&quot;, &quot;the company&quot;</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pronominal.</strong> &quot;he&quot;, &quot;she&quot;, &quot;they&quot;, &quot;it&quot;</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Appositive.</strong> &quot;Tim Cook, Apple's CEO,&quot;</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Architectures.</strong></p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Rule-based (Hobbs, 1978).</strong> Syntactic-tree-based pronoun resolution using grammar rules. Good baseline. Surprisingly hard to beat on pronouns.</li></ol>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Mention-pair classifier.</strong> For every pair of mentions <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>m</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>m</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>, predict whether they corefer. Cluster by transitive closure. Standard pre-2016.</li></ol>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Mention-ranking.</strong> For each mention, rank candidate antecedents (including &quot;no antecedent&quot;). Pick the top.</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Span-based end-to-end (Lee et al., 2017).</strong> Transformer encoder. Enumerate all candidate spans up to a length cap. Predict mention scores. Predict antecedent-probability for each span. Cluster greedily. The modern default.</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Generative (2024+).</strong> Prompt an LLM: &quot;List every pronoun in this text and its antecedent.&quot; Works well on easy cases, struggles on long documents and rare referents.</li></ol>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The evaluation metrics.</strong> Five standard metrics (MUC, B³, CEAF, BLANC, LEA) because no single metric captures clustering quality. Report the average of the first three as CoNLL F1. State-of-the-art in 2026 on CoNLL-2012: ~83 F1.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Known hard cases.</strong></p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Definite descriptions referring to entities introduced pages earlier.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Bridging anaphora (&quot;the wheels&quot; → a previously mentioned car).</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Zero anaphora in languages like Chinese and Japanese.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cataphora (pronoun before referent): &quot;When <strong>she</strong> walked in, Mary smiled.&quot;</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-24/coref.svg\" width=\"900\" height=\"440\" alt=\"coref-links\" loading=\"lazy\"><figcaption>coref-links</figcaption></figure>",
+      "lines": [
+        53,
+        55
+      ],
+      "asset": "book/assets/p05-24/coref.svg"
+    }
+  ]
+}

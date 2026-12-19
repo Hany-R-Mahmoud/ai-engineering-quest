@@ -1,0 +1,167 @@
+{
+  "id": "p11-U085",
+  "heading": "Build It",
+  "header": "<p>Most AI startups do not die from bad models. They die from bad unit economics. A single GPT-4o call costs fractions of a cent. Ten thousand users making ten calls per day costs $250 in input tokens alone -- before you charge a single dollar. The companies that survive are the ones that treat every API call as a financial transaction, not a function call.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 Lesson 09 (Function Calling)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Cost Calculator</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a token cost calculator that knows current pricing for major models.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import hashlib\nimport time\nimport json\nimport math\nfrom dataclasses import dataclass, field\n\n\nMODEL_PRICING = {\n    &quot;gpt-4o&quot;: {&quot;input&quot;: 2.50, &quot;output&quot;: 10.00, &quot;cached_input&quot;: 1.25},\n    &quot;gpt-4o-mini&quot;: {&quot;input&quot;: 0.15, &quot;output&quot;: 0.60, &quot;cached_input&quot;: 0.075},\n    &quot;gpt-4.1&quot;: {&quot;input&quot;: 2.00, &quot;output&quot;: 8.00, &quot;cached_input&quot;: 0.50},\n    &quot;gpt-4.1-mini&quot;: {&quot;input&quot;: 0.40, &quot;output&quot;: 1.60, &quot;cached_input&quot;: 0.10},\n    &quot;gpt-4.1-nano&quot;: {&quot;input&quot;: 0.10, &quot;output&quot;: 0.40, &quot;cached_input&quot;: 0.025},\n    &quot;o3&quot;: {&quot;input&quot;: 2.00, &quot;output&quot;: 8.00, &quot;cached_input&quot;: 0.50},\n    &quot;o3-mini&quot;: {&quot;input&quot;: 1.10, &quot;output&quot;: 4.40, &quot;cached_input&quot;: 0.55},\n    &quot;o4-mini&quot;: {&quot;input&quot;: 1.10, &quot;output&quot;: 4.40, &quot;cached_input&quot;: 0.275},\n    &quot;claude-opus-4&quot;: {&quot;input&quot;: 15.00, &quot;output&quot;: 75.00, &quot;cached_input&quot;: 1.50},\n    &quot;claude-sonnet-4&quot;: {&quot;input&quot;: 3.00, &quot;output&quot;: 15.00, &quot;cached_input&quot;: 0.30},\n    &quot;claude-haiku-3.5&quot;: {&quot;input&quot;: 0.80, &quot;output&quot;: 4.00, &quot;cached_input&quot;: 0.08},\n    &quot;gemini-2.5-pro&quot;: {&quot;input&quot;: 1.25, &quot;output&quot;: 10.00, &quot;cached_input&quot;: 0.3125},\n    &quot;gemini-2.5-flash&quot;: {&quot;input&quot;: 0.15, &quot;output&quot;: 0.60, &quot;cached_input&quot;: 0.0375},\n}\n\n\ndef calculate_cost(model, input_tokens, output_tokens, cached_input_tokens=0):\n    if model not in MODEL_PRICING:\n        return {&quot;error&quot;: f&quot;Unknown model: {model}&quot;}\n    pricing = MODEL_PRICING[model]\n    non_cached = input_tokens - cached_input_tokens\n    input_cost = (non_cached / 1_000_000) * pricing[&quot;input&quot;]\n    cached_cost = (cached_input_tokens / 1_000_000) * pricing[&quot;cached_input&quot;]\n    output_cost = (output_tokens / 1_000_000) * pricing[&quot;output&quot;]\n    total = input_cost + cached_cost + output_cost\n    return {\n        &quot;model&quot;: model,\n        &quot;input_tokens&quot;: input_tokens,\n        &quot;output_tokens&quot;: output_tokens,\n        &quot;cached_input_tokens&quot;: cached_input_tokens,\n        &quot;input_cost&quot;: round(input_cost, 6),\n        &quot;cached_input_cost&quot;: round(cached_cost, 6),\n        &quot;output_cost&quot;: round(output_cost, 6),\n        &quot;total_cost&quot;: round(total, 6),\n    }\n</code></pre>",
+      "lines": [
+        214,
+        258
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Exact Cache</h3>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hash the full prompt and return cached responses for identical requests.</p>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ExactCache:\n    def __init__(self, max_size=1000, ttl_seconds=3600):\n        self.cache = {}\n        self.max_size = max_size\n        self.ttl = ttl_seconds\n        self.hits = 0\n        self.misses = 0\n\n    def _hash(self, model, messages, temperature):\n        key_data = json.dumps({&quot;model&quot;: model, &quot;messages&quot;: messages, &quot;temperature&quot;: temperature}, sort_keys=True)\n        return hashlib.sha256(key_data.encode()).hexdigest()\n\n    def get(self, model, messages, temperature=0.0):\n        if temperature &gt; 0:\n            self.misses += 1\n            return None\n        key = self._hash(model, messages, temperature)\n        if key in self.cache:\n            entry = self.cache[key]\n            if time.time() - entry[&quot;timestamp&quot;] &lt; self.ttl:\n                self.hits += 1\n                entry[&quot;access_count&quot;] += 1\n                return entry[&quot;response&quot;]\n            del self.cache[key]\n        self.misses += 1\n        return None\n\n    def put(self, model, messages, temperature, response):\n        if temperature &gt; 0:\n            return\n        if len(self.cache) &gt;= self.max_size:\n            oldest_key = min(self.cache, key=lambda k: self.cache[k][&quot;timestamp&quot;])\n            del self.cache[oldest_key]\n        key = self._hash(model, messages, temperature)\n        self.cache[key] = {\n            &quot;response&quot;: response,\n            &quot;timestamp&quot;: time.time(),\n            &quot;access_count&quot;: 1,\n        }\n\n    def stats(self):\n        total = self.hits + self.misses\n        return {\n            &quot;hits&quot;: self.hits,\n            &quot;misses&quot;: self.misses,\n            &quot;hit_rate&quot;: round(self.hits / total, 4) if total &gt; 0 else 0,\n            &quot;cache_size&quot;: len(self.cache),\n        }\n</code></pre>",
+      "lines": [
+        264,
+        313
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Semantic Cache</h3>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Embed queries and return cached responses when similarity exceeds a threshold.</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simple_embed(text):\n    words = text.lower().split()\n    vocab = {}\n    for w in words:\n        vocab[w] = vocab.get(w, 0) + 1\n    norm = math.sqrt(sum(v * v for v in vocab.values()))\n    if norm == 0:\n        return {}\n    return {k: v / norm for k, v in vocab.items()}\n\n\ndef cosine_similarity(a, b):\n    if not a or not b:\n        return 0.0\n    all_keys = set(a) | set(b)\n    dot = sum(a.get(k, 0) * b.get(k, 0) for k in all_keys)\n    return dot\n\n\nclass SemanticCache:\n    def __init__(self, similarity_threshold=0.85, max_size=500, ttl_seconds=3600):\n        self.entries = []\n        self.threshold = similarity_threshold\n        self.max_size = max_size\n        self.ttl = ttl_seconds\n        self.hits = 0\n        self.misses = 0\n\n    def get(self, query):\n        query_embedding = simple_embed(query)\n        now = time.time()\n        best_match = None\n        best_sim = 0.0\n        for entry in self.entries:\n            if now - entry[&quot;timestamp&quot;] &gt; self.ttl:\n                continue\n            sim = cosine_similarity(query_embedding, entry[&quot;embedding&quot;])\n            if sim &gt; best_sim:\n                best_sim = sim\n                best_match = entry\n        if best_match and best_sim &gt;= self.threshold:\n            self.hits += 1\n            best_match[&quot;access_count&quot;] += 1\n            return {&quot;response&quot;: best_match[&quot;response&quot;], &quot;similarity&quot;: round(best_sim, 4), &quot;original_query&quot;: best_match[&quot;query&quot;]}\n        self.misses += 1\n        return None\n\n    def put(self, query, response):\n        if len(self.entries) &gt;= self.max_size:\n            self.entries.sort(key=lambda e: e[&quot;timestamp&quot;])\n            self.entries.pop(0)\n        self.entries.append({\n            &quot;query&quot;: query,\n            &quot;embedding&quot;: simple_embed(query),\n            &quot;response&quot;: response,\n            &quot;timestamp&quot;: time.time(),\n            &quot;access_count&quot;: 1,\n        })\n\n    def stats(self):\n        total = self.hits + self.misses\n        return {\n            &quot;hits&quot;: self.hits,\n            &quot;misses&quot;: self.misses,\n            &quot;hit_rate&quot;: round(self.hits / total, 4) if total &gt; 0 else 0,\n            &quot;cache_size&quot;: len(self.entries),\n        }\n</code></pre>",
+      "lines": [
+        319,
+        387
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Rate Limiter</h3>",
+      "lines": [
+        389,
+        389
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Token bucket rate limiter with per-user quotas.</p>",
+      "lines": [
+        391,
+        391
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TokenBucketRateLimiter:\n    def __init__(self):\n        self.buckets = {}\n        self.tiers = {\n            &quot;free&quot;: {&quot;capacity&quot;: 50_000, &quot;refill_rate&quot;: 500, &quot;max_requests_per_min&quot;: 10},\n            &quot;pro&quot;: {&quot;capacity&quot;: 500_000, &quot;refill_rate&quot;: 5_000, &quot;max_requests_per_min&quot;: 60},\n            &quot;enterprise&quot;: {&quot;capacity&quot;: 5_000_000, &quot;refill_rate&quot;: 50_000, &quot;max_requests_per_min&quot;: 300},\n        }\n\n    def _get_bucket(self, user_id, tier=&quot;free&quot;):\n        if user_id not in self.buckets:\n            tier_config = self.tiers.get(tier, self.tiers[&quot;free&quot;])\n            self.buckets[user_id] = {\n                &quot;tokens&quot;: tier_config[&quot;capacity&quot;],\n                &quot;capacity&quot;: tier_config[&quot;capacity&quot;],\n                &quot;refill_rate&quot;: tier_config[&quot;refill_rate&quot;],\n                &quot;last_refill&quot;: time.time(),\n                &quot;request_timestamps&quot;: [],\n                &quot;max_rpm&quot;: tier_config[&quot;max_requests_per_min&quot;],\n                &quot;tier&quot;: tier,\n                &quot;total_tokens_used&quot;: 0,\n            }\n        return self.buckets[user_id]\n\n    def _refill(self, bucket):\n        now = time.time()\n        elapsed = now - bucket[&quot;last_refill&quot;]\n        refill = int(elapsed * bucket[&quot;refill_rate&quot;])\n        if refill &gt; 0:\n            bucket[&quot;tokens&quot;] = min(bucket[&quot;capacity&quot;], bucket[&quot;tokens&quot;] + refill)\n            bucket[&quot;last_refill&quot;] = now\n\n    def check(self, user_id, tokens_needed, tier=&quot;free&quot;):\n        bucket = self._get_bucket(user_id, tier)\n        self._refill(bucket)\n        now = time.time()\n        bucket[&quot;request_timestamps&quot;] = [t for t in bucket[&quot;request_timestamps&quot;] if now - t &lt; 60]\n        if len(bucket[&quot;request_timestamps&quot;]) &gt;= bucket[&quot;max_rpm&quot;]:\n            return {&quot;allowed&quot;: False, &quot;reason&quot;: &quot;rate_limit&quot;, &quot;retry_after_seconds&quot;: 60 - (now - bucket[&quot;request_timestamps&quot;][0])}\n        if bucket[&quot;tokens&quot;] &lt; tokens_needed:\n            deficit = tokens_needed - bucket[&quot;tokens&quot;]\n            wait = deficit / bucket[&quot;refill_rate&quot;]\n            return {&quot;allowed&quot;: False, &quot;reason&quot;: &quot;token_limit&quot;, &quot;tokens_available&quot;: bucket[&quot;tokens&quot;], &quot;retry_after_seconds&quot;: round(wait, 1)}\n        return {&quot;allowed&quot;: True, &quot;tokens_available&quot;: bucket[&quot;tokens&quot;]}\n\n    def consume(self, user_id, tokens_used, tier=&quot;free&quot;):\n        bucket = self._get_bucket(user_id, tier)\n        bucket[&quot;tokens&quot;] -= tokens_used\n        bucket[&quot;request_timestamps&quot;].append(time.time())\n        bucket[&quot;total_tokens_used&quot;] += tokens_used\n\n    def get_usage(self, user_id):\n        if user_id not in self.buckets:\n            return {&quot;error&quot;: &quot;User not found&quot;}\n        b = self.buckets[user_id]\n        return {\n            &quot;user_id&quot;: user_id,\n            &quot;tier&quot;: b[&quot;tier&quot;],\n            &quot;tokens_remaining&quot;: b[&quot;tokens&quot;],\n            &quot;capacity&quot;: b[&quot;capacity&quot;],\n            &quot;total_tokens_used&quot;: b[&quot;total_tokens_used&quot;],\n            &quot;utilization&quot;: round(b[&quot;total_tokens_used&quot;] / b[&quot;capacity&quot;], 4) if b[&quot;capacity&quot;] else 0,\n        }\n</code></pre>",
+      "lines": [
+        393,
+        457
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Cost Tracker</h3>",
+      "lines": [
+        459,
+        459
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Log every call and compute running totals.</p>",
+      "lines": [
+        461,
+        461
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class CostTracker:\n    def __init__(self, monthly_budget=1000.0):\n        self.logs = []\n        self.monthly_budget = monthly_budget\n        self.alerts = []\n\n    def log_call(self, model, input_tokens, output_tokens, cached_input_tokens=0, latency_ms=0, user_id=&quot;anonymous&quot;, cache_status=&quot;miss&quot;):\n        cost = calculate_cost(model, input_tokens, output_tokens, cached_input_tokens)\n        entry = {\n            &quot;timestamp&quot;: time.time(),\n            &quot;model&quot;: model,\n            &quot;input_tokens&quot;: input_tokens,\n            &quot;output_tokens&quot;: output_tokens,\n            &quot;cached_input_tokens&quot;: cached_input_tokens,\n            &quot;latency_ms&quot;: latency_ms,\n            &quot;cost&quot;: cost[&quot;total_cost&quot;],\n            &quot;user_id&quot;: user_id,\n            &quot;cache_status&quot;: cache_status,\n        }\n        self.logs.append(entry)\n        self._check_budget()\n        return entry\n\n    def _check_budget(self):\n        total = self.total_cost()\n        pct = total / self.monthly_budget if self.monthly_budget &gt; 0 else 0\n        if pct &gt;= 0.95 and not any(a[&quot;level&quot;] == &quot;stop&quot; for a in self.alerts):\n            self.alerts.append({&quot;level&quot;: &quot;stop&quot;, &quot;message&quot;: f&quot;Budget 95% consumed: ${total:.2f}/${self.monthly_budget:.2f}&quot;, &quot;timestamp&quot;: time.time()})\n        elif pct &gt;= 0.85 and not any(a[&quot;level&quot;] == &quot;throttle&quot; for a in self.alerts):\n            self.alerts.append({&quot;level&quot;: &quot;throttle&quot;, &quot;message&quot;: f&quot;Budget 85% consumed: ${total:.2f}/${self.monthly_budget:.2f}&quot;, &quot;timestamp&quot;: time.time()})\n        elif pct &gt;= 0.70 and not any(a[&quot;level&quot;] == &quot;warning&quot; for a in self.alerts):\n            self.alerts.append({&quot;level&quot;: &quot;warning&quot;, &quot;message&quot;: f&quot;Budget 70% consumed: ${total:.2f}/${self.monthly_budget:.2f}&quot;, &quot;timestamp&quot;: time.time()})\n\n    def total_cost(self):\n        return round(sum(e[&quot;cost&quot;] for e in self.logs), 6)\n\n    def cost_by_model(self):\n        by_model = {}\n        for e in self.logs:\n            m = e[&quot;model&quot;]\n            if m not in by_model:\n                by_model[m] = {&quot;calls&quot;: 0, &quot;cost&quot;: 0, &quot;input_tokens&quot;: 0, &quot;output_tokens&quot;: 0}\n            by_model[m][&quot;calls&quot;] += 1\n            by_model[m][&quot;cost&quot;] = round(by_model[m][&quot;cost&quot;] + e[&quot;cost&quot;], 6)\n            by_model[m][&quot;input_tokens&quot;] += e[&quot;input_tokens&quot;]\n            by_model[m][&quot;output_tokens&quot;] += e[&quot;output_tokens&quot;]\n        return by_model\n\n    def cache_savings(self):\n        cache_hits = [e for e in self.logs if e[&quot;cache_status&quot;] == &quot;hit&quot;]\n        if not cache_hits:\n            return {&quot;saved&quot;: 0, &quot;cache_hits&quot;: 0}\n        saved = 0\n        for e in cache_hits:\n            full_cost = calculate_cost(e[&quot;model&quot;], e[&quot;input_tokens&quot;], e[&quot;output_tokens&quot;])\n            saved += full_cost[&quot;total_cost&quot;]\n        return {&quot;saved&quot;: round(saved, 4), &quot;cache_hits&quot;: len(cache_hits)}\n\n    def summary(self):\n        if not self.logs:\n            return {&quot;total_calls&quot;: 0, &quot;total_cost&quot;: 0}\n        total_latency = sum(e[&quot;latency_ms&quot;] for e in self.logs)\n        cache_hits = sum(1 for e in self.logs if e[&quot;cache_status&quot;] == &quot;hit&quot;)\n        return {\n            &quot;total_calls&quot;: len(self.logs),\n            &quot;total_cost&quot;: self.total_cost(),\n            &quot;avg_cost_per_call&quot;: round(self.total_cost() / len(self.logs), 6),\n            &quot;avg_latency_ms&quot;: round(total_latency / len(self.logs), 1),\n            &quot;cache_hit_rate&quot;: round(cache_hits / len(self.logs), 4),\n            &quot;cost_by_model&quot;: self.cost_by_model(),\n            &quot;cache_savings&quot;: self.cache_savings(),\n            &quot;budget_remaining&quot;: round(self.monthly_budget - self.total_cost(), 2),\n            &quot;budget_utilization&quot;: round(self.total_cost() / self.monthly_budget, 4) if self.monthly_budget &gt; 0 else 0,\n            &quot;alerts&quot;: self.alerts,\n        }\n</code></pre>",
+      "lines": [
+        463,
+        539
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Model Router</h3>",
+      "lines": [
+        541,
+        541
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Route queries to the cheapest model that can handle them.</p>",
+      "lines": [
+        543,
+        543
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>SIMPLE_KEYWORDS = [&quot;what time&quot;, &quot;hours&quot;, &quot;address&quot;, &quot;phone&quot;, &quot;price&quot;, &quot;return policy&quot;, &quot;hello&quot;, &quot;hi&quot;, &quot;thanks&quot;, &quot;yes&quot;, &quot;no&quot;]\nCOMPLEX_KEYWORDS = [&quot;analyze&quot;, &quot;compare&quot;, &quot;explain why&quot;, &quot;write code&quot;, &quot;debug&quot;, &quot;architect&quot;, &quot;design&quot;, &quot;trade-off&quot;, &quot;evaluate&quot;]\n\n\ndef classify_complexity(query):\n    q = query.lower()\n    if len(q.split()) &lt;= 5 or any(kw in q for kw in SIMPLE_KEYWORDS):\n        return &quot;simple&quot;\n    if any(kw in q for kw in COMPLEX_KEYWORDS):\n        return &quot;complex&quot;\n    return &quot;medium&quot;\n\n\ndef route_model(query, tier=&quot;pro&quot;):\n    complexity = classify_complexity(query)\n    routing_table = {\n        &quot;simple&quot;: {&quot;free&quot;: &quot;gpt-4.1-nano&quot;, &quot;pro&quot;: &quot;gpt-4o-mini&quot;, &quot;enterprise&quot;: &quot;gpt-4o-mini&quot;},\n        &quot;medium&quot;: {&quot;free&quot;: &quot;gpt-4o-mini&quot;, &quot;pro&quot;: &quot;claude-sonnet-4&quot;, &quot;enterprise&quot;: &quot;claude-sonnet-4&quot;},\n        &quot;complex&quot;: {&quot;free&quot;: &quot;gpt-4o-mini&quot;, &quot;pro&quot;: &quot;gpt-4o&quot;, &quot;enterprise&quot;: &quot;claude-opus-4&quot;},\n    }\n    model = routing_table[complexity].get(tier, &quot;gpt-4o-mini&quot;)\n    return {&quot;query&quot;: query, &quot;complexity&quot;: complexity, &quot;model&quot;: model, &quot;tier&quot;: tier}\n</code></pre>",
+      "lines": [
+        545,
+        568
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Run the Demo</h3>",
+      "lines": [
+        570,
+        570
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulate_llm_call(model, query):\n    input_tokens = len(query.split()) * 4 + 500\n    output_tokens = 150 + (len(query.split()) * 2)\n    latency = 200 + (output_tokens * 2)\n    return {\n        &quot;model&quot;: model,\n        &quot;response&quot;: f&quot;[Simulated {model} response to: {query[:50]}...]&quot;,\n        &quot;input_tokens&quot;: input_tokens,\n        &quot;output_tokens&quot;: output_tokens,\n        &quot;latency_ms&quot;: latency,\n    }\n\n\ndef run_demo():\n    print(&quot;=&quot; * 60)\n    print(&quot;  Caching, Rate Limiting &amp; Cost Optimization Demo&quot;)\n    print(&quot;=&quot; * 60)\n\n    print(&quot;\\n--- Model Pricing ---&quot;)\n    for model, pricing in list(MODEL_PRICING.items())[:6]:\n        cost_1k = calculate_cost(model, 1000, 500)\n        print(f&quot;  {model}: ${cost_1k['total_cost']:.6f} per 1K in + 500 out&quot;)\n\n    print(&quot;\\n--- Cost Comparison: 100K Requests ---&quot;)\n    for model in [&quot;gpt-4o&quot;, &quot;gpt-4o-mini&quot;, &quot;claude-sonnet-4&quot;, &quot;claude-haiku-3.5&quot;]:\n        cost = calculate_cost(model, 1000 * 100_000, 500 * 100_000)\n        print(f&quot;  {model}: ${cost['total_cost']:.2f}&quot;)\n\n    print(&quot;\\n--- Anthropic Cache Savings ---&quot;)\n    no_cache = calculate_cost(&quot;claude-sonnet-4&quot;, 2000, 500, 0)\n    with_cache = calculate_cost(&quot;claude-sonnet-4&quot;, 2000, 500, 1500)\n    saving = no_cache[&quot;total_cost&quot;] - with_cache[&quot;total_cost&quot;]\n    print(f&quot;  Without cache: ${no_cache['total_cost']:.6f}&quot;)\n    print(f&quot;  With 1500 cached tokens: ${with_cache['total_cost']:.6f}&quot;)\n    print(f&quot;  Savings per call: ${saving:.6f} ({saving/no_cache['total_cost']*100:.1f}%)&quot;)\n\n    exact_cache = ExactCache(max_size=100, ttl_seconds=300)\n    semantic_cache = SemanticCache(similarity_threshold=0.75, max_size=100)\n    rate_limiter = TokenBucketRateLimiter()\n    tracker = CostTracker(monthly_budget=100.0)\n\n    print(&quot;\\n--- Exact Cache ---&quot;)\n    messages_1 = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the return policy?&quot;}]\n    result = exact_cache.get(&quot;gpt-4o-mini&quot;, messages_1, 0.0)\n    print(f&quot;  First lookup: {'HIT' if result else 'MISS'}&quot;)\n    exact_cache.put(&quot;gpt-4o-mini&quot;, messages_1, 0.0, &quot;You can return items within 30 days.&quot;)\n    result = exact_cache.get(&quot;gpt-4o-mini&quot;, messages_1, 0.0)\n    print(f&quot;  Second lookup: {'HIT' if result else 'MISS'} -&gt; {result}&quot;)\n    result = exact_cache.get(&quot;gpt-4o-mini&quot;, messages_1, 0.7)\n    print(f&quot;  With temp=0.7: {'HIT' if result else 'MISS (non-deterministic, skip cache)'}&quot;)\n    print(f&quot;  Stats: {exact_cache.stats()}&quot;)\n\n    print(&quot;\\n--- Semantic Cache ---&quot;)\n    test_queries = [\n        (&quot;What is the return policy?&quot;, &quot;Items can be returned within 30 days with receipt.&quot;),\n        (&quot;How do I return an item?&quot;, None),\n        (&quot;What are your store hours?&quot;, &quot;We are open 9am-9pm Monday through Saturday.&quot;),\n        (&quot;When does the store open?&quot;, None),\n        (&quot;Tell me about quantum computing&quot;, &quot;Quantum computers use qubits...&quot;),\n        (&quot;Explain quantum mechanics&quot;, None),\n    ]\n    for query, response in test_queries:\n        cached = semantic_cache.get(query)\n        if cached:\n            print(f&quot;  '{query[:40]}' -&gt; CACHE HIT (sim={cached['similarity']}, original='{cached['original_query'][:40]}')&quot;)\n        elif response:\n            semantic_cache.put(query, response)\n            print(f&quot;  '{query[:40]}' -&gt; MISS (stored)&quot;)\n        else:\n            print(f&quot;  '{query[:40]}' -&gt; MISS (no match)&quot;)\n    print(f&quot;  Stats: {semantic_cache.stats()}&quot;)\n\n    print(&quot;\\n--- Rate Limiting ---&quot;)\n    for i in range(12):\n        check = rate_limiter.check(&quot;user_1&quot;, 1000, &quot;free&quot;)\n        if check[&quot;allowed&quot;]:\n            rate_limiter.consume(&quot;user_1&quot;, 1000, &quot;free&quot;)\n        status = &quot;OK&quot; if check[&quot;allowed&quot;] else f&quot;BLOCKED ({check['reason']})&quot;\n        if i &lt; 5 or not check[&quot;allowed&quot;]:\n            print(f&quot;  Request {i+1}: {status}&quot;)\n    print(f&quot;  Usage: {rate_limiter.get_usage('user_1')}&quot;)\n\n    print(&quot;\\n--- Model Routing ---&quot;)\n    routing_queries = [\n        &quot;What time do you close?&quot;,\n        &quot;Summarize this quarterly earnings report&quot;,\n        &quot;Analyze the trade-offs between microservices and monoliths&quot;,\n        &quot;Hello&quot;,\n        &quot;Write code for a binary search tree with deletion&quot;,\n    ]\n    for q in routing_queries:\n        route = route_model(q, &quot;pro&quot;)\n        print(f&quot;  '{q[:50]}' -&gt; {route['model']} ({route['complexity']})&quot;)\n\n    print(&quot;\\n--- Full Pipeline: Before vs After Optimization ---&quot;)\n    queries = [\n        &quot;What is the return policy?&quot;,\n        &quot;How do I return something?&quot;,\n        &quot;What are your hours?&quot;,\n        &quot;When do you open?&quot;,\n        &quot;Explain the difference between TCP and UDP&quot;,\n        &quot;Compare TCP vs UDP protocols&quot;,\n        &quot;Hello&quot;,\n        &quot;What is your phone number?&quot;,\n        &quot;Write a Python function to sort a list&quot;,\n        &quot;Analyze the pros and cons of serverless architecture&quot;,\n    ]\n\n    print(&quot;\\n  [Before: no caching, single model (gpt-4o)]&quot;)\n    tracker_before = CostTracker(monthly_budget=1000.0)\n    for q in queries:\n        result = simulate_llm_call(&quot;gpt-4o&quot;, q)\n        tracker_before.log_call(&quot;gpt-4o&quot;, result[&quot;input_tokens&quot;], result[&quot;output_tokens&quot;], latency_ms=result[&quot;latency_ms&quot;], cache_status=&quot;miss&quot;)\n    before = tracker_before.summary()\n    print(f&quot;  Total cost: ${before['total_cost']:.6f}&quot;)\n    print(f&quot;  Avg cost/call: ${before['avg_cost_per_call']:.6f}&quot;)\n    print(f&quot;  Avg latency: {before['avg_latency_ms']}ms&quot;)\n\n    print(&quot;\\n  [After: caching + routing + rate limiting]&quot;)\n    exact_c = ExactCache()\n    semantic_c = SemanticCache(similarity_threshold=0.75)\n    tracker_after = CostTracker(monthly_budget=1000.0)\n\n    for q in queries:\n        messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: q}]\n        cached = exact_c.get(&quot;gpt-4o&quot;, messages, 0.0)\n        if cached:\n            tracker_after.log_call(&quot;gpt-4o-mini&quot;, 0, 0, latency_ms=5, cache_status=&quot;hit&quot;)\n            continue\n        sem_cached = semantic_c.get(q)\n        if sem_cached:\n            tracker_after.log_call(&quot;gpt-4o-mini&quot;, 0, 0, latency_ms=15, cache_status=&quot;hit&quot;)\n            continue\n        route = route_model(q)\n        result = simulate_llm_call(route[&quot;model&quot;], q)\n        tracker_after.log_call(route[&quot;model&quot;], result[&quot;input_tokens&quot;], result[&quot;output_tokens&quot;], latency_ms=result[&quot;latency_ms&quot;], cache_status=&quot;miss&quot;)\n        exact_c.put(route[&quot;model&quot;], messages, 0.0, result[&quot;response&quot;])\n        semantic_c.put(q, result[&quot;response&quot;])\n\n    after = tracker_after.summary()\n    print(f&quot;  Total cost: ${after['total_cost']:.6f}&quot;)\n    print(f&quot;  Avg cost/call: ${after['avg_cost_per_call']:.6f}&quot;)\n    print(f&quot;  Avg latency: {after['avg_latency_ms']}ms&quot;)\n    print(f&quot;  Cache hit rate: {after['cache_hit_rate']:.0%}&quot;)\n\n    if before[&quot;total_cost&quot;] &gt; 0:\n        savings_pct = (1 - after[&quot;total_cost&quot;] / before[&quot;total_cost&quot;]) * 100\n        print(f&quot;\\n  SAVINGS: {savings_pct:.1f}% cost reduction&quot;)\n        print(f&quot;  Latency improvement: {(1 - after['avg_latency_ms'] / before['avg_latency_ms']) * 100:.1f}% faster&quot;)\n\n    print(&quot;\\n--- Budget Alerts Demo ---&quot;)\n    alert_tracker = CostTracker(monthly_budget=0.01)\n    for i in range(5):\n        alert_tracker.log_call(&quot;gpt-4o&quot;, 5000, 2000, latency_ms=500)\n    print(f&quot;  Total spent: ${alert_tracker.total_cost():.6f} / ${alert_tracker.monthly_budget}&quot;)\n    for alert in alert_tracker.alerts:\n        print(f&quot;  ALERT [{alert['level'].upper()}]: {alert['message']}&quot;)\n\n    print(&quot;\\n--- Cost Breakdown by Model ---&quot;)\n    multi_tracker = CostTracker(monthly_budget=500.0)\n    for _ in range(50):\n        multi_tracker.log_call(&quot;gpt-4o-mini&quot;, 800, 200, latency_ms=150)\n    for _ in range(30):\n        multi_tracker.log_call(&quot;claude-sonnet-4&quot;, 1500, 500, latency_ms=400)\n    for _ in range(10):\n        multi_tracker.log_call(&quot;gpt-4o&quot;, 2000, 800, latency_ms=600)\n    for _ in range(10):\n        multi_tracker.log_call(&quot;claude-opus-4&quot;, 3000, 1000, latency_ms=1200)\n    breakdown = multi_tracker.cost_by_model()\n    for model, data in sorted(breakdown.items(), key=lambda x: x[1][&quot;cost&quot;], reverse=True):\n        print(f&quot;  {model}: {data['calls']} calls, ${data['cost']:.6f}, {data['input_tokens']:,} in / {data['output_tokens']:,} out&quot;)\n    print(f&quot;  Total: ${multi_tracker.total_cost():.6f}&quot;)\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;  Demo complete.&quot;)\n    print(&quot;=&quot; * 60)\n\n\nif __name__ == &quot;__main__&quot;:\n    run_demo()\n</code></pre>",
+      "lines": [
+        572,
+        753
+      ]
+    }
+  ]
+}

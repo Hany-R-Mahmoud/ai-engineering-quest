@@ -1,0 +1,79 @@
+{
+  "id": "p07-U004",
+  "heading": "Build It",
+  "header": "<p>RNNs process tokens one at a time. Transformers process all tokens at once. That single architectural bet changed every scaling curve in deep learning after 2017.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 (Deep Learning Core), Phase 5 · 09 (Sequence-to-Sequence), Phase 5 · 10 (Attention Mechanism)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>No neural network here — we simulate the core bottleneck numerically so you feel the gap on your laptop.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: measure serial depth</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. We build two functions. One encodes a sequence as a chain of additions (serial, like an RNN). One encodes it as a parallel reduction (broadcast, like attention). Same math, different dependency graph.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rnn_style(xs):\n    h = 0.0\n    for x in xs:\n        h = 0.9 * h + x   # can't parallelize: h depends on previous h\n    return h\n\ndef attention_style(xs):\n    return sum(xs) / len(xs)  # every x is independent\n</code></pre>",
+      "lines": [
+        50,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We time both on sequences up to 100,000 elements. The RNN version is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and a single CPU pipeline. Even in pure Python, the attention-style reduction beats it at length ≥ 1,000 because Python's <code>sum()</code> is implemented in C and iterates without interpreter overhead per step.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: count theoretical operations</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both algorithms do N adds. The difference is <em>dependency depth</em>: how many operations must happen sequentially before the next can start. RNN depth = N. Attention depth = log(N) with a tree reduction, or 1 with a parallel scan. Depth, not op count, decides GPU time.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: empirical scaling on long sequences</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We print a timing table that makes the <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> gap visible. On a 2026 Mac laptop, sequences under 1,000 elements are too fast to measure. Sequences of 100,000 show a clean linear scan. Scale that to a 16,384-token transformer with a 12-layer LSTM equivalent and you see why training wall-clock was a blocker in 2016.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    }
+  ]
+}

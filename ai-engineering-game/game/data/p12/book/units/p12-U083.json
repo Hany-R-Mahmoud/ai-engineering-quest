@@ -1,0 +1,191 @@
+{
+  "id": "p12-U083",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Every VLM we have seen so far keeps images and text separate. Visual tokens come from a vision encoder, flow into a projector, then meet text inside the LLM. The vision and text vocabularies never overlap. Chameleon (Meta, May 2024) asked: what if they did? Train a VQ-VAE that turns an image into a sequence of discrete tokens from a shared vocabulary. Every multimodal document is now one sequence — text tokens and image tokens interleaved, a single autoregressive loss. Side effect: the model can generate mixed-modality outputs — alternating text and image tokens in a single inference call. This lesson reads the early-fusion thesis and builds a toy version end to end.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, VQ-VAE tokenizer + interleaved decoder)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05, Phase 8 (Generative AI)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>VQ-VAE as image tokenizer</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tokenizer is a vector-quantized variational autoencoder. The architecture:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Encoder: CNN + ViT that maps image to a spatial feature map, say 32x32 features of dim 256.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Codebook: a learned vocabulary of K vectors (Chameleon uses 8192), also dim 256.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Quantization: for each spatial feature, look up the nearest codebook entry by L2 distance. Replace the continuous feature with the integer index.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Decoder: CNN that takes quantized features back to pixels.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training: VAE reconstruction loss + commitment loss + codebook loss. The codebook indices form a discrete alphabet for images.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For Chameleon: one image becomes 32*32 = 1024 tokens drawn from a vocabulary of 8192. Put those image IDs in the same ID space as the text BPE tokens. Chameleon's single tokenizer has 65,536 entries, and that count already includes the 8192 image codes and the special tokens such as the image separators. The transformer sees one sequence, one loss.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The shared vocabulary</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chameleon's vocabulary combines text tokens, image tokens, and modality separators. Each token has a single ID. The input embedding layer maps every ID to a D-dim hidden vector. The output projection maps hidden back to vocab logits. Softmax picks the next token, whatever modality.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Separators matter: <code>&lt;image&gt;</code> and <code>&lt;/image&gt;</code> tags bracket the image-token sequence. At generation time, if the model emits <code>&lt;image&gt;</code>, downstream software knows the next 1024 tokens are VQ indices to send to the decoder for pixel rendering.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mixed-modality generation</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Inference is next-token prediction in the shared vocabulary. Example prompt: &quot;Draw a cat and describe it.&quot; Chameleon emits:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&lt;image&gt; 4821 1029 2891 ... (1024 image tokens) &lt;/image&gt;\nThe cat is orange, sitting on a windowsill...\n</code></pre>",
+      "lines": [
+        54,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model picks the order autonomously — it may produce image then text, text then image, or interleave. Same decoder, same loss.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare to adapter VLMs where generation is text-only. Chameleon reopens the question of model output modalities.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Training stability — QK-Norm, dropout, LayerNorm ordering</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Early-fusion training is unstable at scale. Chameleon's paper documents three tricks:</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>QK-Norm. Apply LayerNorm to the query and key projections inside attention, before the dot product. Prevents logit magnitude explosion at depth. Used by multiple post-2024 large models.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Dropout placement. Dropout after every residual-add, not just after attention and MLP. More regularization required when gradients from image tokens can dominate.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LayerNorm ordering. Pre-LN on the residual branch (standard), plus an extra LN on the skip connection of the last block. Stabilizes final-layer gradient flow.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without these tricks, 34B-param Chameleon training diverged at multiple checkpoints. With them, it converges. The training recipe is as much of the contribution as the architecture.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    }
+  ]
+}

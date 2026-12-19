@@ -1,0 +1,127 @@
+{
+  "id": "p02-U128",
+  "heading": "Build It",
+  "header": "<p>When 99% of your data is &quot;normal,&quot; accuracy is a lie.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09 (especially evaluation metrics)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Generate an imbalanced dataset</h3>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\n\ndef make_imbalanced_data(n_majority=950, n_minority=50, seed=42):\n    rng = np.random.RandomState(seed)\n\n    X_maj = rng.randn(n_majority, 2) * 1.0 + np.array([0.0, 0.0])\n    X_min = rng.randn(n_minority, 2) * 0.8 + np.array([2.5, 2.5])\n\n    X = np.vstack([X_maj, X_min])\n    y = np.concatenate([np.zeros(n_majority), np.ones(n_minority)])\n\n    shuffle_idx = rng.permutation(len(y))\n    return X[shuffle_idx], y[shuffle_idx]\n</code></pre>",
+      "lines": [
+        224,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: SMOTE from scratch</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def euclidean_distance(a, b):\n    return np.sqrt(np.sum((a - b) ** 2))\n\n\ndef find_k_neighbors(X, idx, k):\n    distances = []\n    for i in range(len(X)):\n        if i == idx:\n            continue\n        d = euclidean_distance(X[idx], X[i])\n        distances.append((i, d))\n    distances.sort(key=lambda x: x[1])\n    return [d[0] for d in distances[:k]]\n\n\ndef smote(X_minority, k=5, n_synthetic=100, seed=42):\n    rng = np.random.RandomState(seed)\n    n_samples = len(X_minority)\n    k = min(k, n_samples - 1)\n    synthetic = []\n\n    for _ in range(n_synthetic):\n        idx = rng.randint(0, n_samples)\n        neighbors = find_k_neighbors(X_minority, idx, k)\n        neighbor_idx = neighbors[rng.randint(0, len(neighbors))]\n        t = rng.random()\n        new_point = X_minority[idx] + t * (X_minority[neighbor_idx] - X_minority[idx])\n        synthetic.append(new_point)\n\n    return np.array(synthetic)\n</code></pre>",
+      "lines": [
+        243,
+        274
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Random oversampling and undersampling</h3>",
+      "lines": [
+        276,
+        276
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def random_oversample(X, y, seed=42):\n    rng = np.random.RandomState(seed)\n    classes, counts = np.unique(y, return_counts=True)\n    max_count = counts.max()\n\n    X_resampled = list(X)\n    y_resampled = list(y)\n\n    for cls, count in zip(classes, counts):\n        if count &lt; max_count:\n            cls_indices = np.where(y == cls)[0]\n            n_needed = max_count - count\n            chosen = rng.choice(cls_indices, size=n_needed, replace=True)\n            X_resampled.extend(X[chosen])\n            y_resampled.extend(y[chosen])\n\n    X_out = np.array(X_resampled)\n    y_out = np.array(y_resampled)\n    shuffle = rng.permutation(len(y_out))\n    return X_out[shuffle], y_out[shuffle]\n\n\ndef random_undersample(X, y, seed=42):\n    rng = np.random.RandomState(seed)\n    classes, counts = np.unique(y, return_counts=True)\n    min_count = counts.min()\n\n    X_resampled = []\n    y_resampled = []\n\n    for cls in classes:\n        cls_indices = np.where(y == cls)[0]\n        chosen = rng.choice(cls_indices, size=min_count, replace=False)\n        X_resampled.extend(X[chosen])\n        y_resampled.extend(y[chosen])\n\n    X_out = np.array(X_resampled)\n    y_out = np.array(y_resampled)\n    shuffle = rng.permutation(len(y_out))\n    return X_out[shuffle], y_out[shuffle]\n</code></pre>",
+      "lines": [
+        278,
+        319
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Logistic regression with class weights</h3>",
+      "lines": [
+        321,
+        321
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sigmoid(z):\n    return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))\n\n\ndef logistic_regression_weighted(X, y, weights, lr=0.01, epochs=200):\n    n_samples, n_features = X.shape\n    w = np.zeros(n_features)\n    b = 0.0\n\n    for _ in range(epochs):\n        z = X @ w + b\n        pred = sigmoid(z)\n        error = pred - y\n        weighted_error = error * weights\n\n        gradient_w = (X.T @ weighted_error) / n_samples\n        gradient_b = np.mean(weighted_error)\n\n        w -= lr * gradient_w\n        b -= lr * gradient_b\n\n    return w, b\n\n\ndef compute_class_weights(y):\n    classes, counts = np.unique(y, return_counts=True)\n    n_samples = len(y)\n    n_classes = len(classes)\n    weight_map = {}\n    for cls, count in zip(classes, counts):\n        weight_map[cls] = n_samples / (n_classes * count)\n    return np.array([weight_map[yi] for yi in y])\n</code></pre>",
+      "lines": [
+        323,
+        356
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Threshold tuning</h3>",
+      "lines": [
+        358,
+        358
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def find_optimal_threshold(y_true, y_probs, metric=&quot;f1&quot;):\n    best_threshold = 0.5\n    best_score = -1.0\n\n    for threshold in np.arange(0.05, 0.96, 0.01):\n        y_pred = (y_probs &gt;= threshold).astype(int)\n        tp = np.sum((y_pred == 1) &amp; (y_true == 1))\n        fp = np.sum((y_pred == 1) &amp; (y_true == 0))\n        fn = np.sum((y_pred == 0) &amp; (y_true == 1))\n\n        if metric == &quot;f1&quot;:\n            precision = tp / (tp + fp) if (tp + fp) &gt; 0 else 0.0\n            recall = tp / (tp + fn) if (tp + fn) &gt; 0 else 0.0\n            score = 2 * precision * recall / (precision + recall) if (precision + recall) &gt; 0 else 0.0\n        elif metric == &quot;recall&quot;:\n            score = tp / (tp + fn) if (tp + fn) &gt; 0 else 0.0\n        elif metric == &quot;precision&quot;:\n            score = tp / (tp + fp) if (tp + fp) &gt; 0 else 0.0\n\n        if score &gt; best_score:\n            best_score = score\n            best_threshold = threshold\n\n    return best_threshold, best_score\n</code></pre>",
+      "lines": [
+        360,
+        385
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Evaluation functions</h3>",
+      "lines": [
+        387,
+        387
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def confusion_matrix_values(y_true, y_pred):\n    tp = np.sum((y_pred == 1) &amp; (y_true == 1))\n    tn = np.sum((y_pred == 0) &amp; (y_true == 0))\n    fp = np.sum((y_pred == 1) &amp; (y_true == 0))\n    fn = np.sum((y_pred == 0) &amp; (y_true == 1))\n    return tp, tn, fp, fn\n\n\ndef compute_metrics(y_true, y_pred):\n    tp, tn, fp, fn = confusion_matrix_values(y_true, y_pred)\n    accuracy = (tp + tn) / (tp + tn + fp + fn)\n    precision = tp / (tp + fp) if (tp + fp) &gt; 0 else 0.0\n    recall = tp / (tp + fn) if (tp + fn) &gt; 0 else 0.0\n    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) &gt; 0 else 0.0\n\n    denom = np.sqrt(float((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)))\n    mcc = (tp * tn - fp * fn) / denom if denom &gt; 0 else 0.0\n\n    return {\n        &quot;accuracy&quot;: accuracy,\n        &quot;precision&quot;: precision,\n        &quot;recall&quot;: recall,\n        &quot;f1&quot;: f1,\n        &quot;mcc&quot;: mcc,\n    }\n</code></pre>",
+      "lines": [
+        389,
+        415
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Compare all approaches</h3>",
+      "lines": [
+        417,
+        417
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>X, y = make_imbalanced_data(950, 50, seed=42)\nsplit = int(0.8 * len(y))\nX_train, X_test = X[:split], X[split:]\ny_train, y_test = y[:split], y[split:]\n\n# Baseline: no treatment\nw_base, b_base = logistic_regression_weighted(\n    X_train, y_train, np.ones(len(y_train)), lr=0.1, epochs=300\n)\nprobs_base = sigmoid(X_test @ w_base + b_base)\npreds_base = (probs_base &gt;= 0.5).astype(int)\n\n# Oversampled\nX_over, y_over = random_oversample(X_train, y_train)\nw_over, b_over = logistic_regression_weighted(\n    X_over, y_over, np.ones(len(y_over)), lr=0.1, epochs=300\n)\npreds_over = (sigmoid(X_test @ w_over + b_over) &gt;= 0.5).astype(int)\n\n# SMOTE\nminority_mask = y_train == 1\nX_minority = X_train[minority_mask]\nsynthetic = smote(X_minority, k=5, n_synthetic=len(y_train) - 2 * int(minority_mask.sum()))\nX_smote = np.vstack([X_train, synthetic])\ny_smote = np.concatenate([y_train, np.ones(len(synthetic))])\nw_sm, b_sm = logistic_regression_weighted(\n    X_smote, y_smote, np.ones(len(y_smote)), lr=0.1, epochs=300\n)\npreds_smote = (sigmoid(X_test @ w_sm + b_sm) &gt;= 0.5).astype(int)\n\n# Class weights\nsample_weights = compute_class_weights(y_train)\nw_cw, b_cw = logistic_regression_weighted(\n    X_train, y_train, sample_weights, lr=0.1, epochs=300\n)\nprobs_cw = sigmoid(X_test @ w_cw + b_cw)\npreds_cw = (probs_cw &gt;= 0.5).astype(int)\n\n# Threshold tuning (tune on a validation slice of the training set, not the test set)\nval_split = int(0.75 * len(y_train))\nX_tr, X_val = X_train[:val_split], X_train[val_split:]\ny_tr, y_val = y_train[:val_split], y_train[val_split:]\nw_val, b_val = logistic_regression_weighted(\n    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300\n)\nprobs_val = sigmoid(X_val @ w_val + b_val)\nbest_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric=&quot;f1&quot;)\npreds_thresh = (probs_cw &gt;= best_thresh).astype(int)\n</code></pre>",
+      "lines": [
+        419,
+        468
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code file runs all of this in a single script and prints results.</p>",
+      "lines": [
+        470,
+        470
+      ]
+    }
+  ]
+}

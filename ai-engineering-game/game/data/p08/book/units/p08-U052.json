@@ -1,0 +1,96 @@
+{
+  "id": "p08-U052",
+  "heading": "The Concept",
+  "header": "<p>Ho, Jain, Abbeel (2020) gave the field a recipe it could not quit. Destroy the data with noise over a thousand small steps. Train one neural net to predict the noise. Reverse the process at inference. Today every mainstream image, video, 3D, and music model runs on this loop, possibly with flow matching or consistency tricks on top.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-06/ddpm.svg\" width=\"900\" height=\"500\" alt=\"DDPM: forward noise, reverse denoise\" loading=\"lazy\"><figcaption>DDPM: forward noise, reverse denoise</figcaption></figure>",
+      "lines": [
+        18,
+        18
+      ],
+      "asset": "book/assets/p08-06/ddpm.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Forward process <math><mi>q</mi></math>.</strong> Add Gaussian noise in <math><mi>T</mi></math> small steps. The closed form — the reason the math is tractable — is that the cumulative step is also Gaussian:</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msqrt><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></msqrt><mo>⋅</mo><msub><mi>x</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        22,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mrow><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub><mo>=</mo><msubsup><mo movablelimits=\"false\">∏</mo><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mi>t</mi></msubsup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mi>s</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for a schedule of <math><msub><mi>β</mi><mi>t</mi></msub></math>. Pick <math><msub><mi>β</mi><mi>t</mi></msub></math> from 1e-4 to 0.02 linearly over <math><mrow><mi>T</mi><mo>=</mo><mn>1000</mn></mrow></math> steps and <math><msub><mi>x</mi><mi>T</mi></msub></math> is approximately <math><mrow><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Reverse process <math><msub><mi>p</mi><mi>θ</mi></msub></math>.</strong> Learn a neural net <math><mrow><msub><mi>ϵ</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> that predicts the noise that was added. Given <math><msub><mi>x</mi><mi>t</mi></msub></math>, denoise by:</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><mfrac><mn>1</mn><msqrt><msub><mi>α</mi><mi>t</mi></msub></msqrt></mfrac><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><mfrac><msub><mi>β</mi><mi>t</mi></msub><msqrt><mrow><mn>1</mn><mo>−</mo><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></mrow></msqrt></mfrac><mo>⋅</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo>+</mo><msub><mi>σ</mi><mi>t</mi></msub><mo>⋅</mo><mi>z</mi></mrow></math>",
+      "lines": [
+        30,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><msub><mi>σ</mi><mi>t</mi></msub></math> is either <math><msqrt><msub><mi>β</mi><mi>t</mi></msub></msqrt></math> or a learned variance. The expression is ugly but it is just algebra — solving for <math><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></math> given the posterior <math><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and substituting <math><msub><mi>x</mi><mn>0</mn></msub></math> with its noise-predicted estimate.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training loss.</strong></p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>L</mi><mtext>simple</mtext></msub><mo>=</mo><msub><mi>𝔼</mi><mrow><msub><mi>x</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><mi>t</mi><mo separator=\"true\">,</mo><mi>ϵ</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">‖</mo><mi>ϵ</mi><mo>−</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msqrt><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></msqrt><mo>⋅</mo><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></mrow></msqrt><mo>⋅</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">‖</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        38,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sample <math><msub><mi>x</mi><mn>0</mn></msub></math> from data, pick a random <math><mi>t</mi></math>, sample <math><mrow><mi>ϵ</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, compute the noisy <math><msub><mi>x</mi><mi>t</mi></msub></math> in one shot via the closed form, and regress on the noise. One loss, no minimax, no KL, no reparameterization tricks.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sampling.</strong> Start <math><mrow><msub><mi>x</mi><mi>T</mi></msub><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Iterate the reverse step from <math><mrow><mi>t</mi><mo>=</mo><mi>T</mi></mrow></math> to 1. Done.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "id": "p06-U017",
+  "heading": "The Concept",
+  "header": "<p>Everything from &quot;dog barking vs siren&quot; to &quot;which language is this&quot; is audio classification. The features are mels. The architecture moves each decade. The evaluation stays AUC, F1, and per-class recall.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 3 · 06 (CNNs), Phase 5 · 08 (CNNs &amp; RNNs for Text)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-03/audio-classification.svg\" width=\"880\" height=\"460\" alt=\"Audio classification ladder: k-NN on MFCCs to AST to BEATs\" loading=\"lazy\"><figcaption>Audio classification ladder: k-NN on MFCCs to AST to BEATs</figcaption></figure>",
+      "lines": [
+        18,
+        18
+      ],
+      "asset": "book/assets/p06-03/audio-classification.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>k-NN on MFCCs (the 1990s baseline).</strong> Flatten MFCCs per clip, compute cosine similarity to a labeled bank, return majority vote of the top K. Surprisingly strong on clean, small datasets (Speech Commands, ESC-50). Runs with no GPU.</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>2D CNN on log-mels (2015-2019).</strong> Treat the <code>(T, n_mels)</code> log-mel as an image. Apply ResNet-18 or VGG-style. Global mean pool the time axis. Softmax over classes. Still the baseline in most 2026 kaggle competitions.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Audio Spectrogram Transformer, AST (2021-2024).</strong> Patchify the log-mel (e.g. 16×16 patches), add position embeddings, feed to a ViT. State of the art on AudioSet (mAP 0.485) for supervised learning.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>BEATs and WavLM-base (2024-2026).</strong> Self-supervised pretraining on millions of hours. Fine-tune on your task with 1-10% of the supervised data you would have needed. In 2026 this is the default starting point for non-speech audio. BEATs-iter3 beats AST by 1-2 mAP on AudioSet while using 1/4 the compute.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Whisper-encoder as a frozen backbone (2024).</strong> Take Whisper's encoder, drop the decoder, attach a linear classifier. Near-SOTA on language ID and simple event classification with zero audio augmentation. The &quot;free lunch&quot; baseline.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Class imbalance is the real challenge</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ESC-50: 50 classes, 40 clips each — balanced, easy. UrbanSound8K: 10 classes, imbalanced 10:1. AudioSet: 632 classes with a 100,000:1 long tail. Techniques that work:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Balanced sampling during training (not in evaluation).</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mixup: linearly interpolate two clips (and their labels) as augmentation.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SpecAugment: mask random time and frequency bands. Simple; critical.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Multiclass exclusive (Speech Commands): top-1 accuracy, top-5 accuracy.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Multiclass multi-label (AudioSet, UrbanSound-style): mean average precision (mAP).</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Heavily imbalanced: per-class recall + macro F1.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>2026 numbers you should know:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Benchmark</th>\n<th>Baseline</th>\n<th>SOTA 2026</th>\n<th>Source</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>ESC-50</td>\n<td>82% (AST)</td>\n<td>97.0% (BEATs-iter3)</td>\n<td>BEATs paper (2024)</td>\n</tr>\n<tr>\n<td>AudioSet mAP</td>\n<td>0.485 (AST)</td>\n<td>0.548 (BEATs-iter3)</td>\n<td>HEAR leaderboard 2026</td>\n</tr>\n<tr>\n<td>Speech Commands v2</td>\n<td>98% (CNN)</td>\n<td>99.0% (Audio-MAE)</td>\n<td>HEAR v2 results</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        46,
+        50
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-03/audio-classification.svg\" width=\"880\" height=\"460\" alt=\"Audio classification ladder: k-NN on MFCCs to AST to BEATs\" loading=\"lazy\"><figcaption>Audio classification ladder: k-NN on MFCCs to AST to BEATs</figcaption></figure>",
+      "lines": [
+        52,
+        54
+      ],
+      "asset": "book/assets/p06-03/audio-classification.svg"
+    }
+  ]
+}

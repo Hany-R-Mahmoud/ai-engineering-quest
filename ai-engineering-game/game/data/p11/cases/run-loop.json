@@ -1,0 +1,327 @@
+{
+  "cases": [
+    {
+      "id": "p11-K17-C01",
+      "tag": "p11-K17",
+      "mode": "event-verify",
+      "lesson": "p11-17",
+      "rules": [
+        "p11-K17"
+      ],
+      "variant": "first-pass",
+      "ask": "A refund workflow needs a manager to approve before the send step. Replay the run.",
+      "initialState": {
+        "plan": null
+      },
+      "events": [
+        {
+          "id": "e-1",
+          "kind": "step",
+          "updates": {
+            "plan": "draft"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-2",
+          "kind": "step",
+          "updates": {
+            "risk": "high"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-3",
+          "kind": "interrupt",
+          "resumed": true,
+          "updates": {
+            "approved": true
+          }
+        },
+        {
+          "id": "e-4",
+          "kind": "step",
+          "updates": {
+            "sent": true
+          }
+        },
+        {
+          "id": "e-5",
+          "kind": "verify",
+          "expect": {
+            "plan": "draft",
+            "approved": true,
+            "sent": true
+          }
+        }
+      ],
+      "hasCheckpointer": true,
+      "hasInterrupt": true
+    },
+    {
+      "id": "p11-K17-C02",
+      "tag": "p11-K17",
+      "mode": "event-verify",
+      "lesson": "p11-17",
+      "rules": [
+        "p11-K17"
+      ],
+      "variant": "practice",
+      "ask": "A data job crashes after its third step. Replay the run and check the final state.",
+      "initialState": {
+        "stage": "start",
+        "rows": 0
+      },
+      "events": [
+        {
+          "id": "e-1",
+          "kind": "step",
+          "updates": {
+            "stage": "extract"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-2",
+          "kind": "step",
+          "updates": {
+            "stage": "clean"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-3",
+          "kind": "step",
+          "updates": {
+            "rows": 900
+          }
+        },
+        {
+          "id": "e-4",
+          "kind": "crash"
+        },
+        {
+          "id": "e-5",
+          "kind": "step",
+          "updates": {
+            "rows": 900
+          }
+        },
+        {
+          "id": "e-6",
+          "kind": "verify",
+          "expect": {
+            "stage": "clean",
+            "rows": 900
+          }
+        }
+      ],
+      "hasCheckpointer": true,
+      "hasInterrupt": true
+    },
+    {
+      "id": "p11-K17-C03",
+      "tag": "p11-K17",
+      "mode": "event-verify",
+      "lesson": "p11-17",
+      "rules": [
+        "p11-K17"
+      ],
+      "variant": "practice",
+      "ask": "A publishing workflow stops at a human review step that nobody has answered yet. Replay the run.",
+      "initialState": {
+        "draft": null
+      },
+      "events": [
+        {
+          "id": "e-1",
+          "kind": "step",
+          "updates": {
+            "draft": "v1"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-2",
+          "kind": "step",
+          "updates": {
+            "checked": true
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-3",
+          "kind": "interrupt",
+          "resumed": false
+        },
+        {
+          "id": "e-4",
+          "kind": "step",
+          "updates": {
+            "published": true
+          }
+        },
+        {
+          "id": "e-5",
+          "kind": "verify",
+          "expect": {
+            "published": true
+          }
+        }
+      ],
+      "hasCheckpointer": true,
+      "hasInterrupt": true
+    },
+    {
+      "id": "p11-K17-C04",
+      "tag": "p11-K17",
+      "mode": "event-verify",
+      "lesson": "p11-17",
+      "rules": [
+        "p11-K17"
+      ],
+      "variant": "practice",
+      "ask": "The service restarts right after an approval. Check that the approval survived.",
+      "initialState": {
+        "step": 0
+      },
+      "events": [
+        {
+          "id": "e-1",
+          "kind": "step",
+          "updates": {
+            "step": 1,
+            "ticket": "open"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-2",
+          "kind": "interrupt",
+          "resumed": true,
+          "updates": {
+            "approved": true
+          }
+        },
+        {
+          "id": "e-3",
+          "kind": "checkpoint"
+        },
+        {
+          "id": "e-4",
+          "kind": "crash"
+        },
+        {
+          "id": "e-5",
+          "kind": "verify",
+          "expect": {
+            "ticket": "open",
+            "approved": true
+          }
+        }
+      ],
+      "hasCheckpointer": true,
+      "hasInterrupt": true
+    },
+    {
+      "id": "p11-K17-C05",
+      "tag": "p11-K17",
+      "mode": "event-verify",
+      "lesson": "p11-17",
+      "rules": [
+        "p11-K17"
+      ],
+      "variant": "misconception",
+      "ask": "A discussion loop keeps its state only in memory. The process dies once. Replay the run and check recovery.",
+      "initialState": {
+        "topic": null
+      },
+      "events": [
+        {
+          "id": "e-1",
+          "kind": "step",
+          "updates": {
+            "topic": "invoice"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-2",
+          "kind": "step",
+          "updates": {
+            "summary": "drafted"
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-3",
+          "kind": "crash"
+        },
+        {
+          "id": "e-4",
+          "kind": "verify",
+          "expect": {
+            "topic": "invoice",
+            "summary": "drafted"
+          }
+        }
+      ],
+      "hasCheckpointer": false,
+      "hasInterrupt": true
+    },
+    {
+      "id": "p11-K17-C06",
+      "tag": "p11-K17",
+      "mode": "event-verify",
+      "lesson": "p11-17",
+      "rules": [
+        "p11-K17"
+      ],
+      "variant": "replay",
+      "ask": "A crash comes right after the first checkpoint. Replay the run and check the final state.",
+      "initialState": {
+        "count": 0
+      },
+      "events": [
+        {
+          "id": "e-1",
+          "kind": "step",
+          "updates": {
+            "a": 1
+          },
+          "checkpoint": true
+        },
+        {
+          "id": "e-2",
+          "kind": "crash"
+        },
+        {
+          "id": "e-3",
+          "kind": "step",
+          "updates": {
+            "b": 2
+          }
+        },
+        {
+          "id": "e-4",
+          "kind": "interrupt",
+          "resumed": true,
+          "updates": {
+            "ok": true
+          }
+        },
+        {
+          "id": "e-5",
+          "kind": "verify",
+          "expect": {
+            "a": 1,
+            "b": 2,
+            "ok": true
+          }
+        }
+      ],
+      "hasCheckpointer": true,
+      "hasInterrupt": true
+    }
+  ]
+}

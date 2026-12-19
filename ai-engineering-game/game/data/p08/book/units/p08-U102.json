@@ -1,0 +1,72 @@
+{
+  "id": "p08-U102",
+  "heading": "The Concept",
+  "header": "<p>Audio is a 1-D signal at 16-48 kHz. A five-second clip is 80-240k samples. No transformer attends to that sequence directly. The solution for every production audio model in 2026 is the same: a neural codec (Encodec, SoundStream, DAC) compresses audio to discrete tokens at 50-75 Hz, and a transformer or diffusion model generates tokens.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Audio Features), Phase 6 · 04 (ASR), Phase 8 · 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-11/audio-generation.svg\" width=\"900\" height=\"520\" alt=\"Audio generation: codec tokens + transformer or diffusion\" loading=\"lazy\"><figcaption>Audio generation: codec tokens + transformer or diffusion</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p08-11/audio-generation.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Neural audio codecs</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Encodec (Meta, 2022), SoundStream (Google, 2021), Descript Audio Codec (DAC, 2023). A convolutional encoder compresses waveform to a per-timestep vector; residual vector quantization (RVQ) converts each vector to a cascade of K codebook indices. Decoder reverses it. 24 kHz audio at 2 kbps using 8 RVQ codebooks at 75 Hz = 600 tokens/sec.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>waveform (16000 samples/sec)\n    └─ encoder conv ─┐\n                     ├─ RVQ layer 1 → indices at 75 Hz\n                     ├─ RVQ layer 2 → indices at 75 Hz\n                     ├─ ...\n                     └─ RVQ layer 8\n</code></pre>",
+      "lines": [
+        28,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Two generative paradigms on top</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Token-autoregressive.</strong> Flatten RVQ tokens into a sequence, run a decoder-only transformer. MusicGen uses &quot;delayed parallel&quot; to emit K codebook streams in parallel with per-stream offsets. VALL-E generates speech tokens from a text prompt + 3-second voice sample.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Latent diffusion.</strong> Pack codec tokens as continuous latents or model them with categorical diffusion. Stable Audio 2.5 uses flow matching on continuous audio latents. AudioLDM 2 uses text-to-mel-to-audio diffusion.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2024-2026 trend: flow matching is winning for music (faster inference, cleaner samples) while token-AR still dominates speech because it is naturally causal and streams well.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "id": "p16-U177",
+  "heading": "Concept",
+  "header": "<p>The reference taxonomy for 2026 is <strong>MAST</strong> (Cemri et al., NeurIPS 2025, arXiv:2503.13657), derived from 1642 execution traces across 7 state-of-the-art open-source MAS showing <strong>41–86.7% failure rate</strong>. Three root categories: <strong>Specification Problems</strong> (41.77%) — role ambiguity, unclear task definitions; <strong>Coordination Failures</strong> (36.94%) — communication breakdowns, state desync; <strong>Verification Gaps</strong> (21.30%) — missing validation, absent quality checks. The <strong>Groupthink</strong> family (arXiv:2508.05687) adds: monoculture collapse (same base model → correlated failures), conformity bias (agents reinforce each other's errors), deficient theory of mind, mixed-motive dynamics, cascading reliability failures. Cascading example: retry storms where a payment failure triggers order retries, which trigger inventory retries, which overwhelm inventory service (10x load in seconds — needs circuit breakers). Memory poisoning: one agent's hallucination enters shared memory, downstream agents treat it as fact; accuracy decays gradually, making root-cause diagnosis painful. <strong>STRATUS</strong> (NeurIPS 2025) reports 1.5x mitigation-success improvement via specialized detection / diagnosis / validation agents. This lesson treats failure modes as first-class engineering targets.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 13 (Shared Memory), Phase 16 · 14 (Consensus and BFT), Phase 16 · 15 (Voting and Debate Topology)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>MAST categories</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Specification Problems (41.77% of failures).</strong> The agent's task was not defined tightly enough. Examples:</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Role ambiguity: two agents both think they are the reviewer.</li></ul>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Task underspecified: &quot;summarize this&quot; when the user wanted a specific angle.</li></ul>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Success criteria implicit: the agent cannot tell if it succeeded.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigations:</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Write explicit role contracts. Each agent's prompt states what it does <em>and what it does not do</em>.</li></ul>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Acceptance tests per task. Before the agent starts, define &quot;done looks like X.&quot;</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pre-flight spec check: a separate agent reviews the task definition before dispatch.</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Coordination Failures (36.94%).</strong> Communication or state breakdowns.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Examples:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Two agents update shared state without synchronization.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Message lost between agents (queue failure, timeout).</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>State drift: agent A thinks the task is done; agent B is still executing.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigations:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Versioned shared state with optimistic concurrency.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Explicit acknowledgment for critical messages (retry until acked).</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Periodic state-sync checkpoints; detect drift early.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Verification Gaps (21.30%).</strong> No independent check on outputs.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Examples:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>One agent claims success; no one verifies.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Chain of agents each trusts the prior's output.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Test coverage missing on the emergent composed behavior.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigations:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Independent verifier agent (Lesson 13). Read-only, independent source access.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Explicit handoff contract: &quot;A's output must pass checker C before B starts.&quot;</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Outcome logging for post-hoc analysis.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Groupthink family (arXiv:2508.05687)</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five related failures when agents homogenize or mimic each other:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Monoculture collapse.</strong> Same base model or training data → correlated errors. When three agents share an LLM, they share its hallucinations.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Conformity bias.</strong> Agents adjust toward the loudest or most-confident peer, even when wrong.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Deficient ToM.</strong> Agents fail to model each other's beliefs; coordination falls apart (Lesson 18).</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mixed-motive dynamics.</strong> Agents with partially-aligned incentives drift toward compromise-middle, which satisfies no one.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Cascading reliability failures.</strong> One component's error pattern triggers error patterns in dependent components.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cascading example — the retry storm</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A classic 2026 incident pattern:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>payment service fails 10% of requests\n   ↓\norder agent retries payment (exponential backoff but naive)\n   ↓\neach retry is a new order-inventory check\n   ↓\ninventory service sees 2x normal load\n   ↓\ninventory service starts timing out\n   ↓\nevery order retries inventory check\n   ↓\ninventory service sees 10x normal load\n   ↓\ncluster goes down\n</code></pre>",
+      "lines": [
+        73,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix is classical: <strong>circuit breakers</strong>. When downstream error rate exceeds threshold, short-circuit with cached or default results. Plus capped retry budgets per request.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Circuit breakers are one of the few multi-agent failure mitigations you borrow directly from distributed systems without modification.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Memory poisoning (revisited)</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From Lesson 13: one agent's hallucination becomes shared-memory fact; downstream agents reason on the poisoned fact. In MAST terms, this is a verification gap at the shared-memory layer.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradual accuracy decay is the symptom. You do not get a crash; you get slow drift that is hard to root-cause.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigation: append-only log, provenance, unwritable verifier. Already covered in Lesson 13.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    }
+  ]
+}

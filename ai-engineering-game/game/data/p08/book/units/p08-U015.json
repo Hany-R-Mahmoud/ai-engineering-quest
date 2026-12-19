@@ -1,0 +1,39 @@
+{
+  "id": "p08-U015",
+  "heading": "Pitfalls",
+  "header": "<p>A plain autoencoder compresses then reconstructs. It memorizes. It does not generate. Add one trick — force the code to look Gaussian — and you get a sampler. That single trick, the reparameterization of <math><mrow><mi>z</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>σ</mi><mo>⋅</mo><mi>ϵ</mi></mrow></math>, is why every latent-diffusion and flow-matching image model you use in 2026 has a VAE at the input.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 3 · 07 (CNNs), Phase 8 · 01 (Taxonomy)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Posterior collapse.</strong> KL term drives <math><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>→</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> so aggressively that <math><mi>z</mi></math> carries no info about <math><mi>x</mi></math>. Fix: β-annealing (start <math><mrow><mi>β</mi><mo>=</mo><mn>0</mn></mrow></math>, ramp to 1), free bits, or skip the KL on inactive dimensions.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Blurry samples.</strong> The Gaussian decoder likelihood implies MSE reconstruction, which is Bayes-optimal for L2 (the mean) — the mean of a set of plausible digits is a fuzzy digit. Fix: discrete decoder (VQ-VAE, NVAE), or use the VAE only as an encoder and stack diffusion on the latents (this is what Stable Diffusion does).</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>β too large, too early.</strong> See posterior collapse. Start at <math><mrow><mi>β</mi><mo>≈</mo><mn>0.01</mn></mrow></math> and ramp.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Latent dim too small.</strong> 16-D works for MNIST, 256-D for ImageNet 256², 2048-D for ImageNet 1024². Stable Diffusion's VAE compresses 512×512×3 → 64×64×4 (8x downsample per side, 64x in spatial area; channels go from 3 to 4, so about 48x fewer values overall).</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    }
+  ]
+}

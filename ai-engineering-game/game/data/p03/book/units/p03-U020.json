@@ -1,0 +1,232 @@
+{
+  "id": "p03-U020",
+  "heading": "The Concept",
+  "header": "<p>Backpropagation is the algorithm that makes learning possible. Without it, neural networks are just expensive random number generators.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.02 (Multi-Layer Networks)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Chain Rule, Applied to Networks</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You saw the chain rule in Phase 01, Lesson 05. Quick recap: if <math><mrow><mi>y</mi><mo>=</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, then <math><mrow><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msup><mi>g</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. You multiply derivatives along the chain.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In a neural network, the &quot;chain&quot; is the sequence of operations from input to loss. Each layer applies weights, adds biases, passes through an activation. The loss function compares the final output to the target. Backpropagation traces this chain backward, computing how each operation contributed to the error.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Computational Graphs</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every forward pass builds a graph. Each node is an operation (multiply, add, sigmoid). Each edge carries a value forward and a gradient backward.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    x[&quot;x&quot;] --&gt; mul[&quot;*&quot;]\n    w[&quot;w&quot;] --&gt; mul\n    mul -- &quot;z1 = w*x&quot; --&gt; add[&quot;+&quot;]\n    b[&quot;b&quot;] --&gt; add\n    add -- &quot;z2 = z1 + b&quot; --&gt; sig[&quot;sigmoid&quot;]\n    sig -- &quot;a = sigmoid(z2)&quot; --&gt; loss[&quot;Loss&quot;]\n    y[&quot;target&quot;] --&gt; loss\n</code></pre>",
+      "lines": [
+        37,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Forward pass: values flow left to right. <math><mi>x</mi></math> and <math><mi>w</mi></math> produce <math><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mi>w</mi><mi>x</mi></mrow></math>. Add <math><mi>b</mi></math> to get <math><msub><mi>z</mi><mn>2</mn></msub></math>. Sigmoid gives activation <math><mi>a</mi></math>. Compare <math><mi>a</mi></math> to target <math><mi>y</mi></math> using the loss function.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Backward pass: gradients flow right to left. Start with <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><mi>a</mi></mrow></math> (how loss changes with the activation). Multiply by <math><mrow><mi>∂</mi><mi>a</mi><mi>/</mi><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></math> (sigmoid derivative). That gives <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></math>. Split into <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><mi>b</mi></mrow></math> (which equals <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></math>, since <math><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><mi>b</mi></mrow></math>) and <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub></mrow></math>. Then <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><mi>w</mi><mo>=</mo><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub><mo>⋅</mo><mi>x</mi></mrow></math> and <math><mrow><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><mi>x</mi><mo>=</mo><mi>∂</mi><mi>L</mi><mi>/</mi><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub><mo>⋅</mo><mi>w</mi></mrow></math>.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every node in the graph has one job during the backward pass: take the gradient coming from above, multiply by its local derivative, and pass it down.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Forward vs Backward</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TB\n    subgraph Forward[&quot;Forward Pass&quot;]\n        direction LR\n        f1[&quot;Input x&quot;] --&gt; f2[&quot;z = Wx + b&quot;]\n        f2 --&gt; f3[&quot;a = sigmoid(z)&quot;]\n        f3 --&gt; f4[&quot;Loss = (a - y)^2&quot;]\n    end\n    subgraph Backward[&quot;Backward Pass&quot;]\n        direction RL\n        b4[&quot;dL/dL = 1&quot;] --&gt; b3[&quot;dL/da = 2(a-y)&quot;]\n        b3 --&gt; b2[&quot;dL/dz = dL/da * a(1-a)&quot;]\n        b2 --&gt; b1[&quot;dL/dW = dL/dz * x\\ndL/db = dL/dz&quot;]\n    end\n    Forward --&gt; Backward\n</code></pre>",
+      "lines": [
+        56,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The forward pass stores every intermediate value: z, a, the inputs to each layer. The backward pass needs these stored values to compute gradients. This is the memory-computation tradeoff at the heart of backprop. You trade memory (storing activations) for speed (one pass instead of millions).</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient Flow Through a Network</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 3-layer network, gradients chain through every layer:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph RL\n    L[&quot;Loss&quot;] -- &quot;dL/da3&quot; --&gt; L3[&quot;Layer 3\\na3 = sigmoid(z3)&quot;]\n    L3 -- &quot;dL/dz3 = dL/da3 * sigmoid'(z3)&quot; --&gt; L2[&quot;Layer 2\\na2 = sigmoid(z2)&quot;]\n    L2 -- &quot;dL/dz2 = dL/da2 * sigmoid'(z2)&quot; --&gt; L1[&quot;Layer 1\\na1 = sigmoid(z1)&quot;]\n    L1 -- &quot;dL/dz1 = dL/da1 * sigmoid'(z1)&quot; --&gt; I[&quot;Input&quot;]\n</code></pre>",
+      "lines": [
+        79,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At each layer, the gradient gets multiplied by the sigmoid derivative. The sigmoid derivative is <math><mrow><mi>a</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, which maxes out at 0.25 (when <math><mrow><mi>a</mi><mo>=</mo><mn>0.5</mn></mrow></math>). Three layers deep, the gradient has been multiplied by at most <math><mrow><msup><mn>0.25</mn><mn>3</mn></msup><mo>=</mo><mn>0.0156</mn></mrow></math>. Ten layers deep: <math><mrow><msup><mn>0.25</mn><mn>10</mn></msup><mo>=</mo><mn>0.000001</mn></mrow></math>.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Vanishing Gradients</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the vanishing gradient problem. Sigmoid squashes its output between 0 and 1. Its derivative is always less than 0.25. Stack enough sigmoid layers and gradients shrink to nothing. Early layers barely learn because they receive near-zero gradients.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>sigmoid(z):     Output range [0, 1]\nsigmoid'(z):    Max value 0.25 (at z = 0)\n\nAfter 5 layers:   gradient * 0.25^5 = 0.001x original\nAfter 10 layers:  gradient * 0.25^10 = 0.000001x original\n</code></pre>",
+      "lines": [
+        93,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is why deep sigmoid networks are nearly impossible to train. The fix -- ReLU and its variants -- is the subject of Lesson 04. For now, understand that backprop works perfectly. The problem is what it's working through.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Deriving Gradients for a 2-Layer Network</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Concrete math for a network with input <math><mi>x</mi></math>, hidden layer with sigmoid, output layer with sigmoid, and MSE loss.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Forward pass:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>z</mi><mn>1</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>a</mi><mn>1</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>z</mi><mn>2</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>W</mi><mn>2</mn></msub><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>a</mi><mn>2</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>L</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mn>2</mn></msub><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        109,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Backward pass (applying chain rule step by step):</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>a</mi><mn>2</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mn>2</mn></msub><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><msub><mi>a</mi><mn>2</mn></msub></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>a</mi><mn>2</mn></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>a</mi><mn>2</mn></msub></mrow></mfrac><mo>⋅</mo><mfrac><mrow><mi>∂</mi><msub><mi>a</mi><mn>2</mn></msub></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mn>2</mn><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mn>2</mn></msub><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msub><mi>a</mi><mn>2</mn></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>W</mi><mn>2</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></mfrac><mo>⋅</mo><msub><mi>a</mi><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>b</mi><mn>2</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>a</mi><mn>1</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>2</mn></msub></mrow></mfrac><mo>⋅</mo><msub><mi>W</mi><mn>2</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><msub><mi>a</mi><mn>1</mn></msub></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>a</mi><mn>1</mn></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>a</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>a</mi><mn>1</mn></msub></mrow></mfrac><mo>⋅</mo><mfrac><mrow><mi>∂</mi><msub><mi>a</mi><mn>1</mn></msub></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>W</mi><mn>1</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub></mrow></mfrac><mo>⋅</mo><mi>x</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>b</mi><mn>1</mn></msub></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mn>1</mn></msub></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        121,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every gradient is a product of local derivatives traced back from the loss. That's all backpropagation is.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-03/p03-U020--backprop-vanishing.webp\" width=\"1280\" height=\"800\" alt=\"backprop-vanishing\" loading=\"lazy\"><figcaption>backprop-vanishing</figcaption></figure>",
+      "lines": [
+        138,
+        140
+      ],
+      "asset": "book/assets/p03-03/p03-U020--backprop-vanishing.webp"
+    }
+  ]
+}

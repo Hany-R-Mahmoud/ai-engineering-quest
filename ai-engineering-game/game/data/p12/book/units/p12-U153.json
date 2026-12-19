@@ -1,0 +1,63 @@
+{
+  "id": "p12-U153",
+  "heading": "The Problem",
+  "header": "<p>GPT-4o's product demo in May 2024 was disruptive not because of the underlying model but because of the product shape — a voice interface where you talk, the model sees what the camera sees, and it talks back in under 250ms. The open ecosystem spent the rest of 2024 and 2025 racing to reach that product surface. Qwen2.5-Omni (March 2025) is the reference open design: a Thinker (large text-generating transformer) plus a Talker (parallel speech-generating transformer), linked by streaming speech tokens. Mini-Omni simplified it, Moshi matched its latency, GLM-4-Voice extended it to Chinese. This lesson reads the Thinker-Talker architecture and the latency budget that makes streaming real-time dialogue work.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, streaming pipeline latency simulator + VAD loop), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 19 (audio-LLMs), Phase 12 · 16 (any-to-any)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A real-time voice assistant has to do a lot, fast:</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Hear the user. Real-time speech tokenization, voice activity detection (VAD) to know when they're done speaking.</li></ol>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Optionally see. Camera input at 2-4 FPS, streamed into the Thinker alongside audio.</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Think. Compose a response conditioned on the conversation history.</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Speak. Synthesize audio tokens, decode to waveform, stream to the user's speakers.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each step adds latency. Conversational-feel requires total round-trip &lt; 500ms — below that, the user stops noticing the lag. GPT-4o claims ~250ms. Moshi ~160ms. Qwen2.5-Omni ~350-500ms.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every component needs to stream. Nothing can be &quot;batch everything then decode.&quot;</p>",
+      "lines": [
+        28,
+        28
+      ]
+    }
+  ]
+}

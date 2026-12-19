@@ -1,0 +1,111 @@
+{
+  "id": "p10-U163",
+  "heading": "Use It",
+  "header": "<p>State space models (SSMs) and transformers want different things. Transformers buy quality via attention at quadratic cost. SSMs buy linear-time inference and constant memory via a recurrence but lag quality. AI21's Jamba (March 2024) and Jamba 1.5 (August 2024) put them in the same model: 1 Transformer layer for every 7 Mamba layers, MoE on every other block, and a 256k context window that fits on a single 80GB GPU. Mamba-3 (ICLR 2026) tightens the SSM side with complex-valued state spaces and MIMO projections. This lesson reads both architectures end to end and explains why the hybrid recipe has survived three years of scaling when pure-SSM and pure-Transformer long-context attempts have not.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, layer-mix calculator), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 14 (open-model architectures), Phase 10 · 17 (native sparse attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> is a memory calculator for hybrid architectures. Given an SSM-Transformer ratio and a hidden-size / layer-count config, it computes:</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>KV cache at target context.</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SSM state memory.</li></ul>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Total memory at context N for a range of model shapes.</li></ul>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The calculator supports:</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pure-Transformer baseline (KV cache grows with N).</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Jamba-style 1:7 hybrid.</li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pure-SSM (no KV cache at all).</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The numbers are direct from the Jamba-1 and Jamba-1.5 papers for published shapes and extrapolated for hypothetical variants.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Integration considerations for a real deployment:</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Most production inference servers (vLLM, SGLang) support Jamba and Mamba. Check the specific version.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>At 256k context, Jamba's memory advantage shows up in concurrent-request throughput. On the same VRAM you fit more Jamba sequences than Transformer sequences.</li></ul>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mamba-3 as a standalone model is not yet shipping in production — research preview at 1.5B.</li></ul>",
+      "lines": [
+        151,
+        151
+      ]
+    }
+  ]
+}

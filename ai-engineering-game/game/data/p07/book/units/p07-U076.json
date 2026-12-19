@@ -1,0 +1,95 @@
+{
+  "id": "p07-U076",
+  "heading": "Use It",
+  "header": "<p>A dense 70B transformer activates every parameter for every token. A 671B MoE activates only 37B per token and beats it on every benchmark. Sparsity is the most important scaling idea of the decade.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>HuggingFace loading:</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained(&quot;mistralai/Mixtral-8x22B-v0.1&quot;)\n</code></pre>",
+      "lines": [
+        131,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>2026 production inference: vLLM supports MoE routing natively. SGLang has the fastest expert-parallel path. Both automatically handle top-k selection and expert parallelism.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When to pick MoE:</strong></p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You want frontier quality at lower inference cost per token.</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You have the VRAM / expert-parallel infrastructure.</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Your workload is token-heavy (chat, code) not context-heavy (long docs).</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When NOT to pick MoE:</strong></p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Edge deployment — you pay full storage for any active FLOP.</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Latency-critical single-user serving — expert routing adds overhead.</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Small models (&lt;7B) — MoE's quality advantage only appears above a compute threshold (~6B active params).</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    }
+  ]
+}

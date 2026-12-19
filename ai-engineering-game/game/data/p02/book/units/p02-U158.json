@@ -1,0 +1,31 @@
+{
+  "id": "p02-U158",
+  "heading": "The Problem",
+  "header": "<p>A feature has one definition and two readers. Training reads its history as of each label time, and serving reads its latest value. When the two readers disagree, the model sees inputs that it never trained on.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 08 (Feature Engineering), 13 (ML Pipelines), 15 (Time Series), and 19 (ML System Design)</dd></div><div><dt>Time</dt><dd>~100 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A team builds a churn model. Each label says whether a user made no purchase in the 30 days after a label day. The team joins the labels to the user feature table on <code>user_id</code> and trains a rule on <code>days_since_last_purchase</code>. Offline accuracy is 0.948.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On live traffic, the model does worse than an older and simpler version. The feature table held the newest value for each user, from weeks after the label days. A user whose last purchase was on day 115 showed 60 idle days in the day 175 snapshot, so the feature contained the answer. Meanwhile, another team wrote the serving features again in a different service. Their 30-day window included one extra day, and their default for a new user was -1 instead of 365.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both defects have the same cause. Training and serving computed &quot;the same feature&quot; in two different ways. This lesson builds the pieces of a feature store from scratch. You write a registry, a backfill, a point-in-time join, an online store with a TTL, and a skew check. The demo reproduces both defects with numbers.</p>",
+      "lines": [
+        25,
+        25
+      ]
+    }
+  ]
+}

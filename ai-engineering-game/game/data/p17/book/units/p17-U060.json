@@ -1,0 +1,151 @@
+{
+  "id": "p17-U060",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Five metrics decide whether an inference deployment is working. TTFT is prefill plus queue plus network. TPOT (often reported as ITL, though tools disagree on whether ITL counts the first token) is the memory-bound decode cost per token. End-to-end latency is TTFT plus TPOT times output length. Throughput is tokens per second aggregated across the fleet. But the one that matters for product is goodput — the fraction of requests that met every SLO simultaneously. High throughput at low goodput means you are processing tokens that never reach users on time. Reference numbers for Llama-3.1-8B-Instruct on TRT-LLM in 2026: mean TTFT 162 ms, mean TPOT 7.33 ms, mean E2E 1,093 ms. Always report P50, P90, P99 — never just mean. And watch the measurement trap: GenAI-Perf excludes TTFT from ITL calculation, LLMPerf includes it; two tools disagree on TPOT for the same run.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy percentile calculator and goodput reporter)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>TTFT — time to first token</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>TTFT = queue_time + network_request + prefill_time</code></p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prefill dominates when prompts are long. On Llama-3.3-70B FP8 on H100, a 32k prompt takes ~800 ms of pure prefill. Queue time is scheduler behavior under load. Network request is wire time including TLS. TTFT is the latency the user sees before anything streams back.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>TPOT / ITL — inter-token latency</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Many names for one quantity. <code>TPOT</code> (time per output token), <code>ITL</code> (inter-token latency), <code>decode latency per token</code> — all the same. It is the time between consecutive streamed tokens after the first.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>TPOT = (decode_forward_time + scheduler_overhead) / tokens_produced</code></p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On the same Llama-3.3-70B H100 stack with chunked prefill, TPOT mean ~7 ms. Without chunked prefill, during a long prefill on a neighboring sequence, TPOT can spike to 50 ms. Watch P99, not mean.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>E2E latency</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>E2E = TTFT + TPOT * output_tokens + network_response</code></p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For long outputs (&gt;500 tokens), E2E is TPOT-dominated. For short outputs with long prompts, E2E is TTFT-dominated. Report output-length-conditioned E2E.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Throughput</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>throughput = total_output_tokens / elapsed_time</code></p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Aggregate metric. Tells you fleet efficiency. Does not tell you individual-request health.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Goodput — the metric you actually care about</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>goodput = fraction of requests meeting (TTFT &lt;= a) AND (TPOT &lt;= b) AND (E2E &lt;= c)</code></p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The SLO is a multi-constraint. A request is &quot;good&quot; only if every constraint held. Goodput is the share. Some papers and dashboards report goodput as a rate instead: requests per second that meet every SLO. Multiply the share by the request rate to convert. High throughput at 60% goodput is failure. Lower throughput at 99% goodput is the target.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2026, goodput is the metric used in MLPerf Inference v6.0 submissions and in internal SLA tracking at AI platform providers.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    }
+  ]
+}

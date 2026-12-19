@@ -1,0 +1,344 @@
+{
+  "id": "p13-U011",
+  "heading": "The Concept",
+  "header": "<p>The three frontier providers converged on the same tool-call loop in 2024 and then diverged on everything else. OpenAI uses <code>tools</code> and <code>tool_calls</code>. Anthropic uses <code>tool_use</code> and <code>tool_result</code> blocks. Gemini uses <code>functionDeclarations</code> and unique-id correlation. This lesson diffs the three side by side so code that ships on one provider does not break when you port it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, schema translators)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 01 (the tool interface)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The common structure</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every provider needs five things:</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Tool list.</strong> Per-tool name, description, and input schema.</li></ol>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Tool choice.</strong> Force a specific tool, forbid tools, or let the model decide.</li></ol>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Call emission.</strong> Structured output naming the tool and arguments.</li></ol>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Call id.</strong> Correlate the response to the right call (matters for parallel).</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Result injection.</strong> A message or block that ties the result back to the call.</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Shape diffs, field by field</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Aspect</th>\n<th>OpenAI</th>\n<th>Anthropic</th>\n<th>Gemini</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Declaration envelope</td>\n<td><code>{type: &quot;function&quot;, function: {...}}</code></td>\n<td><code>{name, description, input_schema}</code></td>\n<td><code>{functionDeclarations: [{...}]}</code></td>\n</tr>\n<tr>\n<td>Schema field</td>\n<td><code>parameters</code></td>\n<td><code>input_schema</code></td>\n<td><code>parameters</code></td>\n</tr>\n<tr>\n<td>Response container</td>\n<td><code>tool_calls[]</code> on assistant message</td>\n<td><code>content[]</code> of type <code>tool_use</code></td>\n<td><code>parts[]</code> of type <code>functionCall</code></td>\n</tr>\n<tr>\n<td>Arguments type</td>\n<td>stringified JSON</td>\n<td>parsed object</td>\n<td>parsed object</td>\n</tr>\n<tr>\n<td>Id format</td>\n<td><code>call_...</code> (OpenAI generates)</td>\n<td><code>toolu_...</code> (Anthropic)</td>\n<td>UUID (Gemini 3+)</td>\n</tr>\n<tr>\n<td>Result block</td>\n<td>role <code>tool</code>, <code>tool_call_id</code></td>\n<td><code>user</code> with <code>tool_result</code>, <code>tool_use_id</code></td>\n<td><code>functionResponse</code> with matching <code>id</code></td>\n</tr>\n<tr>\n<td>Force-a-tool</td>\n<td><code>tool_choice: {type: &quot;function&quot;, function: {name}}</code></td>\n<td><code>tool_choice: {type: &quot;tool&quot;, name}</code></td>\n<td><code>tool_config: {function_calling_config: {mode: &quot;ANY&quot;}}</code></td>\n</tr>\n<tr>\n<td>Forbid tools</td>\n<td><code>tool_choice: &quot;none&quot;</code></td>\n<td><code>tool_choice: {type: &quot;none&quot;}</code></td>\n<td><code>mode: &quot;NONE&quot;</code></td>\n</tr>\n<tr>\n<td>Strict schema</td>\n<td><code>strict: true</code></td>\n<td><code>strict: true</code> per tool (opt-in)</td>\n<td><code>responseSchema</code> at request level</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        45,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Limits you will actually hit</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> 128 tools per request. Schema depth 5. Argument string &lt;= 8192 bytes. Strict mode requires no <code>$ref</code>, no <code>oneOf</code>/<code>anyOf</code>/<code>allOf</code> with overlap, every property listed in <code>required</code>.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> 64 tools per request. Schema depth effectively unbounded but practical limit 10. Strict tool use is opt-in with <code>strict: true</code> on the tool definition. Without it, the schema is a contract the model tends to follow, not a guarantee.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> 64 functions per request. Schema types are OpenAPI 3.0 subset (slight divergence from JSON Schema 2020-12). Parallel calls unique-id since Gemini 3.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3><code>tool_choice</code> behavior</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three modes everyone supports, named differently.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Auto.</strong> Model picks tool or text. Default.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Required / Any.</strong> Model must call at least one tool.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>None.</strong> Model must not call tools.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plus one mode unique to each provider:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> Force a specific tool by name.</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> Force a specific tool by name; <code>disable_parallel_tool_use</code> flag separates single vs multi.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> <code>mode: &quot;VALIDATED&quot;</code> routes every response through a schema validator regardless of model intent.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parallel calls</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenAI's <code>parallel_tool_calls: true</code> (default) emits multiple calls in one assistant message. You run them all and reply with a batched tool-role message containing one entry per <code>tool_call_id</code>. Anthropic historically did single-call; <code>disable_parallel_tool_use: false</code> (default as of Claude 3.5) enables multi. Gemini 2 allowed parallel calls but did not give stable ids; Gemini 3 adds UUIDs so out-of-order responses correlate cleanly.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Streaming</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All three support streamed tool calls. The wire format differs:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> Delta chunks of <code>tool_calls[i].function.arguments</code> arrive incrementally. You accumulate until <code>finish_reason: &quot;tool_calls&quot;</code>.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> Block-start / block-delta / block-stop events. <code>input_json_delta</code> chunks carry partial arguments.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> <code>streamFunctionCallArguments</code> (new in Gemini 3) emits chunks with a <code>functionCallId</code> so multiple parallel calls can interleave.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Phase 13 · 03 goes deep on parallel + streaming reassembly. This lesson focuses on the declaration and single-call shapes.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Errors and repair</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Invalid-argument errors look different too.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI (non-strict).</strong> Model returns <code>arguments: &quot;{bad json}&quot;</code>, your JSON parse fails, you inject an error message and re-call.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI (strict).</strong> Validation happens during decoding; invalid JSON is impossible but <code>refusal</code> can appear.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic (non-strict).</strong> <code>input</code> may contain unexpected fields; the schema is advisory. Validate server-side. With <code>strict: true</code>, sampling is constrained to the schema.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> OpenAPI 3.0 quirk: <code>enum</code> on object fields silently ignored; validate yourself.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The translator pattern</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A canonical tool declaration in your code looks like this (you pick the shape):</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>Tool(\n    name=&quot;get_weather&quot;,\n    description=&quot;Use when ...&quot;,\n    input_schema={&quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {...}, &quot;required&quot;: [...]},\n    strict=True,\n)\n</code></pre>",
+      "lines": [
+        104,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three tiny functions translate it to the three provider shapes. The harness in <code>code/main.py</code> does exactly this, then round-trips a fake tool call through each provider's response shape. No network required — this lesson teaches the shapes, not the HTTP.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production teams wrap this translator in <code>AbstractToolset</code> (Pydantic AI), <code>UniversalToolNode</code> (LangGraph), or <code>BaseTool</code> (LlamaIndex). Phase 13 · 17 ships a gateway that exposes an OpenAI-shaped API in front of any of the three.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-02/provider-shapes.svg\" width=\"1000\" height=\"560\" alt=\"function call args\" loading=\"lazy\"><figcaption>function call args</figcaption></figure>",
+      "lines": [
+        117,
+        119
+      ],
+      "asset": "book/assets/p13-02/provider-shapes.svg"
+    }
+  ]
+}

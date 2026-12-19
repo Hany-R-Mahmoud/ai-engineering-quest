@@ -1,0 +1,119 @@
+{
+  "id": "p09-U081",
+  "heading": "Build It",
+  "header": "<p>1992: TD-Gammon beat human champions at backgammon with pure TD. 2016: AlphaGo beat Lee Sedol. 2017: AlphaZero dominated chess, shogi, and Go from scratch. 2025: DeepSeek-R1 proved the same recipe, with GRPO replacing PPO, works on reasoning. Games are the benchmark that drives every breakthrough in this phase.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 05 (DQN), Phase 9 · 08 (PPO), Phase 9 · 09 (RLHF), Phase 9 · 10 (MARL)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/main.py</code> implements <strong>GRPO in miniature</strong>: a bandit with multiple groups of samples. The algorithm is the same as on an LLM; only the policy and environment are simpler. It teaches the <em>loss</em> and the <em>group-relative advantage</em>, which is the 2024 innovation from DeepSeekMath.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a tiny verifier environment</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>QUESTIONS = [\n    {&quot;prompt&quot;: &quot;q1&quot;, &quot;correct&quot;: 3},\n    {&quot;prompt&quot;: &quot;q2&quot;, &quot;correct&quot;: 1},\n]\n\ndef verify(prompt_idx, answer_token):\n    return 1.0 if answer_token == QUESTIONS[prompt_idx][&quot;correct&quot;] else 0.0\n</code></pre>",
+      "lines": [
+        93,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In real GRPO the verifier runs unit tests or checks math equality.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: policy: softmax over K answer tokens per prompt</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def policy_probs(theta, p_idx):\n    return softmax(theta[p_idx])\n</code></pre>",
+      "lines": [
+        107,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Equivalent to the final-layer output of an LLM conditioned on a prompt.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: group sampling and group-relative advantage</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def grpo_step(theta, p_idx, G=8, beta=0.01, lr=0.1, rng=None):\n    probs = policy_probs(theta, p_idx)\n    samples = [sample(probs, rng) for _ in range(G)]\n    rewards = [verify(p_idx, s) for s in samples]\n    mean_r = sum(rewards) / G\n    std_r = stddev(rewards) + 1e-8\n    advs = [(r - mean_r) / std_r for r in rewards]\n\n    for a, A in zip(samples, advs):\n        grad = onehot(a) - probs\n        for i in range(len(probs)):\n            theta[p_idx][i] += lr * A * grad[i]\n    # KL penalty: pull theta toward reference\n    for i in range(len(probs)):\n        theta[p_idx][i] -= beta * (theta[p_idx][i] - reference[p_idx][i])\n</code></pre>",
+      "lines": [
+        116,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The group-relative advantage is the 2024 DeepSeek trick. No critic needed. The &quot;baseline&quot; is the group mean, and normalization uses group std.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: compare to REINFORCE baseline (value-free)</h3>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same setup, same compute, plain REINFORCE. GRPO converges faster and more stably.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: observe entropy and KL</h3>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same diagnostics as RLHF: mean KL to reference, policy entropy, reward-over-time. Once these stabilize, training is done.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    }
+  ]
+}

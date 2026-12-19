@@ -1,0 +1,31 @@
+{
+  "id": "p10-U123",
+  "heading": "The Problem",
+  "header": "<p>Softmax attention spreads a small amount of probability over every non-matching token. Over 100k tokens that noise adds up and drowns the signal. Differential Transformer (Ye et al., ICLR 2025) fixes it by computing attention as the difference of two softmaxes, subtracting the shared noise floor. DIFF V2 (Microsoft, January 2026) is the production-stack rewrite: matching decode latency to baseline Transformer, no custom kernels, FlashAttention-compatible. This lesson is V1 to V2 end-to-end, with a working toy implementation of the difference operation you can run in stdlib Python.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (self-attention), Phase 7 · 15 (attention variants), Phase 10 · 14 (architecture walkthrough)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Standard softmax attention has a mathematical property that turns into an operational headache at scale. For a query <code>q</code>, the attention weights are <code>softmax(qK^T / sqrt(d))</code>. Softmax can never produce exact zeros: every non-matching token gets some positive mass. That residual mass is noise, and it scales with context length. At 128k tokens, even if each non-matching token gets only 0.0001% of the probability, 127,999 of them combined contribute about 13% of the total. The model has to learn to route around a noise floor that grows with context.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Empirically this shows up as attention-head interference: hallucinated citations in long-context RAG, lost-in-the-middle failures on 100k-token retrieval tasks, and subtle accuracy degradation on needle-in-haystack benchmarks past 32k. The Differential Transformer paper (arXiv:2410.05258, ICLR 2025) measured the gap: DIFF Transformers hit lower perplexity, higher long-context accuracy, and fewer hallucinations than same-size baselines.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DIFF V1 had three problems that kept it out of frontier pre-training pipelines. Its value cache had to be loaded twice per decode step, it required custom CUDA kernels that broke FlashAttention compatibility, and its per-head RMSNorm destabilized long-run training at 70B-plus scale. DIFF V2 (Microsoft unilm blog, January 20, 2026) fixed all three. This lesson walks both versions, builds the difference operator, and benchmarks noise cancellation on a toy query.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    }
+  ]
+}

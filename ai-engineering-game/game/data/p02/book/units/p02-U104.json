@@ -1,0 +1,215 @@
+{
+  "id": "p02-U104",
+  "heading": "Build It",
+  "header": "<p>The &quot;naive&quot; assumption is wrong, and it works anyway. That's the beauty of it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-07 (classification, Bayes' theorem)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/naive_bayes.py</code> implements both MultinomialNB and GaussianNB from scratch.</p>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MultinomialNB</h3>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The from-scratch implementation:</p>",
+      "lines": [
+        240,
+        240
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>fit(X, y)</strong>: For each class, count the frequency of each feature. Add Laplace smoothing. Compute log probabilities. Store class priors (log of class frequencies).</li></ol>",
+      "lines": [
+        242,
+        242
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>predict_log_proba(X)</strong>: For each sample, compute <math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> + sum of <math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>feature</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for all classes. This is a matrix multiplication: X @ log_probs.T + log_priors.</li></ol>",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>predict(X)</strong>: Return the class with highest log probability.</li></ol>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class MultinomialNB:\n    def __init__(self, alpha=1.0):\n        self.alpha = alpha\n\n    def fit(self, X, y):\n        classes = np.unique(y)\n        n_classes = len(classes)\n        n_features = X.shape[1]\n\n        self.classes_ = classes\n        self.class_log_prior_ = np.zeros(n_classes)\n        self.feature_log_prob_ = np.zeros((n_classes, n_features))\n\n        for i, c in enumerate(classes):\n            X_c = X[y == c]\n            self.class_log_prior_[i] = np.log(X_c.shape[0] / X.shape[0])\n            counts = X_c.sum(axis=0) + self.alpha\n            self.feature_log_prob_[i] = np.log(counts / counts.sum())\n\n        return self\n</code></pre>",
+      "lines": [
+        248,
+        269
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: after fitting, prediction is just matrix multiplication plus a bias. This is why Naive Bayes is so fast.</p>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GaussianNB</h3>",
+      "lines": [
+        273,
+        273
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For continuous features, we estimate mean and variance per class per feature:</p>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class GaussianNB:\n    def __init__(self):\n        pass\n\n    def fit(self, X, y):\n        classes = np.unique(y)\n        self.classes_ = classes\n        self.means_ = np.zeros((len(classes), X.shape[1]))\n        self.vars_ = np.zeros((len(classes), X.shape[1]))\n        self.priors_ = np.zeros(len(classes))\n\n        for i, c in enumerate(classes):\n            X_c = X[y == c]\n            self.means_[i] = X_c.mean(axis=0)\n            self.vars_[i] = X_c.var(axis=0) + 1e-9\n            self.priors_[i] = X_c.shape[0] / X.shape[0]\n\n        return self\n</code></pre>",
+      "lines": [
+        277,
+        296
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prediction uses the Gaussian PDF per feature, multiplied across features (added in log space).</p>",
+      "lines": [
+        298,
+        298
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Demo: Text Classification</h3>",
+      "lines": [
+        300,
+        300
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code generates synthetic bag-of-words data simulating two classes (tech articles vs sports articles). Each class has a different word frequency distribution. MultinomialNB classifies them using word counts.</p>",
+      "lines": [
+        302,
+        302
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The synthetic data works like this: we create 200 &quot;words&quot; (feature columns). Words 0-39 have high frequency in tech articles and low in sports. Words 80-119 have high frequency in sports and low in tech. Words 40-79 are medium frequency in both. This creates a realistic scenario where some words are strong class indicators and others are noise.</p>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Demo: Continuous Features</h3>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code generates Iris-like data (3 classes, 4 features, Gaussian clusters). GaussianNB classifies using per-class mean and variance. Each class has a different center (mean vector) and different spread (variance), mimicking real-world data where measurements differ systematically between categories.</p>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code also demonstrates:</p>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Smoothing comparison:</strong> Training MultinomialNB with different alpha values to show the effect of smoothing strength on accuracy.</li></ul>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Training size experiment:</strong> How NB accuracy improves as training data grows from 20 to 1600 samples. NB reaches decent accuracy even with very few samples -- this is its main advantage.</li></ul>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Confusion matrix:</strong> Per-class precision, recall, and F1 score to show where NB makes mistakes.</li></ul>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Prediction Speed</h3>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Naive Bayes prediction is a matrix multiplication. For <math><mi>n</mi></math> samples with <math><mi>d</mi></math> features and <math><mi>k</mi></math> classes:</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MultinomialNB: one matrix multiply <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>×</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo lspace=\"0.2222em\" rspace=\"0.2222em\">@</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>d</mi><mo>×</mo><mi>k</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>d</mi><mo>⋅</mo><mi>k</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ul>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GaussianNB: <math><mrow><mi>n</mi><mo>⋅</mo><mi>k</mi></mrow></math> Gaussian PDF evaluations, each over <math><mi>d</mi></math> features = <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>d</mi><mo>⋅</mo><mi>k</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ul>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both are linear in every dimension. Compare this to KNN (which requires distance computation to all training points) or SVM with RBF kernel (which requires kernel evaluation against all support vectors). NB is faster by orders of magnitude at prediction time.</p>",
+      "lines": [
+        321,
+        321
+      ]
+    }
+  ]
+}

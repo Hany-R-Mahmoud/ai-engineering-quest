@@ -1,0 +1,136 @@
+{
+  "id": "p07-U012",
+  "heading": "Build It",
+  "header": "<p>Self-attention lets every token in a sequence look at every other token and decide how much each one matters: every word asks &quot;who matters to me?&quot; and learns the answer. In this lesson you build scaled dot-product and multi-head self-attention from scratch in NumPy, with query, key, and value projections and a causal mask.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 (Deep Learning Core), Phase 5 Lesson 10 (Sequence-to-Sequence)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-02/p07-U012--iso-machine--self-attention.webp\" width=\"1280\" height=\"800\" alt=\"self attention\" loading=\"lazy\"><figcaption>self attention</figcaption></figure>",
+      "lines": [
+        172,
+        174
+      ],
+      "asset": "book/assets/p07-02/p07-U012--iso-machine--self-attention.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Softmax from scratch</h3>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Softmax converts raw logits into probabilities. Subtract the max for numerical stability.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef softmax(x):\n    shifted = x - np.max(x, axis=-1, keepdims=True)\n    exp_x = np.exp(shifted)\n    return exp_x / np.sum(exp_x, axis=-1, keepdims=True)\n\nlogits = np.array([2.0, 1.0, 0.1])\nprint(f&quot;logits:  {logits}&quot;)\nprint(f&quot;softmax: {softmax(logits)}&quot;)\nprint(f&quot;sum:     {softmax(logits).sum():.4f}&quot;)\n</code></pre>",
+      "lines": [
+        180,
+        192
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Scaled dot-product attention</h3>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core function. Takes Q, K, V matrices and returns the attention output plus the weight matrix.</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def scaled_dot_product_attention(Q, K, V):\n    dk = Q.shape[-1]\n    scores = Q @ K.T / np.sqrt(dk)\n    weights = softmax(scores)\n    output = weights @ V\n    return output, weights\n</code></pre>",
+      "lines": [
+        198,
+        205
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Self-attention class with learned projections</h3>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A full self-attention module with Wq, Wk, Wv weight matrices initialized with Xavier-like scaling.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SelfAttention:\n    def __init__(self, d_model, dk, dv, seed=42):\n        rng = np.random.default_rng(seed)\n        scale = np.sqrt(2.0 / (d_model + dk))\n        self.Wq = rng.normal(0, scale, (d_model, dk))\n        self.Wk = rng.normal(0, scale, (d_model, dk))\n        scale_v = np.sqrt(2.0 / (d_model + dv))\n        self.Wv = rng.normal(0, scale_v, (d_model, dv))\n        self.dk = dk\n\n    def forward(self, X):\n        Q = X @ self.Wq\n        K = X @ self.Wk\n        V = X @ self.Wv\n        output, weights = scaled_dot_product_attention(Q, K, V)\n        return output, weights\n</code></pre>",
+      "lines": [
+        211,
+        228
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Run it on a sentence</h3>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Create fake embeddings for a sentence and watch the attention weights.</p>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>sentence = [&quot;The&quot;, &quot;cat&quot;, &quot;sat&quot;, &quot;on&quot;, &quot;the&quot;, &quot;mat&quot;]\nn_tokens = len(sentence)\nd_model = 8\ndk = 4\ndv = 4\n\nrng = np.random.default_rng(42)\nX = rng.normal(0, 1, (n_tokens, d_model))\n\nattn = SelfAttention(d_model, dk, dv, seed=42)\noutput, weights = attn.forward(X)\n\nprint(&quot;Attention weights (each row: where that token looks):\\n&quot;)\nprint(f&quot;{'':&gt;6}&quot;, end=&quot;&quot;)\nfor token in sentence:\n    print(f&quot;{token:&gt;6}&quot;, end=&quot;&quot;)\nprint()\n\nfor i, token in enumerate(sentence):\n    print(f&quot;{token:&gt;6}&quot;, end=&quot;&quot;)\n    for j in range(n_tokens):\n        w = weights[i][j]\n        print(f&quot;{w:6.3f}&quot;, end=&quot;&quot;)\n    print()\n</code></pre>",
+      "lines": [
+        234,
+        259
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Visualize attention with ASCII heatmap</h3>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Map attention weights to characters for a quick visual.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def ascii_heatmap(weights, tokens, chars=&quot; ░▒▓█&quot;):\n    n = len(tokens)\n    print(f&quot;\\n{'':&gt;6}&quot;, end=&quot;&quot;)\n    for t in tokens:\n        print(f&quot;{t:&gt;6}&quot;, end=&quot;&quot;)\n    print()\n\n    for i in range(n):\n        print(f&quot;{tokens[i]:&gt;6}&quot;, end=&quot;&quot;)\n        for j in range(n):\n            level = int(weights[i][j] * (len(chars) - 1) / weights.max())\n            level = min(level, len(chars) - 1)\n            print(f&quot;{'  ' + chars[level] + '   '}&quot;, end=&quot;&quot;)\n        print()\n\nascii_heatmap(weights, sentence)\n</code></pre>",
+      "lines": [
+        265,
+        282
+      ]
+    }
+  ]
+}

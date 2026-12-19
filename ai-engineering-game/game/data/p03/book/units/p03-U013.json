@@ -1,0 +1,191 @@
+{
+  "id": "p03-U013",
+  "heading": "Build It",
+  "header": "<p>One neuron draws a line. Stack them, and you can draw anything.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 01 (Math Foundations), Lesson 03.01 (The Perceptron)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Pure Python. No numpy. Every matrix operation written from scratch.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Sigmoid Activation</h3>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef sigmoid(x):\n    x = max(-500.0, min(500.0, x))\n    return 1.0 / (1.0 + math.exp(-x))\n</code></pre>",
+      "lines": [
+        161,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The clamp to [-500, 500] prevents overflow. <code>math.exp(500)</code> is large but finite. <code>math.exp(1000)</code> is infinity.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Layer Class</h3>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The most important operation in all of deep learning is matrix multiplication. Every layer, every attention head, every forward pass -- it's matmuls all the way down. A linear layer takes an input vector, multiplies it by a weight matrix, and adds a bias vector: <math><mrow><mi>y</mi><mo>=</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math>. That single equation is 90% of the compute in a neural network.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A layer holds a weight matrix and a bias vector. Its forward method takes an input vector and returns the activated output.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Layer:\n    def __init__(self, n_inputs, n_neurons, weights=None, biases=None):\n        if weights is not None:\n            self.weights = weights\n        else:\n            import random\n            self.weights = [\n                [random.uniform(-1, 1) for _ in range(n_inputs)]\n                for _ in range(n_neurons)\n            ]\n        if biases is not None:\n            self.biases = biases\n        else:\n            self.biases = [0.0] * n_neurons\n\n    def forward(self, inputs):\n        self.last_input = inputs\n        self.last_output = []\n        for neuron_idx in range(len(self.weights)):\n            z = sum(\n                w * x for w, x in zip(self.weights[neuron_idx], inputs)\n            )\n            z += self.biases[neuron_idx]\n            self.last_output.append(sigmoid(z))\n        return self.last_output\n</code></pre>",
+      "lines": [
+        177,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The weight matrix has shape (n_neurons, n_inputs). Each row is one neuron's weights across all inputs. The forward method loops through neurons, computes the weighted sum plus bias, applies sigmoid, and collects the results.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Network Class</h3>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A network is a list of layers. The forward pass chains them: output of layer <math><mi>k</mi></math> feeds into layer <math><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></math>.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Network:\n    def __init__(self, layers):\n        self.layers = layers\n\n    def forward(self, inputs):\n        current = inputs\n        for layer in self.layers:\n            current = layer.forward(current)\n        return current\n</code></pre>",
+      "lines": [
+        211,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire forward pass. Four lines of logic. Data goes in, flows through every layer, comes out the other side.</p>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: XOR with Hand-Tuned Weights</h3>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In Lesson 01, we solved XOR by combining OR, NAND, and AND perceptrons. Now do the same thing with our Layer and Network classes. The 2-2-1 architecture: two inputs, two hidden neurons, one output.</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>hidden = Layer(\n    n_inputs=2,\n    n_neurons=2,\n    weights=[[20.0, 20.0], [-20.0, -20.0]],\n    biases=[-10.0, 30.0],\n)\n\noutput = Layer(\n    n_inputs=2,\n    n_neurons=1,\n    weights=[[20.0, 20.0]],\n    biases=[-30.0],\n)\n\nxor_net = Network([hidden, output])\n\nxor_data = [\n    ([0, 0], 0),\n    ([0, 1], 1),\n    ([1, 0], 1),\n    ([1, 1], 0),\n]\n\nfor inputs, expected in xor_data:\n    result = xor_net.forward(inputs)\n    predicted = 1 if result[0] &gt;= 0.5 else 0\n    print(f&quot;  {inputs} -&gt; {result[0]:.6f} (rounded: {predicted}, expected: {expected})&quot;)\n</code></pre>",
+      "lines": [
+        229,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The large weights (20, -20) make sigmoid act like a step function. The first hidden neuron approximates OR. The second approximates NAND. The output neuron combines them into AND, which is XOR.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Circle Classification</h3>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A harder problem: classify 2D points as inside or outside a circle of radius 0.5 centered at the origin. This requires a curved decision boundary -- impossible for a single perceptron.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\nimport math\n\nrandom.seed(42)\n\ndata = []\nfor _ in range(200):\n    x = random.uniform(-1, 1)\n    y = random.uniform(-1, 1)\n    label = 1 if (x * x + y * y) &lt; 0.25 else 0\n    data.append(([x, y], label))\n\ncircle_net = Network([\n    Layer(n_inputs=2, n_neurons=8),\n    Layer(n_inputs=8, n_neurons=1),\n])\n</code></pre>",
+      "lines": [
+        265,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With random weights, the network will not classify well. But the forward pass still runs. This is the point -- the forward pass is just computation. Learning the right weights is backpropagation, coming in Lesson 03.</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>correct = 0\nfor inputs, expected in data:\n    result = circle_net.forward(inputs)\n    predicted = 1 if result[0] &gt;= 0.5 else 0\n    if predicted == expected:\n        correct += 1\n\nprint(f&quot;Accuracy with random weights: {correct}/{len(data)} ({100*correct/len(data):.1f}%)&quot;)\n</code></pre>",
+      "lines": [
+        286,
+        295
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Random weights give poor accuracy -- often worse than guessing the majority class. After training (Lesson 03), this same architecture with 8 hidden neurons will draw a curved boundary that separates inside from outside.</p>",
+      "lines": [
+        297,
+        297
+      ]
+    }
+  ]
+}

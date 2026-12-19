@@ -1,0 +1,175 @@
+{
+  "id": "p06-U102",
+  "heading": "Build It",
+  "header": "<p>2024-2026 redefined voice AI. Moshi ships a single model that listens and speaks simultaneously at 200 ms latency. Hibiki does speech-to-speech translation chunk-by-chunk. Both abandon the ASR → LLM → TTS pipeline for a unified full-duplex architecture over Mimi codec tokens. This is the new reference design.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 13 (Neural Audio Codecs), Phase 6 · 11 (Real-Time Audio), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the interface</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Moshi exposes a WebSocket server that takes 80 ms chunks of Mimi-encoded audio and returns 80 ms chunks of Mimi-encoded audio. Both ways. Constantly.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import asyncio\nimport websockets\nfrom moshi.client_utils import encode_audio_mimi, decode_audio_mimi\n\nasync def moshi_chat():\n    async with websockets.connect(&quot;ws://localhost:8998/api/chat&quot;) as ws:\n        mic_task = asyncio.create_task(stream_mic_to(ws))\n        spk_task = asyncio.create_task(stream_from_to_speaker(ws))\n        await asyncio.gather(mic_task, spk_task)\n</code></pre>",
+      "lines": [
+        85,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: the full-duplex loop</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>async def stream_mic_to(ws):\n    async for chunk_80ms in mic_stream_at_12_5_hz():\n        mimi_tokens = encode_audio_mimi(chunk_80ms)\n        await ws.send(serialize(mimi_tokens))\n\nasync def stream_from_to_speaker(ws):\n    async for msg in ws:\n        mimi_tokens, text_token = deserialize(msg)\n        audio = decode_audio_mimi(mimi_tokens)\n        await play(audio)\n</code></pre>",
+      "lines": [
+        99,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both directions run simultaneously. Python asyncio or Rust futures are the standard transport.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: the training objective (conceptual)</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For every 80 ms frame <code>t</code>:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Input: <code>user_mimi[0..t]</code>, <code>moshi_mimi[0..t-1]</code>, <code>moshi_text[0..t-1]</code></li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Predict: <code>moshi_text[t]</code>, then <code>moshi_mimi[t, codebook_0..7]</code></li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Text is predicted before audio (inner monologue); audio is predicted codebook-sequential within the depth transformer.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: where Moshi wins and where it doesn't</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Moshi wins:</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sub-250 ms end-to-end on cheap hardware.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Natural back-channels and interruptions.</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No pipeline glue code.</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Moshi does not win:</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tool calling (not trained for it; you need a separate LLM path).</li></ul>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Long reasoning (Moshi is an 8B-ish dialogue model, not Claude/GPT-4).</li></ul>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Factual accuracy on niche topics.</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Most production enterprise use cases (still use pipelines in 2026).</li></ul>",
+      "lines": [
+        136,
+        136
+      ]
+    }
+  ]
+}

@@ -1,0 +1,776 @@
+{
+  "id": "p01-U067",
+  "heading": "The Concept",
+  "header": "<p>Information theory measures surprise. Loss functions are built on it.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 06 (Probability)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Information Content (Surprise)</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When something unlikely happens, it carries more information. A coin landing heads? Not surprising. A lottery win? Very surprising.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The information content of an event with probability <math><mi>p</mi></math> is:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        33,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Using log base 2 gives you bits. Using natural log gives you nats. Same idea, different units.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Event              Probability    Surprise (bits)\nFair coin heads    0.5            1.0\nRolling a 6        0.167          2.58\n1-in-1000 event    0.001          9.97\nCertain event      1.0            0.0\n</code></pre>",
+      "lines": [
+        39,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Certain events carry zero information. You already knew they would happen.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Entropy (Average Surprise)</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Entropy is the expected surprise across all possible outcomes of a distribution.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        53,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A fair coin has maximum entropy for a binary variable: 1 bit. A biased coin (99% heads) has low entropy: 0.08 bits. You already know what will happen, so each flip tells you almost nothing.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Fair coin:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>H</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.5</mn><mspace width=\"0.1667em\"></mspace><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.5</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>0.5</mn><mspace width=\"0.1667em\"></mspace><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.5</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1.0</mn><mtext> bit</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Biased coin:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>H</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.99</mn><mspace width=\"0.1667em\"></mspace><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.99</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>0.01</mn><mspace width=\"0.1667em\"></mspace><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.01</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.08</mn><mtext> bits</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        59,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Entropy measures the irreducible uncertainty in a distribution. You cannot compress below it.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cross-Entropy (The Loss Function You Use Every Day)</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-entropy measures the average surprise when you use distribution <math><mi>Q</mi></math> to encode events that actually come from distribution <math><mi>P</mi></math>.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        72,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mi>P</mi></math> is the true distribution (the labels). <math><mi>Q</mi></math> is your model's predictions. If <math><mi>Q</mi></math> matches <math><mi>P</mi></math> perfectly, cross-entropy equals entropy. Any mismatch makes it larger.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In classification, <math><mi>P</mi></math> is a one-hot vector (the true class has probability 1, everything else 0). This simplifies cross-entropy to:</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>true_class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        80,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire cross-entropy loss formula for classification. Maximize the predicted probability of the correct class.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KL Divergence (Distance Between Distributions)</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KL divergence measures how much extra surprise you get from using <math><mi>Q</mi></math> instead of <math><mi>P</mi></math>.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        90,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-entropy is entropy plus KL divergence. Since entropy of the true distribution is constant during training, minimizing cross-entropy is the same as minimizing KL divergence. You are pushing your model's distribution toward the true distribution.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KL divergence is not symmetric: <math><mrow><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mi>‖</mi><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≠</mo><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Q</mi><mi>‖</mi><mi>P</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. It is not a true distance metric.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mutual Information</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mutual information measures how much knowing one variable tells you about another.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        105,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mi>X</mi></math> and <math><mi>Y</mi></math> are independent, mutual information is zero. Knowing one tells you nothing about the other. If they are perfectly correlated, mutual information equals the entropy of either variable.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In feature selection, high mutual information between a feature and the target means the feature is useful. Low mutual information means it is noise.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Conditional Entropy</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> measures how much uncertainty remains about <math><mi>Y</mi></math> after you observe <math><mi>X</mi></math>.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        120,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two extremes:</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If <math><mi>X</mi></math> completely determines <math><mi>Y</mi></math>, then <math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>. Knowing <math><mi>X</mi></math> eliminates all uncertainty about <math><mi>Y</mi></math>. Example: <math><mi>X</mi></math> = temperature in Celsius, <math><mi>Y</mi></math> = temperature in Fahrenheit.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If <math><mi>X</mi></math> tells you nothing about <math><mi>Y</mi></math>, then <math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Knowing <math><mi>X</mi></math> does not reduce your uncertainty at all. Example: <math><mi>X</mi></math> = coin flip, <math><mi>Y</mi></math> = tomorrow's weather.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Conditional entropy is always non-negative and never exceeds <math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mn>0</mn><mo>≤</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        130,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In machine learning, conditional entropy appears in decision trees. At each split, the algorithm picks the feature <math><mi>X</mi></math> that minimizes <math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> -- the feature that removes the most uncertainty about the label <math><mi>Y</mi></math>.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Joint Entropy</h3>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is the entropy of the joint distribution of <math><mi>X</mi></math> and <math><mi>Y</mi></math> together.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>y</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        140,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key property:</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        146,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Equality holds when <math><mi>X</mi></math> and <math><mi>Y</mi></math> are independent. If they share information, the joint entropy is less than the sum of individual entropies. The &quot;missing&quot; entropy is exactly the mutual information.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Information Venn Diagram&quot;\n        direction LR\n        HX[&quot;H(X)&quot;]\n        HY[&quot;H(Y)&quot;]\n        MI[&quot;I(X;Y)&lt;br/&gt;Mutual&lt;br/&gt;Information&quot;]\n        HXgY[&quot;H(X|Y)&lt;br/&gt;= H(X) - I(X;Y)&quot;]\n        HYgX[&quot;H(Y|X)&lt;br/&gt;= H(Y) - I(X;Y)&quot;]\n        HXY[&quot;H(X,Y) = H(X) + H(Y) - I(X;Y)&quot;]\n    end\n\n    HXgY --- MI\n    MI --- HYgX\n    HX -.- HXgY\n    HX -.- MI\n    HY -.- MI\n    HY -.- HYgX\n    HXY -.- HXgY\n    HXY -.- MI\n    HXY -.- HYgX\n</code></pre>",
+      "lines": [
+        152,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The relationships:</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ul>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mutual Information (Deep Dive)</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mutual information <math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> quantifies how much knowing one variable reduces uncertainty about the other.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">,</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>y</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mfrac><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        184,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Properties:</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>0</mn></mrow></math> always. You never lose information by observing something.</li></ul>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math> if and only if <math><mi>X</mi></math> and <math><mi>Y</mi></math> are independent.</li></ul>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo separator=\"true\">;</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. It is symmetric, unlike KL divergence.</li></ul>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. A variable shares all its information with itself.</li></ul>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mutual information for feature selection.</strong> In ML, you want features that are informative about the target. Mutual information gives you a principled way to rank features:</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>For each feature <math><msub><mi>X</mi><mi>i</mi></msub></math>, compute <math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> where <math><mi>Y</mi></math> is the target variable.</li></ol>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Rank features by MI score.</li></ol>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Keep the top <math><mi>k</mi></math> features.</li></ol>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This works for any relationship between feature and target -- linear, nonlinear, monotonic, or not. Pearson correlation only catches linear relationships. MI catches any dependence, but with finite data its estimate needs enough samples and a sensible binning.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Detects</th>\n<th>Computational cost</th>\n<th>Handles categorical?</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Pearson correlation</td>\n<td>Linear relationships</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>No</td>\n</tr>\n<tr>\n<td>Spearman correlation</td>\n<td>Monotonic relationships</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>No</td>\n</tr>\n<tr>\n<td>Mutual information</td>\n<td>Any statistical dependency</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> with binning</td>\n<td>Yes</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        207,
+        211
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Label Smoothing and Cross-Entropy</h3>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard classification uses hard targets: [0, 0, 1, 0]. The true class gets probability 1, everything else gets 0. Label smoothing replaces these with soft targets:</p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>soft_target</mtext><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>hard_target</mtext><mo>+</mo><mi>ϵ</mi><mi>/</mi><mtext>num_classes</mtext></mrow></math>",
+      "lines": [
+        217,
+        219
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <math><mrow><mi>ϵ</mi><mo>=</mo><mn>0.1</mn></mrow></math> and 4 classes:</p>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Hard target:  [0, 0, 1, 0]</li></ul>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Soft target:  [0.025, 0.025, 0.925, 0.025]</li></ul>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From an information theory perspective, label smoothing increases the entropy of the target distribution. Hard one-hot targets have entropy 0 -- there is no uncertainty. Soft targets have positive entropy.</p>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this helps:</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prevents the model from driving logits to extreme values (infinite logits would be needed to perfectly match a one-hot target under cross-entropy)</li></ul>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Acts as regularization: the model cannot be 100% confident</li></ul>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Improves calibration: predicted probabilities better reflect true uncertainty</li></ul>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reduces the gap between training and inference behavior</li></ul>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The cross-entropy loss with label smoothing becomes:</p>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>CE</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>hard_target</mtext><mo separator=\"true\">,</mo><mtext>prediction</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>ϵ</mi><mo>⋅</mo><msub><mi>H</mi><mtext>uniform</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>prediction</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        235,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The second term penalizes predictions that are far from uniform -- a direct regularization on confidence.</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why Cross-Entropy Is THE Classification Loss</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three perspectives, same conclusion.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Information theory view.</strong> Cross-entropy measures how many bits you waste by using your model's distribution instead of the true distribution. Minimizing it makes your model the most efficient encoder of reality.</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Maximum likelihood view.</strong> For <math><mi>N</mi></math> training samples with true classes <math><msub><mi>y</mi><mi>i</mi></msub></math>:</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Likelihood</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∏</mo><mi>i</mi></munder></mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Log-likelihood</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Negative log-likelihood</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        249,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That last line is cross-entropy loss. Minimizing cross-entropy = maximizing the likelihood of the training data under your model.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gradient view.</strong> The gradient of cross-entropy with respect to the logits is simply (predicted - true). Clean, stable, and fast to compute. This is why it pairs perfectly with softmax.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bits vs Nats</h3>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The only difference is the log base.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>log base 2   -&gt; bits      (information theory tradition)\nlog base e   -&gt; nats      (machine learning convention)\nlog base 10  -&gt; hartleys  (rarely used)\n</code></pre>",
+      "lines": [
+        265,
+        269
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>1 nat = <math><mrow><mn>1</mn><mi>/</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>ln</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> bits = 1.4427 bits. PyTorch and TensorFlow use natural log (nats) by default.</p>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Perplexity</h3>",
+      "lines": [
+        273,
+        273
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Perplexity is the exponential of cross-entropy. It tells you the effective number of equally likely choices the model is uncertain between.</p>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Perplexity</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mn>2</mn><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></msup><mspace width=\"1em\"></mspace><mtext>(if using bits)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Perplexity</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mi>e</mi><mrow class=\"tml-sml-pad\"><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></msup><mspace width=\"1em\"></mspace><mtext>(if using nats)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        277,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A language model with perplexity 50 is, on average, as confused as if it had to pick uniformly from 50 possible next tokens. Lower is better.</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2 achieved perplexity ~30 on common benchmarks. Modern models are in the single digits for well-represented domains.</p>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-09/p01-U067--entropy-kl.webp\" width=\"1280\" height=\"800\" alt=\"entropy-kl\" loading=\"lazy\"><figcaption>entropy-kl</figcaption></figure>",
+      "lines": [
+        288,
+        290
+      ],
+      "asset": "book/assets/p01-09/p01-U067--entropy-kl.webp"
+    }
+  ]
+}

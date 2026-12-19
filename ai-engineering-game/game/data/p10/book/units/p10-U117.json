@@ -1,0 +1,111 @@
+{
+  "id": "p10-U117",
+  "heading": "Build It",
+  "header": "<p>Phase 7 · Lesson 16 proved the math: the Leviathan rejection rule preserves the verifier's distribution exactly. This lesson is the training-stack view of 2026 production speculative decoding. EAGLE-3 turned the draft model from a cheap approximation into a purpose-built tiny network trained on the verifier's own hidden states, then added a training-time test loop that aligns its train and inference distributions. Result: 3× to 6.5× end-to-end speedup, accepted per-token rates above 0.9 on chat, no distributional tradeoff. Every production inference stack in 2026 ships it by default.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. This is the full Leviathan speculative loop with all the pieces: draft-of-N, verifier parallel pass, per-position rejection, residual sampling, bonus token, KV rollback, and empirical verification that the output distribution matches direct sampling from <code>q</code>.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the rejection rule</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def accept(q_prob, p_prob, u):\n    if p_prob &lt;= 0:\n        return True\n    return u &lt; min(1.0, q_prob / p_prob)\n</code></pre>",
+      "lines": [
+        88,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: residual distribution</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def residual(q, p):\n    raw = [max(0.0, qi - pi) for qi, pi in zip(q, p)]\n    s = sum(raw)\n    if s == 0:\n        return list(q)\n    return [r / s for r in raw]\n</code></pre>",
+      "lines": [
+        97,
+        104
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: a full speculative step</h3>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>spec_step</code> function drafts <code>N</code> tokens from <code>p</code>, then verifies all of them in one parallel <code>q</code> evaluation. For each drafted token it applies the rejection rule, and on the first rejection it samples the correction from the residual. If everything accepts, it emits a bonus token from <code>q_{N+1}</code>.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: KV rollback bookkeeping</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simulator tracks a logical <code>kv_length</code> per worker. On acceptance of <code>k</code> drafts, <code>kv_length += k</code>. On a rejection at position <code>j</code>, the cache is already written past <code>j</code>, but the logical length is set to <code>prefix_length + j + 1</code> — one past the correction token. Subsequent reads truncate to the logical length.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: the Leviathan check</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run 50,000 speculative steps. Count the empirical distribution of accepted tokens. Compare to 50,000 direct samples from <code>q</code>. The chi-square statistic should be well under the critical value. The theorem passes in practice.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: speedup vs. α</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sweep the draft quality by perturbing <code>p</code> away from <code>q</code> at different amplitudes. Measure <code>α</code>, then plot expected tokens per verifier call as a function of <code>α</code> and <code>N</code>. The code prints a table showing how EAGLE-3-class draft quality (<code>α ≈ 0.9</code>) unlocks 4–5 tokens per verifier call.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    }
+  ]
+}

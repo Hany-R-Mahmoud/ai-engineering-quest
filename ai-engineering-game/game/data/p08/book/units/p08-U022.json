@@ -1,0 +1,80 @@
+{
+  "id": "p08-U022",
+  "heading": "The Concept",
+  "header": "<p>Goodfellow's trick in 2014 was to skip density entirely. Two networks. One makes fakes. One catches them. They fight until the fakes are indistinguishable from real. It shouldn't work. It often doesn't. When it does, the samples are still the sharpest in the literature for narrow domains.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 3 · 08 (Optimizers), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-03/gan.svg\" width=\"900\" height=\"460\" alt=\"GAN training: generator and discriminator in minimax\" loading=\"lazy\"><figcaption>GAN training: generator and discriminator in minimax</figcaption></figure>",
+      "lines": [
+        26,
+        26
+      ],
+      "asset": "book/assets/p08-03/gan.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Generator <math><mrow><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</strong> Maps a noise vector <math><mrow><mi>z</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to a sample <math><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></math>. A decoder-shaped network (dense or transposed conv).</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Discriminator <math><mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</strong> Maps a sample to a scalar probability (or score). Real → 1, fake → 0.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loss.</strong> Two alternating updates:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Train <math><mi>D</mi></math>:</strong> <math><mrow><msub><mtext>loss</mtext><mi>D</mi></msub><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>. Binary cross-entropy on real=1, fake=0.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Train <math><mi>G</mi></math>:</strong> <math><mrow><msub><mtext>loss</mtext><mi>G</mi></msub><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. This is the <em>non-saturating</em> form Goodfellow used (original <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> saturates and kills gradients when <math><mi>D</mi></math> is confident).</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training loop.</strong> One step of <math><mi>D</mi></math>, one step of <math><mi>G</mi></math>. Repeat.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it works.</strong> If <math><mi>G</mi></math> perfectly matches <math><msub><mi>p</mi><mtext>data</mtext></msub></math>, then <math><mi>D</mi></math> cannot do better than chance and outputs 0.5 everywhere; <math><mi>G</mi></math> gets no more gradient. Equilibrium.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it breaks.</strong> Mode collapse (<math><mi>G</mi></math> finds one mode <math><mi>D</mi></math> can't classify and mints it forever), vanishing gradient (<math><mi>D</mi></math> learns too fast and <math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi></mrow></math> saturates), training instability (learning rates, batch sizes, anything).</p>",
+      "lines": [
+        41,
+        41
+      ]
+    }
+  ]
+}

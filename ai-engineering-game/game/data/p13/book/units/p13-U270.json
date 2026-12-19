@@ -1,0 +1,167 @@
+{
+  "id": "p13-U270",
+  "heading": "A New JSON-RPC ID Is Not Idempotency",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>JSON-RPC ids correlate requests and responses. They do not identify a business operation.</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Suppose a client submits a charge with id <code>41</code>, loses the response, and retries with id <code>42</code>. The server sees two different messages. Without an application key, it cannot know they represent one checkout.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An idempotency key identifies the business intent:</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;name&quot;: &quot;charge_account&quot;,\n  &quot;arguments&quot;: {\n    &quot;account&quot;: &quot;acct-7&quot;,\n    &quot;cents&quot;: 1200,\n    &quot;idempotencyKey&quot;: &quot;checkout-7&quot;\n  }\n}\n</code></pre>",
+      "lines": [
+        158,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server stores:</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>the key;</li></ul>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>a fingerprint of operation arguments;</li></ul>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>the committed result.</li></ul>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The same key and same arguments return the stored result. The same key with different arguments is rejected. This prevents accidental key reuse from mutating a different business operation.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The ledger boundary must be atomic and durable</h3>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This sequence is unsafe:</p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>check key\nrun mutation\nstore result\n</code></pre>",
+      "lines": [
+        181,
+        185
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two workers can both observe a missing key and both run the mutation. A crash\nafter the effect but before the store creates the same ambiguity on retry.</p>",
+      "lines": [
+        187,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lesson uses a file-backed SQLite ledger. <code>BEGIN IMMEDIATE</code> serializes the\nkey check, simulated business effect, execution counter, and stored result into\none transaction. Two independent ledger connections racing with the same key\ntherefore observe one committed result and one execution. Closing and reopening\nthe ledger keeps that record.</p>",
+      "lines": [
+        190,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every return value is reconstructed from stored JSON. The caller never receives\nthe mutable object held by the ledger, so changing a returned dictionary cannot\ncorrupt later replay results.</p>",
+      "lines": [
+        196,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simulator's business effect is the receipt and execution counter inside the\nsame SQLite transaction. A real payment, deployment, or external API call is\nnot made atomic merely by writing a local table. Production needs a durable\nshared database transaction, a transactional outbox, or an upstream provider\nthat enforces the same idempotency key. A process lock alone does not protect\nmultiple replicas or survive a restart.</p>",
+      "lines": [
+        200,
+        205
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Retry matrix</h3>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Classify retries before implementing them.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Class</th>\n<th>Example</th>\n<th>Retry rule</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Safe</td>\n<td>Deterministic read with no side effect</td>\n<td>Retry with a new JSON-RPC id after the failure boundary is understood</td>\n</tr>\n<tr>\n<td>Conditional</td>\n<td>Mutation with a durable idempotency key</td>\n<td>Retry with the same key and identical arguments</td>\n</tr>\n<tr>\n<td>Unsafe</td>\n<td>Mutation without business deduplication</td>\n<td>Do not retry automatically; reconcile first</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        211,
+        215
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tool annotations such as <code>readOnlyHint</code> and <code>idempotentHint</code> remain untrusted hints. The application contract and server implementation decide retry safety.</p>",
+      "lines": [
+        217,
+        217
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "id": "p05-U184",
+  "heading": "Build It",
+  "header": "<p>NER found &quot;Paris.&quot; Entity linking decides: Paris, France? Paris Hilton? Paris, Texas? Paris (the Trojan prince)? Without linking, your knowledge graph stays ambiguous.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 06 (NER), Phase 5 · 24 (Coreference Resolution)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: build an alias index from Wikipedia redirects</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>alias_to_entities = {\n    &quot;jordan&quot;: [&quot;Q41421 (Michael Jordan)&quot;, &quot;Q810 (Jordan, country)&quot;, &quot;Q254110 (Michael B. Jordan)&quot;],\n    &quot;paris&quot;:  [&quot;Q90 (Paris, France)&quot;, &quot;Q663094 (Paris, Texas)&quot;, &quot;Q55411 (Paris Hilton)&quot;],\n    &quot;apple&quot;:  [&quot;Q312 (Apple Inc.)&quot;, &quot;Q89 (apple, fruit)&quot;],\n}\n</code></pre>",
+      "lines": [
+        56,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wikipedia alias data: ~18M (alias, entity) pairs. Download from Wikidata dumps. Store as inverted index.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: context-based disambiguation</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def disambiguate(mention, context, alias_index, entity_desc):\n    candidates = alias_index.get(mention.lower(), [])\n    if not candidates:\n        return None, 0.0\n    context_words = set(tokenize(context))\n    best, best_score = None, -1\n    for entity_id in candidates:\n        desc_words = set(tokenize(entity_desc[entity_id]))\n        union = len(context_words | desc_words)\n        score = len(context_words &amp; desc_words) / union if union else 0.0\n        if score &gt; best_score:\n            best, best_score = entity_id, score\n    return best, best_score\n</code></pre>",
+      "lines": [
+        68,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Jaccard overlap is a toy. Replace with cosine similarity on embeddings (see <code>code/main.py</code> step-2 for the transformer version).</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: embedding-based (BLINK-style)</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import SentenceTransformer\nencoder = SentenceTransformer(&quot;sentence-transformers/all-MiniLM-L6-v2&quot;)\n\ndef embed_mention(text, mention_span):\n    start, end = mention_span\n    marked = f&quot;{text[:start]} [MENTION] {text[start:end]} [/MENTION] {text[end:]}&quot;\n    return encoder.encode([marked], normalize_embeddings=True)[0]\n\ndef embed_entity(entity_id, description):\n    return encoder.encode([f&quot;{entity_id}: {description}&quot;], normalize_embeddings=True)[0]\n</code></pre>",
+      "lines": [
+        88,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At index time, embed every KB entity once. At query time, embed the mention + context once, dot-product against the candidate pool, pick max.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: generative entity linking (concept)</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GENRE decodes the entity's Wikipedia title character-by-character. Constrained decoding (see lesson 20) ensures only valid titles can be output. Tight integration with a KB-backed trie. The modern descendant is REL-GEN and LLM-prompted EL with structured output.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>prompt = f&quot;&quot;&quot;Text: {text}\nMention: {mention}\nList the best Wikipedia title for this mention.\nRespond with JSON: {{&quot;title&quot;: &quot;...&quot;}}&quot;&quot;&quot;\n</code></pre>",
+      "lines": [
+        107,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Combined with a whitelist (Outlines <code>choice</code>), this is the simplest EL pipeline to ship in 2026.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: evaluate on AIDA-CoNLL</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AIDA-CoNLL is the standard EL benchmark: 1,393 Reuters articles, 34k mentions, Wikipedia entities. Report in-KB accuracy (<code>P@1</code>) and out-of-KB NIL-detection rate.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    }
+  ]
+}

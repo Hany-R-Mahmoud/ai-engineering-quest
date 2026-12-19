@@ -1,0 +1,87 @@
+{
+  "id": "p02-U153",
+  "heading": "Use It",
+  "header": "<p>A deployed model fails without an error message. It keeps returning scores while the world moves away from its training data, and only monitoring shows the gap.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 09 (Model Evaluation), 16 (Anomaly Detection), and 19 (ML System Design)</dd></div><div><dt>Time</dt><dd>~110 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><strong>scipy.</strong> <code>scipy.stats</code> implements both tests. The statistics match the from-scratch code. scipy is not needed to run this lesson.</p>",
+      "lines": [
+        288,
+        288
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from scipy import stats\n\nresult = stats.ks_2samp(reference_amounts, current_amounts)\nprint(result.statistic, result.pvalue)\n\ntable = [[1000, 700, 300], [140, 290, 70]]\nchi2 = stats.chi2_contingency(table)\nprint(chi2.statistic, chi2.pvalue, chi2.dof)\n</code></pre>",
+      "lines": [
+        290,
+        299
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We checked <code>ks_statistic</code> and <code>chi_square_test</code> against scipy 1.18.1 on random samples. The KS statistic, the chi-square statistic, and the chi-square p-value matched to floating-point precision. Over 200 random pairs of samples, the KS p-values differed from scipy's by up to 18 percent of scipy's value. The largest gaps were at very small p-values.</p>",
+      "lines": [
+        301,
+        301
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gap comes from the method. Our code uses the limiting Kolmogorov distribution. By default, <code>ks_2samp</code> uses an exact method when both samples have at most 10,000 values. Its asymptotic mode uses a finite-sample distribution with the rounded effective sample size. With two categories, <code>chi2_contingency</code> applies Yates' continuity correction by default, so the statistics differ there.</p>",
+      "lines": [
+        303,
+        303
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Monitoring libraries.</strong> Several open-source libraries package these tests with reports and dashboards:</p>",
+      "lines": [
+        305,
+        305
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Evidently</strong> picks a drift test per column. For a reference with 1000 rows or fewer, it uses the KS test for numeric columns and the chi-square test for categorical columns. For larger data, it uses the Wasserstein distance and the Jensen-Shannon divergence with a threshold of 0.1. PSI is one of the other methods that you can select.</li></ul>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>NannyML</strong> estimates model performance before labels arrive. Its Confidence-based Performance Estimation (CBPE) uses the model's predicted probabilities, which must be well calibrated. The NannyML documentation states that CBPE handles covariate shift but does not cope with concept drift. The demo stream shows why: only labels revealed the concept drift.</li></ul>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TensorFlow Data Validation</strong> compares consecutive spans of data. It uses the L-infinity distance for categorical features and an approximate Jensen-Shannon divergence for numeric features. It also compares training data with serving data, which the feature store lesson covers.</li></ul>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The from-scratch code shows what every one of these tools computes. The tools add storage, scheduling, dashboards, and many more tests.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For LLM applications, the <a href=\"../../../17-infrastructure-and-production/13-llm-observability/docs/en.md\" target=\"_blank\" rel=\"noopener noreferrer\">LLM observability lesson</a> in the infrastructure phase covers tracing and evaluation tools. The ideas in this lesson still apply to the inputs and outputs of those systems.</p>",
+      "lines": [
+        313,
+        313
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "p14-U296",
+  "heading": "Production patterns in the wild",
+  "header": "<p>Every session that starts cold pays a tax. The agent reads the same files, retries the same probes, and rediscovers the same paths. An init script pays the tax once and writes the answers into state.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench), Phase 14 · 34 (Repo Memory)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Three patterns separate a useful init script from a ceremony.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Last-known-good commit anchoring.</strong> Probe the current commit against a <code>LKG</code> file written on the last successful merge. If the diff exceeds a budget (default 50 files), refuse to start and require a human to ratify the new baseline. This is what Cloudflare's AI Code Review uses to scope reviewer agents: every review session anchors against the same last-known-good and never compounds drift across sessions.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Lock files with TTL.</strong> Write a <code>prereqs.lock</code> after the first successful probe pass. Subsequent runs trust the lock for N hours (24h default) and skip the expensive probes. The init script reads the lock first; if it is fresh and the dependency manifest hash matches, it short-circuits. This is the same pattern Docker uses for layer caches: idempotent probe + content hash = skip.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>No network, no LLM, no surprises in the hot path.</strong> Init probes are deterministic plumbing. A probe that calls an LLM to classify a failure or that hits an external service to check a license is not a probe; it is a workflow. If a probe takes longer than three seconds in a dry run, treat that as a workbench smell and either move it out of init or cache its result.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    }
+  ]
+}

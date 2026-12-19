@@ -1,0 +1,281 @@
+{
+  "id": "p14-U118",
+  "heading": "The Concept",
+  "header": "<p>Four primitives: Agent, Task, Crew, Process. Two top-level shapes: Crews (autonomous, role-based collaboration) and Flows (event-driven, deterministic). CrewAI is the 2026 reference implementation, and its docs are blunt: &quot;for any production-ready application, start with a Flow.&quot;</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 12 (Workflow Patterns), Phase 14 · 14 (Actor Model)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Four primitives</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CrewAI's surface is small. Memorize this and the rest is config.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agent.</strong> <code>role + goal + backstory + tools + (optional) llm</code>. The backstory is load-bearing. It shapes tone, judgment, when the agent stops. Tools are functions the agent can call (more below).</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Task.</strong> <code>description + expected_output + agent + (optional) context + (optional) output_pydantic</code>. A reusable unit of work. <code>expected_output</code> is the contract. <code>context</code> lists upstream tasks whose outputs are passed in. <code>output_pydantic</code> forces a structured shape.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Crew.</strong> Container. Owns the list of <code>agents</code>, the list of <code>tasks</code>, the <code>process</code>, and optional <code>memory</code> + <code>verbose</code> + <code>manager_llm</code> settings.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Process.</strong> Execution strategy. Sequential, Hierarchical, Consensus (planned). Picks the shape of the run.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Agents do not see each other directly. Tasks reference agents. The Crew sequences tasks. The Process decides who picks the next task. That is the whole mental model.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Validated against</strong> CrewAI 0.86 (2026-05). Newer versions may rename or merge process types; check the <a href=\"https://docs.crewai.com/concepts/processes\" target=\"_blank\" rel=\"noopener noreferrer\">CrewAI Processes docs</a> before relying on a specific shape.</p>",
+      "lines": [
+        41,
+        41
+      ],
+      "quote": true
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sequential vs Hierarchical vs Consensus</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sequential.</strong> Tasks run in declaration order. Output of task N is available as <code>context</code> to task N+1. Lowest cost. Most predictable. Use when the order is fixed.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hierarchical.</strong> A manager Agent (separate LLM call) routes between specialists. CrewAI spawns the manager either from your <code>manager_llm</code> config or a default. The manager picks the next task each round and can refuse or re-route. Use when you have four or more specialists and order genuinely depends on prior output.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Consensus.</strong> Planned, not currently implemented in the public API. The docs reserve the name for a future voting-based process. Do not rely on it today.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hierarchical adds a per-round LLM call (the manager) on top of every specialist call. Token cost can triple on a five-step run. Pay for it only when you need the routing.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Crews vs Flows</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the framing the docs lead with in 2026.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Crew.</strong> LLM-driven autonomy. The framework picks the shape at runtime. Good for: research, brainstorming, first drafts, anywhere the path is part of the answer. Hard to replay. Hard to test. Cheap to prototype.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Flow.</strong> Event-driven graph you own. <code>@start</code> marks the entry. <code>@listen(topic)</code> marks a step that fires when another step emits that topic. Each step is plain Python (can call a Crew internally). Good for: production. Observable. Testable. Deterministic.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The docs' 2026 production recommendation: start with a Flow. Fold Crews in as <code>Crew.kickoff()</code> calls from inside Flow steps when autonomy earns its cost. The Flow gives you the audit trail, the Crew gives you the exploration. Compose, do not pick.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tool integration</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three ways to give an Agent a tool. Pick the simplest one that fits.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong><code>@tool</code> decorator.</strong> Pure functions become tools. Signature is the schema; docstring is the description the LLM sees. Best for one-off helpers.</li></ol>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from crewai.tools import tool\n\n@tool(&quot;Search the web&quot;)\ndef search(query: str) -&gt; str:\n    &quot;&quot;&quot;Return top results for the query.&quot;&quot;&quot;\n    return run_search(query)\n</code></pre>",
+      "lines": [
+        66,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong><code>BaseTool</code> subclass.</strong> Class-based tool with explicit args schema, async support, retries. Use when the tool has state (a client, a cache) or needs structured args.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from crewai.tools import BaseTool\nfrom pydantic import BaseModel\n\nclass SearchArgs(BaseModel):\n    query: str\n    limit: int = 10\n\nclass SearchTool(BaseTool):\n    name = &quot;web_search&quot;\n    description = &quot;Search the web and return top results.&quot;\n    args_schema = SearchArgs\n\n    def _run(self, query: str, limit: int = 10) -&gt; str:\n        return self.client.search(query, limit=limit)\n</code></pre>",
+      "lines": [
+        77,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Built-in toolkits.</strong> CrewAI ships first-party adapters: <code>SerperDevTool</code>, <code>FileReadTool</code>, <code>DirectoryReadTool</code>, <code>CodeInterpreterTool</code>, <code>RagTool</code>, <code>WebsiteSearchTool</code>. Wired with one import.</li></ol>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Structured outputs use Pydantic. Pass <code>output_pydantic=MyModel</code> on the Task. CrewAI validates the LLM response against the model and either coerces or retries. Pair this with a tight <code>expected_output</code> string. Free-text outputs are fine for drafts; structured outputs are what downstream Flows can consume.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Memory hooks</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CrewAI ships four memory types out of the box. They compose: a Crew can enable all four at once.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Validated against</strong> CrewAI 0.86 (2026-05). Recent releases route everything through a unified <code>Memory</code> system that wraps these four stores. The conceptual model below still holds, but the public class surface may collapse to a single <code>Memory</code> entry-point in newer versions; check <a href=\"https://docs.crewai.com/concepts/memory\" target=\"_blank\" rel=\"noopener noreferrer\">CrewAI memory docs</a> for the current API.</p>",
+      "lines": [
+        102,
+        102
+      ],
+      "quote": true
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Short-term.</strong> Conversation buffer within a single run. Wiped at the end.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Long-term.</strong> Persisted across runs. Stored in a vector DB (Chroma by default, swappable). Retrieved by similarity to the current task.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Entity.</strong> Per-entity facts. &quot;Customer X is on the enterprise plan.&quot; Keyed by entity, not by similarity. Survives across runs.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Contextual.</strong> Assembly-time retrieval. Pulls relevant memory at the moment the Agent needs it, not preloaded.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Enable on the Crew with <code>memory=True</code> or per-type config. Backed by an embeddings provider you configure (defaults to OpenAI, swappable to local). Memory is one of the places CrewAI earns its keep against thinner frameworks; pure LangGraph requires you to wire each of these yourself.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "id": "p07-U060",
+  "heading": "The Concept",
+  "header": "<p>An image is a grid of patches. A sentence is a grid of tokens. The same transformer eats both.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 4 · 03 (CNNs), Phase 4 · 14 (Vision Transformers intro)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-09/vit.svg\" width=\"900\" height=\"540\" alt=\"Image → patches → tokens → transformer\" loading=\"lazy\"><figcaption>Image → patches → tokens → transformer</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p07-09/vit.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1 — patchify</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split a <code>H × W × C</code> image into an <code>N × (P·P·C)</code> sequence of flat patches. Typical setup: <code>224 × 224</code> image, <code>16 × 16</code> patches → 196 patches of 768 values each.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>image (224, 224, 3) → 14 × 14 grid of 16x16x3 patches → 196 vectors of length 768\n</code></pre>",
+      "lines": [
+        28,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Patch size is the lever. Smaller patches = more tokens, better resolution, quadratic attention cost. Larger patches = coarser, cheaper.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2 — linear embedding</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single learned matrix projects each flat patch to <code>d_model</code>. Equivalent to a convolution of kernel size <code>P</code> and stride <code>P</code>. In PyTorch this is literally <code>nn.Conv2d(C, d_model, kernel_size=P, stride=P)</code> — a 2-line implementation.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3 — prepend <code>[CLS]</code> token, add positional embeddings</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prepend a learnable <code>[CLS]</code> token. Its final hidden state is the image representation used for classification.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Add learnable positional embeddings (ViT-original) or sinusoidal 2D (later variants).</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>In 2024+ RoPE extended to 2D for position, sometimes without explicit embeddings.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4 — standard transformer encoder</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stack L blocks of <code>LayerNorm → Self-Attention → + → LayerNorm → MLP → +</code>. Identical to BERT. No vision-specific layers. This is the pedagogical punchline of the paper.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5 — head</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For classification: take <code>[CLS]</code> hidden state → linear → softmax. For DINOv2 or SAM, discard <code>[CLS]</code>, use the patch embeddings directly.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Variants that mattered</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Year</th>\n<th>Change</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>ViT</td>\n<td>2020</td>\n<td>The original. Fixed patch size, full global attention.</td>\n</tr>\n<tr>\n<td>DeiT</td>\n<td>2021</td>\n<td>Distillation; trainable on ImageNet-1k only.</td>\n</tr>\n<tr>\n<td>Swin</td>\n<td>2021</td>\n<td>Hierarchical with shifted windows. Fixed sub-quadratic cost.</td>\n</tr>\n<tr>\n<td>DINOv2</td>\n<td>2023</td>\n<td>Self-supervised (no labels). Best general vision features.</td>\n</tr>\n<tr>\n<td>ViT-22B</td>\n<td>2023</td>\n<td>22B params; scaling laws apply.</td>\n</tr>\n<tr>\n<td>SigLIP</td>\n<td>2023</td>\n<td>ViT + language pair, sigmoid contrastive loss.</td>\n</tr>\n<tr>\n<td>SAM 3</td>\n<td>2025</td>\n<td>Segment anything; ViT-Large + promptable mask decoder.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        54,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why it took a while</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ViT needs <em>a lot</em> of data to match CNNs because it has none of the CNN inductive biases (translation invariance, locality). Without &gt;100M labeled images or strong self-supervised pretraining, CNNs still win at matched compute. DeiT fixed this in 2021 with distillation tricks; DINOv2 fixed it permanently in 2023 with self-supervision.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-09/vit.svg\" width=\"900\" height=\"540\" alt=\"Image → patches → tokens → transformer\" loading=\"lazy\"><figcaption>Image → patches → tokens → transformer</figcaption></figure>",
+      "lines": [
+        68,
+        70
+      ],
+      "asset": "book/assets/p07-09/vit.svg"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "p16-U096",
+  "heading": "Problem",
+  "header": "<p>Two approaches coexist in 2026 multi-agent systems: the <strong>message pool</strong> (everyone sees everyone's messages, as in AutoGen GroupChat or MetaGPT) and the <strong>blackboard with subscription</strong> (agents subscribe to relevant events, as in Context-Aware MCP or the Matrix framework). Both are the only stateful part of a multi-agent system — which means both are where the interesting bugs live. The reference failure mode is <strong>memory poisoning</strong>: one agent hallucinates a &quot;fact,&quot; other agents treat it as verified, and accuracy decays gradually in a way that is much harder to debug than an immediate crash. This lesson builds both structures from stdlib, injects a poisoning attack, and shows the three mitigations that actually work in production.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Multi-agent systems need a place for agents to share facts. A literal option is &quot;pass everything in messages&quot; — but that reinvents shared state with extra copying. Another is &quot;give everyone a global log&quot; — but global logs grow unbounded and poison easily. A third is &quot;project a view per agent&quot; — scalable but schema-heavy.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When one of the agents hallucinates and writes the hallucination to shared state, every downstream agent that reads that state adopts the hallucination as fact. By the time the human notices, the reasoning chain is five steps deep and the root cause is the third message ever written. Debugging multi-agent accuracy decay is harder than debugging a crash.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is memory poisoning. It is the second-most-documented failure family in the MAST taxonomy (Cemri et al., arXiv:2503.13657) and it is structural: any shared-memory design without provenance and an unwritable verifier will exhibit it eventually.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    }
+  ]
+}

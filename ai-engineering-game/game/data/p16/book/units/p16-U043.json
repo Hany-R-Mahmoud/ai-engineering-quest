@@ -1,0 +1,200 @@
+{
+  "id": "p16-U043",
+  "heading": "Concept",
+  "header": "<p>Hierarchical is supervisor nested. Manager agents over sub-managers over workers. CrewAI <code>Process.hierarchical</code> is the textbook version: a <code>manager_llm</code> dynamically delegates tasks and validates outputs. The LangGraph equivalent is <code>create_supervisor(create_supervisor(...))</code>. It is the natural pattern when the task is a real org chart. It is also the pattern most likely to collapse into managerial looping — manager agents assign work poorly, misinterpret sub-outputs, or fail to reach consensus. Sequential often beats it.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 05 (Supervisor Pattern)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The shape</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>                 Manager\n                 ┌─────┐\n                 └──┬──┘\n           ┌────────┴────────┐\n           ▼                 ▼\n       Sub-Mgr A         Sub-Mgr B\n       ┌─────┐           ┌─────┐\n       └──┬──┘           └──┬──┘\n         ┌┴──┬──┐          ┌┴──┐\n         ▼   ▼  ▼          ▼   ▼\n       W1  W2  W3         W4  W5\n</code></pre>",
+      "lines": [
+        20,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every internal node plans, delegates, and synthesizes. Only leaves do work.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where it shines</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Clear org mapping.</strong> If the real task is departmental (&quot;legal review the doc, finance review the doc, engineering review the doc, then summarize for exec&quot;), the hierarchy is explicit.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Local summarization.</strong> Each sub-manager synthesizes its team's output before the top manager sees it. Top manager sees three sub-manager summaries, not fifteen worker outputs.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where it breaks</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three failure modes the 2026 post-mortems keep finding:</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Task assignment error.</strong> The manager reads the goal, hallucinates a decomposition, and delegates to the wrong sub-manager. Because the sub-manager obediently works on what it was given, the error only surfaces at the top synthesis — one level removed from where a human could have caught it.</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Output misinterpretation.</strong> Sub-manager returns &quot;unable to verify claim X.&quot; Top manager summarizes as &quot;claim X not confirmed.&quot; Meaning drifts at every level.</li></ol>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Consensus loops.</strong> Two sub-managers disagree; top manager asks them to reconcile; they re-delegate down; workers re-run; sub-managers return slightly different answers; loop. CrewAI's <code>Process.hierarchical</code> guards against this with step limits, but the limit itself is now a hyperparameter.</li></ol>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The deciding question</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sequential (linear pipeline) vs hierarchical: does your task actually have independent sub-teams, or is it one linear flow pretending to be a tree? If the latter, use sequential. If the former, use hierarchical but budget explicit reconciliation rules.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Role-framework implementation</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CrewAI's <code>Process.hierarchical</code> wires a manager LLM over specialist crews. The manager:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>receives the top-level task,</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>assigns subtasks to crews,</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>evaluates crew outputs,</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>decides whether to accept, re-delegate, or iterate.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Documentation: https://docs.crewai.com/en/introduction (look for &quot;Hierarchical Process&quot; under Core Concepts).</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Graph-framework implementation</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LangGraph uses nested <code>create_supervisor</code> calls. The inner supervisor has its own graph; the outer supervisor treats the inner graph as an opaque node. This is cleaner than CrewAI for debugging (you can step through each graph separately) but harder to express dynamic reshaping of the tree.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reference: https://reference.langchain.com/python/langgraph-supervisor.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-06/hierarchy-drift.svg\" width=\"900\" height=\"520\" alt=\"Hierarchical Architecture and Its Failure Mode\" loading=\"lazy\"><figcaption>Hierarchical Architecture and Its Failure Mode</figcaption></figure>",
+      "lines": [
+        70,
+        72
+      ],
+      "asset": "book/assets/p16-06/hierarchy-drift.svg"
+    }
+  ]
+}

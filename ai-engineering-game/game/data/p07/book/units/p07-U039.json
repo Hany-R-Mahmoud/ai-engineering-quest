@@ -1,0 +1,177 @@
+{
+  "id": "p07-U039",
+  "heading": "The Concept",
+  "header": "<p>GPT predicts the next word. BERT predicts a missing word. One sentence of difference — and half a decade of everything embedding-shaped.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 5 · 02 (Text Representation)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-06/bert-mlm.svg\" width=\"900\" height=\"480\" alt=\"Masked language modeling: pick tokens, mask them, predict originals\" loading=\"lazy\"><figcaption>Masked language modeling: pick tokens, mask them, predict originals</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p07-06/bert-mlm.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The training signal</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take a sentence: <code>the quick brown fox jumps over the lazy dog</code>.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mask 15% of tokens randomly:</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>input:  the [MASK] brown fox jumps [MASK] the lazy dog\ntarget: the  quick brown fox jumps  over  the lazy dog\n</code></pre>",
+      "lines": [
+        30,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train the model to predict the original tokens at masked positions. Because the encoder is bidirectional, predicting <code>[MASK]</code> at position 1 can use <code>brown fox jumps</code> at positions 2+. That is the thing GPT cannot do.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The BERT mask rules</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Of the 15% of tokens selected for prediction:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>80% are replaced with <code>[MASK]</code>.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>10% are replaced with a random token.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>10% are left unchanged.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why not always <code>[MASK]</code>? Because <code>[MASK]</code> never appears at inference time. Training the model to expect <code>[MASK]</code> at 100% of masked positions would create a distribution shift between pretraining and fine-tuning. The 10% random + 10% unchanged keeps the model honest.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Next Sentence Prediction (NSP) — and why it was dropped</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Original BERT also trained on NSP: given two sentences A and B, predict if B follows A. RoBERTa (2019) ablated it and showed NSP hurt, not helped. Modern encoders skip it.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What changed in 2026: ModernBERT</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2024 ModernBERT paper rebuilt the block with 2026 primitives:</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Component</th>\n<th>Original BERT (2018)</th>\n<th>ModernBERT (2024)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Positional</td>\n<td>Learned absolute</td>\n<td>RoPE</td>\n</tr>\n<tr>\n<td>Activation</td>\n<td>GELU</td>\n<td>GeGLU</td>\n</tr>\n<tr>\n<td>Normalization</td>\n<td>LayerNorm</td>\n<td>Pre-norm RMSNorm</td>\n</tr>\n<tr>\n<td>Attention</td>\n<td>Full dense</td>\n<td>Alternating local (128) + global</td>\n</tr>\n<tr>\n<td>Context length</td>\n<td>512</td>\n<td>8192</td>\n</tr>\n<tr>\n<td>Tokenizer</td>\n<td>WordPiece</td>\n<td>BPE</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        55,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>And unlike the 2018 stack, it is Flash-Attention-native. Inference is 2–3× faster at sequence length 8K than DeBERTa-v3 with better GLUE scores.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Use cases that still pick an encoder in 2026</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Why encoder beats decoder</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Retrieval / semantic search embeddings</td>\n<td>Bidirectional context = better embedding quality per token</td>\n</tr>\n<tr>\n<td>Classification (sentiment, intent, toxicity)</td>\n<td>One forward pass; no generation overhead</td>\n</tr>\n<tr>\n<td>NER / token labeling</td>\n<td>Per-position output, natively bidirectional</td>\n</tr>\n<tr>\n<td>Zero-shot entailment (NLI)</td>\n<td>Classifier head on top of encoder</td>\n</tr>\n<tr>\n<td>Reranker for RAG</td>\n<td>Cross-encoder scoring, 10x faster than LLM rerankers</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        68,
+        74
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-06/bert-mlm.svg\" width=\"900\" height=\"480\" alt=\"Masked language modeling: pick tokens, mask them, predict originals\" loading=\"lazy\"><figcaption>Masked language modeling: pick tokens, mask them, predict originals</figcaption></figure>",
+      "lines": [
+        76,
+        78
+      ],
+      "asset": "book/assets/p07-06/bert-mlm.svg"
+    }
+  ]
+}

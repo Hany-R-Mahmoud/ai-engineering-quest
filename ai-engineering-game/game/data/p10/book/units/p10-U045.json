@@ -1,0 +1,199 @@
+{
+  "id": "p10-U045",
+  "heading": "Build It",
+  "header": "<p>A base model predicts the next token. That's it. It doesn't follow instructions, answer questions, or refuse harmful requests. SFT is the bridge between a token predictor and a useful assistant. Every model you've ever talked to -- Claude, GPT, Llama Chat -- went through this step.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 04 (Pre-Training a Mini GPT)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Instruction Dataset</h3>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Create a synthetic instruction dataset. In production, companies like Scale AI and Anthropic employ human annotators to write these. We'll create them programmatically to demonstrate the format.</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nINSTRUCTION_DATA = [\n    {\n        &quot;instruction&quot;: &quot;What is the capital of France?&quot;,\n        &quot;response&quot;: &quot;The capital of France is Paris.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;Explain gravity in one sentence.&quot;,\n        &quot;response&quot;: &quot;Gravity is the force that attracts objects with mass toward each other.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;Write a haiku about the ocean.&quot;,\n        &quot;response&quot;: &quot;Waves crash on the shore, salt and foam beneath the sun, endless blue expanse.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;What is 15 multiplied by 7?&quot;,\n        &quot;response&quot;: &quot;15 multiplied by 7 is 105.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;Name three programming languages.&quot;,\n        &quot;response&quot;: &quot;Three programming languages are Python, Rust, and TypeScript.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;Summarize photosynthesis.&quot;,\n        &quot;response&quot;: &quot;Photosynthesis converts sunlight, water, and carbon dioxide into glucose and oxygen.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;What year did World War II end?&quot;,\n        &quot;response&quot;: &quot;World War II ended in 1945.&quot;\n    },\n    {\n        &quot;instruction&quot;: &quot;Define machine learning.&quot;,\n        &quot;response&quot;: &quot;Machine learning is a field where algorithms learn patterns from data to make predictions.&quot;\n    },\n]\n</code></pre>",
+      "lines": [
+        202,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Eight examples is tiny. Stanford Alpaca used 52,000. But the mechanics are identical whether you have 8 or 52,000: tokenize, mask, compute loss on responses only.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Tokenize with Chat Template</h3>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Convert instruction-response pairs into token sequences with special role markers. The markers tell the model where the instruction ends and where the response begins.</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>SPECIAL_TOKENS = {\n    &quot;INST_START&quot;: 253,\n    &quot;INST_END&quot;: 254,\n    &quot;RESP_START&quot;: 255,\n}\n\n\ndef tokenize_instruction_pair(instruction, response, vocab_size=256):\n    inst_tokens = list(instruction.encode(&quot;utf-8&quot;))\n    resp_tokens = list(response.encode(&quot;utf-8&quot;))\n\n    inst_tokens = [min(t, vocab_size - 4) for t in inst_tokens]\n    resp_tokens = [min(t, vocab_size - 4) for t in resp_tokens]\n\n    tokens = (\n        [SPECIAL_TOKENS[&quot;INST_START&quot;]]\n        + inst_tokens\n        + [SPECIAL_TOKENS[&quot;INST_END&quot;]]\n        + [SPECIAL_TOKENS[&quot;RESP_START&quot;]]\n        + resp_tokens\n    )\n\n    return tokens\n\n\ndef create_loss_mask(tokens):\n    mask = np.zeros(len(tokens), dtype=np.float32)\n    in_response = False\n\n    for i, token in enumerate(tokens):\n        if token == SPECIAL_TOKENS[&quot;RESP_START&quot;]:\n            in_response = True\n            continue\n        if in_response:\n            mask[i] = 1.0\n\n    return mask\n</code></pre>",
+      "lines": [
+        247,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss mask is all zeros for instruction tokens and all ones for response tokens. The <code>RESP_START</code> token itself gets a mask of 0 because it's a delimiter, not part of the response content.</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Masked Cross-Entropy Loss</h3>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard cross-entropy, but multiplied by the loss mask. Only response tokens contribute to the gradient.</p>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def masked_cross_entropy_loss(logits, targets, loss_mask):\n    batch, seq_len, vocab_size = logits.shape\n    logits_flat = logits.reshape(-1, vocab_size)\n    targets_flat = targets.reshape(-1)\n    mask_flat = loss_mask.reshape(-1)\n\n    max_logits = logits_flat.max(axis=-1, keepdims=True)\n    log_softmax = logits_flat - max_logits - np.log(\n        np.exp(logits_flat - max_logits).sum(axis=-1, keepdims=True)\n    )\n\n    per_token_loss = -log_softmax[np.arange(len(targets_flat)), targets_flat]\n\n    masked_loss = per_token_loss * mask_flat\n    num_response_tokens = mask_flat.sum()\n    if num_response_tokens == 0:\n        return 0.0\n    loss = masked_loss.sum() / num_response_tokens\n\n    return loss\n</code></pre>",
+      "lines": [
+        293,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The denominator is <code>num_response_tokens</code>, not <code>seq_len</code>. If you divide by the total sequence length, longer instructions dilute the gradient signal. Dividing by response token count ensures equal weight per response token regardless of instruction length.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: SFT Training Loop</h3>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reuse the MiniGPT from Lesson 04. The training loop looks almost identical to pre-training, but with instruction formatting and masked loss.</p>",
+      "lines": [
+        320,
+        320
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sys\nimport os\nsys.path.insert(0, os.path.join(os.path.dirname(__file__), &quot;..&quot;, &quot;..&quot;, &quot;04-pre-training-mini-gpt&quot;, &quot;code&quot;))\nfrom main import MiniGPT, LayerNorm, FeedForward, MultiHeadAttention, TransformerBlock, Embedding\n\n\ndef sft_train(model, dataset, num_epochs=2, lr=2e-5, seq_len=64):\n    formatted_data = []\n    for example in dataset:\n        tokens = tokenize_instruction_pair(example[&quot;instruction&quot;], example[&quot;response&quot;])\n        mask = create_loss_mask(tokens)\n        formatted_data.append((tokens, mask))\n\n    print(f&quot;SFT Training: {len(formatted_data)} examples, {num_epochs} epochs, lr={lr}&quot;)\n    print(f&quot;Total tokens: {sum(len(t) for t, _ in formatted_data):,}&quot;)\n    print()\n\n    losses = []\n\n    for epoch in range(num_epochs):\n        epoch_loss = 0.0\n        num_batches = 0\n\n        indices = np.random.permutation(len(formatted_data))\n\n        for idx in indices:\n            tokens, mask = formatted_data[idx]\n\n            if len(tokens) &lt; 3:\n                continue\n            if len(tokens) &gt; seq_len:\n                tokens = tokens[:seq_len]\n                mask = mask[:seq_len]\n\n            input_ids = np.array(tokens[:-1]).reshape(1, -1)\n            target_ids = np.array(tokens[1:]).reshape(1, -1)\n            loss_mask = np.array(mask[1:]).reshape(1, -1)\n\n            logits = model.forward(input_ids)\n            loss = masked_cross_entropy_loss(logits, target_ids, loss_mask)\n\n            batch_size, s_len, v_size = logits.shape\n            probs = np.exp(logits - logits.max(axis=-1, keepdims=True))\n            probs = probs / probs.sum(axis=-1, keepdims=True)\n            dlogits = probs.copy()\n            dlogits[np.arange(batch_size)[:, None], np.arange(s_len), target_ids] -= 1.0\n\n            mask_expanded = loss_mask[:, :, np.newaxis]\n            num_resp = loss_mask.sum()\n            if num_resp &gt; 0:\n                dlogits = dlogits * mask_expanded / num_resp\n\n            for block in model.blocks:\n                block.ffn.W1 -= lr * np.random.randn(*block.ffn.W1.shape) * 0.01\n                block.ffn.W2 -= lr * np.random.randn(*block.ffn.W2.shape) * 0.01\n                block.ffn.b1 -= lr * np.random.randn(*block.ffn.b1.shape) * 0.01\n                block.ffn.b2 -= lr * np.random.randn(*block.ffn.b2.shape) * 0.01\n\n            epoch_loss += loss\n            num_batches += 1\n            losses.append(loss)\n\n        avg_loss = epoch_loss / max(num_batches, 1)\n        print(f&quot;Epoch {epoch + 1}/{num_epochs} | Avg Loss: {avg_loss:.4f}&quot;)\n\n    return model, losses\n</code></pre>",
+      "lines": [
+        322,
+        389
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The learning rate is 2e-5, matching Llama 2 Chat. Compare this to the 3e-4 used in pre-training -- 15x smaller. The gradient is masked: instruction tokens produce zero gradient. Only response tokens push the weights.</p>",
+      "lines": [
+        391,
+        391
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Compare Base vs SFT Model</h3>",
+      "lines": [
+        393,
+        393
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The whole point of SFT is behavioral change. Let's measure it by checking how the model responds to instruction-formatted inputs versus raw text continuations.</p>",
+      "lines": [
+        395,
+        395
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def generate_response(model, prompt_tokens, max_new_tokens=50, temperature=0.8):\n    tokens = list(prompt_tokens)\n    seq_len = model.embedding.pos_embed.shape[0]\n\n    for _ in range(max_new_tokens):\n        context = np.array(tokens[-seq_len:]).reshape(1, -1)\n        logits = model.forward(context)\n        next_logits = logits[0, -1, :]\n\n        next_logits = next_logits / max(temperature, 1e-8)\n        probs = np.exp(next_logits - next_logits.max())\n        probs = probs / probs.sum()\n        probs = np.clip(probs, 1e-10, 1.0)\n        probs = probs / probs.sum()\n\n        next_token = np.random.choice(len(probs), p=probs)\n        tokens.append(int(next_token))\n\n    return tokens\n\n\ndef evaluate_instruction_following(model, instructions):\n    print(&quot;Evaluating instruction following:&quot;)\n    print(&quot;-&quot; * 50)\n\n    for instruction in instructions:\n        tokens = (\n            [SPECIAL_TOKENS[&quot;INST_START&quot;]]\n            + [min(t, 252) for t in list(instruction.encode(&quot;utf-8&quot;))]\n            + [SPECIAL_TOKENS[&quot;INST_END&quot;]]\n            + [SPECIAL_TOKENS[&quot;RESP_START&quot;]]\n        )\n\n        output = generate_response(model, tokens, max_new_tokens=30, temperature=0.6)\n        response_start = len(tokens)\n        response_tokens = output[response_start:]\n        response_bytes = bytes([t for t in response_tokens if t &lt; 128])\n        response_text = response_bytes.decode(&quot;utf-8&quot;, errors=&quot;replace&quot;)\n\n        print(f&quot;  Q: {instruction}&quot;)\n        print(f&quot;  A: {response_text[:80]}&quot;)\n        print()\n</code></pre>",
+      "lines": [
+        397,
+        440
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On a tiny model with 8 examples, the responses won't be meaningful. That's expected. The important thing is the <em>structure</em>: the model learns to produce output after the response marker instead of continuing to generate more instructions.</p>",
+      "lines": [
+        442,
+        442
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Measure Catastrophic Forgetting</h3>",
+      "lines": [
+        444,
+        444
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare the model's next-token prediction ability before and after SFT. If SFT damages general capabilities, the loss on raw text will increase.</p>",
+      "lines": [
+        446,
+        446
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def measure_forgetting(model, test_text, seq_len=64):\n    tokens = np.array(list(test_text.encode(&quot;utf-8&quot;)[:512]))\n\n    total_loss = 0.0\n    num_windows = 0\n\n    for start in range(0, len(tokens) - seq_len - 1, seq_len):\n        input_ids = tokens[start:start + seq_len].reshape(1, -1)\n        target_ids = tokens[start + 1:start + seq_len + 1].reshape(1, -1)\n\n        logits = model.forward(input_ids)\n\n        batch, s_len, vocab_size = logits.shape\n        logits_flat = logits.reshape(-1, vocab_size)\n        targets_flat = target_ids.reshape(-1)\n\n        max_logits = logits_flat.max(axis=-1, keepdims=True)\n        log_softmax = logits_flat - max_logits - np.log(\n            np.exp(logits_flat - max_logits).sum(axis=-1, keepdims=True)\n        )\n\n        loss = -log_softmax[np.arange(len(targets_flat)), targets_flat].mean()\n        total_loss += loss\n        num_windows += 1\n\n    return total_loss / max(num_windows, 1)\n</code></pre>",
+      "lines": [
+        448,
+        475
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In real fine-tuning, you would track this metric throughout training. If the raw text loss increases by more than 10-15%, your SFT is too aggressive. Lower the learning rate or reduce the number of epochs.</p>",
+      "lines": [
+        477,
+        477
+      ]
+    }
+  ]
+}

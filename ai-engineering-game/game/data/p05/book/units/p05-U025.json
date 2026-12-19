@@ -1,0 +1,119 @@
+{
+  "id": "p05-U025",
+  "heading": "Build It",
+  "header": "<p>Word2Vec trained one embedding per word. GloVe factorized the co-occurrence matrix. FastText embedded the pieces. BPE bridged to transformers.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 03 (Word2Vec from Scratch)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>GloVe: factorize the co-occurrence matrix</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\nfrom collections import Counter\n\n\ndef build_cooccurrence(docs, window=5):\n    pair_counts = Counter()\n    vocab = {}\n    for doc in docs:\n        for token in doc:\n            if token not in vocab:\n                vocab[token] = len(vocab)\n    for doc in docs:\n        indexed = [vocab[t] for t in doc]\n        for i, center in enumerate(indexed):\n            for j in range(max(0, i - window), min(len(indexed), i + window + 1)):\n                if i != j:\n                    distance = abs(i - j)\n                    pair_counts[(center, indexed[j])] += 1.0 / distance\n    return vocab, pair_counts\n\n\ndef glove_train(vocab, pair_counts, dim=16, epochs=100, lr=0.05, x_max=100, alpha=0.75, seed=0):\n    n = len(vocab)\n    rng = np.random.default_rng(seed)\n    W = rng.normal(0, 0.1, size=(n, dim))\n    W_tilde = rng.normal(0, 0.1, size=(n, dim))\n    b = np.zeros(n)\n    b_tilde = np.zeros(n)\n\n    for epoch in range(epochs):\n        for (i, j), x_ij in pair_counts.items():\n            weight = (x_ij / x_max) ** alpha if x_ij &lt; x_max else 1.0\n            diff = W[i] @ W_tilde[j] + b[i] + b_tilde[j] - np.log(x_ij)\n            coef = weight * diff\n\n            grad_W_i = coef * W_tilde[j]\n            grad_W_tilde_j = coef * W[i]\n            W[i] -= lr * grad_W_i\n            W_tilde[j] -= lr * grad_W_tilde_j\n            b[i] -= lr * coef\n            b_tilde[j] -= lr * coef\n\n    return W + W_tilde\n</code></pre>",
+      "lines": [
+        38,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two moving pieces worth naming. The weighting function <code>f(x) = (x/x_max)^alpha</code> downweights very frequent pairs (like <code>(the, and)</code>) so they do not dominate the loss. The final embedding is the sum of <code>W</code> (center) and <code>W_tilde</code> (context) tables. Summing both is a published trick that tends to outperform using just one.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>FastText: subword-aware embeddings</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def char_ngrams(word, n_min=3, n_max=6):\n    wrapped = f&quot;&lt;{word}&gt;&quot;\n    grams = {wrapped}\n    for n in range(n_min, n_max + 1):\n        for i in range(len(wrapped) - n + 1):\n            grams.add(wrapped[i:i + n])\n    return grams\n</code></pre>",
+      "lines": [
+        88,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; char_ngrams(&quot;where&quot;)\n{'&lt;where&gt;', '&lt;wh', 'whe', 'her', 'ere', 're&gt;', '&lt;whe', 'wher', 'here', 'ere&gt;', '&lt;wher', 'where', 'here&gt;'}\n</code></pre>",
+      "lines": [
+        98,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each word is represented by its set of n-grams (typically 3 to 6 characters). The word embedding is the sum of its n-gram embeddings. For skip-gram training, plug this in where Word2Vec used a single vector.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def fasttext_vector(word, ngram_table):\n    grams = char_ngrams(word)\n    vecs = [ngram_table[g] for g in grams if g in ngram_table]\n    if not vecs:\n        return None\n    return np.sum(vecs, axis=0)\n</code></pre>",
+      "lines": [
+        105,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For an unseen word, you still get a vector as long as some of its n-grams are known. <code>whereupon</code> shares <code>&lt;wh</code>, <code>her</code>, <code>ere</code>, and <code>&lt;where</code> with <code>where</code>, so the two land near each other.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>BPE: learned subword vocabulary</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def learn_bpe(corpus, k_merges):\n    vocab = Counter()\n    for word, freq in corpus.items():\n        tokens = tuple(word) + (&quot;&lt;/w&gt;&quot;,)\n        vocab[tokens] = freq\n\n    merges = []\n    for _ in range(k_merges):\n        pair_freq = Counter()\n        for tokens, freq in vocab.items():\n            for a, b in zip(tokens, tokens[1:]):\n                pair_freq[(a, b)] += freq\n        if not pair_freq:\n            break\n        best = pair_freq.most_common(1)[0][0]\n        merges.append(best)\n\n        new_vocab = Counter()\n        for tokens, freq in vocab.items():\n            new_tokens = []\n            i = 0\n            while i &lt; len(tokens):\n                if i + 1 &lt; len(tokens) and (tokens[i], tokens[i + 1]) == best:\n                    new_tokens.append(tokens[i] + tokens[i + 1])\n                    i += 2\n                else:\n                    new_tokens.append(tokens[i])\n                    i += 1\n            new_vocab[tuple(new_tokens)] = freq\n        vocab = new_vocab\n    return merges\n\n\ndef apply_bpe(word, merges):\n    tokens = list(word) + [&quot;&lt;/w&gt;&quot;]\n    for a, b in merges:\n        new_tokens = []\n        i = 0\n        while i &lt; len(tokens):\n            if i + 1 &lt; len(tokens) and tokens[i] == a and tokens[i + 1] == b:\n                new_tokens.append(a + b)\n                i += 2\n            else:\n                new_tokens.append(tokens[i])\n                i += 1\n        tokens = new_tokens\n    return tokens\n</code></pre>",
+      "lines": [
+        118,
+        166
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; corpus = Counter({&quot;low&quot;: 5, &quot;lower&quot;: 2, &quot;newest&quot;: 6, &quot;widest&quot;: 3})\n&gt;&gt;&gt; merges = learn_bpe(corpus, k_merges=10)\n&gt;&gt;&gt; apply_bpe(&quot;lowest&quot;, merges)\n['low', 'est&lt;/w&gt;']\n</code></pre>",
+      "lines": [
+        168,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>First iteration merges the most common adjacent pair. After enough iterations, frequent substrings (<code>low</code>, <code>est</code>, <code>tion</code>) become single tokens and rare words break cleanly.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The real GPT / BERT / T5 tokenizers learn 30k-100k merges. Result: any text tokenizes into a bounded-length sequence of known IDs, no OOV ever.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    }
+  ]
+}

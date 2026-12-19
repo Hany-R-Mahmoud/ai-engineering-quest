@@ -1,0 +1,224 @@
+{
+  "id": "p17-U195",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Eliminate secret sprawl via centralized vaults (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault). Never store credentials in config files, env files in VCS, spreadsheets. Use IAM roles over static keys; OIDC for CI/CD. The AI-gateway pattern is the 2026 solution: apps → gateway → model provider, with gateway pulling credentials from vault at runtime. Rotate in vault and all apps pick up in minutes — no redeploys, no Slack &quot;who has the new key&quot; messages. Rotation policy ≤90 days; scan with TruffleHog / GitGuardian / Gitleaks on every commit. Zero-trust: MFA, SSO, RBAC/ABAC, short-lived tokens, device posture. PII scrubbing uses entity recognition to mask PHI/PII before forwarding; consistent tokenization (Mesh approach) maps sensitive values to stable placeholders so the LLM preserves code/relationship semantics. Network egress: LLM services in dedicated VPC/VNet subnet whitelisting only <code>api.openai.com</code>, <code>api.anthropic.com</code> etc; block all other outbound. The 2026 incident driver: Vercel supply-chain attack via compromised CI/CD credentials exfiltrated env vars across thousands of customer deployments.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy PII-scrubber + audit-log writer)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 19 (AI Gateways), Phase 17 · 13 (Observability)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Input + output guardrails</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input: block known jailbreaks, forbidden topics; rate-limit per-user.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output: regex scrub for leaked secrets (API key patterns, email patterns in refusal contexts), classifier for policy violations.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Network egress whitelist</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LLM services in a dedicated subnet:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Whitelist: <code>api.openai.com</code>, <code>api.anthropic.com</code>, vector DB endpoints, vault endpoints.</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Everything else: drop.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DNS via allowlist-only resolver (avoid DNS-tunneling exfil).</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Audit log</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Immutable log of every LLM call with:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Timestamp.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>User / tenant.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prompt hash (not raw prompt for privacy).</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Model + version.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Token counts.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Response hash.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any guardrail trips.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Retain per regulatory requirement (SOC 2 1 year, HIPAA 6 years).</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 Vercel incident</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Supply-chain attack: compromised CI/CD credentials exfiltrated env vars across thousands of customer deployments. Lesson: CI/CD credentials are prod-equivalent. Store in vault. Scope narrowly. Rotate aggressively.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Rotation policy: ≤ 90 days.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Scan on every commit: TruffleHog / GitGuardian / Gitleaks.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Vercel 2026: CI/CD creds compromised → thousands of customer env vars leaked.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Audit log retention: SOC 2 = 1 year, HIPAA = 6 years.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-25/p17-U195--i4-vault-rotation.webp\" width=\"1280\" height=\"800\" alt=\"i4-vault-rotation\" loading=\"lazy\"><figcaption>i4-vault-rotation</figcaption></figure>",
+      "lines": [
+        106,
+        108
+      ],
+      "asset": "book/assets/p17-25/p17-U195--i4-vault-rotation.webp"
+    }
+  ]
+}

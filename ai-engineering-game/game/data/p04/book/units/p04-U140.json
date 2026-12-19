@@ -1,0 +1,232 @@
+{
+  "id": "p04-U140",
+  "heading": "The Concept",
+  "header": "<p>Train an image encoder and a text encoder together so that matching (image, caption) pairs land at the same point in a shared space. That is the whole trick.</p><dl><div><dt>Type</dt><dd>Build + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Two towers</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Image&quot;] --&gt; IENC[&quot;Image encoder&lt;br/&gt;(ViT-L/14)&quot;] --&gt; IEMB[&quot;Image embedding&lt;br/&gt;(1024,)&quot;]\n    TXT[&quot;Caption&quot;] --&gt; TENC[&quot;Text encoder&lt;br/&gt;(transformer)&quot;] --&gt; TEMB[&quot;Text embedding&lt;br/&gt;(1024,)&quot;]\n    IEMB --&gt; SIM[&quot;Cosine similarity&quot;]\n    TEMB --&gt; SIM\n\n    style IENC fill:#dbeafe,stroke:#2563eb\n    style TENC fill:#fef3c7,stroke:#d97706\n    style SIM fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both encoders end with a linear projection to the same embedding dimension (512 for CLIP-B/32, 1024 for CLIP-L/14). L2-normalise and compute cosine similarity.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The objective</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a batch of <math><mi>N</mi></math> (image, caption) pairs, build an <math><mrow><mi>N</mi><mo>×</mo><mi>N</mi></mrow></math> similarity matrix. Train both encoders so the diagonal (matching pairs) has high similarity and off-diagonals (non-matching) have low similarity.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>sim_matrix = image_embeddings @ text_embeddings.T / tau\n\nloss_i2t = cross_entropy(sim_matrix,       targets=arange(N))\nloss_t2i = cross_entropy(sim_matrix.T,     targets=arange(N))\nloss = (loss_i2t + loss_t2i) / 2\n</code></pre>",
+      "lines": [
+        47,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Symmetric because both image-to-text and text-to-image retrieval should work. <code>tau</code> (temperature) is typically learned as a scalar parameter, initialised to 0.07.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SigLIP: a better loss</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SigLIP (Zhai et al., 2023) replaced the softmax with per-pair sigmoid:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>loss</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><munder><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>mean</mi></mpadded></mo><mtext>pairs</mtext></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>1</mn><mo>+</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mtext>sim</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">{</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo form=\"prefix\" stretchy=\"false\">+</mo><mn>1</mn></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mtext>if matching</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>1</mn></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mtext>otherwise</mtext></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\"></mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        61,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-pair loss removes the batch-level normalisation that CLIP requires. SigLIP trains better at small batch sizes and matches or exceeds CLIP at equal data.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Zero-shot classification</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a trained CLIP:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>For each class, compose a prompt: &quot;a photo of a {class}&quot;.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Encode all class prompts with the text encoder -&gt; <code>T</code> shape (C, d).</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Encode the test image -&gt; <code>I</code> shape (1, d).</li></ol>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Similarity = <code>I @ T.T</code> shape (1, C).</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Argmax -&gt; predicted class.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prompt engineering matters. OpenAI published 80 prompt templates for ImageNet (&quot;a photo of a {}&quot;, &quot;a blurry photo of a {}&quot;, &quot;a sketch of a {}&quot;, ...). Average the embeddings of all templates per class for an extra 1-3% top-1 accuracy.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where CLIP-style models are used in 2026</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Zero-shot classification</strong> — direct use.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Image retrieval</strong> — encode all images once, embed query at inference.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Text-conditioned detection</strong> — Grounding DINO, OWL-ViT wrap a CLIP text tower around a detector.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Text-conditioned segmentation</strong> — CLIPSeg; SAM uses text-prompt inputs via CLIP.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>VLMs</strong> — LLaVA, Qwen-VL, InternVL wire a CLIP-family vision encoder into an LLM.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Text-to-image gen</strong> — Stable Diffusion, DALL-E 3 condition on CLIP text embeddings.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once you have a shared embedding space, every vision+language task becomes a distance computation.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-18/p04-U140--clip-contrastive.webp\" width=\"1280\" height=\"800\" alt=\"clip-contrastive\" loading=\"lazy\"><figcaption>clip-contrastive</figcaption></figure>",
+      "lines": [
+        93,
+        95
+      ],
+      "asset": "book/assets/p04-18/p04-U140--clip-contrastive.webp"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "p03-U101",
+  "heading": "Build It",
+  "header": "<p>Your network compiled. It ran. It produced a number. The number is wrong and nothing crashed. Welcome to the hardest kind of debugging -- the kind where there is no error message.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, PyTorch</dd></div><div><dt>Prerequisites</dt><dd>Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A diagnostic toolkit that monitors activations, gradients, and loss curves. You will deliberately break a network and use the toolkit to diagnose each problem.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The NetworkDebugger Class</h3>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hooks into a PyTorch model to record activation and gradient statistics per layer.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport math\n\n\nclass NetworkDebugger:\n    def __init__(self, model):\n        self.model = model\n        self.activation_stats = {}\n        self.gradient_stats = {}\n        self.loss_history = []\n        self.lr_losses = []\n        self.hooks = []\n        self._register_hooks()\n\n    def _register_hooks(self):\n        for name, module in self.model.named_modules():\n            if isinstance(module, (nn.Linear, nn.Conv2d, nn.ReLU, nn.LeakyReLU)):\n                hook = module.register_forward_hook(self._make_activation_hook(name))\n                self.hooks.append(hook)\n                hook = module.register_full_backward_hook(self._make_gradient_hook(name))\n                self.hooks.append(hook)\n\n    def _make_activation_hook(self, name):\n        def hook(module, input, output):\n            with torch.no_grad():\n                out = output.detach().float()\n                self.activation_stats[name] = {\n                    &quot;mean&quot;: out.mean().item(),\n                    &quot;std&quot;: out.std().item(),\n                    &quot;fraction_zero&quot;: (out == 0).float().mean().item(),\n                    &quot;min&quot;: out.min().item(),\n                    &quot;max&quot;: out.max().item(),\n                }\n        return hook\n\n    def _make_gradient_hook(self, name):\n        def hook(module, grad_input, grad_output):\n            if grad_output[0] is not None:\n                with torch.no_grad():\n                    grad = grad_output[0].detach().float()\n                    self.gradient_stats[name] = {\n                        &quot;mean&quot;: grad.mean().item(),\n                        &quot;std&quot;: grad.std().item(),\n                        &quot;abs_mean&quot;: grad.abs().mean().item(),\n                        &quot;max&quot;: grad.abs().max().item(),\n                    }\n        return hook\n\n    def record_loss(self, loss_value):\n        self.loss_history.append(loss_value)\n\n    def check_loss_health(self):\n        if len(self.loss_history) &lt; 2:\n            return &quot;NOT_ENOUGH_DATA&quot;\n        recent = self.loss_history[-10:]\n        if any(math.isnan(v) or math.isinf(v) for v in recent):\n            return &quot;NAN_OR_INF&quot;\n        if len(self.loss_history) &gt;= 20:\n            first_half = sum(self.loss_history[:10]) / 10\n            second_half = sum(self.loss_history[-10:]) / 10\n            if second_half &gt;= first_half * 0.99:\n                return &quot;NOT_DECREASING&quot;\n        if len(recent) &gt;= 5:\n            diffs = [recent[i+1] - recent[i] for i in range(len(recent)-1)]\n            if max(diffs) - min(diffs) &gt; 2 * abs(sum(diffs) / len(diffs)):\n                return &quot;OSCILLATING&quot;\n        return &quot;HEALTHY&quot;\n\n    def check_activations(self):\n        issues = []\n        for name, stats in self.activation_stats.items():\n            if stats[&quot;fraction_zero&quot;] &gt; 0.5:\n                issues.append(f&quot;DEAD_NEURONS: {name} has {stats['fraction_zero']:.0%} zero activations&quot;)\n            if abs(stats[&quot;mean&quot;]) &gt; 10:\n                issues.append(f&quot;EXPLODING_ACTIVATIONS: {name} mean={stats['mean']:.2f}&quot;)\n            if stats[&quot;std&quot;] &lt; 1e-6:\n                issues.append(f&quot;COLLAPSED_ACTIVATIONS: {name} std={stats['std']:.2e}&quot;)\n        return issues if issues else [&quot;HEALTHY&quot;]\n\n    def check_gradients(self):\n        issues = []\n        grad_magnitudes = []\n        for name, stats in self.gradient_stats.items():\n            grad_magnitudes.append((name, stats[&quot;abs_mean&quot;]))\n            if stats[&quot;abs_mean&quot;] &lt; 1e-7:\n                issues.append(f&quot;VANISHING_GRADIENT: {name} abs_mean={stats['abs_mean']:.2e}&quot;)\n            if stats[&quot;abs_mean&quot;] &gt; 100:\n                issues.append(f&quot;EXPLODING_GRADIENT: {name} abs_mean={stats['abs_mean']:.2e}&quot;)\n        if len(grad_magnitudes) &gt;= 2:\n            first_mag = grad_magnitudes[0][1]\n            last_mag = grad_magnitudes[-1][1]\n            if last_mag &gt; 0 and first_mag / last_mag &gt; 100:\n                issues.append(f&quot;GRADIENT_RATIO: first/last = {first_mag/last_mag:.0f}x (vanishing)&quot;)\n        return issues if issues else [&quot;HEALTHY&quot;]\n\n    def print_report(self):\n        print(&quot;\\n=== NETWORK DEBUGGER REPORT ===&quot;)\n        print(f&quot;\\nLoss health: {self.check_loss_health()}&quot;)\n        if self.loss_history:\n            print(f&quot;  Last 5 losses: {[f'{v:.4f}' for v in self.loss_history[-5:]]}&quot;)\n        print(&quot;\\nActivation diagnostics:&quot;)\n        for item in self.check_activations():\n            print(f&quot;  {item}&quot;)\n        print(&quot;\\nGradient diagnostics:&quot;)\n        for item in self.check_gradients():\n            print(f&quot;  {item}&quot;)\n        print(&quot;\\nPer-layer activation stats:&quot;)\n        for name, stats in self.activation_stats.items():\n            print(f&quot;  {name}: mean={stats['mean']:.4f} std={stats['std']:.4f} zero={stats['fraction_zero']:.1%}&quot;)\n        print(&quot;\\nPer-layer gradient stats:&quot;)\n        for name, stats in self.gradient_stats.items():\n            print(f&quot;  {name}: abs_mean={stats['abs_mean']:.2e} max={stats['max']:.2e}&quot;)\n\n    def remove_hooks(self):\n        for hook in self.hooks:\n            hook.remove()\n        self.hooks.clear()\n</code></pre>",
+      "lines": [
+        222,
+        341
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: The Overfit-One-Batch Test</h3>",
+      "lines": [
+        343,
+        343
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):\n    optimizer = torch.optim.Adam(model.parameters(), lr=lr)\n    model.train()\n    print(&quot;\\n=== OVERFIT ONE BATCH TEST ===&quot;)\n    print(f&quot;Batch size: {x_batch.shape[0]}, Steps: {steps}&quot;)\n\n    for step in range(steps):\n        optimizer.zero_grad()\n        output = model(x_batch)\n        loss = criterion(output, y_batch)\n        loss.backward()\n        optimizer.step()\n\n        if step % 50 == 0 or step == steps - 1:\n            with torch.no_grad():\n                preds = (output &gt; 0).float() if output.shape[-1] == 1 else output.argmax(dim=1)\n                targets = y_batch if y_batch.dim() == 1 else y_batch.squeeze()\n                acc = (preds.squeeze() == targets).float().mean().item()\n            print(f&quot;  Step {step:3d} | Loss: {loss.item():.6f} | Accuracy: {acc:.1%}&quot;)\n\n    final_loss = loss.item()\n    if final_loss &gt; 0.1:\n        print(f&quot;\\n  FAIL: Loss did not converge ({final_loss:.4f}). Model or training loop is broken.&quot;)\n        return False\n    print(f&quot;\\n  PASS: Loss converged to {final_loss:.6f}&quot;)\n    return True\n</code></pre>",
+      "lines": [
+        345,
+        372
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Learning Rate Finder</h3>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=10, steps=100):\n    import copy\n    original_state = copy.deepcopy(model.state_dict())\n    optimizer = torch.optim.SGD(model.parameters(), lr=start_lr)\n    lr_mult = (end_lr / start_lr) ** (1 / steps)\n\n    model.train()\n    results = []\n    best_loss = float(&quot;inf&quot;)\n    current_lr = start_lr\n\n    print(&quot;\\n=== LEARNING RATE FINDER ===&quot;)\n\n    for step in range(steps):\n        optimizer.zero_grad()\n        output = model(x_data)\n        loss = criterion(output, y_data)\n\n        if math.isnan(loss.item()) or loss.item() &gt; best_loss * 10:\n            break\n\n        best_loss = min(best_loss, loss.item())\n        results.append((current_lr, loss.item()))\n\n        loss.backward()\n        optimizer.step()\n\n        current_lr *= lr_mult\n        for param_group in optimizer.param_groups:\n            param_group[&quot;lr&quot;] = current_lr\n\n    model.load_state_dict(original_state)\n\n    if len(results) &lt; 10:\n        print(&quot;  Could not complete LR sweep -- loss diverged too quickly&quot;)\n        return results\n\n    min_loss_idx = min(range(len(results)), key=lambda i: results[i][1])\n    suggested_lr = results[max(0, min_loss_idx - 10)][0]\n\n    print(f&quot;  Swept {len(results)} steps from {start_lr:.0e} to {results[-1][0]:.0e}&quot;)\n    print(f&quot;  Minimum loss {results[min_loss_idx][1]:.4f} at lr={results[min_loss_idx][0]:.2e}&quot;)\n    print(f&quot;  Suggested learning rate: {suggested_lr:.2e}&quot;)\n\n    return results\n</code></pre>",
+      "lines": [
+        376,
+        422
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Gradient Checker</h3>",
+      "lines": [
+        424,
+        424
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def _flat_to_multi_index(flat_idx, shape):\n    multi_idx = []\n    remaining = flat_idx\n    for dim in reversed(shape):\n        multi_idx.insert(0, remaining % dim)\n        remaining //= dim\n    return tuple(multi_idx)\n\n\ndef gradient_check(model, x, y, criterion, eps=1e-4):\n    model.train()\n    x_double = x.double()\n    y_double = y.double()\n    model_double = model.double()\n\n    print(&quot;\\n=== GRADIENT CHECK ===&quot;)\n    overall_max_diff = 0\n    checked = 0\n\n    for name, param in model_double.named_parameters():\n        if not param.requires_grad:\n            continue\n\n        layer_max_diff = 0\n\n        model_double.zero_grad()\n        output = model_double(x_double)\n        loss = criterion(output, y_double)\n        loss.backward()\n        analytical_grad = param.grad.clone()\n\n        num_checks = min(5, param.numel())\n        for i in range(num_checks):\n            idx = _flat_to_multi_index(i, param.shape)\n            original = param.data[idx].item()\n\n            param.data[idx] = original + eps\n            with torch.no_grad():\n                loss_plus = criterion(model_double(x_double), y_double).item()\n\n            param.data[idx] = original - eps\n            with torch.no_grad():\n                loss_minus = criterion(model_double(x_double), y_double).item()\n\n            param.data[idx] = original\n\n            numerical = (loss_plus - loss_minus) / (2 * eps)\n            analytical = analytical_grad[idx].item()\n\n            denom = max(abs(numerical), abs(analytical), 1e-8)\n            rel_diff = abs(numerical - analytical) / denom\n\n            layer_max_diff = max(layer_max_diff, rel_diff)\n            checked += 1\n\n        overall_max_diff = max(overall_max_diff, layer_max_diff)\n        status = &quot;OK&quot; if layer_max_diff &lt; 1e-5 else &quot;MISMATCH&quot;\n        print(f&quot;  {name}: max_rel_diff={layer_max_diff:.2e} [{status}]&quot;)\n\n    model.float()\n\n    print(f&quot;\\n  Checked {checked} parameters&quot;)\n    if overall_max_diff &lt; 1e-5:\n        print(&quot;  PASS: Gradients match (rel_diff &lt; 1e-5)&quot;)\n    elif overall_max_diff &lt; 1e-3:\n        print(&quot;  WARN: Small differences (1e-5 &lt; rel_diff &lt; 1e-3)&quot;)\n    else:\n        print(&quot;  FAIL: Gradient mismatch detected (rel_diff &gt; 1e-3)&quot;)\n    return overall_max_diff\n</code></pre>",
+      "lines": [
+        426,
+        496
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Deliberately Broken Networks</h3>",
+      "lines": [
+        498,
+        498
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now apply the toolkit to broken networks and diagnose each one.</p>",
+      "lines": [
+        500,
+        500
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def demo_broken_networks():\n    torch.manual_seed(42)\n    x = torch.randn(64, 10)\n    y = (x[:, 0] &gt; 0).long()\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;BUG 1: Learning rate too high (lr=10)&quot;)\n    print(&quot;=&quot; * 60)\n    model1 = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, 2))\n    debugger1 = NetworkDebugger(model1)\n    optimizer1 = torch.optim.SGD(model1.parameters(), lr=10.0)\n    criterion = nn.CrossEntropyLoss()\n    for step in range(20):\n        optimizer1.zero_grad()\n        out = model1(x)\n        loss = criterion(out, y)\n        debugger1.record_loss(loss.item())\n        loss.backward()\n        optimizer1.step()\n    debugger1.print_report()\n    debugger1.remove_hooks()\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;BUG 2: Dead ReLUs from bad initialization&quot;)\n    print(&quot;=&quot; * 60)\n    model2 = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, 32), nn.ReLU(), nn.Linear(32, 2))\n    with torch.no_grad():\n        for m in model2.modules():\n            if isinstance(m, nn.Linear):\n                m.weight.fill_(-1.0)\n                m.bias.fill_(-5.0)\n    debugger2 = NetworkDebugger(model2)\n    optimizer2 = torch.optim.Adam(model2.parameters(), lr=1e-3)\n    for step in range(50):\n        optimizer2.zero_grad()\n        out = model2(x)\n        loss = criterion(out, y)\n        debugger2.record_loss(loss.item())\n        loss.backward()\n        optimizer2.step()\n    debugger2.print_report()\n    debugger2.remove_hooks()\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;BUG 3: Missing zero_grad (gradients accumulate)&quot;)\n    print(&quot;=&quot; * 60)\n    model3 = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, 2))\n    debugger3 = NetworkDebugger(model3)\n    optimizer3 = torch.optim.SGD(model3.parameters(), lr=0.01)\n    for step in range(50):\n        out = model3(x)\n        loss = criterion(out, y)\n        debugger3.record_loss(loss.item())\n        loss.backward()\n        optimizer3.step()\n    debugger3.print_report()\n    debugger3.remove_hooks()\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;HEALTHY NETWORK: Correct setup for comparison&quot;)\n    print(&quot;=&quot; * 60)\n    model_good = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, 2))\n    debugger_good = NetworkDebugger(model_good)\n    optimizer_good = torch.optim.Adam(model_good.parameters(), lr=1e-3)\n    for step in range(50):\n        optimizer_good.zero_grad()\n        out = model_good(x)\n        loss = criterion(out, y)\n        debugger_good.record_loss(loss.item())\n        loss.backward()\n        optimizer_good.step()\n    debugger_good.print_report()\n    debugger_good.remove_hooks()\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;OVERFIT-ONE-BATCH TEST (healthy model)&quot;)\n    print(&quot;=&quot; * 60)\n    model_test = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, 2))\n    overfit_one_batch(model_test, x[:8], y[:8], criterion)\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;LEARNING RATE FINDER&quot;)\n    print(&quot;=&quot; * 60)\n    model_lr = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, 2))\n    find_learning_rate(model_lr, x, y, criterion)\n\n    print(&quot;\\n&quot; + &quot;=&quot; * 60)\n    print(&quot;GRADIENT CHECK&quot;)\n    print(&quot;=&quot; * 60)\n    model_grad = nn.Sequential(nn.Linear(10, 8), nn.ReLU(), nn.Linear(8, 2))\n    gradient_check(model_grad, x[:4], y[:4], criterion)\n</code></pre>",
+      "lines": [
+        502,
+        594
+      ]
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "id": "p12-U179",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Traditional RAG parses PDFs into text, splits into chunks, embeds chunks, stores vectors. Every step loses signal: OCR drops chart data, chunking breaks table rows, text embeddings ignore figures. ColPali (Faysse et al., July 2024) asked the simpler question: why extract text at all? Embed the page image directly via PaliGemma, use ColBERT-style late interaction for retrieval, and keep all the layout, figures, fonts, and formatting signal the document carries. Published benchmarks: 20-40% better end-to-end accuracy than text-RAG on visually-rich documents. ColQwen2, ColSmol, and VisRAG extended the pattern. This lesson reads the vision-native RAG thesis and builds a tiny ColPali-like indexer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, multi-vector indexer + MaxSim scorer), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 (LLM Engineering — RAG basics), Phase 12 · 05 (LLaVA)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>ViDoRe — the benchmark</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColPali's companion benchmark. Visual Document Retrieval Evaluation. Tasks include financial reports, scientific papers, administrative documents, medical records, manuals. Metric: nDCG@5.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColPali-v1 scores ~80% nDCG@5 on ViDoRe; text-RAG on the same documents scores ~50-60%.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The end-to-end RAG pipeline</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a vision-native RAG:</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Ingest: PDF → page images → PaliGemma encoding → store all patch embeddings.</li></ol>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Query: user text → query-token embeddings → MaxSim against all indexed pages → top-k pages.</li></ol>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Generate: top-k page images + query → VLM (Qwen2.5-VL or Claude) → answer.</li></ol>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No OCR anywhere. Figures, charts, fonts, layout all flow into the answer.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Storage math</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 50-page financial report with 729 patches per page and 128-dim embeddings:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>ColPali: 50 * 729 * 128 * 4 bytes = ~18 MB raw, ~2.3 MB after 8x PQ.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text-RAG: 50 chunks * 768-dim * 4 bytes = ~150 kB.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColPali is ~120x more storage per document raw. At scale, 8x OPQ / PQ brings it down to ~15x, usually tolerable.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When text-RAG still wins</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pure-text documents with no layout signal (wiki articles, chat logs). Text-RAG is simpler and storage-cheaper.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Multi-million-page archives where storage dominates cost.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Strict regulatory requirements demanding extractable OCR text alongside the retrieval.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For everything else in 2026 — financial reports, scientific papers, legal contracts, medical records, UX documentation — vision-native RAG wins.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-23/p12-U179--mm-maxsim.webp\" width=\"1280\" height=\"800\" alt=\"mm-maxsim\" loading=\"lazy\"><figcaption>mm-maxsim</figcaption></figure>",
+      "lines": [
+        111,
+        113
+      ],
+      "asset": "book/assets/p12-23/p12-U179--mm-maxsim.webp"
+    }
+  ]
+}

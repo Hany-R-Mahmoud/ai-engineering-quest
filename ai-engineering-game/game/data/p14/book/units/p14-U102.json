@@ -1,0 +1,96 @@
+{
+  "id": "p14-U102",
+  "heading": "The Concept (continued)",
+  "header": "<p>Agent is a state machine; nodes are functions; edges are transitions; state is checkpointed after each node. Resume from any failure at the last successful checkpoint. LangGraph is the 2026 reference for this model of low-level stateful orchestration.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib)</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Memory</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Short-term (within a run — conversation history in state) and long-term (across runs — persistent via the checkpointer plus a separate long-term store). LangGraph integrates with external memory systems (Mem0, custom) via tools.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three topologies</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Supervisor.</strong> Central router LLM dispatches to specialist subagents. <code>create_supervisor()</code> in <code>langgraph-supervisor</code> (though the LangChain team in 2026 recommends doing this through tool calls directly for more context control).</li></ol>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Swarm / peer-to-peer.</strong> Agents hand off directly via a shared tool surface. No central router.</li></ol>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Hierarchical.</strong> Supervisors managing sub-supervisors, implemented as nested subgraphs.</li></ol>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Checkpoints too small.</strong> Only checkpointing conversation turns leaves tool state and memory writes unrecoverable. Full state must serialize.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Non-deterministic nodes.</strong> Resume assumes node inputs produce the same state update. Random seeds, wall-clock, external APIs must be captured.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Over-use of conditional edges.</strong> A graph with every edge conditional is a state machine that cannot be reasoned about. Prefer linear chains with occasional branches.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-13/langgraph-state.svg\" width=\"960\" height=\"560\" alt=\"langgraph-state\" loading=\"lazy\"><figcaption>langgraph-state</figcaption></figure>",
+      "lines": [
+        66,
+        68
+      ],
+      "asset": "book/assets/p14-13/langgraph-state.svg"
+    }
+  ]
+}

@@ -1,0 +1,536 @@
+{
+  "id": "p02-U42",
+  "heading": "The Concept",
+  "header": "<p>Store everything. Predict by looking at your neighbors. The simplest algorithm that actually works.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Lesson 14 Norms and Distances)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>How KNN works</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a dataset of labeled points and a new query point:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Compute the distance from the query to every point in the dataset</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Sort by distance</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Take the K closest points</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>For classification: majority vote among the K neighbors</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>For regression: average (or weighted average) of the K neighbors' values</li></ol>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    Q[&quot;Query point ?&quot;] --&gt; D[&quot;Compute distances&lt;br&gt;to all training points&quot;]\n    D --&gt; S[&quot;Sort by distance&quot;]\n    S --&gt; K[&quot;Select K nearest&quot;]\n    K --&gt; C{&quot;Classification&lt;br&gt;or Regression?&quot;}\n    C --&gt;|Classification| V[&quot;Majority vote&quot;]\n    C --&gt;|Regression| A[&quot;Average values&quot;]\n    V --&gt; P[&quot;Prediction&quot;]\n    A --&gt; P\n</code></pre>",
+      "lines": [
+        39,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire algorithm. No fitting. No gradient descent. No epochs.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Choosing K</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>K is the single hyperparameter. It controls the bias-variance trade-off:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>K</th>\n<th>Behavior</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><math><mrow><mi>K</mi><mo>=</mo><mn>1</mn></mrow></math></td>\n<td>Decision boundary follows every point. Zero training error. High variance. Overfits</td>\n</tr>\n<tr>\n<td>Small K (3-5)</td>\n<td>Sensitive to local structure. Can capture complex boundaries</td>\n</tr>\n<tr>\n<td>Large K</td>\n<td>Smoother boundaries. More robust to noise. May underfit</td>\n</tr>\n<tr>\n<td><math><mrow><mi>K</mi><mo>=</mo><mi>N</mi></mrow></math></td>\n<td>Predicts the majority class for every point. Maximum bias</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        57,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A common starting point is <math><mrow><mi>K</mi><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow></math> for a dataset of <math><mi>N</mi></math> points. Use odd K for binary classification to avoid ties.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;K=1 (overfitting)&quot;\n        A[&quot;Jagged boundary&lt;br&gt;follows every point&quot;]\n    end\n    subgraph &quot;K=15 (good)&quot;\n        B[&quot;Smooth boundary&lt;br&gt;captures true pattern&quot;]\n    end\n    subgraph &quot;K=N (underfitting)&quot;\n        C[&quot;Flat boundary&lt;br&gt;predicts majority class&quot;]\n    end\n    A --&gt;|&quot;increase K&quot;| B --&gt;|&quot;increase K&quot;| C\n</code></pre>",
+      "lines": [
+        66,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Distance metrics</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The distance function defines what &quot;near&quot; means. Different metrics produce different neighbors, different predictions.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>L2 (Euclidean)</strong> is the default. Straight-line distance.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msqrt><mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math>",
+      "lines": [
+        86,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sensitive to feature scale. Always standardize features before using L2 with KNN.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>L1 (Manhattan)</strong> sums absolute differences. More robust to outliers than L2 because it does not square the differences.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow></mrow></math>",
+      "lines": [
+        94,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Cosine distance</strong> measures the angle between vectors, ignoring magnitude. Essential for text and embedding data.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi>a</mi><mo>⋅</mo><mi>b</mi></mrow><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mspace width=\"0.1667em\"></mspace><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        100,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Minkowski</strong> generalizes L1 and L2 with parameter <math><mi>p</mi></math>.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mi>p</mi></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mi>p</mi></mrow></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>p</mi><mo>=</mo><mn>1</mn><mtext>: Manhattan</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>p</mi><mo>=</mo><mn>2</mn><mtext>: Euclidean</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>p</mi><mo>→</mo><mi>∞</mi><mtext>: Chebyshev (max absolute difference)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        106,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Which metric to use depends on the data:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Data type</th>\n<th>Best metric</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Numeric features, similar scale</td>\n<td>L2 (Euclidean)</td>\n<td>Default, works for spatial data</td>\n</tr>\n<tr>\n<td>Numeric features, outliers</td>\n<td>L1 (Manhattan)</td>\n<td>Robust, does not amplify large differences</td>\n</tr>\n<tr>\n<td>Text embeddings</td>\n<td>Cosine</td>\n<td>Magnitude is noise, direction is meaning</td>\n</tr>\n<tr>\n<td>High-dimensional sparse</td>\n<td>Cosine or L1</td>\n<td>L2 suffers from curse of dimensionality</td>\n</tr>\n<tr>\n<td>Mixed types</td>\n<td>Custom distance</td>\n<td>Combine metrics per feature type</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        117,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Weighted KNN</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard KNN gives equal weight to all K neighbors. But a neighbor at distance 0.1 should matter more than one at distance 5.0.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Distance-weighted KNN</strong> weights each neighbor inversely by distance:</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mtext>weight</mtext><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mtext>distance</mtext><mi>i</mi></msub><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>For classification: weighted vote</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>For regression: weighted average</mtext><mo>=</mo><mfrac><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        131,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><mi>ϵ</mi></math> prevents division by zero when a query point exactly matches a training point.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Weighted KNN is less sensitive to the choice of K because distant neighbors contribute very little regardless.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The curse of dimensionality</h3>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KNN performance degrades in high dimensions. This is not a vague concern. It is a mathematical fact.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Problem 1: distances converge.</strong> As dimensionality increases, the ratio of the maximum distance to the minimum distance approaches 1. All points become equally &quot;far&quot; from the query.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>In d dimensions, for random uniform points:\n\nd=2:    max_dist / min_dist = varies widely\nd=100:  max_dist / min_dist ~ 1.01\nd=1000: max_dist / min_dist ~ 1.001\n\nWhen all distances are nearly equal, &quot;nearest&quot; is meaningless.\n</code></pre>",
+      "lines": [
+        149,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Problem 2: volume explodes.</strong> To capture K neighbors within a fixed fraction of the data, you need to extend your search radius to cover a much larger fraction of the feature space. The &quot;neighborhood&quot; in high dimensions encompasses most of the space.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Problem 3: corners dominate.</strong> In a unit hypercube in d dimensions, most of the volume is concentrated near the corners, not the center. A sphere inscribed in the cube contains a vanishing fraction of the volume as d grows.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Practical consequence: KNN works well up to about 20-50 features. Beyond that, you need dimensionality reduction (PCA, UMAP, t-SNE) before applying KNN, or you need to use tree-based search structures that exploit the data's intrinsic lower dimensionality.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KD-trees: fast nearest neighbor search</h3>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Brute-force KNN computes the distance from the query to every training point. That is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per query. For large datasets, this is too slow.</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A KD-tree recursively partitions the space along feature axes. At each level, it splits along one dimension at the median value.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    R[&quot;Split on x1 at 5.0&quot;] --&gt;|&quot;x1 &lt;= 5.0&quot;| L[&quot;Split on x2 at 3.0&quot;]\n    R --&gt;|&quot;x1 &gt; 5.0&quot;| RR[&quot;Split on x2 at 7.0&quot;]\n    L --&gt;|&quot;x2 &lt;= 3.0&quot;| LL[&quot;Leaf: 3 points&quot;]\n    L --&gt;|&quot;x2 &gt; 3.0&quot;| LR[&quot;Leaf: 4 points&quot;]\n    RR --&gt;|&quot;x2 &lt;= 7.0&quot;| RL[&quot;Leaf: 2 points&quot;]\n    RR --&gt;|&quot;x2 &gt; 7.0&quot;| RRR[&quot;Leaf: 5 points&quot;]\n</code></pre>",
+      "lines": [
+        171,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To find the nearest neighbor, traverse the tree to the leaf containing the query, then backtrack and check neighboring partitions only if they could contain closer points.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Average query time: <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for low dimensions. But KD-trees degrade to <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> in high dimensions (<math><mrow><mi>d</mi><mo>&gt;</mo><mn>20</mn></mrow></math>) because the backtracking eliminates fewer and fewer branches.</p>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Ball trees: better for moderate dimensions</h3>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ball trees partition data into nested hyperspheres instead of axis-aligned boxes. Each node defines a ball (center + radius) that contains all points in that subtree.</p>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages over KD-trees:</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Work better in moderate dimensions (up to ~50)</li></ul>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Handle non-axis-aligned structure</li></ul>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tighter bounding volumes mean more branches are pruned during search</li></ul>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both KD-trees and ball trees are exact algorithms. For truly large-scale search (millions of points, hundreds of dimensions), approximate nearest neighbor methods (HNSW, IVF, product quantization) are used instead. These are covered in Phase 1 Lesson 14.</p>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Lazy learning vs eager learning</h3>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KNN is a lazy learner: it does no work at training time and all work at prediction time. Most other algorithms (linear regression, SVMs, neural networks) are eager learners: they do heavy computation at training time to build a compact model, then predictions are fast.</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Aspect</th>\n<th>Lazy (KNN)</th>\n<th>Eager (SVM, neural net)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Training time</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> just store data</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mtext>epochs</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n</tr>\n<tr>\n<td>Prediction time</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per query</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> or <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>parameters</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n</tr>\n<tr>\n<td>Memory at prediction</td>\n<td>Store entire training set</td>\n<td>Store model parameters only</td>\n</tr>\n<tr>\n<td>Adapts to new data</td>\n<td>Add points instantly</td>\n<td>Retrain the model</td>\n</tr>\n<tr>\n<td>Decision boundary</td>\n<td>Implicit, computed on the fly</td>\n<td>Explicit, fixed after training</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        200,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lazy learning is ideal when:</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The dataset changes frequently (add/remove points without retraining)</li></ul>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You need predictions for very few queries</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You want zero training time</li></ul>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The dataset is small enough that brute-force search is fast</li></ul>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KNN for regression</h3>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instead of majority voting, KNN for regression averages the target values of the K neighbors.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>prediction</mtext><mo>=</mo><mfrac><mn>1</mn><mi>K</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>K</mi><mtext> nearest neighbors</mtext></mrow></munder></mrow><msub><mi>y</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Or with distance weighting:</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>prediction</mtext><mo>=</mo><mfrac><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mspace width=\"1em\"></mspace><mtext>where </mtext><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mtext>distance</mtext><mi>i</mi></msub><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        218,
+        224
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KNN regression produces piecewise-constant (or piecewise-smooth with weighting) predictions. It cannot extrapolate beyond the range of the training data. If the training targets are all between 0 and 100, KNN will never predict 200.</p>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-06/p02-U42--knn-smoothness.webp\" width=\"1280\" height=\"800\" alt=\"knn-smoothness\" loading=\"lazy\"><figcaption>knn-smoothness</figcaption></figure>",
+      "lines": [
+        228,
+        230
+      ],
+      "asset": "book/assets/p02-06/p02-U42--knn-smoothness.webp"
+    }
+  ]
+}

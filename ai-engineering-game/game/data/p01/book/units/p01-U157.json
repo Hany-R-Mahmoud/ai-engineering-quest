@@ -1,0 +1,127 @@
+{
+  "id": "p01-U157",
+  "heading": "Build It",
+  "header": "<p>Graphs are the data structure of relationships. If your data has connections, you need graph theory.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-03 (linear algebra, matrices)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Graph class from scratch</h3>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Graph:\n    def __init__(self, n_nodes, directed=False):\n        self.n = n_nodes\n        self.directed = directed\n        self.adj = {i: {} for i in range(n_nodes)}\n\n    def add_edge(self, u, v, weight=1.0):\n        self.adj[u][v] = weight\n        if not self.directed:\n            self.adj[v][u] = weight\n\n    def neighbors(self, node):\n        return list(self.adj[node].keys())\n\n    def degree(self, node):\n        return len(self.adj[node])\n\n    def weighted_degree(self, node):\n        return sum(self.adj[node].values())\n\n    def adjacency_matrix(self):\n        import numpy as np\n        A = np.zeros((self.n, self.n))\n        for u in range(self.n):\n            for v, w in self.adj[u].items():\n                A[u][v] = w\n        return A\n\n    def degree_matrix(self):\n        import numpy as np\n        D = np.zeros((self.n, self.n))\n        for i in range(self.n):\n            D[i][i] = self.weighted_degree(i)\n        return D\n\n    def laplacian(self):\n        return self.degree_matrix() - self.adjacency_matrix()\n</code></pre>",
+      "lines": [
+        251,
+        289
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The adjacency list (<code>self.adj</code>) stores neighbors efficiently. The adjacency matrix conversion uses numpy because all the spectral operations need it.</p>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: BFS and DFS</h3>",
+      "lines": [
+        293,
+        293
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from collections import deque\n\ndef bfs(graph, start):\n    visited = set()\n    order = []\n    distances = {}\n    queue = deque([(start, 0)])\n    visited.add(start)\n    while queue:\n        node, dist = queue.popleft()\n        order.append(node)\n        distances[node] = dist\n        for neighbor in graph.neighbors(node):\n            if neighbor not in visited:\n                visited.add(neighbor)\n                queue.append((neighbor, dist + 1))\n    return order, distances\n\n\ndef dfs(graph, start):\n    visited = set()\n    order = []\n    stack = [start]\n    while stack:\n        node = stack.pop()\n        if node in visited:\n            continue\n        visited.add(node)\n        order.append(node)\n        for neighbor in reversed(graph.neighbors(node)):\n            if neighbor not in visited:\n                stack.append(neighbor)\n    return order\n</code></pre>",
+      "lines": [
+        295,
+        329
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BFS uses a deque (double-ended queue) for <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> popleft. DFS uses a list as a stack. Both visit every node exactly once -- <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>V</mi><mo>+</mo><mi>E</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> time.</p>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Connected components and Laplacian eigenvalues</h3>",
+      "lines": [
+        333,
+        333
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def connected_components(graph):\n    visited = set()\n    components = []\n    for node in range(graph.n):\n        if node not in visited:\n            order, _ = bfs(graph, node)\n            visited.update(order)\n            components.append(order)\n    return components\n\n\ndef laplacian_eigenvalues(graph):\n    import numpy as np\n    L = graph.laplacian()\n    eigenvalues = np.linalg.eigvalsh(L)\n    return eigenvalues\n</code></pre>",
+      "lines": [
+        335,
+        352
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>eigvalsh</code> is for symmetric matrices -- the Laplacian is always symmetric for undirected graphs. It returns eigenvalues in ascending order. Count the zeros to find the number of connected components.</p>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Spectral clustering</h3>",
+      "lines": [
+        356,
+        356
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def spectral_clustering(graph, k=2):\n    import numpy as np\n    L = graph.laplacian()\n    eigenvalues, eigenvectors = np.linalg.eigh(L)\n    features = eigenvectors[:, 1:k+1]\n\n    labels = np.zeros(graph.n, dtype=int)\n    for i in range(graph.n):\n        if features[i, 0] &gt;= 0:\n            labels[i] = 0\n        else:\n            labels[i] = 1\n    return labels\n</code></pre>",
+      "lines": [
+        358,
+        372
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>k</mi><mo>=</mo><mn>2</mn></mrow></math>, the sign of the Fiedler vector splits the graph into two clusters. For <math><mrow><mi>k</mi><mo>&gt;</mo><mn>2</mn></mrow></math>, you would run <math><mi>k</mi></math>-means on the first <math><mi>k</mi></math> eigenvectors (excluding the trivial all-ones eigenvector).</p>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Message passing</h3>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def message_passing(graph, features, weight_matrix):\n    import numpy as np\n    A = graph.adjacency_matrix()\n    row_sums = A.sum(axis=1, keepdims=True)\n    row_sums[row_sums == 0] = 1\n    A_norm = A / row_sums\n    aggregated = A_norm @ features\n    output = aggregated @ weight_matrix\n    return output\n</code></pre>",
+      "lines": [
+        378,
+        388
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is one round of GNN message passing. Each node's new features are the weighted average of its neighbors' features, transformed by the weight matrix. Stack multiple rounds to propagate information further.</p>",
+      "lines": [
+        390,
+        390
+      ]
+    }
+  ]
+}

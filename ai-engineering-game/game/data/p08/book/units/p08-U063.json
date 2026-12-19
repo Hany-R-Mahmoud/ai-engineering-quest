@@ -1,0 +1,56 @@
+{
+  "id": "p08-U063",
+  "heading": "The Concept",
+  "header": "<p>Pixel-space diffusion on 512×512 images is a computational war crime. Rombach et al. (2022) noticed that you do not need all 786k dimensions to generate an image — you need enough to capture semantic structure, and a separate decoder for the rest. Run diffusion inside a VAE's latent space. That one idea is Stable Diffusion.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-07/latent-diffusion.svg\" width=\"900\" height=\"520\" alt=\"Latent diffusion: VAE compression + diffusion in latent space\" loading=\"lazy\"><figcaption>Latent diffusion: VAE compression + diffusion in latent space</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p08-07/latent-diffusion.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Two stages, separately trained.</strong></p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Stage 1 — VAE.</strong> Encoder <math><mrow><mi>E</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>→</mo><mi>z</mi></mrow></math>, decoder <math><mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>→</mo><mi>x</mi></mrow></math>. Target compression: 8× downsample in each spatial axis + adjust channels so total latent size is ~1/16th of pixel count. Loss = reconstruction (L1 + LPIPS perceptual) + KL (small weight so <math><mi>z</mi></math> isn't forced too Gaussian, because we do not need exact sampling from <math><mi>z</mi></math>). Often trained with an adversarial loss so decoded images are sharp.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Stage 2 — diffusion on <math><mi>z</mi></math>.</strong> Treat <math><mrow><mi>z</mi><mo>=</mo><mi>E</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mtext>real</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> as the data. Train a U-Net (or DiT) to denoise <math><msub><mi>z</mi><mi>t</mi></msub></math>. At inference: sample <math><msub><mi>z</mi><mn>0</mn></msub></math> via diffusion, then <math><mrow><mi>x</mi><mo>=</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Text conditioning.</strong> Two additional components. A frozen text encoder (CLIP-L for SD 1.x, CLIP-L+OpenCLIP-G for SD 2/XL, T5-XXL for SD3 and Flux). A cross-attention injection: every U-Net block takes <code>[Q = image features, K = V = text tokens]</code> and mixes them in. The tokens are the only way text influences the image.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The loss function is identical to Lesson 06.</strong> Same DDPM / flow matching MSE on noise. You just swap the data domain.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    }
+  ]
+}

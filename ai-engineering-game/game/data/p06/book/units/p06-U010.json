@@ -1,0 +1,81 @@
+{
+  "id": "p06-U010",
+  "heading": "The Concept",
+  "header": "<p>A mel spectrogram is a picture of sound: time on one axis, frequency on the other, with the frequency bins spaced on the mel scale to match how people hear pitch. Log-mel spectrograms are the most common fixed frontend for speech and audio models, though some models learn from the raw waveform instead, so the frontend has to match the model you feed. In this lesson you build the STFT, the mel filterbank, log-mel features, and MFCCs from scratch.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 01 (Audio Fundamentals)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-02/mel-features.svg\" width=\"880\" height=\"480\" alt=\"Waveform to STFT to mel spectrogram to MFCC ladder\" loading=\"lazy\"><figcaption>Waveform to STFT to mel spectrogram to MFCC ladder</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p06-02/mel-features.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>STFT (Short-Time Fourier Transform).</strong> Slice the waveform into overlapping frames (typical: 25 ms window, 10 ms hop = 400 samples / 160 samples at 16 kHz). Multiply each frame by a window function (Hann is the default; Hamming slightly different tradeoff). FFT each frame. Stack the magnitude spectra into a matrix of shape <code>(n_frames, n_freq_bins)</code>. That is your spectrogram.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Log-magnitude.</strong> Raw magnitudes span 5-6 orders of magnitude. Take <code>log(|X| + 1e-6)</code> or <code>20 * log10(|X|)</code> to compress dynamic range. Every production pipeline uses log-magnitude, not raw magnitude.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mel scale.</strong> Frequency <code>f</code> in Hz maps to mel <code>m</code> by <math><mrow><mi>m</mi><mo>=</mo><mn>2595</mn><mo>⋅</mo><msub><mi>log</mi><mn>10</mn></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mi>f</mi><mi>/</mi><mn>700</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The mapping is roughly linear below 1 kHz and roughly logarithmic above. 80 mel bins covering 0–8 kHz is the standard ASR input.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mel filterbank.</strong> A set of triangular filters spaced equally on the mel scale. Each filter is a weighted sum of adjacent FFT bins. Multiplying the STFT magnitude by the filterbank matrix gives the mel spectrogram in one matmul.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Log-mel spectrogram.</strong> <code>log(mel_spec + 1e-10)</code>. Whisper's input. Parakeet's input. SeamlessM4T's input. The universal 2026 audio frontend.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>MFCCs.</strong> Take the log-mel spectrogram, apply a DCT (type II), keep the first 13 coefficients. Decorrelates the features and compresses further. Dominant feature until about 2015 when CNNs/Transformers on raw log-mels caught up. Still used in speaker recognition (x-vectors, ECAPA).</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Resolution trade.</strong> Larger FFT = better frequency resolution but worse time resolution. 25 ms / 10 ms is the audio-ML default; 50 ms / 12.5 ms for music; 5 ms / 2 ms for transient detection (drum hits, plosives).</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-02/mel-features.svg\" width=\"880\" height=\"480\" alt=\"Waveform to STFT to mel spectrogram to MFCC ladder\" loading=\"lazy\"><figcaption>Waveform to STFT to mel spectrogram to MFCC ladder</figcaption></figure>",
+      "lines": [
+        36,
+        38
+      ],
+      "asset": "book/assets/p06-02/mel-features.svg"
+    }
+  ]
+}

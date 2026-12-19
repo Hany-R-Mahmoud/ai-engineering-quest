@@ -1,0 +1,55 @@
+{
+  "id": "p14-U336",
+  "heading": "Production patterns in the wild",
+  "header": "<p>The agent that wrote the code cannot grade it. A reviewer is a second loop with a different system prompt, a different goal, and read-only access to everything the builder produced. The gap between builder and reviewer is where most reliability lives.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 38 (Verification Gate)</dd></div><div><dt>Time</dt><dd>~55 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The receipts: Cloudflare's April 2026 AI Code Review system ran 131,246 review runs across 48,095 merge requests in 5,169 repos in 30 days. Median review completed in 3 minutes 39 seconds. Up to seven specialist reviewers (security, performance, code quality, docs, release management, compliance, Engineering Codex) ran in parallel under a Review Coordinator that deduplicated findings and judged severity. Top-tier model reserved exclusively for the coordinator; specialists ran on cheaper tiers.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four patterns make this work at scale.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Specialist pool, not one big reviewer.</strong> One reviewer with a 5-dimension rubric works for solo repos. Once the codebase has security-critical, performance-critical, and docs surfaces, split into specialists with smaller prompts. The coordinator does deduplication; the specialists never run the full rubric. Model-tier separation falls out: cheap specialists, expensive coordinator.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bias mitigation as design requirement, not optimization.</strong> LLM judges show four reliable biases (Adnan Masood, April 2026): position bias (GPT-4 ~40% inconsistent on (A,B) vs (B,A) ordering), verbosity bias (~15% score inflation toward longer outputs), self-preference (judges prefer outputs from the same model family), authority (judges over-rate references to known authors). Mitigations: evaluate both orderings and only count consistent wins; use 1-4 scales that explicitly reward conciseness; rotate judges across model families; strip author names before scoring.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Calibration set, not vibes.</strong> A 10-20 task historical set with known correct verdicts. Run the reviewer over it on every prompt change. If agreement with the historical record falls below 80%, the rubric needs revision before the reviewer ships. This is what every team eventually rediscovers; better to start with it.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Hybrid norm with the gate.</strong> Verification gate (Phase 14 · 38) handles the deterministic checks (did acceptance run, did tests pass, did scope hold). Reviewer handles the semantic checks (was this the right work, are assumptions documented, is the handoff usable). Anthropic's 2026 guidance is explicit on this split: don't ask the reviewer to redo what the gate already proves.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    }
+  ]
+}

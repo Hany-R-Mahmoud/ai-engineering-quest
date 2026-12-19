@@ -1,0 +1,127 @@
+{
+  "id": "p11-U053",
+  "heading": "Build It",
+  "header": "<p>Basic RAG retrieves the top-k most similar chunks. That works for simple questions. It falls apart for multi-hop reasoning, ambiguous queries, and large corpora. Advanced RAG is the difference between a demo that works on 10 documents and a system that works on 10 million.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11, Lesson 06 (RAG)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: BM25 Implementation</h3>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nfrom collections import Counter\n\nclass BM25:\n    def __init__(self, k1=1.2, b=0.75):\n        self.k1 = k1\n        self.b = b\n        self.docs = []\n        self.doc_lengths = []\n        self.avg_dl = 0\n        self.doc_freqs = {}\n        self.n_docs = 0\n\n    def index(self, documents):\n        self.docs = documents\n        self.n_docs = len(documents)\n        self.doc_lengths = []\n        self.doc_freqs = {}\n\n        for doc in documents:\n            words = doc.lower().split()\n            self.doc_lengths.append(len(words))\n            unique_words = set(words)\n            for word in unique_words:\n                self.doc_freqs[word] = self.doc_freqs.get(word, 0) + 1\n\n        self.avg_dl = sum(self.doc_lengths) / self.n_docs if self.n_docs else 1\n\n    def score(self, query, doc_idx):\n        query_words = query.lower().split()\n        doc_words = self.docs[doc_idx].lower().split()\n        doc_len = self.doc_lengths[doc_idx]\n        word_counts = Counter(doc_words)\n        score = 0.0\n\n        for term in query_words:\n            if term not in word_counts:\n                continue\n            tf = word_counts[term]\n            df = self.doc_freqs.get(term, 0)\n            idf = math.log((self.n_docs - df + 0.5) / (df + 0.5) + 1)\n            numerator = tf * (self.k1 + 1)\n            denominator = tf + self.k1 * (1 - self.b + self.b * doc_len / self.avg_dl)\n            score += idf * numerator / denominator\n\n        return score\n\n    def search(self, query, top_k=10):\n        scores = [(i, self.score(query, i)) for i in range(self.n_docs)]\n        scores.sort(key=lambda x: x[1], reverse=True)\n        return scores[:top_k]\n</code></pre>",
+      "lines": [
+        181,
+        233
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Reciprocal Rank Fusion</h3>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def reciprocal_rank_fusion(ranked_lists, k=60):\n    scores = {}\n    for ranked_list in ranked_lists:\n        for rank, (doc_id, _) in enumerate(ranked_list):\n            if doc_id not in scores:\n                scores[doc_id] = 0.0\n            scores[doc_id] += 1.0 / (k + rank + 1)\n    fused = sorted(scores.items(), key=lambda x: x[1], reverse=True)\n    return fused\n</code></pre>",
+      "lines": [
+        237,
+        247
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Hybrid Search Pipeline</h3>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_k=5, fusion_k=60):\n    query_emb = tfidf_embed(query, vocab, idf)\n    vector_results = search(query_emb, vector_embeddings, top_k=top_k * 3)\n    bm25_results = bm25_index.search(query, top_k=top_k * 3)\n    fused = reciprocal_rank_fusion([vector_results, bm25_results], k=fusion_k)\n    return fused[:top_k]\n</code></pre>",
+      "lines": [
+        251,
+        258
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Simple Reranker</h3>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In production, you would use a cross-encoder model. Here we build a reranker that scores query-document relevance using word overlap, term importance, and phrase matching.</p>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rerank(query, candidates, chunks):\n    query_words = set(query.lower().split())\n    stop_words = {&quot;the&quot;, &quot;a&quot;, &quot;an&quot;, &quot;is&quot;, &quot;are&quot;, &quot;was&quot;, &quot;were&quot;, &quot;what&quot;, &quot;how&quot;,\n                  &quot;why&quot;, &quot;when&quot;, &quot;where&quot;, &quot;do&quot;, &quot;does&quot;, &quot;for&quot;, &quot;of&quot;, &quot;in&quot;, &quot;to&quot;,\n                  &quot;and&quot;, &quot;or&quot;, &quot;on&quot;, &quot;at&quot;, &quot;by&quot;, &quot;it&quot;, &quot;its&quot;, &quot;this&quot;, &quot;that&quot;,\n                  &quot;with&quot;, &quot;from&quot;, &quot;be&quot;, &quot;has&quot;, &quot;have&quot;, &quot;had&quot;, &quot;not&quot;, &quot;but&quot;}\n    query_terms = query_words - stop_words\n\n    scored = []\n    for doc_id, initial_score in candidates:\n        chunk = chunks[doc_id].lower()\n        chunk_words = set(chunk.split())\n\n        term_overlap = len(query_terms &amp; chunk_words)\n\n        query_bigrams = set()\n        q_list = [w for w in query.lower().split() if w not in stop_words]\n        for i in range(len(q_list) - 1):\n            query_bigrams.add(q_list[i] + &quot; &quot; + q_list[i + 1])\n        bigram_matches = sum(1 for bg in query_bigrams if bg in chunk)\n\n        position_boost = 0\n        for term in query_terms:\n            pos = chunk.find(term)\n            if pos != -1 and pos &lt; len(chunk) // 3:\n                position_boost += 0.5\n\n        rerank_score = (\n            term_overlap * 1.0\n            + bigram_matches * 2.0\n            + position_boost\n            + initial_score * 5.0\n        )\n        scored.append((doc_id, rerank_score))\n\n    scored.sort(key=lambda x: x[1], reverse=True)\n    return scored\n</code></pre>",
+      "lines": [
+        264,
+        302
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: HyDE (Hypothetical Document Embeddings)</h3>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def hyde_generate_hypothesis(query):\n    templates = {\n        &quot;what&quot;: &quot;The answer to '{query}' is as follows: Based on our documentation, {topic} involves specific policies and procedures that define how the process works.&quot;,\n        &quot;how&quot;: &quot;To address '{query}': The process involves several steps. First, you need to initiate the request. Then, the system processes it according to the defined rules.&quot;,\n        &quot;default&quot;: &quot;Regarding '{query}': Our records indicate specific details and policies related to this topic that provide a comprehensive answer.&quot;\n    }\n    query_lower = query.lower()\n    if query_lower.startswith(&quot;what&quot;):\n        template = templates[&quot;what&quot;]\n    elif query_lower.startswith(&quot;how&quot;):\n        template = templates[&quot;how&quot;]\n    else:\n        template = templates[&quot;default&quot;]\n\n    topic_words = [w for w in query.lower().split()\n                   if w not in {&quot;what&quot;, &quot;is&quot;, &quot;the&quot;, &quot;how&quot;, &quot;do&quot;, &quot;does&quot;, &quot;a&quot;, &quot;an&quot;,\n                                &quot;for&quot;, &quot;of&quot;, &quot;to&quot;, &quot;in&quot;, &quot;on&quot;, &quot;at&quot;, &quot;by&quot;, &quot;and&quot;, &quot;or&quot;}]\n    topic = &quot; &quot;.join(topic_words) if topic_words else &quot;this topic&quot;\n\n    return template.format(query=query, topic=topic)\n\n\ndef hyde_search(query, chunks, vector_embeddings, vocab, idf, top_k=5):\n    hypothesis = hyde_generate_hypothesis(query)\n    hypothesis_emb = tfidf_embed(hypothesis, vocab, idf)\n    results = search(hypothesis_emb, vector_embeddings, top_k)\n    return results, hypothesis\n</code></pre>",
+      "lines": [
+        306,
+        334
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Parent-Child Chunking</h3>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def create_parent_child_chunks(text, parent_size=200, child_size=50):\n    words = text.split()\n    parents = []\n    children = []\n    child_to_parent = {}\n\n    parent_idx = 0\n    start = 0\n    while start &lt; len(words):\n        parent_end = min(start + parent_size, len(words))\n        parent_text = &quot; &quot;.join(words[start:parent_end])\n        parents.append(parent_text)\n\n        child_start = start\n        while child_start &lt; parent_end:\n            child_end = min(child_start + child_size, parent_end)\n            child_text = &quot; &quot;.join(words[child_start:child_end])\n            child_idx = len(children)\n            children.append(child_text)\n            child_to_parent[child_idx] = parent_idx\n            child_start += child_size\n\n        parent_idx += 1\n        start += parent_size\n\n    return parents, children, child_to_parent\n</code></pre>",
+      "lines": [
+        338,
+        365
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Faithfulness Evaluation</h3>",
+      "lines": [
+        367,
+        367
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def evaluate_faithfulness(answer, retrieved_chunks):\n    answer_sentences = [s.strip() for s in answer.split(&quot;.&quot;) if len(s.strip()) &gt; 10]\n    if not answer_sentences:\n        return 1.0, []\n\n    grounded = 0\n    ungrounded = []\n    context = &quot; &quot;.join(retrieved_chunks).lower()\n\n    for sentence in answer_sentences:\n        words = set(sentence.lower().split())\n        stop_words = {&quot;the&quot;, &quot;a&quot;, &quot;an&quot;, &quot;is&quot;, &quot;are&quot;, &quot;was&quot;, &quot;were&quot;, &quot;and&quot;, &quot;or&quot;,\n                      &quot;to&quot;, &quot;of&quot;, &quot;in&quot;, &quot;for&quot;, &quot;on&quot;, &quot;at&quot;, &quot;by&quot;, &quot;it&quot;, &quot;this&quot;, &quot;that&quot;}\n        content_words = words - stop_words\n        if not content_words:\n            grounded += 1\n            continue\n\n        matched = sum(1 for w in content_words if w in context)\n        ratio = matched / len(content_words) if content_words else 0\n\n        if ratio &gt;= 0.5:\n            grounded += 1\n        else:\n            ungrounded.append(sentence)\n\n    score = grounded / len(answer_sentences) if answer_sentences else 1.0\n    return score, ungrounded\n\n\ndef evaluate_retrieval_recall(queries_with_relevant, retrieval_fn, k=5):\n    total_recall = 0.0\n    results = []\n\n    for query, relevant_indices in queries_with_relevant:\n        retrieved = retrieval_fn(query, k)\n        retrieved_indices = set(idx for idx, _ in retrieved)\n        relevant_set = set(relevant_indices)\n        hits = len(retrieved_indices &amp; relevant_set)\n        recall = hits / len(relevant_set) if relevant_set else 1.0\n        total_recall += recall\n        results.append({\n            &quot;query&quot;: query,\n            &quot;recall&quot;: recall,\n            &quot;hits&quot;: hits,\n            &quot;total_relevant&quot;: len(relevant_set)\n        })\n\n    avg_recall = total_recall / len(queries_with_relevant) if queries_with_relevant else 0\n    return avg_recall, results\n</code></pre>",
+      "lines": [
+        369,
+        420
+      ]
+    }
+  ]
+}

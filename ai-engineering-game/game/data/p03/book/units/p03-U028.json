@@ -1,0 +1,480 @@
+{
+  "id": "p03-U028",
+  "heading": "The Concept",
+  "header": "<p>Without nonlinearity, your 100-layer network is a fancy matrix multiply. Activations are the gates that let neural networks think in curves.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.03 (Backpropagation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why Nonlinearity Is Necessary</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matrix multiplication is composable. Multiplying a vector by matrix <math><mi>A</mi></math> then matrix <math><mi>B</mi></math> is identical to multiplying by <math><mrow><mi>A</mi><mi>B</mi></mrow></math>. This means stacking ten linear layers is mathematically equivalent to one linear layer with one big matrix. All those parameters, all that depth -- wasted. You need something to break the chain. That's what activation functions do.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is the proof. A linear layer computes <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math>. Stack two:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Layer 1:</mtext><mspace width=\"1em\"></mspace><mi>h</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Layer 2:</mtext><mspace width=\"1em\"></mspace><mi>y</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>W</mi><mn>2</mn></msub><mi>h</mi><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        33,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Substitute:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>W</mi><mn>2</mn></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>W</mi><mn>2</mn></msub><msub><mi>W</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>x</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>W</mi><mn>2</mn></msub><msub><mi>b</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>A</mi><mi>x</mi><mo>+</mo><mi>c</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        42,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One layer. Insert a nonlinear activation <math><mrow><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> between layers:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>h</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>W</mi><mn>2</mn></msub><mi>h</mi><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        52,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now the substitution breaks. <math><mrow><msub><mi>W</mi><mn>2</mn></msub><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></math> cannot be reduced to a single linear transformation. The network can represent nonlinear functions. Each additional layer with an activation adds representational capacity.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sigmoid</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original activation function for neural networks.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>x</mi></mrow></msup></mrow></mfrac></mrow></math>",
+      "lines": [
+        65,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output range: (0, 1). Smooth, differentiable, maps any real number to a probability-like value.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The derivative:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mtext>sigmoid</mtext><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        73,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The maximum value of this derivative is 0.25, occurring at <math><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow></math>. In backpropagation, gradients multiply through layers. Ten layers of sigmoid means the gradient gets multiplied by at most 0.25 ten times:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mn>0.25</mn><mn>10</mn></msup><mo>=</mo><mn>0.000000953674</mn></mrow></math>",
+      "lines": [
+        79,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Less than one millionth of the original signal. This is the vanishing gradient problem. Gradients in early layers become so small that weights barely update. The network appears to learn -- loss decreases in later layers -- but the first layers are frozen. Deep sigmoid networks simply do not train.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Additional problem: sigmoid outputs are always positive (0 to 1), which means gradients on weights are always the same sign. This causes zig-zagging during gradient descent.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tanh</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The centered version of sigmoid.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mi>tanh</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mi class=\"tml-sml-pad\">x</mi></msup><mo>−</mo><msup><mi>e</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>x</mi></mrow></msup></mrow><mrow><msup><mi>e</mi><mi class=\"tml-sml-pad\">x</mi></msup><mo>+</mo><msup><mi>e</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>x</mi></mrow></msup></mrow></mfrac></mrow></math>",
+      "lines": [
+        91,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output range: (-1, 1). Zero-centered, which eliminates the zig-zag problem.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The derivative:</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>tanh</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mrow><mi>tanh</mi><mo>⁡</mo></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></math>",
+      "lines": [
+        99,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Maximum derivative is 1.0 at <math><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow></math> -- four times better than sigmoid. But the vanishing gradient problem still exists. For large positive or negative inputs, the derivative approaches zero. Ten layers still crush the gradient, just less aggressively.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ReLU: The Breakthrough</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rectified Linear Unit. Popularized for deep learning by Nair and Hinton in 2010 (the function itself dates to Fukushima's 1969 work), it changed everything.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>relu</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        109,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output range: <math><mrow><mo form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>∞</mi><mo form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>. The derivative is trivially simple:</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mtext>relu</mtext><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">{</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mn>1</mn></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mn>0</mn></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>x</mi><mo>≤</mo><mn>0</mn></mrow></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\"></mo></mrow></mrow></math>",
+      "lines": [
+        115,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No vanishing gradient for positive inputs. The gradient is exactly 1, passed straight through. This is why deep networks became trainable -- ReLU preserves gradient magnitude across layers.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>But there is a failure mode: the dead neuron problem. If a neuron's weighted input is always negative (due to a large negative bias or unfortunate weight initialization), its output is always zero, its gradient is always zero, and it never updates. It is permanently dead. In practice, 10-40% of neurons in a ReLU network can die during training.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Leaky ReLU</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest fix for dead neurons.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>leaky_relu</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">{</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mi>x</mi></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>α</mi><mi>x</mi></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>x</mi><mo>≤</mo><mn>0</mn></mrow></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\"></mo></mrow></mrow></math>",
+      "lines": [
+        127,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><mi>α</mi></math> is a small constant, typically 0.01. The negative side has a small slope instead of zero, so dead neurons still get a gradient signal and can recover.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GELU: The Modern Default</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gaussian Error Linear Unit. Introduced by Hendrycks and Gimpel in 2016. Default activation in BERT, GPT, and most modern transformers.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>gelu</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>x</mi><mo>⋅</mo><mrow><mi mathvariant=\"normal\">Φ</mi><mspace></mspace></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        137,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><mrow><mrow><mi mathvariant=\"normal\">Φ</mi><mspace></mspace></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is the cumulative distribution function of the standard normal distribution. The approximation used in practice:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>gelu</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mn>0.5</mn><mo>⋅</mo><mi>x</mi><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>1</mn><mo>+</mo><mrow><mi>tanh</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msqrt><mrow><mn>2</mn><mi>/</mi><mi>π</mi></mrow></msqrt><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mn>0.044715</mn><mo>⋅</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        143,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GELU is smooth everywhere, allows small negative values (unlike ReLU which hard-clips to zero), and has a probabilistic interpretation: it weights each input by how likely it is to be positive under a Gaussian distribution. This smooth gating outperforms ReLU in transformer architectures because it provides better gradient flow and avoids the dead neuron problem entirely.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Swish / SiLU</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Self-gated activation discovered by Ramachandran et al. in 2017 through automated search.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>swish</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>x</mi><mo>⋅</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        153,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Swish is formally <math><mrow><mi>x</mi><mo>⋅</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Google discovered it through automated search over activation function space -- a neural network designing parts of neural networks.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Like GELU, it is smooth, non-monotonic, and allows small negative values. The difference is subtle: Swish uses sigmoid for gating while GELU uses the Gaussian CDF. In practice, performance is nearly identical. Swish is used in EfficientNet and some vision models. GELU dominates in language models.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Softmax: The Output Activation</h3>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not used in hidden layers. Softmax converts a vector of raw scores (logits) into a probability distribution.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>softmax</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><msup><mi>e</mi><msub class=\"tml-sml-pad\"><mi>x</mi><mi>i</mi></msub></msup><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>j</mi></msub><msup><mi>e</mi><msub class=\"tml-sml-pad\"><mi>x</mi><mi>j</mi></msub></msup></mrow></mfrac></mrow></math>",
+      "lines": [
+        165,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every output is between 0 and 1. All outputs sum to 1. This makes it the standard final activation for multi-class classification. The largest logit gets the highest probability, but unlike argmax, softmax is differentiable and preserves information about relative confidence.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Comparison of Shapes</h3>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Activation Functions&quot;\n        S[&quot;Sigmoid&lt;br/&gt;Range: (0,1)&lt;br/&gt;Saturates both ends&quot;]\n        T[&quot;Tanh&lt;br/&gt;Range: (-1,1)&lt;br/&gt;Zero-centered&quot;]\n        R[&quot;ReLU&lt;br/&gt;Range: [0,inf)&lt;br/&gt;Dead neurons&quot;]\n        G[&quot;GELU&lt;br/&gt;Range: ~(-0.17,inf)&lt;br/&gt;Smooth gating&quot;]\n    end\n    S --&gt;|&quot;Vanishing gradient&quot;| Problem[&quot;Deep networks&lt;br/&gt;don't train&quot;]\n    T --&gt;|&quot;Less severe but&lt;br/&gt;still vanishes&quot;| Problem\n    R --&gt;|&quot;Gradient = 1&lt;br/&gt;for x &gt; 0&quot;| Solution[&quot;Deep networks&lt;br/&gt;train fast&quot;]\n    G --&gt;|&quot;Smooth gradient&lt;br/&gt;everywhere&quot;| Solution\n</code></pre>",
+      "lines": [
+        173,
+        185
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient Flow Comparison</h3>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    Input[&quot;Input Signal&quot;] --&gt; L1[&quot;Layer 1&quot;]\n    L1 --&gt; L5[&quot;Layer 5&quot;]\n    L5 --&gt; L10[&quot;Layer 10&quot;]\n    L10 --&gt; Output[&quot;Output&quot;]\n\n    subgraph &quot;Gradient at Layer 1&quot;\n        SigGrad[&quot;Sigmoid: ~0.000001&quot;]\n        TanhGrad[&quot;Tanh: ~0.001&quot;]\n        ReluGrad[&quot;ReLU: ~1.0&quot;]\n        GeluGrad[&quot;GELU: ~0.8&quot;]\n    end\n</code></pre>",
+      "lines": [
+        189,
+        202
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Which Activation When</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    Start[&quot;What are you building?&quot;] --&gt; Hidden{&quot;Hidden layers&lt;br/&gt;or output?&quot;}\n\n    Hidden --&gt;|&quot;Hidden layers&quot;| Arch{&quot;Architecture?&quot;}\n    Hidden --&gt;|&quot;Output layer&quot;| Task{&quot;Task type?&quot;}\n\n    Arch --&gt;|&quot;Transformer / NLP&quot;| GELU[&quot;Use GELU&quot;]\n    Arch --&gt;|&quot;CNN / Vision&quot;| ReLU[&quot;Use ReLU or Swish&quot;]\n    Arch --&gt;|&quot;RNN / LSTM&quot;| Tanh[&quot;Use Tanh&quot;]\n    Arch --&gt;|&quot;Simple MLP&quot;| ReLU2[&quot;Use ReLU&quot;]\n\n    Task --&gt;|&quot;Binary classification&quot;| Sigmoid[&quot;Use Sigmoid&quot;]\n    Task --&gt;|&quot;Multi-class classification&quot;| Softmax[&quot;Use Softmax&quot;]\n    Task --&gt;|&quot;Regression&quot;| Linear[&quot;Use Linear (no activation)&quot;]\n</code></pre>",
+      "lines": [
+        206,
+        221
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-04/p03-U028--softmax-temperature.webp\" width=\"1280\" height=\"800\" alt=\"softmax-temperature\" loading=\"lazy\"><figcaption>softmax-temperature</figcaption></figure>",
+      "lines": [
+        223,
+        225
+      ],
+      "asset": "book/assets/p03-04/p03-U028--softmax-temperature.webp"
+    }
+  ]
+}

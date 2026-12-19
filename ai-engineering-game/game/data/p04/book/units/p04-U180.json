@@ -1,0 +1,280 @@
+{
+  "id": "p04-U180",
+  "heading": "The Concept",
+  "header": "<p>The U-Net is not the secret of diffusion. Replace it with a transformer, swap the noise schedule for a straight-line flow, and suddenly you have SD3, FLUX, and every 2026 text-to-image model.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>From U-Net to transformer</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph UNET[&quot;DDPM U-Net (2020)&quot;]\n        U1[&quot;Conv encoder&quot;] --&gt; U2[&quot;Conv bottleneck&quot;] --&gt; U3[&quot;Conv decoder&quot;]\n    end\n    subgraph DIT[&quot;DiT (2023)&quot;]\n        D1[&quot;Patch embed&quot;] --&gt; D2[&quot;Transformer blocks&quot;] --&gt; D3[&quot;Unpatchify&quot;]\n    end\n    subgraph MMDIT[&quot;MMDiT (SD3, 2024)&quot;]\n        M1[&quot;Text stream&quot;] --&gt; M3[&quot;Joint attention&lt;br/&gt;(separate weights per modality)&quot;]\n        M2[&quot;Image stream&quot;] --&gt; M3\n    end\n    subgraph FLUX[&quot;FLUX (2024)&quot;]\n        F1[&quot;Double-stream blocks&lt;br/&gt;(text + image separate)&quot;] --&gt; F2[&quot;Single-stream blocks&lt;br/&gt;(concat + shared weights)&quot;]\n    end\n\n    style UNET fill:#e5e7eb,stroke:#6b7280\n    style DIT fill:#dbeafe,stroke:#2563eb\n    style MMDIT fill:#fef3c7,stroke:#d97706\n    style FLUX fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DiT</strong> (Peebles &amp; Xie, 2023) — replace the U-Net with a ViT-like transformer on latent patches. Conditioning via adaptive layer norm (AdaLN).</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MMDiT</strong> (SD3, Esser et al., 2024) — two streams with separate weights for text and image tokens that share a joint attention.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>FLUX</strong> (Black Forest Labs, 2024) — first N blocks double-stream like SD3, later blocks concatenate and share weights (single-stream) for efficiency at higher depth.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Z-Image</strong> (2025) — an efficient single-stream DiT at 6B parameters that challenges &quot;scale at all costs&quot;.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rectified flow in one paragraph</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DDPM defines the forward process as a noisy SDE where <code>x_t</code> is increasingly corrupted. The learned reverse is a second SDE, solved by 1000 small steps.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rectified flow defines a <strong>straight-line</strong> interpolation between clean data and pure noise:</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><mi>t</mi><mspace width=\"0.1667em\"></mspace><mi>ϵ</mi><mo separator=\"true\">,</mo><mspace width=\"2em\"></mspace><mi>t</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        62,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train a network to predict the velocity <code>v_theta(x_t, t) = epsilon - x_0</code> — the forward direction along the straight-line path from clean data to noise (<code>dx_t/dt</code>). During sampling, you integrate this velocity backward to step from noise toward data. The resulting ODE is much closer to a straight line, so far fewer integration steps are needed to sample.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SD3 calls this <strong>Rectified Flow Matching</strong>. FLUX, Z-Image, and most 2026 models use the same objective. Typical inference: 20-30 Euler steps (deterministic) vs 50+ DDIM steps in the old DDPM regime. Distilled / turbo / schnell / LCM variants take it down to 1-4 steps.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AdaLN conditioning</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DiTs condition on timestep and class/text via <strong>adaptive layer norm</strong>: predict <code>scale</code> and <code>shift</code> from the conditioning vector and apply them after LayerNorm. Much cleaner than FiLM-style modulation in U-Nets and the default in every modern DiT.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>cond -&gt; MLP -&gt; (scale, shift, gate)\nnorm(x) * (1 + scale) + shift, then residual add * gate\n</code></pre>",
+      "lines": [
+        74,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Text encoders in SD3 and FLUX</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SD3</strong> uses three text encoders: two CLIP models + T5-XXL. Embeddings concatenated and fed to the image stream as text conditioning.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>FLUX</strong> uses one CLIP-L + T5-XXL.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Qwen-Image / Z-Image</strong> variants use their own in-house text encoders aligned with their base LLMs.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The text encoder is a big part of why SD3/FLUX reason about prompts so much better than SD1.5. T5-XXL alone is 4.7B params.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Classifier-free guidance still holds</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rectified flow changes the sampler, not the conditioning. Classifier-free guidance (drop text with 10% probability during training, mix conditional and unconditional predictions at inference) works identically with rectified flow. Most 2026 models use guidance scale 3.5-5 — lower than SD1.5's 7.5 because rectified-flow models follow prompts more tightly by default.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Consistency, Turbo, Schnell, LCM</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four names for the same idea: distil a slow many-step model into a fast few-step model.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LCM (Latent Consistency Model)</strong> — train a student that predicts the final <code>x_0</code> from any intermediate <code>x_t</code> in one step.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SDXL Turbo / FLUX schnell</strong> — 1-4 step models trained with adversarial diffusion distillation.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SD Turbo</strong> — OpenAI-style Consistency Models adapted to latent diffusion.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production serving of any new model ships both a &quot;full quality&quot; checkpoint and a &quot;turbo / schnell&quot; variant. Schnell (&quot;fast&quot; in German, Black Forest Labs' convention) runs in 1-4 steps and fits real-time pipelines.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model landscape in 2026</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Size</th>\n<th>Architecture</th>\n<th>License</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Stable Diffusion 3 Medium</td>\n<td>2B</td>\n<td>MMDiT</td>\n<td>SAI Community</td>\n</tr>\n<tr>\n<td>Stable Diffusion 3.5 Large</td>\n<td>8B</td>\n<td>MMDiT</td>\n<td>SAI Community</td>\n</tr>\n<tr>\n<td>FLUX.1-dev</td>\n<td>12B</td>\n<td>Double + Single Stream DiT</td>\n<td>non-commercial</td>\n</tr>\n<tr>\n<td>FLUX.1-schnell</td>\n<td>12B</td>\n<td>same, distilled</td>\n<td>Apache 2.0</td>\n</tr>\n<tr>\n<td>FLUX.2</td>\n<td>—</td>\n<td>iterated FLUX.1</td>\n<td>mixed</td>\n</tr>\n<tr>\n<td>Z-Image</td>\n<td>6B</td>\n<td>S3-DiT (Scalable Single-Stream)</td>\n<td>permissive</td>\n</tr>\n<tr>\n<td>Qwen-Image</td>\n<td>~20B</td>\n<td>DiT + Qwen text tower</td>\n<td>Apache 2.0</td>\n</tr>\n<tr>\n<td>Hunyuan-Image-3.0</td>\n<td>~80B</td>\n<td>DiT</td>\n<td>research</td>\n</tr>\n<tr>\n<td>SD4 Turbo</td>\n<td>3B</td>\n<td>DiT + distillation</td>\n<td>SAI Commercial</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        103,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FLUX.1-schnell is the 2026 open-source default. Z-Image is the efficiency leader. FLUX.2 and SD4 are the current quality tips.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this phase shift matters</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DDPM + U-Net worked. DiT + rectified flow works <strong>better, faster, and scales more cleanly</strong>. The transition parallels the one from RNNs to transformers in NLP: both architectures solved the same problem, but transformers scaled and now dominate. Every 2026 paper on image, video, or 3D generation uses a DiT-shaped denoiser and usually a rectified flow objective. U-Net DDPM is now primarily pedagogical (Lesson 10).</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-23/p04-U180--cv3-rectified-flow.webp\" width=\"1280\" height=\"800\" alt=\"cv3-rectified-flow\" loading=\"lazy\"><figcaption>cv3-rectified-flow</figcaption></figure>",
+      "lines": [
+        121,
+        123
+      ],
+      "asset": "book/assets/p04-23/p04-U180--cv3-rectified-flow.webp"
+    }
+  ]
+}

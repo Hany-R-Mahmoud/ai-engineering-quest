@@ -1,0 +1,159 @@
+{
+  "id": "p02-U113",
+  "heading": "Use It",
+  "header": "<p>Past performance does predict future results -- if you check for stationarity first.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With sklearn, you use lag features directly with any regressor:</p>",
+      "lines": [
+        335,
+        335
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.linear_model import Ridge\nfrom sklearn.ensemble import GradientBoostingRegressor\n\nX, y = make_lag_features(series, n_lags=10)\n\nfor train_idx, test_idx in walk_forward_split(len(X)):\n    model = Ridge(alpha=1.0)\n    model.fit(X[train_idx], y[train_idx])\n    predictions = model.predict(X[test_idx])\n</code></pre>",
+      "lines": [
+        337,
+        347
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For ARIMA, use statsmodels:</p>",
+      "lines": [
+        349,
+        349
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from statsmodels.tsa.arima.model import ARIMA\n\nmodel = ARIMA(train_series, order=(5, 1, 2))\nfitted = model.fit()\nforecast = fitted.forecast(steps=30)\n</code></pre>",
+      "lines": [
+        351,
+        357
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>time_series.py</code> demonstrates both approaches and compares them using walk-forward validation.</p>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>sklearn TimeSeriesSplit</h3>",
+      "lines": [
+        361,
+        361
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>sklearn provides <code>TimeSeriesSplit</code> which implements walk-forward validation:</p>",
+      "lines": [
+        363,
+        363
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import TimeSeriesSplit\n\ntscv = TimeSeriesSplit(n_splits=5)\nfor train_index, test_index in tscv.split(X):\n    X_train, X_test = X[train_index], X[test_index]\n    y_train, y_test = y[train_index], y[test_index]\n    model.fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n</code></pre>",
+      "lines": [
+        365,
+        374
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is equivalent to our from-scratch <code>walk_forward_split</code> but integrated into sklearn's cross-validation framework. You can use it with <code>cross_val_score</code>:</p>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import cross_val_score\n\nscores = cross_val_score(model, X, y, cv=TimeSeriesSplit(n_splits=5))\nprint(f&quot;Mean score: {scores.mean():.4f} +/- {scores.std():.4f}&quot;)\n</code></pre>",
+      "lines": [
+        378,
+        383
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation Metrics</h3>",
+      "lines": [
+        385,
+        385
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Time series forecasting uses regression metrics, but with time-aware context:</p>",
+      "lines": [
+        387,
+        387
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MAE (Mean Absolute Error):</strong> Average of <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mi>y</mi><mtext>true</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext>pred</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow></math>. Easy to interpret in original units. &quot;On average, predictions are off by 3.2 degrees.&quot;</li></ul>",
+      "lines": [
+        389,
+        389
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>RMSE (Root Mean Squared Error):</strong> Square root of mean squared error. Penalizes large errors more than MAE. Use when big errors are worse than many small errors.</li></ul>",
+      "lines": [
+        390,
+        390
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MAPE (Mean Absolute Percentage Error):</strong> Average of |error / true_value| * 100. Scale-independent, useful for comparing across different series. But undefined when true values are zero.</li></ul>",
+      "lines": [
+        391,
+        391
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Naive baseline comparison:</strong> Always compare against simple baselines. The seasonal naive baseline predicts the value from one period ago (yesterday, last week). If your model cannot beat naive, something is wrong.</li></ul>",
+      "lines": [
+        392,
+        392
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rolling Features</h3>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code demonstrates adding rolling statistics (mean, std, min, max over windows of 7 and 14 days) to lag features. These give the model information about recent trends and volatility that lag features alone do not capture.</p>",
+      "lines": [
+        396,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For example, if the rolling mean is rising, it suggests an upward trend. If the rolling std is increasing, it suggests growing volatility. These are the kinds of patterns that tree-based models can learn from but linear models cannot.</p>",
+      "lines": [
+        398,
+        398
+      ]
+    }
+  ]
+}

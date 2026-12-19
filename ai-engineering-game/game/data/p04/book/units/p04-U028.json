@@ -1,0 +1,216 @@
+{
+  "id": "p04-U028",
+  "heading": "The Concept",
+  "header": "<p>A classifier is a function from pixels to a probability distribution over classes. Everything else is plumbing.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2 Lesson 09 (Model Evaluation), Phase 3 Lesson 10 (Mini Framework), Phase 4 Lesson 03 (CNNs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The classification pipeline</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[&quot;Dataset&lt;br/&gt;(images + labels)&quot;] --&gt; B[&quot;Augment&lt;br/&gt;(random transforms)&quot;]\n    B --&gt; C[&quot;Normalise&lt;br/&gt;(mean/std)&quot;]\n    C --&gt; D[&quot;DataLoader&lt;br/&gt;(batch + shuffle)&quot;]\n    D --&gt; E[&quot;Model&lt;br/&gt;(CNN)&quot;]\n    E --&gt; F[&quot;Logits&lt;br/&gt;(N, C)&quot;]\n    F --&gt; G[&quot;Cross-entropy loss&quot;]\n    F --&gt; H[&quot;Argmax&lt;br/&gt;at eval&quot;]\n    G --&gt; I[&quot;Backward&quot;]\n    I --&gt; J[&quot;Optimizer step&quot;]\n    J --&gt; K[&quot;Scheduler step&quot;]\n    K --&gt; E\n\n    style A fill:#dbeafe,stroke:#2563eb\n    style E fill:#fef3c7,stroke:#d97706\n    style G fill:#fecaca,stroke:#dc2626\n    style H fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every line in this loop is where a bug can live. Cross-entropy takes raw logits, not softmax outputs, so any <code>model(x).softmax()</code> before the loss quietly computes the wrong gradient. Augmentations apply to inputs only, not labels — except for mixup, which mixes both. <code>optimizer.zero_grad()</code> must happen once per step; skipping it accumulates gradients and looks like a wildly unstable learning rate. Each of those bugs flattens the learning curve without throwing an error.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cross-entropy, logits, and softmax</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A classifier produces <code>C</code> numbers per image called logits. Applying softmax converts them into a probability distribution:</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>j</mi></msub><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        55,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-entropy measures the negative log probability of the correct class:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mpadded lspace=\"0\"><mi>CE</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>y</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>z</mi><mi>y</mi></msub><mo>+</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>j</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        61,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The right-hand form is the numerically stable one (log-sum-exp). PyTorch's <code>nn.CrossEntropyLoss</code> fuses softmax + NLL in one op and takes raw logits directly. Applying softmax yourself first is almost always a bug — you compute <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, a meaningless quantity.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why augmentation works</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A CNN has inductive bias for translation (from weight sharing) but no built-in invariance to crops, flips, colour jitter, or occlusion. The only way to teach it those invariances is to show it pixels that exercise them. Every random transform during training is a way of saying: &quot;these two images have the same label; learn the features that ignore the difference.&quot;</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Original crop:  &quot;dog facing left&quot;\nFlip:           &quot;dog facing right&quot;       &lt;- same label, different pixels\nRotate(+15):    &quot;dog, slight tilt&quot;\nColour jitter:  &quot;dog in warmer light&quot;\nRandomErasing:  &quot;dog with patch missing&quot;\n</code></pre>",
+      "lines": [
+        74,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The rule: augmentation must preserve the label. Cutout and rotation on a digit can flip &quot;6&quot; into &quot;9&quot;; for that dataset you use smaller rotation ranges and pick augmentations that respect digit-specific invariances.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mixup and cutmix</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ordinary augmentation transforms pixels but keeps labels one-hot. <strong>Mixup</strong> and <strong>cutmix</strong> break that by interpolating both.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Mixup:\n  lambda ~ Beta(a, a)\n  x = lambda * x_i + (1 - lambda) * x_j\n  y = lambda * y_i + (1 - lambda) * y_j\n\nCutmix:\n  paste a random rectangle of x_j into x_i\n  y = area-weighted mix of y_i and y_j\n</code></pre>",
+      "lines": [
+        88,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why it helps: the model stops memorising spiky one-hot targets and learns to interpolate between classes. Training loss goes up, test accuracy goes up. It is the single cheapest robustness upgrade for any classifier.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Label smoothing</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A cousin of mixup. Instead of training against <code>[0, 0, 1, 0, 0]</code>, train against <code>[eps/C, eps/C, 1-eps+eps/C, eps/C, eps/C]</code> for a small <code>eps</code> like 0.1 (the one-hot target mixed with a uniform distribution, so it still sums to 1). Stops the model from producing arbitrarily sharp logits and improves calibration at almost no cost. Built into <code>nn.CrossEntropyLoss(label_smoothing=0.1)</code> since PyTorch 1.10.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation beyond accuracy</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Aggregate accuracy hides imbalance. A 90-10 binary classifier that always predicts the majority class scores 90%. The tools that actually tell you what is happening:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Per-class accuracy</strong> — one number per class; immediately surfaces underperforming categories.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Confusion matrix</strong> — <math><mrow><mi>C</mi><mo>×</mo><mi>C</mi></mrow></math> grid with row <math><mi>i</mi></math> col <math><mi>j</mi></math> = count of true class <math><mi>i</mi></math> predicted as class <math><mi>j</mi></math>; the diagonal is correct, the off-diagonals are where your model lives.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Top-1 / Top-5</strong> — whether the correct class is in the top 1 or top 5 predictions; Top-5 matters for ImageNet because classes like &quot;Norwich terrier&quot; vs &quot;Norfolk terrier&quot; are genuinely ambiguous.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Calibration (ECE)</strong> — does a 0.8 confidence prediction get it right 80% of the time? Modern networks are systematically over-confident; fix with temperature scaling or label smoothing.</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-04/p04-U028--receptive-field.webp\" width=\"1280\" height=\"800\" alt=\"receptive-field\" loading=\"lazy\"><figcaption>receptive-field</figcaption></figure>",
+      "lines": [
+        114,
+        116
+      ],
+      "asset": "book/assets/p04-04/p04-U028--receptive-field.webp"
+    }
+  ]
+}

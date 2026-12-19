@@ -1,0 +1,175 @@
+{
+  "id": "p17-U092",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>The core edge constraint is memory bandwidth, not compute. Mobile DRAM sits at 50-90 GB/s; datacenter HBM3 clears 2-3 TB/s — a 30-50x gap. Decode is memory-bound so the gap is decisive. In 2026 the landscape splits four ways. Apple M4/A18 Neural Engine peaks at 38 TOPS with unified memory (no CPU↔NPU copy). Qualcomm Snapdragon X Elite / 8 Gen 4 Hexagon hits 45 TOPS. WebGPU + WebLLM runs Llama 3.1 8B (Q4) at ~41 tok/s on M3 Max (roughly 70-80% of native); 17.6k GitHub stars, OpenAI-compatible API, ~70-75% mobile coverage. NVIDIA Jetson Orin Nano Super (8GB) fits Llama 3.2 3B / Phi-3; AGX Orin runs gpt-oss-20b via vLLM at ~40 tok/s; Jetson T4000 (JetPack 7.1) is 2x AGX Orin. TensorRT Edge-LLM supports EAGLE-3, NVFP4, chunked prefill — shown at CES 2026 by Bosch, ThunderSoft, MediaTek.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy bandwidth-bound decode simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 17 · 09 (Production Quantization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bandwidth is the real ceiling</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decode reads the full set of weights for every token. One 7B model in Q4 is 3.5 GB. Reading 3.5 GB at 50 GB/s takes 70 ms — a theoretical ceiling of ~14 tok/s. At 90 GB/s (high-end mobile DRAM) the ceiling moves to ~25 tok/s. No amount of compute helps below this number.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Datacenter HBM3 at 3 TB/s clears the same 3.5 GB in 1.2 ms — ceiling is 830 tok/s. Same model, same weights. Different memory subsystem.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Apple Neural Engine (M4 / A18)</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Up to 38 TOPS. Unified memory (CPU and ANE share the same pool) — no copy overhead.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Access via Core ML + <code>.mlmodel</code> compiled models, or via Metal Performance Shaders (MPS) through PyTorch.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Llama.cpp Metal backend uses MPS, not ANE directly; native ANE requires Core ML conversion.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Best practical path for iOS apps in 2026: Core ML with INT4 weights + FP16 activations.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Qualcomm Hexagon (Snapdragon X Elite / 8 Gen 4)</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Up to 45 TOPS. Integrated with CPU and GPU in the SoC but separate memory domain.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>QNN (Qualcomm Neural Network) SDK and AI Hub provide conversion from PyTorch/ONNX.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Chat templates, Llama 3.2, Phi-3 all ship as first-class artifacts on AI Hub.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Intel / AMD NPUs (Lunar Lake, Ryzen AI 300)</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>40-50 TOPS. Software lags behind Apple/Qualcomm; OpenVINO is improving but niche.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Best for Windows ARM copilot apps; native on AMD/Intel desktops for local-first.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>WebGPU + WebLLM</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Run models in the browser via WebGPU compute shaders; no install.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Llama 3.1 8B Q4 at ~41 tok/s on M3 Max — roughly 70-80% of native via same backend.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>17.6k GitHub stars on WebLLM; OpenAI-compatible JS API; Apache 2.0.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>2026 coverage: Chrome Android v121+, Safari iOS 26 GA, Firefox Android still catching up. Overall ~70-75% mobile coverage.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    }
+  ]
+}

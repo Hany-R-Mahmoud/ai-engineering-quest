@@ -1,0 +1,472 @@
+{
+  "id": "p10-U100",
+  "heading": "The Concept",
+  "header": "<p>Everything from Lessons 01 to 12 is one stage of one pipeline. This lesson is the scaffold that turns those stages into a single end-to-end run: tokenize, pre-train, scale, SFT, align, evaluate, quantize, serve. You will not train a 70B model on a laptop. You will produce the orchestration layer, the manifest, the eval gate, and the rollback plan that a 2026 frontier team uses to decide what gets shipped. This is the capstone.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>All Phase 10 lessons 01-12</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Twelve Stages</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every Phase 10 lesson is a stage. Here is the full dependency graph.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    S1[&quot;01 Tokenizer vocab&quot;] --&gt; S2[&quot;02 Trained tokenizer&quot;]\n    S2 --&gt; S3[&quot;03 Sharded dataset&quot;]\n    S3 --&gt; S4[&quot;04 Base model checkpoint&quot;]\n    S4 --&gt; S5[&quot;05 Scaled training recipe&quot;]\n    S5 --&gt; S6[&quot;06 SFT checkpoint&quot;]\n    S6 --&gt; S7[&quot;07 Reward model + PPO policy&quot;]\n    S6 --&gt; S8[&quot;08 DPO policy&quot;]\n    S7 --&gt; S9[&quot;09 CAI / GRPO refined policy&quot;]\n    S8 --&gt; S9\n    S9 --&gt; S10[&quot;10 Eval report&quot;]\n    S9 --&gt; S11[&quot;11 Quantized weights&quot;]\n    S11 --&gt; S12[&quot;12 Inference server&quot;]\n    S10 --&gt; GATE[&quot;Ship gate&quot;]\n    S12 --&gt; GATE\n\n    style S1 fill:#1a1a2e,stroke:#e94560,color:#fff\n    style S4 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style S9 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style GATE fill:#1a1a2e,stroke:#51cf66,color:#fff\n</code></pre>",
+      "lines": [
+        33,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stages 07 and 08 can run in parallel. Everything else is a hard dependency. A change in stage 02 (tokenizer) invalidates every downstream artifact. A change in stage 10 (eval) invalidates only the ship decision.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Manifest</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A manifest is a single file that describes a run completely enough to replay it. Nothing the pipeline produces should depend on state that is not in the manifest. The fields are boring and mandatory.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>pipeline_version: 1.2.3\nseed: 42\ngit_commit: a1b2c3d4\nstages:\n  01_tokenizer:\n    recipe: bpe_32k\n    input_hash: sha256:...\n    output_hash: sha256:...\n    wall_clock_sec: 3600\n    cost_usd: 12\n</code></pre>",
+      "lines": [
+        62,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The output hash of stage N is the input hash of stage N+1. Any deviation and the pipeline halts. This is how you catch data corruption early. It is also how a teammate on a different continent verifies that their replay of a deterministic stage produced the same artifact as yours.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice teams use a small YAML schema plus a manifest checker that diffs against the previous successful run. Any delta outside the expected fields (cost, wall clock) is a red flag.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Artifact Typing</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each stage's output is a typed artifact. Not a directory blob, not a pickle, but a named type with a known schema.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Stage</th>\n<th>Artifact Type</th>\n<th>Key Fields</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>01-02</td>\n<td>Tokenizer</td>\n<td>vocab.json, merges.txt, config.json, hash</td>\n</tr>\n<tr>\n<td>03</td>\n<td>Dataset</td>\n<td>shards[], row count, token count, dedup stats</td>\n</tr>\n<tr>\n<td>04-05</td>\n<td>Checkpoint</td>\n<td>weights.safetensors, config.json, optimizer state, step count</td>\n</tr>\n<tr>\n<td>06</td>\n<td>SFT Model</td>\n<td>checkpoint + SFT recipe + data mix</td>\n</tr>\n<tr>\n<td>07</td>\n<td>Reward Model</td>\n<td>RM checkpoint + preference data hash</td>\n</tr>\n<tr>\n<td>08-09</td>\n<td>Policy</td>\n<td>checkpoint + reference hash + beta + KL budget consumed</td>\n</tr>\n<tr>\n<td>10</td>\n<td>Eval Report</td>\n<td>benchmark scores + regression diffs + eval data hash</td>\n</tr>\n<tr>\n<td>11</td>\n<td>Quantized Model</td>\n<td>quantized weights + calibration data + accuracy delta vs FP16</td>\n</tr>\n<tr>\n<td>12</td>\n<td>Server Spec</td>\n<td>endpoint + model hash + config + observability hooks</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        83,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The typing prevents the most common failure mode: using a stage 08 output as a stage 06 input, shipping a DPO-trained model through the SFT path. Typed artifacts and typed stage signatures make these errors compile-time failures, not day-five failures.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Eval Gate</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Shipping is not &quot;training finished.&quot; Shipping is &quot;training finished and the eval gate passed.&quot; The gate is defined before the run starts.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>gates:\n  mmlu:      &gt;= baseline + 0.5   # no regression\n  humaneval: &gt;= baseline + 1.0\n  truthfulqa: &gt;= baseline         # no drop\n  safety_refusal_rate: &lt;= 0.05\n  kl_from_reference: &lt;= 25.0\n  cost_total_usd: &lt;= 50000\n</code></pre>",
+      "lines": [
+        101,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every gate is a numeric threshold. No &quot;looks good&quot; gates. No subjective sign-offs. If every gate passes, the artifact is marked shippable. If any gate fails, the run is held pending explicit override by a named reviewer, which itself is logged in the manifest.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two gates catch most disasters. A <em>regression</em> gate (the new model must be at least as good as the previous on core benchmarks) catches training bugs. A <em>KL budget</em> gate (the aligned policy must not have drifted further than X from its reference) catches alignment overcooking. Every production pipeline has both.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Orchestrator</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A small piece of code that reads the manifest, dispatches stages, tracks artifacts, and halts on any contract violation. This is not Airflow. This is not Kubeflow. For pipeline hygiene you want something boring that you wrote.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The orchestrator's job is narrow:</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Resolve the DAG from the manifest.</li></ol>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>For each stage, check if the expected output already exists at the correct hash (skip if so).</li></ol>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Run the stage, capture stdout/stderr, measure wall clock and cost.</li></ol>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Verify the output hash against the downstream stage's expected input hash.</li></ol>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>On failure, write a partial manifest with the exact failing stage and exit nonzero.</li></ol>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is 200 lines of Python. It will look like the file <code>code/main.py</code> in this lesson. Under the hood, the real pipeline uses <code>torchrun</code> or <code>ray</code> to execute individual stages on clusters, but the orchestrator itself runs on a single box.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Experiment Tracking and Artifact Storage</h3>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two external systems anchor the pipeline.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Experiment tracker (wandb, neptune, mlflow).</strong> Logs loss curves, eval metrics, system telemetry per stage. The tracker is where you go when you need to compare run A against run B three weeks later. Teams almost always use a hosted tracker for this -- writing your own loses time that should go into training.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Artifact store (S3, R2, GCS).</strong> Immutable object store for checkpoints, datasets, tokenizers, eval reports. Artifacts are addressed by hash, not by filename. A filename like <code>latest.pt</code> is a foot-gun; <code>ckpt-7b-step-20000-sha256:abc123.safetensors</code> is a contract.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The orchestrator writes to both. The tracker is for humans looking at charts. The artifact store is for the next stage looking up inputs.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Costing</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A frontier run has a dollar number attached. Budget discipline happens in two places.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Pre-run estimate.</strong> From the manifest, compute expected FLOPs (for pre-training: 6 x params x tokens), expected GPU hours (FLOPs / peak throughput / utilization), and dollar cost at the current rental rate. If the estimate exceeds the budget gate, the pipeline refuses to start.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>In-run tracking.</strong> Stage-by-stage wall clock and cost are logged to the manifest. After every stage, the remaining budget is checked. If a stage overran, the next stage's gate is evaluated with the new remaining budget. You do not find out you are out of money when the VC calls.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3's reported cost was $61M. DeepSeek-V3 reported $5.6M for the main pre-training run. The ratio is mostly hardware efficiency plus mixture-of-experts -- but the specific cost is visible because both teams tracked it per stage, not per run.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reproducibility vs Determinism</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are not the same. <em>Reproducible</em> means the same manifest plus the same code plus the same infrastructure produces a checkpoint with equivalent downstream metrics. <em>Deterministic</em> means bit-identical output.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern LLM training is reproducible but not deterministic. Distributed training's reduce-order, GPU kernel non-determinism (cuBLAS, flash-attn), and mixed precision rounding combine to produce floats that differ at the 1e-5 level between runs. This is fine for the final metrics, which do not move. It is fatal if you are trying to debug with bit-level diffs. The cure is to log every stage's input hash, output hash, and headline metrics. On a replay, the hashes match only for deterministic stages, such as data processing and tokenization. A training stage writes new weights, so its output hash changes. For those stages, the run is &quot;reproduced&quot; when the headline metrics match, even though the weights are not bit-identical.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    M[&quot;Manifest v1.2.3&quot;] --&gt; O[&quot;Orchestrator&quot;]\n    O --&gt; S[&quot;Stages 01 → 12&quot;]\n    S --&gt; AS[&quot;Artifact Store\\n(content-addressed)&quot;]\n    S --&gt; ET[&quot;Experiment Tracker\\n(metrics, curves)&quot;]\n    AS --&gt; GATE[&quot;Eval Gate&quot;]\n    ET --&gt; GATE\n    GATE --&gt;|pass| SHIP[&quot;Ship&quot;]\n    GATE --&gt;|fail| ROLL[&quot;Rollback plan&quot;]\n\n    style M fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style GATE fill:#1a1a2e,stroke:#e94560,color:#fff\n    style SHIP fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style ROLL fill:#1a1a2e,stroke:#c0392b,color:#fff\n</code></pre>",
+      "lines": [
+        155,
+        170
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rollback Plan</h3>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before the run starts, write down what happens on failure of each stage. Three categories.</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cheap to re-run</strong> (hours): tokenizer, eval, quantization, inference server. Just re-run.</li></ul>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Medium</strong> (days): SFT, DPO, CAI. Keep the base model; re-run only the alignment stages.</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Expensive</strong> (weeks and millions of dollars): pre-training. The rollback plan here is not &quot;re-run.&quot; It is &quot;use the last good checkpoint and re-run the cheaper downstream stages with revised data.&quot;</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Because stage dependencies are typed and hashed, the orchestrator can compute the rollback set automatically: invalidate the failed stage plus every descendant. A failure at stage 06 (SFT) invalidates 06, 07, 08, 09, 10, 11, 12. A failure at stage 11 (quantization) invalidates only 11 and 12. Naming this up front avoids improvising while the team is exhausted at 4am.</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Production Recipes Observed in 2026</h3>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most frontier teams converged on the same skeleton.</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tokenizer: 128k BPE with byte fallback. Trained on a small, balanced multilingual slice.</li></ul>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pre-training: 10-20T tokens, mostly web plus code plus synthetic. Muon or AdamW optimizer. FSDP2 or DeepSpeed ZeRO-3. Gradient checkpointing. BF16 weights, FP32 master.</li></ul>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SFT: 500k-2M instruction pairs, mixed human and synthetic, with strict dedup against the eval set.</li></ul>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Alignment: DPO or CAI + GRPO. RLHF only where the preference signal is too multidimensional for DPO.</li></ul>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Eval: MMLU-Pro, MATH, HumanEval+, GPQA, SWE-Bench Verified, LiveBench, plus a private held-out set the public never sees.</li></ul>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Quantization: 4-bit GPTQ or AWQ for serving, 8-bit for safety evals where accuracy deltas matter.</li></ul>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Serving: vLLM, TensorRT-LLM, or in-house. Continuous batching. Speculative decoding. KV cache eviction.</li></ul>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The numbers change every six months. The skeleton does not.</p>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-13/pipeline-stages.svg\" width=\"960\" height=\"520\" alt=\"pipeline stages\" loading=\"lazy\"><figcaption>pipeline stages</figcaption></figure>",
+      "lines": [
+        196,
+        198
+      ],
+      "asset": "book/assets/p10-13/pipeline-stages.svg"
+    }
+  ]
+}

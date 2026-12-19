@@ -1,0 +1,71 @@
+{
+  "id": "p01-U169",
+  "heading": "Connections",
+  "header": "<p>Randomness with structure. The math behind random walks, Markov chains, and diffusion models.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 06-07 (probability, Bayes)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Concept</th>\n<th>Where it shows up</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Random walk</td>\n<td>Node2Vec graph embeddings, exploration in RL</td>\n</tr>\n<tr>\n<td>Markov chain</td>\n<td>Token generation in LLMs, MCMC sampling</td>\n</tr>\n<tr>\n<td>Brownian motion</td>\n<td>Forward diffusion process in DDPM, SDE-based models</td>\n</tr>\n<tr>\n<td>Langevin dynamics</td>\n<td>Score-based generative models, stochastic gradient Langevin dynamics (SGLD)</td>\n</tr>\n<tr>\n<td>Stationary distribution</td>\n<td>MCMC convergence target, PageRank</td>\n</tr>\n<tr>\n<td>Metropolis-Hastings</td>\n<td>Bayesian posterior sampling, simulated annealing</td>\n</tr>\n<tr>\n<td>Temperature</td>\n<td>LLM sampling, Boltzmann exploration in RL, simulated annealing</td>\n</tr>\n<tr>\n<td>Mixing time</td>\n<td>Convergence speed of MCMC, spectral gap analysis</td>\n</tr>\n<tr>\n<td>Absorbing state</td>\n<td>End-of-sequence token, terminal states in RL</td>\n</tr>\n<tr>\n<td>Detailed balance</td>\n<td>Correctness guarantee for MCMC samplers</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        397,
+        408
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Diffusion models deserve special attention. DDPM (Ho et al., 2020) defines a forward Markov chain:</p>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">;</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msub><mi>β</mi><mi>t</mi></msub></mrow></msqrt><mspace width=\"0.1667em\"></mspace><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator=\"true\">,</mo><msub><mi>β</mi><mi>t</mi></msub><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        412,
+        414
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><msub><mi>β</mi><mi>t</mi></msub></math> is a noise schedule. After <math><mi>T</mi></math> steps, <math><msub><mi>x</mi><mi>T</mi></msub></math> is approximately <math><mrow><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The reverse process is parameterized by a neural network that predicts the noise:</p>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>p</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator=\"true\">;</mo><msub><mi>μ</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><msubsup><mi>σ</mi><mi>t</mi><mn>2</mn></msubsup><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        418,
+        420
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every step of generation is a step in a learned Markov chain. Understanding Markov chains means understanding how and why diffusion models generate data.</p>",
+      "lines": [
+        422,
+        422
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SGLD (Stochastic Gradient Langevin Dynamics) combines mini-batch gradient descent with Langevin noise. Instead of computing the full gradient, you use a stochastic estimate and add calibrated noise. As learning rate decays, SGLD transitions from optimization to sampling -- you get approximate Bayesian posterior samples for free. This is one of the simplest ways to get uncertainty estimates from a neural network.</p>",
+      "lines": [
+        424,
+        424
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight across all these connections: stochastic processes are not just theoretical tools. They are the computational mechanisms inside modern AI systems. When you tune the temperature of an LLM, you are adjusting a Markov chain. When you train a diffusion model, you are learning to reverse a Brownian-motion-like process. When you run Bayesian inference, you are constructing a chain that converges to the posterior.</p>",
+      "lines": [
+        426,
+        426
+      ]
+    }
+  ]
+}

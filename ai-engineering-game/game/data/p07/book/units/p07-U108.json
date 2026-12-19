@@ -1,0 +1,71 @@
+{
+  "id": "p07-U108",
+  "heading": "The Problem",
+  "header": "<p>Autoregressive decoding is serial. Each token waits for the previous one. Speculative decoding breaks the chain: a cheap model drafts N tokens, the expensive model verifies all N in one forward pass. When the draft is right you paid one big forward for N generations.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 07 (GPT Causal LM), Phase 7 · 12 (KV Cache &amp; Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A 70B LLM sampling one token takes ~30 ms on an H100. A 3B draft model takes ~3 ms. If we let the 3B draft 5 tokens ahead, then run the 70B <em>once</em> to verify all 5, the total is <math><mrow><mn>5</mn><mo>×</mo><mn>3</mn><mo>+</mo><mn>30</mn><mo>=</mo><mn>45</mn></mrow></math> ms for up to 5 accepted tokens — versus <code>5×30 = 150 ms</code> for straight-line generation. That is the full speculative-decoding pitch: trade a small amount of extra GPU memory (draft model) for 2–4× lower decode latency.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trick has to preserve the distribution. Speculative sampling, introduced by Leviathan et al. (2023) and by Chen et al. concurrently, guarantees that the output sequence is <strong>identically distributed</strong> to what the big model would have produced on its own. No quality tradeoff. Just faster.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four families of draft-verifier pairs dominate 2026 inference:</p>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Vanilla speculative (Leviathan 2023).</strong> Separate draft model (e.g., Llama 3 1B) + verifier (e.g., Llama 3 70B).</li></ol>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Medusa (Cai 2024).</strong> Multiple decoding heads on the verifier predict positions <code>t+1..t+k</code> in parallel. No separate draft model.</li></ol>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>EAGLE family (Li 2024, 2025).</strong> Lightweight draft that reuses the verifier's hidden states; closer acceptance rate than vanilla; 3–4× typical.</li></ol>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Lookahead decoding (Fu 2024).</strong> Jacobi iteration; no draft model required at all. Self-speculation. Niche but dependency-free.</li></ol>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every production inference stack in 2026 ships speculative decoding by default. vLLM, TensorRT-LLM, SGLang, and llama.cpp all support at least vanilla + EAGLE-2.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    }
+  ]
+}

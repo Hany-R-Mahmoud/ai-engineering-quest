@@ -1,0 +1,175 @@
+{
+  "id": "p12-U114",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Unified multimodal models have an unavoidable tension. Understanding wants semantic features — SigLIP or DINOv2 output vectors rich with concept-level information. Generation wants reconstruction-friendly codes — VQ tokens that compose back into crisp pixels. The two goals are not compatible in a single encoder. Janus (DeepSeek, October 2024) and Janus-Pro (DeepSeek, January 2025) argue the fix is to stop trying: decouple the two encoders. Share the transformer body between tasks, but route understanding through SigLIP and generation through a VQ tokenizer. At 7B, Janus-Pro beats DALL-E 3 on GenEval while matching LLaVA on MMMU. This lesson reads why two encoders work where one fails.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, dual-encoder routing + shared-body signal)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 13 (Transfusion), Phase 12 · 14 (Show-o)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Decoupled visual encoding</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Janus-Pro's architecture separates the two encoders:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Understanding path. Input image → SigLIP-SO400m → 2-layer MLP → transformer body.</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Generation path. Input image (if conditioning on an existing image) → VQ tokenizer → token IDs → transformer body.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Output generation. Image tokens predicted by the transformer → VQ decoder → pixels.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The transformer body is shared. Everything upstream and downstream of the body is task-specific.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Inputs are disambiguated by prompt format: a <code>&lt;understand&gt;</code> tag routes through SigLIP; <code>&lt;generate&gt;</code> routes through VQ. Or the routing is implicit from task.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this works</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Understanding loss gets SigLIP features, which CLIP-style pretraining has tuned for semantic similarity. The model's perception benchmarks improve over Show-o / Transfusion because the input features are better for the task.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generation loss gets VQ tokens, which a tokenizer has tuned for reconstruction. Image quality improves over Show-o because VQ codes compose back to pixels cleanly.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The shared transformer body sees two input distributions (SigLIP and VQ) and learns to work with both. The claim: enough data + enough parameters, the body absorbs the switching.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data scaling — Janus vs Janus-Pro</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Janus (original, arXiv 2410.13848) introduced the decoupling but at small scale (1.3B params, limited data). Janus-Pro (arXiv 2501.17811) scaled:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>7B params (vs 1.3B).</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>90M image-text pairs for stage 1 (alignment) up from 72M.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>72M for stage 2 (unified) up from 26M.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Added 200k image-gen instruction samples for stage 3.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The upshot: Janus-Pro-7B matches LLaVA on MMMU (60.3 vs ~58) and beats DALL-E 3 on GenEval (0.80 vs 0.67). One open model, competitive on both sides of the unified spectrum.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>JanusFlow — the rectified flow variant</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JanusFlow (arXiv 2411.07975) swaps the VQ generation path for a rectified-flow generation path (continuous). The split becomes SigLIP-for-understanding + rectified-flow-for-generation. Quality ceilings lift further. The architecture remains decoupled-encoders-shared-body.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "p05-U160",
+  "heading": "Build It",
+  "header": "<p>Word2Vec gave you a vector per word. Modern embedding models give you a vector per passage, cross-lingual, with sparse, dense, and multi-vector views, sized to fit your index. Pick wrong and your RAG retrieves the wrong thing.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 03 (Word2Vec), Phase 5 · 14 (Information Retrieval)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: baseline — dense embeddings with Sentence-BERT</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import SentenceTransformer\nimport numpy as np\n\nencoder = SentenceTransformer(&quot;BAAI/bge-small-en-v1.5&quot;)\ncorpus = [\n    &quot;The first iPhone launched in 2007.&quot;,\n    &quot;Apple released the iPod in 2001.&quot;,\n    &quot;Android is an operating system from Google.&quot;,\n]\nemb = encoder.encode(corpus, normalize_embeddings=True)\n\nquery = &quot;When was the iPhone released?&quot;\nq_emb = encoder.encode([query], normalize_embeddings=True)[0]\nscores = emb @ q_emb\nprint(sorted(enumerate(scores), key=lambda x: -x[1]))\n</code></pre>",
+      "lines": [
+        60,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>normalize_embeddings=True</code> makes the dot product equal cosine similarity. Always set it.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Matryoshka truncation</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def truncate(vectors, dim):\n    out = vectors[:, :dim]\n    return out / np.linalg.norm(out, axis=1, keepdims=True)\n\nemb_256 = truncate(emb, 256)\nemb_128 = truncate(emb, 128)\n</code></pre>",
+      "lines": [
+        82,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Re-normalize after truncation. Nomic v1.5, OpenAI text-3, and Voyage-4 are trained so this is lossless for the first few levels. Non-Matryoshka models (original Sentence-BERT) degrade sharply when truncated.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: BGE-M3 multi-functionality</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from FlagEmbedding import BGEM3FlagModel\n\nmodel = BGEM3FlagModel(&quot;BAAI/bge-m3&quot;, use_fp16=True)\n\noutput = model.encode(\n    corpus,\n    return_dense=True,\n    return_sparse=True,\n    return_colbert_vecs=True,\n)\n# output[&quot;dense_vecs&quot;]:    (n_docs, 1024)\n# output[&quot;lexical_weights&quot;]: list of dict {token_id: weight}\n# output[&quot;colbert_vecs&quot;]:  list of (n_tokens, 1024) arrays\n</code></pre>",
+      "lines": [
+        95,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three indexes, one inference call. Score fusion:</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>dense_score = ... # cosine over dense_vecs\nsparse_score = model.compute_lexical_matching_score(q_lex, d_lex)\ncolbert_score = model.colbert_score(q_col, d_col)\nfinal = 0.4 * dense_score + 0.2 * sparse_score + 0.4 * colbert_score\n</code></pre>",
+      "lines": [
+        113,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tune the weights on your domain.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: MTEB eval on a custom task</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from mteb import MTEB\n\ntasks = [&quot;ArguAna&quot;, &quot;SciFact&quot;, &quot;NFCorpus&quot;]\nevaluation = MTEB(tasks=tasks)\nresults = evaluation.run(encoder, output_folder=&quot;./mteb-results&quot;)\n</code></pre>",
+      "lines": [
+        124,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run your candidate models on a <em>representative</em> subset. Do not trust leaderboard rank alone — your domain matters.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: hand-rolled cosine from scratch</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. Averaged Hashing Trick embeddings (stdlib-only). Not competitive with transformer embeddings, but shows the shape: tokenize → vector → normalize → dot product.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    }
+  ]
+}

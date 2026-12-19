@@ -1,0 +1,207 @@
+{
+  "id": "p10-U077",
+  "heading": "Build It",
+  "header": "<p>Goodhart's Law: when a measure becomes a target, it ceases to be a good measure. Every frontier lab games benchmarks. MMLU scores go up while models still can't reliably count the number of R's in &quot;strawberry.&quot; The only eval that matters is YOUR eval -- on YOUR task, with YOUR data.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-05 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: A Minimal Eval Framework</h3>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Define the core abstractions. An eval case has an input, an expected output, and an optional metadata dict. A scorer takes a prediction and a reference and returns a score between 0 and 1.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import json\nfrom collections import Counter\n\nclass EvalCase:\n    def __init__(self, input_text, expected, metadata=None):\n        self.input_text = input_text\n        self.expected = expected\n        self.metadata = metadata or {}\n\nclass EvalSuite:\n    def __init__(self, name, cases, scorers):\n        self.name = name\n        self.cases = cases\n        self.scorers = scorers\n\n    def run(self, model_fn):\n        results = []\n        for case in self.cases:\n            prediction = model_fn(case.input_text)\n            scores = {}\n            for scorer_name, scorer_fn in self.scorers.items():\n                scores[scorer_name] = scorer_fn(prediction, case.expected)\n            results.append({\n                &quot;input&quot;: case.input_text,\n                &quot;expected&quot;: case.expected,\n                &quot;prediction&quot;: prediction,\n                &quot;scores&quot;: scores,\n            })\n        return results\n</code></pre>",
+      "lines": [
+        148,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Scoring Functions</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build exact match, token F1, and a simulated LLM-as-judge scorer.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def exact_match(prediction, expected):\n    return 1.0 if prediction.strip().lower() == expected.strip().lower() else 0.0\n\ndef token_f1(prediction, expected):\n    pred_tokens = set(prediction.lower().split())\n    exp_tokens = set(expected.lower().split())\n    if not pred_tokens or not exp_tokens:\n        return 0.0\n    common = pred_tokens &amp; exp_tokens\n    precision = len(common) / len(pred_tokens)\n    recall = len(common) / len(exp_tokens)\n    if precision + recall == 0:\n        return 0.0\n    return 2 * (precision * recall) / (precision + recall)\n\ndef llm_judge_simulated(prediction, expected):\n    pred_words = set(prediction.lower().split())\n    exp_words = set(expected.lower().split())\n    if not exp_words:\n        return 0.0\n    overlap = len(pred_words &amp; exp_words) / len(exp_words)\n    length_penalty = min(1.0, len(prediction) / max(len(expected), 1))\n    return round(overlap * 0.7 + length_penalty * 0.3, 3)\n</code></pre>",
+      "lines": [
+        184,
+        208
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: ELO Rating System</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement pairwise comparisons with ELO updates. This is exactly the system Chatbot Arena uses to rank models.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ELOTracker:\n    def __init__(self, k=32, initial_rating=1500):\n        self.ratings = {}\n        self.k = k\n        self.initial_rating = initial_rating\n        self.history = []\n\n    def _ensure_player(self, name):\n        if name not in self.ratings:\n            self.ratings[name] = self.initial_rating\n\n    def expected_score(self, rating_a, rating_b):\n        return 1 / (1 + 10 ** ((rating_b - rating_a) / 400))\n\n    def record_match(self, player_a, player_b, outcome):\n        self._ensure_player(player_a)\n        self._ensure_player(player_b)\n\n        ea = self.expected_score(self.ratings[player_a], self.ratings[player_b])\n        eb = 1 - ea\n\n        if outcome == &quot;a&quot;:\n            sa, sb = 1.0, 0.0\n        elif outcome == &quot;b&quot;:\n            sa, sb = 0.0, 1.0\n        else:\n            sa, sb = 0.5, 0.5\n\n        self.ratings[player_a] += self.k * (sa - ea)\n        self.ratings[player_b] += self.k * (sb - eb)\n\n        self.history.append({\n            &quot;a&quot;: player_a, &quot;b&quot;: player_b,\n            &quot;outcome&quot;: outcome,\n            &quot;rating_a&quot;: round(self.ratings[player_a], 1),\n            &quot;rating_b&quot;: round(self.ratings[player_b], 1),\n        })\n\n    def leaderboard(self):\n        return sorted(self.ratings.items(), key=lambda x: -x[1])\n</code></pre>",
+      "lines": [
+        214,
+        255
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Perplexity Calculation</h3>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute perplexity using token probabilities. In practice you would get these from the model's logits. Here we simulate with a probability distribution.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef perplexity(log_probs):\n    if not log_probs:\n        return float(&quot;inf&quot;)\n    avg_neg_log_prob = -np.mean(log_probs)\n    return float(np.exp(avg_neg_log_prob))\n\ndef token_log_probs_simulated(text, model_quality=0.8):\n    np.random.seed(hash(text) % 2**31)\n    tokens = text.split()\n    log_probs = []\n    for i, token in enumerate(tokens):\n        base_prob = model_quality\n        if len(token) &gt; 8:\n            base_prob *= 0.6\n        if i == 0:\n            base_prob *= 0.7\n        prob = np.clip(base_prob + np.random.normal(0, 0.1), 0.01, 0.99)\n        log_probs.append(float(np.log(prob)))\n    return log_probs\n</code></pre>",
+      "lines": [
+        261,
+        283
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Aggregate Results</h3>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute summary statistics across an eval run: mean, median, pass rate at a threshold, and per-metric breakdowns.</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def summarize_results(results, threshold=0.8):\n    all_scores = {}\n    for r in results:\n        for metric, score in r[&quot;scores&quot;].items():\n            all_scores.setdefault(metric, []).append(score)\n\n    summary = {}\n    for metric, scores in all_scores.items():\n        arr = np.array(scores)\n        summary[metric] = {\n            &quot;mean&quot;: round(float(np.mean(arr)), 3),\n            &quot;median&quot;: round(float(np.median(arr)), 3),\n            &quot;std&quot;: round(float(np.std(arr)), 3),\n            &quot;min&quot;: round(float(np.min(arr)), 3),\n            &quot;max&quot;: round(float(np.max(arr)), 3),\n            &quot;pass_rate&quot;: round(float(np.mean(arr &gt;= threshold)), 3),\n            &quot;n&quot;: len(scores),\n        }\n    return summary\n\ndef print_summary(summary, suite_name=&quot;Eval&quot;):\n    print(f&quot;\\n{'=' * 60}&quot;)\n    print(f&quot;  {suite_name} Summary&quot;)\n    print(f&quot;{'=' * 60}&quot;)\n    for metric, stats in summary.items():\n        print(f&quot;\\n  {metric}:&quot;)\n        print(f&quot;    Mean:      {stats['mean']:.3f}&quot;)\n        print(f&quot;    Median:    {stats['median']:.3f}&quot;)\n        print(f&quot;    Std:       {stats['std']:.3f}&quot;)\n        print(f&quot;    Range:     [{stats['min']:.3f}, {stats['max']:.3f}]&quot;)\n        print(f&quot;    Pass rate: {stats['pass_rate']:.1%} (threshold &gt;= 0.8)&quot;)\n        print(f&quot;    N:         {stats['n']}&quot;)\n</code></pre>",
+      "lines": [
+        289,
+        322
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Run the Full Pipeline</h3>",
+      "lines": [
+        324,
+        324
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wire everything together. Define a task, create test cases, simulate two models, run evals, compute ELO from pairwise comparisons, and print the leaderboard.</p>",
+      "lines": [
+        326,
+        326
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def demo_model_good(prompt):\n    responses = {\n        &quot;What is the capital of France?&quot;: &quot;Paris&quot;,\n        &quot;What is 2 + 2?&quot;: &quot;4&quot;,\n        &quot;Who wrote Hamlet?&quot;: &quot;William Shakespeare&quot;,\n        &quot;What language is PyTorch written in?&quot;: &quot;Python and C++&quot;,\n        &quot;What is the boiling point of water?&quot;: &quot;100 degrees Celsius&quot;,\n    }\n    return responses.get(prompt, &quot;I don't know&quot;)\n\ndef demo_model_bad(prompt):\n    responses = {\n        &quot;What is the capital of France?&quot;: &quot;Paris is the capital city of France&quot;,\n        &quot;What is 2 + 2?&quot;: &quot;The answer is four&quot;,\n        &quot;Who wrote Hamlet?&quot;: &quot;Shakespeare&quot;,\n        &quot;What language is PyTorch written in?&quot;: &quot;Python&quot;,\n        &quot;What is the boiling point of water?&quot;: &quot;212 Fahrenheit&quot;,\n    }\n    return responses.get(prompt, &quot;Unknown&quot;)\n\ncases = [\n    EvalCase(&quot;What is the capital of France?&quot;, &quot;Paris&quot;),\n    EvalCase(&quot;What is 2 + 2?&quot;, &quot;4&quot;),\n    EvalCase(&quot;Who wrote Hamlet?&quot;, &quot;William Shakespeare&quot;),\n    EvalCase(&quot;What language is PyTorch written in?&quot;, &quot;Python and C++&quot;),\n    EvalCase(&quot;What is the boiling point of water?&quot;, &quot;100 degrees Celsius&quot;),\n]\n\nsuite = EvalSuite(\n    name=&quot;General Knowledge&quot;,\n    cases=cases,\n    scorers={\n        &quot;exact_match&quot;: exact_match,\n        &quot;token_f1&quot;: token_f1,\n        &quot;llm_judge&quot;: llm_judge_simulated,\n    },\n)\n\nresults_good = suite.run(demo_model_good)\nresults_bad = suite.run(demo_model_bad)\n\nprint_summary(summarize_results(results_good), &quot;Model A (concise)&quot;)\nprint_summary(summarize_results(results_bad), &quot;Model B (verbose)&quot;)\n</code></pre>",
+      "lines": [
+        328,
+        372
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;good&quot; model gives exact answers. The &quot;bad&quot; model gives verbose paraphrases. Exact match punishes the verbose model severely. Token F1 and LLM-as-judge are more forgiving. This illustrates why metric choice matters: the same model looks great or terrible depending on how you score it.</p>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: ELO Tournament</h3>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run pairwise comparisons between models across multiple rounds.</p>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>elo = ELOTracker(k=32)\n\nfor case in cases:\n    pred_a = demo_model_good(case.input_text)\n    pred_b = demo_model_bad(case.input_text)\n\n    score_a = token_f1(pred_a, case.expected)\n    score_b = token_f1(pred_b, case.expected)\n\n    if score_a &gt; score_b:\n        outcome = &quot;a&quot;\n    elif score_b &gt; score_a:\n        outcome = &quot;b&quot;\n    else:\n        outcome = &quot;tie&quot;\n\n    elo.record_match(&quot;model_a_concise&quot;, &quot;model_b_verbose&quot;, outcome)\n\nprint(&quot;\\nELO Leaderboard:&quot;)\nfor name, rating in elo.leaderboard():\n    print(f&quot;  {name}: {rating:.0f}&quot;)\n</code></pre>",
+      "lines": [
+        380,
+        402
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Perplexity Comparison</h3>",
+      "lines": [
+        404,
+        404
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare perplexity across &quot;models&quot; of different quality levels.</p>",
+      "lines": [
+        406,
+        406
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>test_text = &quot;The quick brown fox jumps over the lazy dog in the garden&quot;\n\nfor quality, label in [(0.9, &quot;Strong model&quot;), (0.7, &quot;Medium model&quot;), (0.4, &quot;Weak model&quot;)]:\n    log_probs = token_log_probs_simulated(test_text, model_quality=quality)\n    ppl = perplexity(log_probs)\n    print(f&quot;  {label} (quality={quality}): perplexity = {ppl:.2f}&quot;)\n</code></pre>",
+      "lines": [
+        408,
+        415
+      ]
+    }
+  ]
+}

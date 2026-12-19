@@ -1,0 +1,369 @@
+{
+  "id": "p10-U004",
+  "heading": "The Concept",
+  "header": "<p>A tokenizer turns text into the integers a language model reads, and it decides whether those integers carry meaning or waste it. A BPE tokenizer starts from single characters or bytes and repeatedly merges the most frequent adjacent pair until the vocabulary reaches its target size. In this lesson you implement BPE from scratch, write the WordPiece merge rule as an exercise, and learn how Unigram tokenization prunes a vocabulary instead of merging.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 05 (NLP Foundations)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three Approaches That Failed (and One That Won)</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are three obvious ways to convert text to numbers. Two of them do not work at scale.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Word-level tokenization</strong> splits on spaces and punctuation. &quot;The cat sat&quot; becomes [&quot;The&quot;, &quot;cat&quot;, &quot;sat&quot;]. Simple. But what about &quot;tokenization&quot;? Or &quot;GPT-4o&quot;? Or a German compound word like &quot;Geschwindigkeitsbegrenzung&quot;? Word-level requires a massive vocabulary to cover every word in every language. Miss a word and you get the dreaded <code>[UNK]</code> token -- the model's way of saying &quot;I have no idea what this is.&quot; English alone has over a million word forms. Add code, URLs, scientific notation, and 100 other languages and you need an infinite vocabulary.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Character-level tokenization</strong> goes the other direction. &quot;hello&quot; becomes [&quot;h&quot;, &quot;e&quot;, &quot;l&quot;, &quot;l&quot;, &quot;o&quot;]. Vocabulary is tiny (a few hundred characters). No unknown tokens ever. But sequences become extremely long. A sentence that would be 10 word-level tokens becomes 50 character-level tokens. The model must learn that &quot;t&quot;, &quot;h&quot;, &quot;e&quot; together mean &quot;the&quot; -- burning attention capacity on something a human learns at age three.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Subword tokenization</strong> finds the sweet spot. Common words stay whole: &quot;the&quot; is one token. Rare words decompose into meaningful pieces: &quot;unhappiness&quot; becomes [&quot;un&quot;, &quot;happi&quot;, &quot;ness&quot;]. Vocabulary stays manageable (30K to 128K tokens). Sequences stay short. Unknown tokens essentially disappear because any word can be built from subword pieces.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every modern LLM uses subword tokenization. GPT-2, GPT-4, BERT, Llama 3, Claude -- all of them. The question is which algorithm.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    A[&quot;Text: 'unhappiness'&quot;] --&gt; B{&quot;Tokenization Strategy&quot;}\n    B --&gt;|Word-level| C[&quot;['unhappiness']\\n1 token if in vocab\\n[UNK] if not&quot;]\n    B --&gt;|Character-level| D[&quot;['u','n','h','a','p','p','i','n','e','s','s']\\n11 tokens&quot;]\n    B --&gt;|Subword BPE| E[&quot;['un','happi','ness']\\n3 tokens&quot;]\n\n    style C fill:#ff6b6b,color:#fff\n    style D fill:#ffa500,color:#fff\n    style E fill:#51cf66,color:#fff\n</code></pre>",
+      "lines": [
+        41,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>BPE: Byte Pair Encoding</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BPE is a greedy compression algorithm repurposed for tokenization. The idea is simple enough to fit on an index card.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start with individual characters. Count every adjacent pair in the training corpus. Merge the most frequent pair into a new token. Repeat until you reach your target vocabulary size.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-01/p10-U004--tokenizer-bpe.webp\" width=\"1280\" height=\"800\" alt=\"tokenizer-bpe\" loading=\"lazy\"><figcaption>tokenizer-bpe</figcaption></figure>",
+      "lines": [
+        59,
+        61
+      ],
+      "asset": "book/assets/p10-01/p10-U004--tokenizer-bpe.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is BPE running on a tiny corpus with the words &quot;lower&quot;, &quot;lowest&quot;, and &quot;newest&quot;:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Corpus (with word frequencies):\n  &quot;lower&quot;  x5\n  &quot;lowest&quot; x2\n  &quot;newest&quot; x6\n\nStep 0 -- Start with characters:\n  l o w e r       (x5)\n  l o w e s t     (x2)\n  n e w e s t     (x6)\n\nStep 1 -- Count adjacent pairs:\n  (e,s): 8    (s,t): 8    (l,o): 7    (o,w): 7\n  (w,e): 13   (e,r): 5    (n,e): 6    ...\n\nStep 2 -- Merge most frequent pair (w,e) -&gt; &quot;we&quot;:\n  l o we r        (x5)\n  l o we s t      (x2)\n  n e we s t      (x6)\n\nStep 3 -- Recount and merge (e,s) -&gt; &quot;es&quot;:\n  l o we r        (x5)\n  l o we s t      (x2)    &lt;- 'es' only forms from 'e'+'s', not 'we'+'s'\n  n e we s t      (x6)    &lt;- wait, the 'e' before 'we' and 's' after 'we'\n\nActually tracking this precisely:\n  After &quot;we&quot; merge, remaining pairs:\n  (l,o): 7   (o,we): 7   (we,r): 5   (we,s): 8\n  (s,t): 8   (n,e): 6    (e,we): 6\n\nStep 3 -- Merge (we,s) -&gt; &quot;wes&quot; or (s,t) -&gt; &quot;st&quot; (tied at 8, pick first):\n  Merge (we,s) -&gt; &quot;wes&quot;:\n  l o we r        (x5)\n  l o wes t       (x2)\n  n e wes t       (x6)\n\nStep 4 -- Merge (wes,t) -&gt; &quot;west&quot;:\n  l o we r        (x5)\n  l o west        (x2)\n  n e west        (x6)\n\n...continue until target vocab size reached.\n</code></pre>",
+      "lines": [
+        65,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The merge table is the tokenizer. To encode new text, apply merges in the order they were learned. The training corpus determines which merges exist, and that choice permanently shapes what the model sees.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Training[&quot;BPE Training Loop&quot;]\n        direction TB\n        T1[&quot;Start: character vocabulary&quot;] --&gt; T2[&quot;Count all adjacent pairs&quot;]\n        T2 --&gt; T3[&quot;Merge most frequent pair&quot;]\n        T3 --&gt; T4[&quot;Add merged token to vocab&quot;]\n        T4 --&gt; T5{&quot;Reached target\\nvocab size?&quot;}\n        T5 --&gt;|No| T2\n        T5 --&gt;|Yes| T6[&quot;Done: save merge table&quot;]\n    end\n</code></pre>",
+      "lines": [
+        111,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Byte-Level BPE (GPT-2, GPT-3, GPT-4)</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard BPE operates on Unicode characters. Byte-level BPE operates on raw bytes (0-255). This gives you a base vocabulary of exactly 256, handles any language or encoding, and never produces an unknown token.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2 introduced this approach. The base vocabulary covers every possible byte. BPE merges build on top of that. OpenAI's tiktoken library implements byte-level BPE with these vocabulary sizes:</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GPT-2: 50,257 tokens</li></ul>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GPT-3.5/GPT-4: ~100,256 tokens (cl100k_base encoding)</li></ul>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GPT-4o: 200,019 tokens (o200k_base encoding)</li></ul>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>WordPiece (BERT)</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>WordPiece looks similar to BPE but picks merges differently. Instead of raw frequency, it maximizes the likelihood of the training data:</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>BPE merge criterion:      count(A, B)\nWordPiece merge criterion: count(AB) / (count(A) * count(B))\n</code></pre>",
+      "lines": [
+        138,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BPE asks: &quot;Which pair appears most often?&quot; WordPiece asks: &quot;Which pair appears together more often than you would expect by chance?&quot; This subtle difference produces different vocabularies. WordPiece favors merges where co-occurrence is surprising, not just frequent.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>WordPiece also uses a &quot;##&quot; prefix for continuation subwords:</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&quot;unhappiness&quot; -&gt; [&quot;un&quot;, &quot;##happi&quot;, &quot;##ness&quot;]\n&quot;embedding&quot;   -&gt; [&quot;em&quot;, &quot;##bed&quot;, &quot;##ding&quot;]\n</code></pre>",
+      "lines": [
+        147,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;##&quot; prefix tells you this piece continues a previous token. BERT uses WordPiece with a vocabulary of 30,522 tokens. Every BERT variant -- DistilBERT, RoBERTa's tokenizer is actually BPE, but BERT itself is WordPiece.</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SentencePiece (Llama, T5)</h3>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SentencePiece treats the input as a raw stream of Unicode characters, including whitespace. No pre-tokenization step. No language-specific rules about word boundaries. This makes it genuinely language-agnostic -- it works on Chinese, Japanese, Thai, and other languages where spaces do not separate words.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SentencePiece supports two algorithms:</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>BPE mode</strong>: same merge logic as standard BPE, applied to raw character sequences</li></ul>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Unigram mode</strong>: starts with a large vocabulary and iteratively removes tokens that least affect the overall likelihood. The reverse of BPE -- prune instead of merge.</li></ul>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 2 uses SentencePiece BPE with a vocabulary of 32,000 tokens. T5 uses SentencePiece Unigram with 32,000 tokens. Note: Llama 3 switched to a tiktoken-based byte-level BPE tokenizer with 128,256 tokens.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Vocabulary Size Tradeoffs</h3>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a real engineering decision with measurable consequences.</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Small[&quot;Small Vocab (32K)\\ne.g., BERT, T5&quot;]\n        S1[&quot;More tokens per text&quot;]\n        S2[&quot;Longer sequences&quot;]\n        S3[&quot;Smaller embedding matrix&quot;]\n        S4[&quot;Better rare-word handling&quot;]\n    end\n    subgraph Large[&quot;Large Vocab (128K+)\\ne.g., Llama 3, GPT-4o&quot;]\n        L1[&quot;Fewer tokens per text&quot;]\n        L2[&quot;Shorter sequences&quot;]\n        L3[&quot;Larger embedding matrix&quot;]\n        L4[&quot;Faster inference&quot;]\n    end\n</code></pre>",
+      "lines": [
+        168,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Concrete numbers. For a 128K vocabulary with 4,096-dimensional embeddings, the embedding matrix alone is 128,000 x 4,096 = 524 million parameters. For a 32K vocabulary, it is 131 million parameters. That is a 400M parameter difference from the tokenizer choice alone.</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>But larger vocabularies compress text more aggressively. The same English paragraph that takes 100 tokens with a 32K vocabulary might take 70 tokens with a 128K vocabulary. That means 30% fewer forward passes during generation. For a model serving millions of requests, that is a direct reduction in compute cost.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trend is clear: vocabulary sizes are growing. GPT-2 used 50,257. GPT-4 uses ~100K. Llama 3 uses 128K. GPT-4o uses 200K.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Vocab Size</th>\n<th>Tokenizer Type</th>\n<th>Avg Tokens per English Word</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>BERT</td>\n<td>30,522</td>\n<td>WordPiece</td>\n<td>~1.4</td>\n</tr>\n<tr>\n<td>GPT-2</td>\n<td>50,257</td>\n<td>Byte-level BPE</td>\n<td>~1.3</td>\n</tr>\n<tr>\n<td>Llama 2</td>\n<td>32,000</td>\n<td>SentencePiece BPE</td>\n<td>~1.4</td>\n</tr>\n<tr>\n<td>GPT-4</td>\n<td>~100,256</td>\n<td>Byte-level BPE</td>\n<td>~1.2</td>\n</tr>\n<tr>\n<td>Llama 3</td>\n<td>128,256</td>\n<td>Byte-level BPE (tiktoken)</td>\n<td>~1.1</td>\n</tr>\n<tr>\n<td>GPT-4o</td>\n<td>200,019</td>\n<td>Byte-level BPE</td>\n<td>~1.0</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        190,
+        197
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Multilingual Tax</h3>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tokenizers trained primarily on English are brutal to other languages. Korean text in GPT-2's tokenizer averages 2-3 tokens per word. Chinese can be worse. This means a Korean user effectively has a context window that is half the size of an English user's -- paying the same price for less information density.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is why Llama 3 quadrupled its vocabulary from 32K to 128K. More tokens dedicated to non-English scripts means fairer compression across languages.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-01/p10-U004--tokenizer-tradeoff.webp\" width=\"1280\" height=\"800\" alt=\"tokenizer-tradeoff\" loading=\"lazy\"><figcaption>tokenizer-tradeoff</figcaption></figure>",
+      "lines": [
+        205,
+        207
+      ],
+      "asset": "book/assets/p10-01/p10-U004--tokenizer-tradeoff.webp"
+    }
+  ]
+}

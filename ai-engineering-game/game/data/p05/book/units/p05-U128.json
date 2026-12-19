@@ -1,0 +1,79 @@
+{
+  "id": "p05-U128",
+  "heading": "Build It",
+  "header": "<p>One model, 100+ languages, zero training data for most of them. Cross-lingual transfer is the practical miracle of the 2020s.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 04 (GloVe, FastText, Subword), Phase 5 · 11 (Machine Translation)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: zero-shot cross-lingual classification</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoTokenizer, AutoModelForSequenceClassification\nimport torch\n\ntok = AutoTokenizer.from_pretrained(&quot;joeddav/xlm-roberta-large-xnli&quot;)\nmodel = AutoModelForSequenceClassification.from_pretrained(&quot;joeddav/xlm-roberta-large-xnli&quot;)\n\n\ndef classify(text, candidate_labels, hypothesis_template=&quot;This text is about {}.&quot;):\n    scores = {}\n    for label in candidate_labels:\n        hypothesis = hypothesis_template.format(label)\n        inputs = tok(text, hypothesis, return_tensors=&quot;pt&quot;, truncation=True)\n        with torch.no_grad():\n            logits = model(**inputs).logits[0]\n        entail_score = torch.softmax(logits, dim=-1)[2].item()\n        scores[label] = entail_score\n    return dict(sorted(scores.items(), key=lambda x: -x[1]))\n\n\nprint(classify(&quot;I love this product!&quot;, [&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;]))\nprint(classify(&quot;मुझे यह उत्पाद पसंद है!&quot;, [&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;]))\nprint(classify(&quot;J'adore ce produit !&quot;, [&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;]))\n</code></pre>",
+      "lines": [
+        60,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One model, three languages, same API. XLM-R trained on NLI data transfers well to classification via the entailment trick.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: multilingual embedding space</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import SentenceTransformer\nimport numpy as np\n\nmodel = SentenceTransformer(&quot;sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2&quot;)\n\npairs = [\n    (&quot;The cat is sleeping.&quot;, &quot;Le chat dort.&quot;),\n    (&quot;The cat is sleeping.&quot;, &quot;El gato está durmiendo.&quot;),\n    (&quot;The cat is sleeping.&quot;, &quot;Die Katze schläft.&quot;),\n    (&quot;The cat is sleeping.&quot;, &quot;The dog is barking.&quot;),\n]\n\nfor eng, other in pairs:\n    emb_eng = model.encode([eng], normalize_embeddings=True)[0]\n    emb_other = model.encode([other], normalize_embeddings=True)[0]\n    sim = float(np.dot(emb_eng, emb_other))\n    print(f&quot;  {eng!r} &lt;-&gt; {other!r}: cos={sim:.3f}&quot;)\n</code></pre>",
+      "lines": [
+        89,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Translations land close in embedding space. A different English sentence lands further. This is what makes cross-lingual retrieval, clustering, and similarity work.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: few-shot fine-tuning strategy</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import TrainingArguments, Trainer\nfrom datasets import Dataset\n\n\ndef few_shot_finetune(base_model, base_tokenizer, examples):\n    ds = Dataset.from_list(examples)\n\n    def tokenize_fn(ex):\n        out = base_tokenizer(ex[&quot;text&quot;], truncation=True, max_length=128)\n        out[&quot;labels&quot;] = ex[&quot;label&quot;]\n        return out\n\n    ds = ds.map(tokenize_fn)\n    args = TrainingArguments(\n        output_dir=&quot;out&quot;,\n        per_device_train_batch_size=8,\n        num_train_epochs=5,\n        learning_rate=2e-5,\n        save_strategy=&quot;no&quot;,\n    )\n    trainer = Trainer(model=base_model, args=args, train_dataset=ds)\n    trainer.train()\n    return base_model\n</code></pre>",
+      "lines": [
+        113,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For 100-500 target-language examples, <code>num_train_epochs=5</code> and <code>learning_rate=2e-5</code> are the safe defaults. Higher learning rates cause the multilingual alignment to collapse and you get an English-only model.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    }
+  ]
+}

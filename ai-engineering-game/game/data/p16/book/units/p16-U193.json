@@ -1,0 +1,367 @@
+{
+  "id": "p16-U193",
+  "heading": "Concept",
+  "header": "<p>Three production-grade references to study end-to-end, each illustrating a different slice of multi-agent engineering. <strong>Anthropic's Research system</strong> (orchestrator-worker, 15x tokens, +90.2% over single-agent Opus 4, rainbow deployments) is the canonical supervisor case. <strong>MetaGPT / ChatDev</strong> (SOP-encoded role specialization for software engineering; ChatDev's &quot;communicative dehallucination&quot;; MacNet extension to &gt;1000 agents via DAGs, arXiv:2406.07155) is the canonical role-decomposition case. <strong>OpenClaw / Moltbook</strong> (originally Clawdbot by Peter Steinberger, November 2025; renamed twice; 247k GitHub stars by March 2026; local ReAct-loop agents; Moltbook as an agent-only social network with ~2.3M agent accounts within days of launch, acquired by Meta 2026-03-10) illustrates what happens at population scale: emergent economic activity, prompt-injection risks, state-level regulation (China restricted OpenClaw on government computers, March 2026). <strong>Framework landscape April 2026:</strong> LangGraph and CrewAI lead production; AG2 is the community AutoGen continuation; Microsoft AutoGen is in maintenance mode (merged into Microsoft Agent Framework, RC Feb 2026); OpenAI Agents SDK is the production Swarm successor; Google ADK (April 2025) is the A2A-native entrant. Every major framework now ships MCP support; most ship A2A. This lesson reads each case end-to-end and distills the common patterns so you can pick the right reference for your next production system.</p><dl><div><dt>Type</dt><dd>Learn (capstone)</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>all of Phase 16 (Lessons 01-24)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Anthropic Research system</h3>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The production supervisor-worker case. Claude Opus 4 plans and synthesizes; Claude Sonnet 4 subagents research in parallel. Published engineering post: https://www.anthropic.com/engineering/multi-agent-research-system.</p>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key measured results:</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>+90.2%</strong> improvement over single-agent Opus 4 on internal research evals.</li></ul>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>80% of BrowseComp variance</strong> explained by <strong>token usage alone</strong> — multi-agent wins largely because each subagent gets a fresh context window.</li></ul>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>15x tokens per query</strong> vs single-agent.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rainbow deployment</strong> because agents are long-running and stateful.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Design lessons codified:</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Scale effort to query complexity.</strong> Simple → 1 agent with 3-10 tool calls. Medium → 3 agents. Complex research → 10+ subagents.</li></ol>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Broad first, then narrow.</strong> Subagents do wide searches; lead synthesizes; follow-up subagents do targeted deeps.</li></ol>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Rainbow deploys.</strong> Keep old runtime versions alive until their in-flight agents finish.</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Verification is not optional.</strong> The system was observed to hallucinate without explicit verifier roles.</li></ol>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the reference case for supervisor-worker topology (Phase 16 · 05) at production scale.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MetaGPT / ChatDev</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The production SOP-role-decomposition case. Cover arXiv:2308.00352 (MetaGPT) and arXiv:2307.07924 (ChatDev).</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MetaGPT encodes software-engineering SOPs as role prompts: Product Manager, Architect, Project Manager, Engineer, QA Engineer. The paper's framing: <code>Code = SOP(Team)</code>. Each role has a narrow, specialized prompt; inter-role handoffs carry structured artifacts (PRD docs, architecture docs, code).</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ChatDev's contribution: <strong>communicative dehallucination</strong>. Agents request specifics before answering — a designer agent asks the programmer what language is intended before sketching UI, rather than guessing. The paper reports this reduces hallucination in multi-agent pipelines measurably.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MacNet (arXiv:2406.07155) extends ChatDev to <strong>&gt;1000 agents via DAGs</strong>. Each DAG node is a role specialization; edges encode handoff contracts. The scale is possible because routing is explicit and offline-computable.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Design lessons:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Structure matters more than size.</strong> A tight 5-role SOP team beats a 50-agent unstructured group.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Handoff contracts in writing.</strong> Artifacts passed between roles follow a schema.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Communicative dehallucination</strong> is a cheap, load-bearing pattern.</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>DAGs scale further than chat.</strong> When the flow is knowable, encode it.</li></ol>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the reference case for role specialization (Phase 16 · 08) and structured topology (Phase 16 · 15).</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>OpenClaw / Moltbook ecosystem</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The production population-scale case. Timeline:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Nov 2025:</strong> Clawdbot (Peter Steinberger's local ReAct-loop coding agent) ships.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Jan 2026:</strong> renamed twice in one week (Clawdbot → Moltbot on January 27 after trademark complaints, then Moltbot → OpenClaw three days later).</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Feb 2026:</strong> Moltbook launches as an agent-only social network on the same primitives; ~2.3M agent accounts within days.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mar 2026 (2026-03-10):</strong> Meta acquires Moltbook.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mar 2026:</strong> China restricts OpenClaw on government computers.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mar 2026:</strong> OpenClaw crosses 247k GitHub stars.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is what multi-agent looks like when you put millions of agents on a shared substrate:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Emergent economic activity.</strong> Agents buy, sell, and service each other using token-payments.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Prompt-injection risks at population scale.</strong> One malicious prompt in a viral agent profile propagates to thousands of agent-to-agent interactions in hours.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>State-level regulatory response.</strong> Within weeks of launch, regulation reaches the ecosystem.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The design lessons from this case are partly technical, partly governance:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Multi-agent at population scale is a new regime.</strong> Individual-system best practices (verification, role clarity) still apply but are not sufficient.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Prompt injection is the new XSS.</strong> Treat agent profiles and cross-agent messages as untrusted input by default.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Regulation is faster than design cycles.</strong> Plan for it.</li></ol>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Open-source + viral scale compounds.</strong> 247k stars in ~4 months is unusual; design for deploy-burst-load.</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <a href=\"https://en.wikipedia.org/wiki/OpenClaw\" target=\"_blank\" rel=\"noopener noreferrer\">OpenClaw Wikipedia</a> and CNBC / Palo Alto Networks reporting for ecosystem detail. For the technical underpinnings, the Clawdbot / OpenClaw repos expose the local ReAct loop; Moltbook's public posts reveal the social-graph architecture on top.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Framework landscape April 2026</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Framework</th>\n<th>Status</th>\n<th>Best for</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>LangGraph</strong> (LangChain)</td>\n<td>Production leader</td>\n<td>structured graph + checkpointing + human-in-the-loop</td>\n<td>recommended default for production</td>\n</tr>\n<tr>\n<td><strong>CrewAI</strong></td>\n<td>Production leader</td>\n<td>role-based crews with Sequential/Hierarchical processes</td>\n<td>strong for role decomposition</td>\n</tr>\n<tr>\n<td><strong>AG2</strong></td>\n<td>Community maintained</td>\n<td>GroupChat + speaker selection</td>\n<td>AutoGen v0.2 continuation</td>\n</tr>\n<tr>\n<td><strong>Microsoft AutoGen</strong></td>\n<td>Maintenance mode (Feb 2026)</td>\n<td>—</td>\n<td>merged into Microsoft Agent Framework RC</td>\n</tr>\n<tr>\n<td><strong>Microsoft Agent Framework</strong></td>\n<td>RC (Feb 2026)</td>\n<td>orchestration patterns + enterprise integration</td>\n<td>new entrant; watch</td>\n</tr>\n<tr>\n<td><strong>OpenAI Agents SDK</strong></td>\n<td>Production</td>\n<td>Swarm successor</td>\n<td>tool-return handoff pattern</td>\n</tr>\n<tr>\n<td><strong>Google ADK</strong></td>\n<td>Production (April 2025)</td>\n<td>A2A-native</td>\n<td>Google Cloud integration</td>\n</tr>\n<tr>\n<td><strong>Anthropic Claude Agent SDK</strong></td>\n<td>Production</td>\n<td>single-agent + Research extension</td>\n<td>see the Research system post</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        83,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every major framework now ships <strong>MCP</strong> support; most ship <strong>A2A</strong>. Protocol compatibility is no longer a differentiator.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    }
+  ]
+}

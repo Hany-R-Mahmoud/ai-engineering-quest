@@ -1,0 +1,55 @@
+{
+  "id": "p12-U082",
+  "heading": "The Problem",
+  "header": "<p>Every VLM we have seen so far keeps images and text separate. Visual tokens come from a vision encoder, flow into a projector, then meet text inside the LLM. The vision and text vocabularies never overlap. Chameleon (Meta, May 2024) asked: what if they did? Train a VQ-VAE that turns an image into a sequence of discrete tokens from a shared vocabulary. Every multimodal document is now one sequence — text tokens and image tokens interleaved, a single autoregressive loss. Side effect: the model can generate mixed-modality outputs — alternating text and image tokens in a single inference call. This lesson reads the early-fusion thesis and builds a toy version end to end.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, VQ-VAE tokenizer + interleaved decoder)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05, Phase 8 (Generative AI)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Adapter-based VLMs (LLaVA, BLIP-2, Qwen-VL) treat text and image as two different things. A text token goes through <code>embed(text_token)</code>; an image goes through <code>visual_encoder(image) → projector → ... pseudo_tokens</code>. The model has two input paths that merge partway in.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three consequences:</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>The LLM can only consume images, not emit them. Output is text only.</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Mixed-modality documents (alternating paragraphs and images, as in an article) are awkward — you either parse the multimodal input outside the model or chain generations.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Distributional mismatch. Visual tokens and text tokens live in different regions of the hidden space, creating subtle alignment issues.</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chameleon rejects the premise: images are just sequences of discrete tokens from a shared vocabulary. Train the model on interleaved documents, one loss, one autoregressive decoder, and you unlock mixed-modality generation for free.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "p04-U030",
+  "heading": "Use It",
+  "header": "<p>A classifier is a function from pixels to a probability distribution over classes. Everything else is plumbing.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2 Lesson 09 (Model Evaluation), Phase 3 Lesson 10 (Mini Framework), Phase 4 Lesson 03 (CNNs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>torchvision</code> wraps everything above into idiomatic components. For real CIFAR-10 the full pipeline is four lines plus a training loop.</p>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torchvision.datasets import CIFAR10\nfrom torchvision.transforms import Compose, RandomCrop, RandomHorizontalFlip, ToTensor, Normalize\n\nmean = (0.4914, 0.4822, 0.4465)\nstd = (0.2470, 0.2435, 0.2616)\ntrain_tf = Compose([\n    RandomCrop(32, padding=4, padding_mode=&quot;reflect&quot;),\n    RandomHorizontalFlip(),\n    ToTensor(),\n    Normalize(mean, std),\n])\neval_tf = Compose([ToTensor(), Normalize(mean, std)])\n\ntrain_ds = CIFAR10(root=&quot;./data&quot;, train=True,  download=True, transform=train_tf)\nval_ds   = CIFAR10(root=&quot;./data&quot;, train=False, download=True, transform=eval_tf)\n</code></pre>",
+      "lines": [
+        376,
+        392
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two things to notice: the mean/std are <strong>dataset-specific</strong> — computed on the CIFAR-10 training set, not ImageNet — and the reflect pad is the community-default crop policy. Copy-pasting ImageNet stats here is a ~1% accuracy leak that nobody catches until someone profiles the model.</p>",
+      "lines": [
+        394,
+        394
+      ]
+    }
+  ]
+}

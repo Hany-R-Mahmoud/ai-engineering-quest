@@ -1,0 +1,55 @@
+{
+  "id": "p10-U035",
+  "heading": "The Problem",
+  "header": "<p>Your 124M model trained on one GPU. Now try 7 billion parameters. The model doesn't fit in memory. The data takes weeks on a single machine. Distributed training isn't optional at scale. It's the only path forward.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 04 (Pre-Training a Mini GPT)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A 7B parameter model in FP16 needs 14GB just for the weights. Adam optimizer stores two additional copies of every parameter (first and second moment estimates). That is another 28GB. Gradients during backpropagation add 14GB more. You are at 56GB before a single activation is stored.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An NVIDIA A100 has 80GB of memory.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>56GB out of 80GB consumed. That leaves 24GB for activations -- the intermediate values computed during the forward pass that must be kept alive for backpropagation. For a 2048-token sequence with a 4096-dimensional model, a single layer's activations use about 64MB. With 32 layers, you need 2GB per sample. A batch size of 8 requires 16GB. You have 24GB. A batch size of 12 blows up.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now try 70B parameters. Weights alone: 140GB in FP16. Does not fit on one GPU. You need at least 2 A100s (2 x 80GB = 160GB) just to hold the weights. Add optimizer states and gradients and you need far more: 3+ GPUs minimum, and realistically 8-16 depending on sharding strategy.</p>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3 405B was trained on 16,384 NVIDIA H100 GPUs. The training run cost an estimated $100 million in compute. DeepSeek V3 trained a comparable model for roughly $5.6 million by being clever about architecture (Mixture of Experts means only a fraction of parameters activate per token) and training efficiency.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This lesson covers the four strategies that make large-scale training possible: data parallelism, tensor parallelism, pipeline parallelism, and fully sharded data parallelism. You will simulate each one in pure Python to understand the mechanics before ever touching a distributed training framework.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    }
+  ]
+}

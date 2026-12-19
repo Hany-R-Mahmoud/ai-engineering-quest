@@ -1,0 +1,103 @@
+{
+  "id": "p02-U13",
+  "heading": "Build It",
+  "header": "<p>Linear regression draws the best straight line through your data. It is the &quot;hello world&quot; of machine learning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Generate sample data</h3>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\nimport math\n\nrandom.seed(42)\n\nTRUE_W = 3.0\nTRUE_B = 7.0\nN_SAMPLES = 100\n\nX = [random.uniform(0, 10) for _ in range(N_SAMPLES)]\ny = [TRUE_W * x + TRUE_B + random.gauss(0, 2.0) for x in X]\n\nprint(f&quot;Generated {N_SAMPLES} samples&quot;)\nprint(f&quot;True relationship: y = {TRUE_W}x + {TRUE_B} (+ noise)&quot;)\nprint(f&quot;First 5 points: {[(round(X[i], 2), round(y[i], 2)) for i in range(5)]}&quot;)\n</code></pre>",
+      "lines": [
+        164,
+        180
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Linear regression from scratch with gradient descent</h3>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LinearRegression:\n    def __init__(self, learning_rate=0.01):\n        self.w = 0.0\n        self.b = 0.0\n        self.lr = learning_rate\n        self.cost_history = []\n\n    def predict(self, X):\n        return [self.w * x + self.b for x in X]\n\n    def compute_cost(self, X, y):\n        predictions = self.predict(X)\n        n = len(y)\n        cost = sum((pred - actual) ** 2 for pred, actual in zip(predictions, y)) / n\n        return cost\n\n    def compute_gradients(self, X, y):\n        predictions = self.predict(X)\n        n = len(y)\n        dw = (2 / n) * sum((pred - actual) * x for pred, actual, x in zip(predictions, y, X))\n        db = (2 / n) * sum(pred - actual for pred, actual in zip(predictions, y))\n        return dw, db\n\n    def fit(self, X, y, epochs=1000, print_every=200):\n        for epoch in range(epochs):\n            dw, db = self.compute_gradients(X, y)\n            self.w -= self.lr * dw\n            self.b -= self.lr * db\n            cost = self.compute_cost(X, y)\n            self.cost_history.append(cost)\n            if epoch % print_every == 0:\n                print(f&quot;  Epoch {epoch:4d} | Cost: {cost:.4f} | w: {self.w:.4f} | b: {self.b:.4f}&quot;)\n        return self\n\n    def r_squared(self, X, y):\n        predictions = self.predict(X)\n        y_mean = sum(y) / len(y)\n        ss_res = sum((actual - pred) ** 2 for actual, pred in zip(y, predictions))\n        ss_tot = sum((actual - y_mean) ** 2 for actual in y)\n        return 1 - (ss_res / ss_tot)\n\n\nprint(&quot;=== Training Linear Regression (Gradient Descent) ===&quot;)\nmodel = LinearRegression(learning_rate=0.005)\nmodel.fit(X, y, epochs=1000, print_every=200)\nprint(f&quot;\\nLearned: y = {model.w:.4f}x + {model.b:.4f}&quot;)\nprint(f&quot;True:    y = {TRUE_W}x + {TRUE_B}&quot;)\nprint(f&quot;R-squared: {model.r_squared(X, y):.4f}&quot;)\n</code></pre>",
+      "lines": [
+        184,
+        233
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Normal equation (closed-form solution)</h3>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LinearRegressionNormal:\n    def __init__(self):\n        self.w = 0.0\n        self.b = 0.0\n\n    def fit(self, X, y):\n        n = len(X)\n        x_mean = sum(X) / n\n        y_mean = sum(y) / n\n        numerator = sum((X[i] - x_mean) * (y[i] - y_mean) for i in range(n))\n        denominator = sum((X[i] - x_mean) ** 2 for i in range(n))\n        self.w = numerator / denominator\n        self.b = y_mean - self.w * x_mean\n        return self\n\n    def predict(self, X):\n        return [self.w * x + self.b for x in X]\n\n    def r_squared(self, X, y):\n        predictions = self.predict(X)\n        y_mean = sum(y) / len(y)\n        ss_res = sum((actual - pred) ** 2 for actual, pred in zip(y, predictions))\n        ss_tot = sum((actual - y_mean) ** 2 for actual in y)\n        return 1 - (ss_res / ss_tot)\n\n\nprint(&quot;\\n=== Normal Equation (Closed-Form) ===&quot;)\nmodel_normal = LinearRegressionNormal()\nmodel_normal.fit(X, y)\nprint(f&quot;Learned: y = {model_normal.w:.4f}x + {model_normal.b:.4f}&quot;)\nprint(f&quot;R-squared: {model_normal.r_squared(X, y):.4f}&quot;)\n</code></pre>",
+      "lines": [
+        237,
+        269
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Multiple linear regression</h3>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class MultipleLinearRegression:\n    def __init__(self, n_features, learning_rate=0.01):\n        self.weights = [0.0] * n_features\n        self.bias = 0.0\n        self.lr = learning_rate\n        self.cost_history = []\n\n    def predict_single(self, x):\n        return sum(w * xi for w, xi in zip(self.weights, x)) + self.bias\n\n    def predict(self, X):\n        return [self.predict_single(x) for x in X]\n\n    def compute_cost(self, X, y):\n        predictions = self.predict(X)\n        n = len(y)\n        return sum((pred - actual) ** 2 for pred, actual in zip(predictions, y)) / n\n\n    def fit(self, X, y, epochs=1000, print_every=200):\n        n = len(y)\n        n_features = len(X[0])\n        for epoch in range(epochs):\n            predictions = self.predict(X)\n            errors = [pred - actual for pred, actual in zip(predictions, y)]\n            for j in range(n_features):\n                grad = (2 / n) * sum(errors[i] * X[i][j] for i in range(n))\n                self.weights[j] -= self.lr * grad\n            grad_b = (2 / n) * sum(errors)\n            self.bias -= self.lr * grad_b\n            cost = self.compute_cost(X, y)\n            self.cost_history.append(cost)\n            if epoch % print_every == 0:\n                print(f&quot;  Epoch {epoch:4d} | Cost: {cost:.4f}&quot;)\n        return self\n\n    def r_squared(self, X, y):\n        predictions = self.predict(X)\n        y_mean = sum(y) / len(y)\n        ss_res = sum((actual - pred) ** 2 for actual, pred in zip(y, predictions))\n        ss_tot = sum((actual - y_mean) ** 2 for actual in y)\n        return 1 - (ss_res / ss_tot)\n\n\nrandom.seed(42)\nN = 100\nX_multi = []\ny_multi = []\nfor _ in range(N):\n    size = random.uniform(500, 3000)\n    bedrooms = random.randint(1, 5)\n    age = random.uniform(0, 50)\n    price = 50 * size + 10000 * bedrooms - 1000 * age + 50000 + random.gauss(0, 20000)\n    X_multi.append([size, bedrooms, age])\n    y_multi.append(price)\n\n\ndef standardize(X):\n    n_features = len(X[0])\n    means = [sum(X[i][j] for i in range(len(X))) / len(X) for j in range(n_features)]\n    stds = []\n    for j in range(n_features):\n        variance = sum((X[i][j] - means[j]) ** 2 for i in range(len(X))) / len(X)\n        stds.append(variance ** 0.5)\n    X_scaled = []\n    for i in range(len(X)):\n        row = [(X[i][j] - means[j]) / stds[j] if stds[j] &gt; 0 else 0 for j in range(n_features)]\n        X_scaled.append(row)\n    return X_scaled, means, stds\n\n\ny_mean_val = sum(y_multi) / len(y_multi)\ny_std_val = (sum((yi - y_mean_val) ** 2 for yi in y_multi) / len(y_multi)) ** 0.5\ny_scaled = [(yi - y_mean_val) / y_std_val for yi in y_multi]\n\nX_scaled, x_means, x_stds = standardize(X_multi)\n\nprint(&quot;\\n=== Multiple Linear Regression (3 features) ===&quot;)\nprint(&quot;Features: house size, bedrooms, age&quot;)\nmulti_model = MultipleLinearRegression(n_features=3, learning_rate=0.01)\nmulti_model.fit(X_scaled, y_scaled, epochs=1000, print_every=200)\n\nprint(f&quot;\\nWeights (standardized): {[round(w, 4) for w in multi_model.weights]}&quot;)\nprint(f&quot;Bias (standardized): {multi_model.bias:.4f}&quot;)\nprint(f&quot;R-squared: {multi_model.r_squared(X_scaled, y_scaled):.4f}&quot;)\n</code></pre>",
+      "lines": [
+        273,
+        358
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Polynomial regression</h3>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class PolynomialRegression:\n    def __init__(self, degree, learning_rate=0.01):\n        self.degree = degree\n        self.weights = [0.0] * degree\n        self.bias = 0.0\n        self.lr = learning_rate\n\n    def make_features(self, X):\n        return [[x ** (d + 1) for d in range(self.degree)] for x in X]\n\n    def predict(self, X):\n        features = self.make_features(X)\n        return [sum(w * f for w, f in zip(self.weights, row)) + self.bias for row in features]\n\n    def fit(self, X, y, epochs=1000, print_every=200):\n        features = self.make_features(X)\n        n = len(y)\n        for epoch in range(epochs):\n            predictions = [sum(w * f for w, f in zip(self.weights, row)) + self.bias for row in features]\n            errors = [pred - actual for pred, actual in zip(predictions, y)]\n            for j in range(self.degree):\n                grad = (2 / n) * sum(errors[i] * features[i][j] for i in range(n))\n                self.weights[j] -= self.lr * grad\n            grad_b = (2 / n) * sum(errors)\n            self.bias -= self.lr * grad_b\n            if epoch % print_every == 0:\n                cost = sum(e ** 2 for e in errors) / n\n                print(f&quot;  Epoch {epoch:4d} | Cost: {cost:.6f}&quot;)\n        return self\n\n    def r_squared(self, X, y):\n        predictions = self.predict(X)\n        y_mean = sum(y) / len(y)\n        ss_res = sum((actual - pred) ** 2 for actual, pred in zip(y, predictions))\n        ss_tot = sum((actual - y_mean) ** 2 for actual in y)\n        return 1 - (ss_res / ss_tot)\n\n\nrandom.seed(42)\nX_poly = [x / 10.0 for x in range(0, 50)]\ny_poly = [0.5 * x ** 2 - 2 * x + 3 + random.gauss(0, 1.0) for x in X_poly]\n\nx_max = max(abs(x) for x in X_poly)\nX_poly_norm = [x / x_max for x in X_poly]\ny_poly_mean = sum(y_poly) / len(y_poly)\ny_poly_std = (sum((yi - y_poly_mean) ** 2 for yi in y_poly) / len(y_poly)) ** 0.5\ny_poly_norm = [(yi - y_poly_mean) / y_poly_std for yi in y_poly]\n\nprint(&quot;\\n=== Polynomial Regression (degree 2 vs degree 5) ===&quot;)\nprint(&quot;True relationship: y = 0.5x^2 - 2x + 3&quot;)\n\nprint(&quot;\\nDegree 2:&quot;)\npoly2 = PolynomialRegression(degree=2, learning_rate=0.1)\npoly2.fit(X_poly_norm, y_poly_norm, epochs=2000, print_every=500)\nprint(f&quot;  R-squared: {poly2.r_squared(X_poly_norm, y_poly_norm):.4f}&quot;)\n\nprint(&quot;\\nDegree 5:&quot;)\npoly5 = PolynomialRegression(degree=5, learning_rate=0.1)\npoly5.fit(X_poly_norm, y_poly_norm, epochs=2000, print_every=500)\nprint(f&quot;  R-squared: {poly5.r_squared(X_poly_norm, y_poly_norm):.4f}&quot;)\n\nprint(&quot;\\nDegree 2 fits the true curve well. Degree 5 fits training data slightly better&quot;)\nprint(&quot;but risks overfitting on new data.&quot;)\n</code></pre>",
+      "lines": [
+        362,
+        426
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Ridge regression (L2 regularization)</h3>",
+      "lines": [
+        428,
+        428
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class RidgeRegression:\n    def __init__(self, n_features, learning_rate=0.01, alpha=1.0):\n        self.weights = [0.0] * n_features\n        self.bias = 0.0\n        self.lr = learning_rate\n        self.alpha = alpha\n\n    def predict_single(self, x):\n        return sum(w * xi for w, xi in zip(self.weights, x)) + self.bias\n\n    def predict(self, X):\n        return [self.predict_single(x) for x in X]\n\n    def fit(self, X, y, epochs=1000, print_every=200):\n        n = len(y)\n        n_features = len(X[0])\n        for epoch in range(epochs):\n            predictions = self.predict(X)\n            errors = [pred - actual for pred, actual in zip(predictions, y)]\n            mse = sum(e ** 2 for e in errors) / n\n            reg_term = self.alpha * sum(w ** 2 for w in self.weights)\n            cost = mse + reg_term\n            for j in range(n_features):\n                grad = (2 / n) * sum(errors[i] * X[i][j] for i in range(n))\n                grad += 2 * self.alpha * self.weights[j]\n                self.weights[j] -= self.lr * grad\n            grad_b = (2 / n) * sum(errors)\n            self.bias -= self.lr * grad_b\n            if epoch % print_every == 0:\n                print(f&quot;  Epoch {epoch:4d} | Cost: {cost:.4f} | L2 penalty: {reg_term:.4f}&quot;)\n        return self\n\n\nprint(&quot;\\n=== Ridge Regression (L2 Regularization) ===&quot;)\nprint(&quot;Same data as multiple regression, with alpha=0.1&quot;)\nridge = RidgeRegression(n_features=3, learning_rate=0.01, alpha=0.1)\nridge.fit(X_scaled, y_scaled, epochs=1000, print_every=200)\nprint(f&quot;\\nRidge weights: {[round(w, 4) for w in ridge.weights]}&quot;)\nprint(f&quot;Plain weights: {[round(w, 4) for w in multi_model.weights]}&quot;)\nprint(&quot;Ridge weights are smaller (shrunk toward zero) due to the L2 penalty.&quot;)\n</code></pre>",
+      "lines": [
+        430,
+        471
+      ]
+    }
+  ]
+}

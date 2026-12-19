@@ -1,0 +1,232 @@
+{
+  "id": "p17-U123",
+  "heading": "The Concept",
+  "header": "<p>A dynamic broker evaluates every request (task type, token length, embedding similarity, confidence) and sends simple queries to a cheap model, escalating complex ones to a frontier model. Also called model cascading. Production case studies show 20-60% cost reduction at iso-quality across US/UK/EU deployments; a 30% routing efficiency improvement on high-volume SaaS turns into six-figure annual savings. The 2026 context is that LLM inference prices for a fixed capability level have dropped about 10x per year (a16z LLMflation estimate); at the GPT-4 tier the drop is slower, from $20/M to ~$0.40/M (about 50x) from late 2022 to 2026. Most of the drop is better serving stacks (Phase 17 · 04-09), not hardware. Routing is how you convert that price drop into margin without product regression. The failure mode is cheap-model drift: the route pushes 40% to a weaker model, quality drops 3-5% on reasoning tasks, no one notices for a quarter. Gate routes by online quality metrics, not just offline eval sets.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, toy cascading router simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 19 (AI Gateways)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Four routing signals</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Task classification</strong>: simple/complex/codegen/math/chat. Can be a rules-based classifier, a small LLM (Haiku-class at $0.25/M), or embedding similarity to labeled buckets. Output: route = cheap / balanced / frontier.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Prompt length</strong>: prompts &gt;4K tokens often need frontier for coherence. Prompts &lt;500 tokens usually don't.</li></ol>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Embedding similarity to known-hard set</strong>: if the query is close (cosine &gt; 0.88) to a known-hard bucket, escalate to frontier directly.</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Self-confidence from first-pass</strong>: send to cheap; if model's log-probs show low confidence OR it refuses OR outputs hedging language, retry on frontier. Adds P95 latency on ~10% of traffic but saves 50%+ on the other 90%.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three patterns</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Pre-route</strong> (classifier up front): ~5-10ms latency added; fastest overall.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Cascade</strong> (cheap-first, escalate on low confidence): ~1.2x median latency (cheap run plus verify), ~2x on escalated. Best quality floor.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Ensemble route</strong> (run cheap and frontier in parallel for a sample, reward-model pick): highest quality, highest cost; use only for critical A/B.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Implementation</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AI gateways (Phase 17 · 19) expose routing. LiteLLM has <code>router</code> config with fallback and cost-routing. Portkey has guards + routing. Kong AI Gateway has plugin-based routing. OpenRouter's model marketplace exposes a recommendation API.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Open-source: RouteLLM (LMSYS), Prompt Mule. Commercial: Not Diamond.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 price curve</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model class</th>\n<th>Late 2022</th>\n<th>2026</th>\n<th>Change</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>GPT-4-level quality</td>\n<td>~$20/M</td>\n<td>~$0.40/M</td>\n<td>50x cheaper</td>\n</tr>\n<tr>\n<td>Frontier (GPT-5, Claude 4)</td>\n<td>—</td>\n<td>~$3-10/M</td>\n<td>new tier</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        51,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most of the improvement is serving efficiency — the core lessons in Phase 17 · 04-09 turned into provider-side cost drops. Routing lets you capture those gains at the app layer instead of waiting for all your users to migrate to the cheap tier.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Drift is the real risk</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Your route sends 40% to the cheap model. Over six months, the task distribution shifts (users get more sophisticated, ask longer questions). The router doesn't notice because its classifier was trained on Q1 data. Quality drops silently. Nobody complains loud enough. You find out in a competitor benchmark you lost.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gate routes by online quality metrics:</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>User thumbs-up / thumbs-down per route.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Automated LLM-judge on a held-out sample (5%) per route.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Escalation rate: if cascade is kicking up-route &gt;30%, the cheap model is being over-routed.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Refusal rate per route.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>2026 routing savings at iso-quality: 20-60% case studies.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LLM price drop at a fixed capability level: ~10x per year (a16z LLMflation estimate); about 50x total at the GPT-4 tier from 2022 to 2026.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GPT-4-level 2022 vs 2026: ~$20/M → ~$0.40/M.</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cascade latency impact: ~1.2x median, ~2x escalated (~10% of traffic).</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-16/p17-U123--model-cascade-router.webp\" width=\"1280\" height=\"800\" alt=\"model-cascade-router\" loading=\"lazy\"><figcaption>model-cascade-router</figcaption></figure>",
+      "lines": [
+        76,
+        78
+      ],
+      "asset": "book/assets/p17-16/p17-U123--model-cascade-router.webp"
+    }
+  ]
+}

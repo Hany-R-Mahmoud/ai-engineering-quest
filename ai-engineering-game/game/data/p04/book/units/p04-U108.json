@@ -1,0 +1,336 @@
+{
+  "id": "p04-U108",
+  "heading": "The Concept",
+  "header": "<p>Cut the image into patches, treat each patch as a word, run a standard transformer. Don't look back.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 Lesson 02 (Self-Attention), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The pipeline</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Image&lt;br/&gt;(3, 224, 224)&quot;] --&gt; PATCH[&quot;Patch embedding&lt;br/&gt;conv 16x16 s=16&lt;br/&gt;-&gt; (768, 14, 14)&quot;]\n    PATCH --&gt; FLAT[&quot;Flatten to&lt;br/&gt;(196, 768) tokens&quot;]\n    FLAT --&gt; CAT[&quot;Prepend&lt;br/&gt;[CLS] token&quot;]\n    CAT --&gt; POS[&quot;Add learned&lt;br/&gt;positional embed&quot;]\n    POS --&gt; ENC[&quot;N transformer&lt;br/&gt;encoder blocks&quot;]\n    ENC --&gt; CLS[&quot;Take [CLS]&lt;br/&gt;token output&quot;]\n    CLS --&gt; HEAD[&quot;MLP classifier&quot;]\n\n    style PATCH fill:#dbeafe,stroke:#2563eb\n    style ENC fill:#fef3c7,stroke:#d97706\n    style HEAD fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Seven steps. Patches -&gt; tokens -&gt; attention -&gt; classifier. Every variant (DeiT, Swin, ConvNeXt, MAE pretraining) changes one or two of the seven and leaves the rest alone.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Patch embedding</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first conv is the secret. Kernel size 16, stride 16, so a 224x224 image becomes a 14x14 grid of 16x16 patches, each projected to a 768-dim embedding. That single conv both patchifies and linearly projects.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Input:  (3, 224, 224)\nConv (3 -&gt; 768, k=16, s=16, no padding):\nOutput: (768, 14, 14)\nFlatten spatial: (196, 768)\n</code></pre>",
+      "lines": [
+        50,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>196 patches = 196 tokens. Each token's feature dimension is 768 (ViT-B), 1024 (ViT-L), or 1280 (ViT-H).</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Class token</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single learned vector prepended to the sequence:</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>tokens = [CLS; patch_1; patch_2; ...; patch_196]   shape (197, 768)\n</code></pre>",
+      "lines": [
+        63,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After N transformer blocks, the <code>[CLS]</code> output is the global image representation. Classification head reads only this one vector.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Positional embedding</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Transformers have no built-in notion of spatial position. Add a learned vector to every token:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>tokens = tokens + learned_pos_embedding   (also shape (197, 768))\n</code></pre>",
+      "lines": [
+        73,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The embedding is a parameter of the model; gradient-based training adapts it to 2D image structure. Sinusoidal 2D alternatives exist but are rarely used in practice.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Transformer encoder block</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard. Multi-head self-attention, MLP, residual connections, pre-LayerNorm.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>x = x + MSA(LN(x))\nx = x + MLP(LN(x))\n\nMLP is two-layer with GELU: Linear(d -&gt; 4d) -&gt; GELU -&gt; Linear(4d -&gt; d)\n</code></pre>",
+      "lines": [
+        83,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ViT-B/16 stacks 12 of these blocks, each with 12 attention heads, totalling 86M parameters.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why pre-LN</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Early transformers used post-LN (<code>x = LN(x + sublayer(x))</code>) and struggled to train past 6-8 layers without warmup. Pre-LN (<code>x = x + sublayer(LN(x))</code>) trains deeper networks stably without warmup. Every ViT and every modern LLM uses pre-LN.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Patch size trade-off</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>16x16 patches -&gt; 196 tokens, standard.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>32x32 patches -&gt; 49 tokens, faster but lower resolution.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>8x8 patches -&gt; 784 tokens, finer but <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> attention cost scales badly.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bigger patches = fewer tokens = faster but less spatial detail. SwinV2 uses 4x4 patches in hierarchical windows.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DeiT's recipe for training ViT on ImageNet-1k</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original ViT needed JFT-300M to beat CNNs. DeiT (Touvron et al., 2020) trained ViT-B to 81.8% top-1 on ImageNet-1k alone with four changes:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Heavy augmentation: RandAugment, Mixup, CutMix, Random Erasing.</li></ol>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Stochastic depth (drop entire blocks at random during training).</li></ol>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Repeated augmentation (same image sampled 3 times per batch).</li></ol>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Distillation from a CNN teacher (optional, lifts accuracy further).</li></ol>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every modern ViT training recipe descends from DeiT.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Swin vs ConvNeXt</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Swin</strong> (Liu et al., 2021) — window-based attention. Each block attends within a local window; alternating blocks shift the window to mix information across windows. Brings back a CNN-like locality prior while keeping the attention operator.</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ConvNeXt</strong> (Liu et al., 2022) — redesigned CNN that matches Swin's architecture choices (depthwise convs, LayerNorm, GELU, inverted bottleneck). Showed that the gap is not &quot;attention vs convolution&quot; but &quot;modern training recipe + architecture.&quot;</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2026, ConvNeXt-V2 and Swin-V2 are both production-grade; the right choice depends on your inference stack (ConvNeXt compiles better for edge) and pretraining corpus.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MAE pretraining</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Masked Autoencoder (He et al., 2022): mask 75% of patches at random, train the encoder to process only the visible 25%, train a small decoder to reconstruct the masked patches from the encoder's output. After pretraining, discard the decoder and fine-tune the encoder.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MAE makes ViT trainable on ImageNet-1k alone, hits SOTA, and is the current default self-supervised recipe.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-14/p04-U108--batchnorm-inference.webp\" width=\"1280\" height=\"800\" alt=\"batchnorm-inference\" loading=\"lazy\"><figcaption>batchnorm-inference</figcaption></figure>",
+      "lines": [
+        128,
+        130
+      ],
+      "asset": "book/assets/p04-14/p04-U108--batchnorm-inference.webp"
+    }
+  ]
+}

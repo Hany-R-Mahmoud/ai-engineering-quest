@@ -1,0 +1,48 @@
+{
+  "id": "p13-U118",
+  "heading": "Durability, Expiry, and Ownership",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Persist at least the task id, status, timestamps, ttl, poll interval, original operation ownership, result or error, outstanding input requests, and all issued input keys.</p>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The storage key must include or resolve an authoritative tenant and principal. Knowing a task id must not grant access. Check ownership on every <code>tasks/get</code>, <code>tasks/update</code>, <code>tasks/cancel</code>, and subscription.</p>",
+      "lines": [
+        380,
+        380
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>ttlMs</code> is measured from creation and may change. A client can treat it as a backstop when a task has stopped producing observable updates. A server may fail and later delete an expired task. Do not describe it as a promise to retain a completed result for that many milliseconds after completion.</p>",
+      "lines": [
+        382,
+        382
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use atomic writes or transactions. The lesson writes a temporary file and atomically renames it. A multi-replica service should use a shared durable store and a worker lease or equivalent concurrency control.</p>",
+      "lines": [
+        384,
+        384
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-13/task-lifecycle.svg\" width=\"960\" height=\"560\" alt=\"tp task lifecycle\" loading=\"lazy\"><figcaption>tp task lifecycle</figcaption></figure>",
+      "lines": [
+        386,
+        388
+      ],
+      "asset": "book/assets/p13-13/task-lifecycle.svg"
+    }
+  ]
+}

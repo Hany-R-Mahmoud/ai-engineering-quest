@@ -1,0 +1,135 @@
+{
+  "id": "p04-U165",
+  "heading": "Build It",
+  "header": "<p>A pose is a set of ordered keypoints. A keypoint detector is a heatmap regressor. Everything else is bookkeeping.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (Detection), Phase 4 Lesson 07 (U-Net)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Gaussian heatmap target</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\nimport torch\n\ndef gaussian_heatmap(size, cx, cy, sigma=2.0):\n    yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing=&quot;ij&quot;)\n    return np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * sigma ** 2)).astype(np.float32)\n\nhm = gaussian_heatmap(64, 32, 32, sigma=2.0)\nprint(f&quot;peak: {hm.max():.3f} at ({hm.argmax() % 64}, {hm.argmax() // 64})&quot;)\n</code></pre>",
+      "lines": [
+        98,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-keypoint heatmaps stacked along a channel axis give the full target tensor.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Tiny keypoint head</h3>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A U-Net-style model that outputs K heatmap channels.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\nimport torch.nn.functional as F\n\nclass TinyKeypointNet(nn.Module):\n    def __init__(self, num_keypoints=4, base=16):\n        super().__init__()\n        self.down1 = nn.Sequential(nn.Conv2d(3, base, 3, 2, 1), nn.ReLU(inplace=True))\n        self.down2 = nn.Sequential(nn.Conv2d(base, base * 2, 3, 2, 1), nn.ReLU(inplace=True))\n        self.mid = nn.Sequential(nn.Conv2d(base * 2, base * 2, 3, 1, 1), nn.ReLU(inplace=True))\n        self.up1 = nn.ConvTranspose2d(base * 2, base, 2, 2)\n        self.up2 = nn.ConvTranspose2d(base, num_keypoints, 2, 2)\n\n    def forward(self, x):\n        h1 = self.down1(x)\n        h2 = self.down2(h1)\n        h3 = self.mid(h2)\n        u1 = self.up1(h3)\n        return self.up2(u1)\n</code></pre>",
+      "lines": [
+        116,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input <code>(N, 3, H, W)</code>, output <code>(N, K, H, W)</code>. Loss is per-pixel MSE against Gaussian targets.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Inference — extract keypoint coordinates</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def heatmap_to_coords(heatmaps):\n    &quot;&quot;&quot;\n    heatmaps: (N, K, H, W)\n    returns:  (N, K, 2) float coordinates in image pixels\n    &quot;&quot;&quot;\n    N, K, H, W = heatmaps.shape\n    hm = heatmaps.reshape(N, K, -1)\n    idx = hm.argmax(dim=-1)\n    ys = (idx // W).float()\n    xs = (idx % W).float()\n    return torch.stack([xs, ys], dim=-1)\n\ncoords = heatmap_to_coords(torch.randn(2, 4, 32, 32))\nprint(f&quot;coords: {coords.shape}&quot;)  # (2, 4, 2)\n</code></pre>",
+      "lines": [
+        141,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One line at inference. For sub-pixel refinement, interpolate around the argmax.</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Synthetic keypoint dataset</h3>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simple: draw four points on a white canvas and learn to predict them.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_synthetic_sample(size=64):\n    img = np.ones((3, size, size), dtype=np.float32)\n    rng = np.random.default_rng()\n    kps = rng.integers(8, size - 8, size=(4, 2))\n    for cx, cy in kps:\n        img[:, cy - 2:cy + 2, cx - 2:cx + 2] = 0.0\n    hms = np.stack([gaussian_heatmap(size, cx, cy) for cx, cy in kps])\n    return img, hms, kps\n</code></pre>",
+      "lines": [
+        164,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Easy enough for a tiny model to learn in a minute.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Training</h3>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>model = TinyKeypointNet(num_keypoints=4)\nopt = torch.optim.Adam(model.parameters(), lr=3e-3)\n\nfor step in range(200):\n    batch = [make_synthetic_sample() for _ in range(16)]\n    imgs = torch.from_numpy(np.stack([b[0] for b in batch]))\n    hms = torch.from_numpy(np.stack([b[1] for b in batch]))\n    pred = model(imgs)\n    # Upsample pred to full resolution\n    pred = F.interpolate(pred, size=hms.shape[-2:], mode=&quot;bilinear&quot;, align_corners=False)\n    loss = F.mse_loss(pred, hms)\n    opt.zero_grad(); loss.backward(); opt.step()\n</code></pre>",
+      "lines": [
+        179,
+        192
+      ]
+    }
+  ]
+}

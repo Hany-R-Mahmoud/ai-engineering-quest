@@ -1,0 +1,71 @@
+{
+  "id": "p07-U054",
+  "heading": "Build It",
+  "header": "<p>Encoders understand. Decoders generate. Put them back together and you get a model built for input → output tasks: translate, summarize, rewrite, transcribe.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. We implement T5-style span corruption for a toy corpus — the most useful single piece of this lesson because it shows up in every encoder-decoder pretraining recipe since.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: span corruption</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):\n    &quot;&quot;&quot;Pick spans summing to ~mask_rate of tokens. Return (corrupted_input, target).&quot;&quot;&quot;\n    n = len(tokens)\n    n_mask = max(1, int(n * mask_rate))\n    n_spans = max(1, int(round(n_mask / mean_span)))\n    ...\n</code></pre>",
+      "lines": [
+        104,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The target format is the T5 convention: <code>&lt;sent0&gt; span0 &lt;sent1&gt; span1 ...</code>. The corrupted input interleaves unchanged tokens with the sentinel tokens at span locations.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: verify round-trip</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given the corrupted input and target, reconstruct the original sentence. If your corruption is reversible, the forward pass is well-defined. This is a sanity check — real training never does this, but the test is cheap and catches off-by-one bugs in your span bookkeeping.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: BART noising</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five functions: <code>token_mask</code>, <code>token_delete</code>, <code>text_infill</code>, <code>sentence_permute</code>, <code>document_rotate</code>. Compose two of them and show the result.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    }
+  ]
+}

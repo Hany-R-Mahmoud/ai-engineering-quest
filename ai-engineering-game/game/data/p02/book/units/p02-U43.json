@@ -1,0 +1,111 @@
+{
+  "id": "p02-U43",
+  "heading": "Build It",
+  "header": "<p>Store everything. Predict by looking at your neighbors. The simplest algorithm that actually works.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Lesson 14 Norms and Distances)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Distance functions</h3>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement L1, L2, cosine, and Minkowski distances. These connect directly to Phase 1 Lesson 14.</p>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef l2_distance(a, b):\n    return math.sqrt(sum((ai - bi) ** 2 for ai, bi in zip(a, b)))\n\ndef l1_distance(a, b):\n    return sum(abs(ai - bi) for ai, bi in zip(a, b))\n\ndef cosine_distance(a, b):\n    dot_val = sum(ai * bi for ai, bi in zip(a, b))\n    norm_a = math.sqrt(sum(ai ** 2 for ai in a))\n    norm_b = math.sqrt(sum(bi ** 2 for bi in b))\n    if norm_a == 0 or norm_b == 0:\n        return 1.0\n    return 1.0 - dot_val / (norm_a * norm_b)\n\ndef minkowski_distance(a, b, p=2):\n    if p == float('inf'):\n        return max(abs(ai - bi) for ai, bi in zip(a, b))\n    return sum(abs(ai - bi) ** p for ai, bi in zip(a, b)) ** (1 / p)\n</code></pre>",
+      "lines": [
+        238,
+        259
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: KNN classifier and regressor</h3>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build the full KNN with configurable K, distance metric, and optional distance weighting.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class KNN:\n    def __init__(self, k=5, distance_fn=l2_distance, weighted=False,\n                 task=&quot;classification&quot;):\n        self.k = k\n        self.distance_fn = distance_fn\n        self.weighted = weighted\n        self.task = task\n        self.X_train = None\n        self.y_train = None\n\n    def fit(self, X, y):\n        self.X_train = X\n        self.y_train = y\n\n    def predict(self, X):\n        return [self._predict_one(x) for x in X]\n</code></pre>",
+      "lines": [
+        265,
+        282
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: KD-tree for efficient search</h3>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a KD-tree from scratch that recursively splits on the median of each dimension.</p>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class KDTree:\n    def __init__(self, X, indices=None, depth=0):\n        # Recursively partition the data\n        self.axis = depth % len(X[0])\n        # Split on median of the current axis\n        ...\n\n    def query(self, point, k=1):\n        # Traverse to leaf, then backtrack\n        ...\n</code></pre>",
+      "lines": [
+        288,
+        299
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/knn.py</code> for the complete implementation with all helper methods and demos. <code>code/knn.ts</code> is a TypeScript port with the same functions and demos. Run it with <code>npx tsx code/knn.ts</code>.</p>",
+      "lines": [
+        301,
+        301
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Feature scaling</h3>",
+      "lines": [
+        303,
+        303
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KNN requires feature scaling because distances are sensitive to feature magnitudes. A feature ranging from 0 to 1000 will dominate a feature ranging from 0 to 1.</p>",
+      "lines": [
+        305,
+        305
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def standardize(X):\n    n = len(X)\n    d = len(X[0])\n    means = [sum(X[i][j] for i in range(n)) / n for j in range(d)]\n    stds = [\n        max(1e-10, (sum((X[i][j] - means[j]) ** 2 for i in range(n)) / n) ** 0.5)\n        for j in range(d)\n    ]\n    return [[((X[i][j] - means[j]) / stds[j]) for j in range(d)] for i in range(n)], means, stds\n</code></pre>",
+      "lines": [
+        307,
+        317
+      ]
+    }
+  ]
+}

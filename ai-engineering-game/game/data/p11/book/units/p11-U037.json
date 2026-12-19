@@ -1,0 +1,151 @@
+{
+  "id": "p11-U037",
+  "heading": "Build It",
+  "header": "<p>Prompt engineering is a subset. Context engineering is the whole game. A prompt is a string you type. Context is everything that goes into the model's window: system instructions, retrieved documents, tool definitions, conversation history, few-shot examples, and the prompt itself. The best AI engineers in 2026 are context engineers. They decide what goes in, what stays out, and in what order.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 (LLMs from Scratch), Phase 11 Lesson 01-02</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Token Counter</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You cannot budget what you cannot measure. Build a simple token counter (approximation using whitespace splitting, since the exact count depends on the tokenizer).</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import json\nimport numpy as np\nfrom collections import OrderedDict\n\ndef count_tokens(text):\n    if not text:\n        return 0\n    return int(len(text.split()) * 1.3)\n\ndef count_tokens_json(obj):\n    return count_tokens(json.dumps(obj))\n</code></pre>",
+      "lines": [
+        170,
+        182
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Context Budget Manager</h3>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core abstraction. A budget manager tracks how many tokens each component uses and enforces limits.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ContextBudget:\n    def __init__(self, max_tokens=128000, generation_reserve=4000):\n        self.max_tokens = max_tokens\n        self.generation_reserve = generation_reserve\n        self.available = max_tokens - generation_reserve\n        self.allocations = OrderedDict()\n\n    def allocate(self, component, content, max_tokens=None):\n        tokens = count_tokens(content)\n        if max_tokens and tokens &gt; max_tokens:\n            words = content.split()\n            target_words = int(max_tokens / 1.3)\n            content = &quot; &quot;.join(words[:target_words])\n            tokens = count_tokens(content)\n\n        used = sum(self.allocations.values())\n        if used + tokens &gt; self.available:\n            allowed = self.available - used\n            if allowed &lt;= 0:\n                return None, 0\n            words = content.split()\n            target_words = int(allowed / 1.3)\n            content = &quot; &quot;.join(words[:target_words])\n            tokens = count_tokens(content)\n\n        self.allocations[component] = tokens\n        return content, tokens\n\n    def remaining(self):\n        used = sum(self.allocations.values())\n        return self.available - used\n\n    def utilization(self):\n        used = sum(self.allocations.values())\n        return used / self.max_tokens\n\n    def report(self):\n        total_used = sum(self.allocations.values())\n        lines = []\n        lines.append(f&quot;Context Budget Report ({self.max_tokens:,} token window)&quot;)\n        lines.append(&quot;-&quot; * 50)\n        for component, tokens in self.allocations.items():\n            pct = tokens / self.max_tokens * 100\n            bar = &quot;#&quot; * int(pct / 2)\n            lines.append(f&quot;  {component:&lt;25} {tokens:&gt;6} tokens ({pct:&gt;5.1f}%) {bar}&quot;)\n        lines.append(&quot;-&quot; * 50)\n        lines.append(f&quot;  {'Used':&lt;25} {total_used:&gt;6} tokens ({total_used/self.max_tokens*100:.1f}%)&quot;)\n        lines.append(f&quot;  {'Generation reserve':&lt;25} {self.generation_reserve:&gt;6} tokens&quot;)\n        lines.append(f&quot;  {'Remaining':&lt;25} {self.remaining():&gt;6} tokens&quot;)\n        return &quot;\\n&quot;.join(lines)\n</code></pre>",
+      "lines": [
+        188,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Lost-in-the-Middle Reordering</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement the reordering strategy: most important items go first and last, least important go in the middle.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def reorder_lost_in_middle(items, scores):\n    paired = sorted(zip(scores, items), reverse=True)\n    sorted_items = [item for _, item in paired]\n\n    if len(sorted_items) &lt;= 2:\n        return sorted_items\n\n    first_half = sorted_items[::2]\n    second_half = sorted_items[1::2]\n    second_half.reverse()\n\n    return first_half + second_half\n\ndef score_relevance(query, documents):\n    query_words = set(query.lower().split())\n    scores = []\n    for doc in documents:\n        doc_words = set(doc.lower().split())\n        if not query_words:\n            scores.append(0.0)\n            continue\n        overlap = len(query_words &amp; doc_words) / len(query_words)\n        scores.append(round(overlap, 3))\n    return scores\n</code></pre>",
+      "lines": [
+        245,
+        270
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Conversation History Compressor</h3>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Summarize old conversation turns to reclaim token budget.</p>",
+      "lines": [
+        274,
+        274
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ConversationManager:\n    def __init__(self, max_history_tokens=5000):\n        self.turns = []\n        self.summaries = []\n        self.max_history_tokens = max_history_tokens\n\n    def add_turn(self, role, content):\n        self.turns.append({&quot;role&quot;: role, &quot;content&quot;: content})\n        self._compress_if_needed()\n\n    def _compress_if_needed(self):\n        total = sum(count_tokens(t[&quot;content&quot;]) for t in self.turns)\n        if total &lt;= self.max_history_tokens:\n            return\n\n        while total &gt; self.max_history_tokens and len(self.turns) &gt; 4:\n            old_turns = self.turns[:2]\n            summary = self._summarize_turns(old_turns)\n            self.summaries.append(summary)\n            self.turns = self.turns[2:]\n            total = sum(count_tokens(t[&quot;content&quot;]) for t in self.turns)\n\n    def _summarize_turns(self, turns):\n        parts = []\n        for t in turns:\n            content = t[&quot;content&quot;]\n            if len(content) &gt; 100:\n                content = content[:100] + &quot;...&quot;\n            parts.append(f&quot;{t['role']}: {content}&quot;)\n        return &quot;Previous: &quot; + &quot; | &quot;.join(parts)\n\n    def get_context(self):\n        parts = []\n        if self.summaries:\n            parts.append(&quot;[Conversation Summary]&quot;)\n            for s in self.summaries:\n                parts.append(s)\n        parts.append(&quot;[Recent Conversation]&quot;)\n        for t in self.turns:\n            parts.append(f&quot;{t['role']}: {t['content']}&quot;)\n        return &quot;\\n&quot;.join(parts)\n\n    def token_count(self):\n        return count_tokens(self.get_context())\n</code></pre>",
+      "lines": [
+        276,
+        321
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Dynamic Tool Selector</h3>",
+      "lines": [
+        323,
+        323
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Only include tools relevant to the current query. Classify intent, then filter.</p>",
+      "lines": [
+        325,
+        325
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>TOOL_REGISTRY = {\n    &quot;read_file&quot;: {\n        &quot;description&quot;: &quot;Read contents of a file&quot;,\n        &quot;tokens&quot;: 120,\n        &quot;categories&quot;: [&quot;code&quot;, &quot;files&quot;],\n    },\n    &quot;write_file&quot;: {\n        &quot;description&quot;: &quot;Write content to a file&quot;,\n        &quot;tokens&quot;: 150,\n        &quot;categories&quot;: [&quot;code&quot;, &quot;files&quot;],\n    },\n    &quot;search_code&quot;: {\n        &quot;description&quot;: &quot;Search for patterns in codebase&quot;,\n        &quot;tokens&quot;: 130,\n        &quot;categories&quot;: [&quot;code&quot;],\n    },\n    &quot;run_command&quot;: {\n        &quot;description&quot;: &quot;Execute a shell command&quot;,\n        &quot;tokens&quot;: 140,\n        &quot;categories&quot;: [&quot;code&quot;, &quot;system&quot;],\n    },\n    &quot;create_calendar_event&quot;: {\n        &quot;description&quot;: &quot;Create a new calendar event&quot;,\n        &quot;tokens&quot;: 180,\n        &quot;categories&quot;: [&quot;calendar&quot;],\n    },\n    &quot;list_emails&quot;: {\n        &quot;description&quot;: &quot;List recent emails&quot;,\n        &quot;tokens&quot;: 160,\n        &quot;categories&quot;: [&quot;email&quot;],\n    },\n    &quot;send_email&quot;: {\n        &quot;description&quot;: &quot;Send an email message&quot;,\n        &quot;tokens&quot;: 200,\n        &quot;categories&quot;: [&quot;email&quot;],\n    },\n    &quot;web_search&quot;: {\n        &quot;description&quot;: &quot;Search the web for information&quot;,\n        &quot;tokens&quot;: 140,\n        &quot;categories&quot;: [&quot;research&quot;],\n    },\n    &quot;query_database&quot;: {\n        &quot;description&quot;: &quot;Run a SQL query on the database&quot;,\n        &quot;tokens&quot;: 170,\n        &quot;categories&quot;: [&quot;code&quot;, &quot;data&quot;],\n    },\n    &quot;generate_chart&quot;: {\n        &quot;description&quot;: &quot;Generate a chart from data&quot;,\n        &quot;tokens&quot;: 190,\n        &quot;categories&quot;: [&quot;data&quot;, &quot;visualization&quot;],\n    },\n}\n\ndef classify_intent(query):\n    query_lower = query.lower()\n\n    intent_keywords = {\n        &quot;code&quot;: [&quot;code&quot;, &quot;function&quot;, &quot;bug&quot;, &quot;error&quot;, &quot;file&quot;, &quot;implement&quot;, &quot;refactor&quot;, &quot;debug&quot;, &quot;test&quot;],\n        &quot;calendar&quot;: [&quot;meeting&quot;, &quot;schedule&quot;, &quot;calendar&quot;, &quot;appointment&quot;, &quot;event&quot;],\n        &quot;email&quot;: [&quot;email&quot;, &quot;mail&quot;, &quot;send&quot;, &quot;inbox&quot;, &quot;message&quot;],\n        &quot;research&quot;: [&quot;search&quot;, &quot;find&quot;, &quot;what is&quot;, &quot;how does&quot;, &quot;explain&quot;, &quot;look up&quot;],\n        &quot;data&quot;: [&quot;data&quot;, &quot;query&quot;, &quot;database&quot;, &quot;chart&quot;, &quot;graph&quot;, &quot;analytics&quot;, &quot;sql&quot;],\n    }\n\n    scores = {}\n    for intent, keywords in intent_keywords.items():\n        score = sum(1 for kw in keywords if kw in query_lower)\n        if score &gt; 0:\n            scores[intent] = score\n\n    if not scores:\n        return [&quot;code&quot;]\n\n    max_score = max(scores.values())\n    return [intent for intent, score in scores.items() if score &gt;= max_score * 0.5]\n\ndef select_tools(query, token_budget=2000):\n    intents = classify_intent(query)\n    relevant = {}\n    total_tokens = 0\n\n    for name, tool in TOOL_REGISTRY.items():\n        if any(cat in intents for cat in tool[&quot;categories&quot;]):\n            if total_tokens + tool[&quot;tokens&quot;] &lt;= token_budget:\n                relevant[name] = tool\n                total_tokens += tool[&quot;tokens&quot;]\n\n    return relevant, total_tokens\n</code></pre>",
+      "lines": [
+        327,
+        416
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Full Context Assembly Pipeline</h3>",
+      "lines": [
+        418,
+        418
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wire everything together. Given a query, dynamically assemble the optimal context.</p>",
+      "lines": [
+        420,
+        420
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ContextEngine:\n    def __init__(self, max_tokens=128000, generation_reserve=4000):\n        self.budget = ContextBudget(max_tokens, generation_reserve)\n        self.conversation = ConversationManager(max_history_tokens=5000)\n        self.system_prompt = (\n            &quot;You are a helpful AI assistant. You have access to tools for &quot;\n            &quot;code editing, file management, web search, and data analysis. &quot;\n            &quot;Use the appropriate tools for each task. Be concise and accurate.&quot;\n        )\n        self.knowledge_base = [\n            &quot;Python 3.12 introduced type parameter syntax for generic classes using bracket notation.&quot;,\n            &quot;The project uses PostgreSQL 16 with pgvector for embedding storage.&quot;,\n            &quot;Authentication is handled by Supabase Auth with JWT tokens.&quot;,\n            &quot;The frontend is built with Next.js 15 using the App Router.&quot;,\n            &quot;API rate limits are set to 100 requests per minute per user.&quot;,\n            &quot;The deployment pipeline uses GitHub Actions with Docker multi-stage builds.&quot;,\n            &quot;Test coverage must be above 80% for all new modules.&quot;,\n            &quot;The codebase follows the repository pattern for data access.&quot;,\n        ]\n\n    def assemble(self, query):\n        self.budget = ContextBudget(self.budget.max_tokens, self.budget.generation_reserve)\n\n        system_content, _ = self.budget.allocate(&quot;system_prompt&quot;, self.system_prompt, max_tokens=1000)\n\n        tools, tool_tokens = select_tools(query, token_budget=2000)\n        tool_text = json.dumps(list(tools.keys()))\n        tool_content, _ = self.budget.allocate(&quot;tools&quot;, tool_text, max_tokens=2000)\n\n        relevance = score_relevance(query, self.knowledge_base)\n        threshold = 0.1\n        relevant_docs = [\n            doc for doc, score in zip(self.knowledge_base, relevance)\n            if score &gt;= threshold\n        ]\n\n        if relevant_docs:\n            doc_scores = [s for s in relevance if s &gt;= threshold]\n            reordered = reorder_lost_in_middle(relevant_docs, doc_scores)\n            doc_text = &quot;\\n&quot;.join(reordered)\n            doc_content, _ = self.budget.allocate(&quot;retrieved_context&quot;, doc_text, max_tokens=3000)\n\n        history_text = self.conversation.get_context()\n        if history_text.strip():\n            history_content, _ = self.budget.allocate(&quot;conversation_history&quot;, history_text, max_tokens=5000)\n\n        query_content, _ = self.budget.allocate(&quot;user_query&quot;, query, max_tokens=500)\n\n        return self.budget\n\n    def chat(self, query):\n        self.conversation.add_turn(&quot;user&quot;, query)\n        budget = self.assemble(query)\n        response = f&quot;[Response to: {query[:50]}...]&quot;\n        self.conversation.add_turn(&quot;assistant&quot;, response)\n        return budget\n\n\ndef run_demo():\n    print(&quot;=&quot; * 60)\n    print(&quot;  Context Engineering Pipeline Demo&quot;)\n    print(&quot;=&quot; * 60)\n\n    engine = ContextEngine(max_tokens=128000, generation_reserve=4000)\n\n    print(&quot;\\n--- Query 1: Code task ---&quot;)\n    budget = engine.chat(&quot;Fix the bug in the authentication module where JWT tokens expire too early&quot;)\n    print(budget.report())\n\n    print(&quot;\\n--- Query 2: Research task ---&quot;)\n    budget = engine.chat(&quot;What is the best approach for implementing vector search in PostgreSQL?&quot;)\n    print(budget.report())\n\n    print(&quot;\\n--- Query 3: After conversation history builds up ---&quot;)\n    for i in range(8):\n        engine.conversation.add_turn(&quot;user&quot;, f&quot;Follow-up question number {i+1} about the implementation details of the system&quot;)\n        engine.conversation.add_turn(&quot;assistant&quot;, f&quot;Here is the response to follow-up {i+1} with technical details about the architecture&quot;)\n\n    budget = engine.chat(&quot;Now implement the changes we discussed&quot;)\n    print(budget.report())\n\n    print(&quot;\\n--- Tool Selection Examples ---&quot;)\n    test_queries = [\n        &quot;Fix the bug in auth.py&quot;,\n        &quot;Schedule a meeting with the team for Tuesday&quot;,\n        &quot;Show me the database query performance stats&quot;,\n        &quot;Search for best practices on error handling&quot;,\n    ]\n\n    for q in test_queries:\n        tools, tokens = select_tools(q)\n        intents = classify_intent(q)\n        print(f&quot;\\n  Query: {q}&quot;)\n        print(f&quot;  Intents: {intents}&quot;)\n        print(f&quot;  Tools: {list(tools.keys())} ({tokens} tokens)&quot;)\n\n    print(&quot;\\n--- Lost-in-the-Middle Reordering ---&quot;)\n    docs = [&quot;Doc A (most relevant)&quot;, &quot;Doc B (somewhat relevant)&quot;, &quot;Doc C (least relevant)&quot;,\n            &quot;Doc D (relevant)&quot;, &quot;Doc E (moderately relevant)&quot;]\n    scores = [0.95, 0.60, 0.20, 0.80, 0.50]\n    reordered = reorder_lost_in_middle(docs, scores)\n    print(f&quot;  Original order: {docs}&quot;)\n    print(f&quot;  Scores:         {scores}&quot;)\n    print(f&quot;  Reordered:      {reordered}&quot;)\n    print(f&quot;  (Most relevant at start and end, least relevant in middle)&quot;)\n</code></pre>",
+      "lines": [
+        422,
+        528
+      ]
+    }
+  ]
+}

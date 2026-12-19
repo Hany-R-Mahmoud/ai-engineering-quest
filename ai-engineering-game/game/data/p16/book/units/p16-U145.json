@@ -1,0 +1,135 @@
+{
+  "id": "p16-U145",
+  "heading": "Concept",
+  "header": "<p>Bio-inspired optimization is making an LLM comeback. <strong>LMPSO</strong> (arXiv:2504.09247) uses PSO where each particle's velocity is a prompt and the LLM generates the next candidate; works well on structured-sequence outputs (math expressions, programs). <strong>Model Swarms</strong> (arXiv:2410.11163) treats each LLM expert as a PSO particle on a model-weight manifold and reports <strong>13.3% average gain</strong> over 12 baselines on 9 datasets with just 200 instances. <strong>SwarmPrompt</strong> (ICAART 2025) hybridizes PSO + Grey Wolf for prompt optimization. <strong>AMRO-S</strong> (arXiv:2603.12933) is ACO-inspired pheromone specialists for multi-agent LLM routing — <strong>4.7x speedup</strong>, interpretable routing evidence, quality-gated asynchronous update that decouples inference from learning. This lesson implements PSO on prompt parameter space and ACO on agent routing, measures why these classical algorithms fit the LLM era, and when they do not.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 14 (Consensus and BFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>PSO refresher (Kennedy &amp; Eberhart 1995)</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Particle Swarm Optimization: population of particles in a continuous search space. Each particle has position <code>x_i</code> and velocity <code>v_i</code>. Each iteration:</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>v_i &lt;- w * v_i + c1 * r1 * (p_best_i - x_i) + c2 * r2 * (g_best - x_i)\nx_i &lt;- x_i + v_i\nevaluate fitness(x_i)\nupdate p_best_i if improved\nupdate g_best if global best\n</code></pre>",
+      "lines": [
+        24,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <code>p_best</code> is particle's own best, <code>g_best</code> is swarm's best, <code>w, c1, c2</code> are inertia + cognitive + social weights, <code>r1, r2</code> are random factors.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PSO on LLM outputs — LMPSO</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>arXiv:2504.09247 adapts PSO for LLM-generated structured outputs (math expressions, programs). Each particle is a candidate output. Velocity is a <em>prompt</em> that describes how to modify the current output toward the personal/global best. The LLM generates the new output from the velocity prompt. The &quot;inertia&quot; of the velocity is a prompt like &quot;make small incremental changes.&quot;</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This works well when:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The output is structured (parseable, evaluable).</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fitness is automatic (test runs, arithmetic evaluation).</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Population is small (~10-30 particles) so total LLM calls stay manageable.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It does not work well when fitness needs human review — the per-iteration cost becomes prohibitive.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model Swarms</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>arXiv:2410.11163 takes PSO off the output layer and into the <em>model</em> layer. Each &quot;particle&quot; is an expert LLM (parameters). The swarm moves the parameters toward the collective best via a gradient-free update. Reported: 13.3% average gain over 12 baselines on 9 datasets, with just 200 instances per iteration.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight is that LLM expert models are already nearby in a shared parameter manifold (adapter weights, LoRA deltas). PSO on this low-dimensional subspace is cheap and effective.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ACO refresher (Dorigo 1992)</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ant Colony Optimization: ants traverse a graph; each path has a pheromone trail. Ant move probabilities weight by pheromone strength. Ants that complete the task deposit pheromone proportional to solution quality. Pheromone decays over time.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    }
+  ]
+}

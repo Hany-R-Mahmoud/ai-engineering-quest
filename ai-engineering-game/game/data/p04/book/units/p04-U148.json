@@ -1,0 +1,200 @@
+{
+  "id": "p04-U148",
+  "heading": "The Concept",
+  "header": "<p>OCR is a three-stage pipeline — detect text boxes, recognise the characters, then lay them out. Every modern OCR system reorders these stages or merges them.</p><dl><div><dt>Type</dt><dd>Learn + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (Detection), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The classical pipeline</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Image&quot;] --&gt; DET[&quot;Text detection&lt;br/&gt;(DB, EAST, CRAFT)&quot;]\n    DET --&gt; BOX[&quot;Word/line&lt;br/&gt;bounding boxes&quot;]\n    BOX --&gt; CROP[&quot;Crop each region&quot;]\n    CROP --&gt; REC[&quot;Recognition&lt;br/&gt;(CRNN + CTC)&quot;]\n    REC --&gt; TXT[&quot;Text strings&quot;]\n    TXT --&gt; LAY[&quot;Layout&lt;br/&gt;ordering&quot;]\n    LAY --&gt; OUT[&quot;Reading-order text&quot;]\n\n    style DET fill:#dbeafe,stroke:#2563eb\n    style REC fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        33,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Text detection</strong> produces per-line or per-word quadrilaterals.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Recognition</strong> crops each region to a fixed height, runs a CNN + BiLSTM + CTC to produce a character sequence.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Layout</strong> rebuilds reading order (top-to-bottom, left-to-right for Latin; different for Arabic, Japanese).</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>CTC in one paragraph</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OCR recognition produces a variable-length sequence from a fixed-length feature map. CTC (Graves et al., 2006) lets you train this without character-level alignment. The model outputs a distribution over (vocab + blank) at every time step; CTC loss marginalises over all alignments that reduce to the target text after merging repeats and removing blanks.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>raw output: &quot;h h h _ _ e e l l _ l l o _ _&quot;\nafter merge repeats and remove blanks: &quot;hello&quot;\n</code></pre>",
+      "lines": [
+        56,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CTC is the reason CRNN worked in 2015 and still trains most production OCR models in 2026.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Modern end-to-end models</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Donut</strong> (Kim et al., 2022) — a ViT encoder + a text decoder; reads an image and emits JSON directly. No text detector, no layout module.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TrOCR</strong> — ViT + transformer decoder for line-level OCR.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Qwen-VL-OCR / InternVL</strong> — full vision-language models fine-tuned for OCR tasks; best accuracy in 2026 on complex documents.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>PaddleOCR</strong> — classical DB + CRNN pipeline in a mature production package; still the open-source workhorse.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>End-to-end models need more data and compute but skip the error accumulation of multi-stage pipelines.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Layout parsing</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For structured documents, run a layout model (LayoutLMv3, or a detector trained on the DocLayNet dataset) that labels each region: Title, Paragraph, Figure, Table, Footnote. Reading order then becomes &quot;iterate through regions in layout order, concatenate.&quot;</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For forms, use <strong>Key-Value extraction</strong> models (Donut for visually-rich documents, LayoutLMv3 for plain scans). They take image + detected text + positions and predict structured key-value pairs.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation metrics</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Character Error Rate (CER)</strong> — Levenshtein distance / length of reference. Lower is better. Production target: &lt; 2% on clean scans.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Word Error Rate (WER)</strong> — same at the word level.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>F1 on structured fields</strong> — for key-value tasks; measures whether <code>{invoice_total: 42.50}</code> appears correctly.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Edit distance on JSON</strong> — for end-to-end document parsing; the Donut paper introduced normalised tree edit distance.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-19/p04-U148--cv3-ctc-collapse.webp\" width=\"1280\" height=\"800\" alt=\"cv3-ctc-collapse\" loading=\"lazy\"><figcaption>cv3-ctc-collapse</figcaption></figure>",
+      "lines": [
+        85,
+        87
+      ],
+      "asset": "book/assets/p04-19/p04-U148--cv3-ctc-collapse.webp"
+    }
+  ]
+}

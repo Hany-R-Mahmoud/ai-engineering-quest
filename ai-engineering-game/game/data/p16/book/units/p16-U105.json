@@ -1,0 +1,175 @@
+{
+  "id": "p16-U105",
+  "heading": "Concept",
+  "header": "<p>Classical distributed-systems BFT meets stochastic LLMs. In 2025-2026 three research directions emerged: <strong>CP-WBFT</strong> (arXiv:2511.10400) weighs each vote by a confidence probe; <strong>DecentLLMs</strong> (arXiv:2507.14928) goes leaderless with parallel worker proposals and geometric-median aggregation; <strong>WBFT</strong> (arXiv:2505.05103) combines weighted voting with Hierarchical Structure Clustering to split Core and Edge nodes. The honest empirical result from &quot;Can AI Agents Agree?&quot; (arXiv:2603.01213) is that even scalar agreement is fragile today — a single deceptive agent can compromise a Mixture-of-Agents. BFT is necessary but not sufficient. This lesson builds a minimal BFT protocol, injects three agent-specific attacks (byzantine lie, sycophantic conformity, correlated-error monoculture), and measures how each consensus variant copes.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 13 (Shared Memory)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What classical BFT gives you</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Practical Byzantine Fault Tolerance (Castro &amp; Liskov, OSDI 1999) tolerates <code>f &lt; n/3</code> Byzantine nodes. The protocol has three phases (pre-prepare, prepare, commit) and two primitives (signed messages, quorum certificates). Agreement on a single value among <code>n &gt;= 3f + 1</code> honest-or-malicious nodes.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The guarantees are strong but assume:</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Independent faults.</strong> Byzantines do not coordinate.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Honest nodes are truly honest.</strong> Correctness of honest outputs is a non-issue; the protocol only aligns disagreement.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>The question has a ground-truth answer.</strong> Consensus on a wrong fact is still consensus.</li></ol>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LLM agents violate all three. Two agents running the same base model share faults. An &quot;honest&quot; LLM still hallucinates. And on ambiguous questions, the &quot;truth&quot; is what the agents decide — there is no external oracle.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three LLM-specific attacks</h3>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Byzantine lie.</strong> One agent outputs a deliberately wrong answer. Classical BFT handles this if <code>f &lt; n/3</code>.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sycophantic conformity.</strong> One agent reads others' answers before voting and aligns with whoever spoke last. Not malicious, but correlates with the loudest voice. Classical BFT does not prevent this because the agent passes every signature check.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Correlated-error monoculture.</strong> Three agents share a base model. They hallucinate the same wrong answer. The majority is wrong. Classical BFT does not help because all three &quot;honestly&quot; agree.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2025-2026 responses</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>CP-WBFT</strong> (arXiv:2511.10400) — Confidence-Probed Weighted BFT. Each voter attaches a confidence probe to its answer (a self-reported probability, or a separate calibration model's prediction). Vote weights scale with confidence. Reported +85.71% BFT improvement on complete graphs. Mitigation for: sycophantic conformity (conforming agents tend to have low confidence on their volunteered position).</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>DecentLLMs</strong> (arXiv:2507.14928) — Leaderless. Worker agents propose in parallel, evaluator agents score proposals, final answer is the geometric median of scored positions. Robust when <code>f &lt; n/2</code>. Mitigation for: Byzantine lie and correlated errors (geometric median is robust to outliers and pulls toward the dense cluster, not the model-biased average).</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WBFT</strong> (arXiv:2505.05103) — Weighted BFT with Hierarchical Structure Clustering. Vote weights are assigned by response quality plus a trust score learned from history. Cluster agents into Core and Edge; Core agents must achieve consensus first, Edge agents follow. Mitigation for: scalability (Core consensus is small and fast) and partially for monoculture (Core can be chosen for diversity).</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Empirical: &quot;Can AI Agents Agree?&quot; (arXiv:2603.01213)</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The paper measures scalar agreement (LLM agents agreeing on a single numeric value) across multiple frontier models. The finding is uncomfortable:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Even with no adversaries, LLM agents disagree on scalar questions at rates above 30% on many benchmarks.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A single agent that adopts a deceptive persona can pull the Mixture-of-Agents consensus 40+ percentage points off the honest baseline.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Disagreement rates correlate with model diversity — heterogeneous ensembles disagree more than homogeneous ones (good: uncorrelated errors) but also drift more slowly (bad: longer time-to-agreement).</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The takeaway: BFT gives you machinery to align outputs, but it does not tell you whether the aligned output is right. Combine with verification (Phase 16 · 08 role specialization), diversity (Phase 16 · 15 debate variants), and evaluator agents (Phase 16 · 24 benchmarks).</p>",
+      "lines": [
+        56,
+        56
+      ]
+    }
+  ]
+}

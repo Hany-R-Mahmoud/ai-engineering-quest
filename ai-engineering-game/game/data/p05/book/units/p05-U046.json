@@ -1,0 +1,175 @@
+{
+  "id": "p05-U046",
+  "heading": "Build It",
+  "header": "<p>Grammar was unfashionable for a while. Then every LLM pipeline needed to validate structured extraction, and it came back.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: most-frequent-tag baseline</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The dumbest POS tagger that works. For each word, predict the tag it had most often in training.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from collections import Counter, defaultdict\n\n\ndef train_mft(train_examples):\n    word_tag_counts = defaultdict(Counter)\n    all_tags = Counter()\n    for tokens, tags in train_examples:\n        for token, tag in zip(tokens, tags):\n            word_tag_counts[token.lower()][tag] += 1\n            all_tags[tag] += 1\n    word_best = {w: c.most_common(1)[0][0] for w, c in word_tag_counts.items()}\n    default_tag = all_tags.most_common(1)[0][0]\n    return word_best, default_tag\n\n\ndef predict_mft(tokens, word_best, default_tag):\n    return [word_best.get(t.lower(), default_tag) for t in tokens]\n</code></pre>",
+      "lines": [
+        57,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On the Brown corpus, this baseline hits ~85% accuracy. Not good, but the floor below which no serious model should fall.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: bigram HMM tagger</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Model the joint probability of the sequence:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>tags</mtext><mo separator=\"true\">,</mo><mtext>words</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∏</mo><mi>i</mi></munder></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>tag</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mtext>tag</mtext><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>word</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mtext>tag</mtext><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        83,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two tables: transition probabilities (tag given previous tag), emission probabilities (word given tag). Estimate both from counts with Laplace smoothing. Decode with Viterbi (dynamic programming over the tag lattice).</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\n\ndef train_hmm(train_examples, alpha=0.01):\n    transitions = defaultdict(Counter)\n    emissions = defaultdict(Counter)\n    tags = set()\n    vocab = set()\n\n    for tokens, ts in train_examples:\n        prev = &quot;&lt;BOS&gt;&quot;\n        for token, tag in zip(tokens, ts):\n            transitions[prev][tag] += 1\n            emissions[tag][token.lower()] += 1\n            tags.add(tag)\n            vocab.add(token.lower())\n            prev = tag\n        transitions[prev][&quot;&lt;EOS&gt;&quot;] += 1\n\n    return transitions, emissions, tags, vocab\n\n\ndef log_prob(table, given, key, smooth_denom, alpha):\n    return math.log((table[given].get(key, 0) + alpha) / smooth_denom)\n\n\ndef viterbi(tokens, transitions, emissions, tags, vocab, alpha=0.01):\n    tags_list = list(tags)\n    n = len(tokens)\n    V = [[0.0] * len(tags_list) for _ in range(n)]\n    back = [[0] * len(tags_list) for _ in range(n)]\n\n    for j, tag in enumerate(tags_list):\n        em_denom = sum(emissions[tag].values()) + alpha * (len(vocab) + 1)\n        tr_denom = sum(transitions[&quot;&lt;BOS&gt;&quot;].values()) + alpha * (len(tags_list) + 1)\n        tr = log_prob(transitions, &quot;&lt;BOS&gt;&quot;, tag, tr_denom, alpha)\n        em = log_prob(emissions, tag, tokens[0].lower(), em_denom, alpha)\n        V[0][j] = tr + em\n        back[0][j] = 0\n\n    for i in range(1, n):\n        for j, tag in enumerate(tags_list):\n            em_denom = sum(emissions[tag].values()) + alpha * (len(vocab) + 1)\n            em = log_prob(emissions, tag, tokens[i].lower(), em_denom, alpha)\n            best_prev = 0\n            best_score = -1e30\n            for k, prev_tag in enumerate(tags_list):\n                tr_denom = sum(transitions[prev_tag].values()) + alpha * (len(tags_list) + 1)\n                tr = log_prob(transitions, prev_tag, tag, tr_denom, alpha)\n                score = V[i - 1][k] + tr + em\n                if score &gt; best_score:\n                    best_score = score\n                    best_prev = k\n            V[i][j] = best_score\n            back[i][j] = best_prev\n\n    last_best = max(range(len(tags_list)), key=lambda j: V[n - 1][j])\n    path = [last_best]\n    for i in range(n - 1, 0, -1):\n        path.append(back[i][path[-1]])\n    return [tags_list[j] for j in reversed(path)]\n</code></pre>",
+      "lines": [
+        89,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bigram HMM on Brown hits ~93% accuracy. The jump from 85% to 93% is mostly transition probabilities — the model learns <code>DET NOUN</code> is common and <code>NOUN DET</code> is rare.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: why modern taggers beat this</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Transition + emission probabilities are local. They cannot capture that <code>saw</code> is a noun in &quot;I bought a saw&quot; but a verb in &quot;I saw the movie.&quot; A CRF with arbitrary features (suffix, word shape, word before and after, word itself) hits ~97%. A BiLSTM-CRF or transformer hits ~98%+.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The ceiling on this task is set by annotator disagreement. Human annotators agree about 97% of the time on Penn Treebank. Models past 98% are probably overfitting the test set.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: dependency parsing sketch</h3>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full dependency parsing from scratch is out of scope; the canonical textbook treatment is in Jurafsky and Martin. Two classical families to know:</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Transition-based</strong> parsers (arc-eager, arc-standard) act like a shift-reduce parser: they read tokens, shift them onto a stack, and apply reduce actions that create arcs. Greedy decoding is fast. Classic implementation is MaltParser. Modern neural version: Chen and Manning's transition-based parser.</li></ul>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Graph-based</strong> parsers (Eisner's algorithm, Dozat-Manning biaffine) score every possible head-dependent edge and pick the maximum spanning tree. Slower but more accurate.</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For most applied work, call spaCy:</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import spacy\n\nnlp = spacy.load(&quot;en_core_web_sm&quot;)\ndoc = nlp(&quot;The cats were running at 3pm.&quot;)\nfor token in doc:\n    print(f&quot;{token.text:10s} tag={token.tag_:5s} pos={token.pos_:6s} dep={token.dep_:10s} head={token.head.text}&quot;)\n</code></pre>",
+      "lines": [
+        170,
+        177
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>The        tag=DT    pos=DET    dep=det        head=cats\ncats       tag=NNS   pos=NOUN   dep=nsubj      head=running\nwere       tag=VBD   pos=AUX    dep=aux        head=running\nrunning    tag=VBG   pos=VERB   dep=ROOT       head=running\nat         tag=IN    pos=ADP    dep=prep       head=running\n3pm        tag=NN    pos=NOUN   dep=pobj       head=at\n.          tag=.     pos=PUNCT  dep=punct      head=running\n</code></pre>",
+      "lines": [
+        179,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Read the <code>dep</code> column bottom to top and the sentence's grammatical structure falls out.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    }
+  ]
+}

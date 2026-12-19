@@ -1,0 +1,110 @@
+/* Attention bench (S014): a rail of word blocks with shutters, a bead for the hidden weight, a gauge for the first-token average, one test lane. Tokens only; classes start with at-. */
+.capsule.at { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; overflow: auto; overscroll-behavior: contain; }
+.at-lane { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 4px 12px; min-width: 0; flex: none; }
+.at-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.at-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.at-cap { font: 600 var(--fs-base)/1.1 var(--font-label); color: var(--fg); }
+.at-count { font-size: var(--fs-xs); font-weight: 600; color: var(--fg-soft); }
+
+/* the rail: solid for the real row, dashed for the test lane's copy */
+.at-strip { overflow-x: auto; overflow-y: hidden; padding: 4px 8px 8px 6px; scrollbar-width: thin; border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); background: var(--violet-scrim); }
+.at-lane.copy .at-strip { border-style: dashed; background: var(--pink-scrim); }
+.at-row { list-style: none; display: flex; gap: 8px; width: max-content; }
+.at-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.at-lamp { height: 24px; display: grid; place-items: center; color: var(--fg); }
+.at-lamp svg { width: 24px; height: 24px; fill: var(--amber); stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.at-block { width: 84px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 4px; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: inherit; text-align: center; }
+.at-block.q { background: var(--amber-tint); box-shadow: 0 0 0 3px var(--violet-deep), var(--shadow-sm); }
+.at-block.shut { background: repeating-linear-gradient(0deg, var(--fg) 0 6px, var(--fg-soft) 6px 9px); color: var(--on-accent); }
+.at-block.lit { background: var(--amber); }
+.at-block.dark { background: var(--muted); color: var(--fg-soft); border-style: dashed; box-shadow: none; }
+.at-block.live { cursor: pointer; outline: var(--bw) dashed var(--fg); outline-offset: 2px; }
+.at-block.live:hover { background: var(--amber-tint); }
+.at-block.shut.live:hover { background: repeating-linear-gradient(0deg, var(--fg) 0 6px, var(--fg-soft) 6px 9px); }
+.at-block.live:focus-visible, .at-tool:focus-visible, .at-step:focus-visible, .at-go:focus-visible { outline: 3px solid var(--violet-deep); outline-offset: 2px; }
+.at-n { font: 600 var(--fs-xs)/1 var(--font-label); }
+.at-word { font: 600 var(--fs-xs)/1.15 var(--font-body); overflow-wrap: anywhere; }
+.at-w { font: 600 var(--fs-sm)/1 var(--font-mono); background: var(--mint-tint); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); padding: 1px 6px; }
+.at-block.gapblock { background: var(--amber-tint); border-style: dashed; }
+.at-w.gap { background: var(--amber); }
+
+/* tools and the probe button */
+.at-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.at-tool { width: var(--tap); height: var(--tap); display: grid; place-items: center; background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); color: var(--fg); }
+.at-tool svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.at-tool[aria-pressed="true"] { background: var(--amber); }
+.at-tool:hover { background: var(--amber-tint); }
+.at-go { min-height: var(--tap); min-width: 88px; padding: 0 12px; background: var(--action); color: var(--on-accent); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-sm)/1 var(--font-body); }
+.at-go:disabled { background: var(--muted); color: var(--fg-soft); border-style: dashed; box-shadow: none; cursor: default; }
+.at-note { background: var(--white); border: var(--bw) solid var(--control-edge); border-left: 8px solid var(--amber); border-radius: var(--r-sm); padding: 3px 10px; font-size: var(--fs-sm); line-height: 1.3; }
+.at-note.refused { border-left-color: var(--pink); }
+
+/* dials: the bead and the gauge wheels */
+.at-dial { background: var(--amber-scrim); border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 4px 8px 6px; }
+.at-dlabel { display: inline-block; width: fit-content; padding: 0 8px; margin-bottom: 2px; background: var(--amber); border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; letter-spacing: .04em; text-transform: uppercase; color: var(--fg); }
+.at-dialrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.at-step { min-width: var(--tap); height: var(--tap); padding: 0 4px; flex: none; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-xs)/1 var(--font-label); }
+.at-step.small { min-width: var(--tap); font-size: var(--fs-md); }
+.at-step:hover { background: var(--amber-tint); }
+.at-read { flex: 1; min-width: 64px; height: var(--tap); display: grid; place-items: center; background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); font: 600 var(--fs-lg)/1 var(--font-mono); color: var(--fg); }
+.at-wheels { display: grid; grid-template-columns: repeat(4, minmax(var(--tap), 1fr)); gap: 8px; }
+.at-wheels .at-read { grid-column: 1 / -1; }
+.at-dial.gauge { background: var(--white); }
+.at-dial.gauge .at-dialrow, .at-dial.gauge .at-wheels { margin-bottom: 4px; }
+.at-track { position: relative; height: 22px; background: var(--muted); border: var(--bw) solid var(--control-edge); border-radius: var(--r-full); }
+.at-needle { position: absolute; top: -5px; bottom: -5px; left: calc(var(--at) * 100%); width: 8px; margin-left: -4px; background: var(--pink); border: var(--bw) solid var(--control-edge); border-radius: 3px; }
+
+/* the rod: the sum of the copy row against the 1 mark, no digits */
+.at-rowcontrols { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.at-rodbox { padding-top: 18px; min-width: 0; }
+.at-rod { position: relative; height: 26px; margin-top: 0; background: var(--muted); border: var(--bw) solid var(--control-edge); border-radius: var(--r-full); overflow: visible; }
+.at-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--at) * 100%); background: var(--mint); border-radius: var(--r-full); }
+.at-fill[data-state="over"] { background: var(--pink); }
+.at-one { position: absolute; left: calc(100% / 1.5); top: -6px; bottom: -6px; width: 0; border-left: 3px solid var(--fg); }
+.at-one b { position: absolute; top: -18px; left: -6px; font: 600 var(--fs-xs)/1 var(--font-label); color: var(--fg); }
+
+/* the matrix: first column carries the sink; a masked cell is crossed */
+.at-grid { list-style: none; display: flex; flex-direction: column; gap: 3px; width: max-content; }
+.at-mrow { display: flex; align-items: center; gap: 3px; }
+.at-rowctl { display: flex; gap: 3px; min-width: 94px; margin-right: 4px; }
+.at-mc { width: 42px; height: 36px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--violet) calc(var(--at) * 55%), var(--white)); border: 1px solid var(--fg); border-radius: 4px; font: 600 var(--fs-xs)/1 var(--font-mono); color: var(--fg); }
+.at-mc.masked { background: var(--muted); border-style: dashed; color: var(--fg-soft); }
+.at-mc.first { box-shadow: 0 0 0 2px var(--amber); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .at-step, .at-tool, .at-go, .at-block.live { transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), background-color var(--dur) ease; }
+  .at-step:hover, .at-tool:hover, .at-go:enabled:hover { transform: translate(-1px, -1px); }
+  .at-step:active, .at-tool:active, .at-go:active { transform: translateY(1px); box-shadow: none; }
+}
+
+/* desktop: the bead's label sits beside its buttons, and the matrix and its test matrix sit side by side (7 rows each would not fit one above the other) */
+@media (min-width: 601px) {
+  .at-rowcontrols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 220px); gap: 10px; align-items: end; }
+  .at-dial:not(.gauge) { display: flex; align-items: center; gap: 10px; padding: 3px 8px; }
+  .at-dial:not(.gauge) .at-dlabel { flex: 0 0 110px; line-height: 1.15; }
+  .at-dial:not(.gauge) .at-dialrow { flex: 1; flex-wrap: nowrap; }
+  .capsule.at.matrix { flex-direction: row; align-items: flex-start; }
+  .capsule.at.matrix .at-lane { grid-template-columns: minmax(0, 1fr); flex: 1 1 0; min-width: 0; }
+  .capsule.at.matrix .at-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+}
+
+/* phone 390 x 844: one column, the capsule scrolls */
+@media (max-width: 600px) {
+  .capsule.at { gap: 4px; padding: 6px; }
+  .at-lane { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .at-body { gap: 3px; }
+  .at-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .at-cap { font-size: var(--fs-xs); }
+  .at-strip { padding: 2px 6px 4px; }
+  .at-lamp { height: 16px; }
+  .at-lamp svg { width: 16px; height: 16px; }
+  .at-block { width: 68px; min-height: 44px; padding: 2px 3px; }
+  .at-dial { padding: 2px 6px 4px; }
+  .at-dialrow { gap: 8px; }
+  .at-dialrow .at-read { order: -1; flex: 1 0 100%; height: 32px; font-size: var(--fs-md); }
+  .at-dial.gauge .at-dialrow, .at-dial.gauge .at-wheels { margin-bottom: 2px; }
+  .at-wheels { gap: 8px; }
+  .at-note { font-size: 11px; line-height: 1.15; padding: 2px 6px; }
+  .at-hint { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+  .at-hint .putdown { margin: 0; }
+}

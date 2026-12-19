@@ -1,0 +1,31 @@
+{
+  "id": "p08-U120",
+  "heading": "The Problem",
+  "header": "<p>Diffusion models take 20-50 sampling steps because they walk a curved path from noise to data. Flow matching (Lipman et al., 2023) and rectified flow (Liu et al., 2022) trained straight paths. Straighter paths mean fewer steps mean faster inference. Stable Diffusion 3, Flux.1, and AudioCraft 2 all switched to flow matching in 2024.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 06 (DDPM), Phase 1 · Calculus</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>DDPM's reverse process is a 1000-step stochastic walk from <math><mrow><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> back to the data distribution. DDIM collapsed it to 20-50 deterministic steps. You want fewer steps — ideally one. The blocker is that the ODE solving the reverse process is stiff; the path is curved.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you could train the model such that the path from noise to data was a <em>straight line</em>, a single Euler step from <math><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow></math> to <math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math> would work. Flow matching builds this directly: define a straight-line interpolation from <math><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to <math><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>∼</mo><mtext>data</mtext></mrow></math>, train a vector field <math><mrow><msub><mi>v</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to match its time derivative, integrate at inference.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rectified flow (Liu 2022) goes further: iteratively straighten the paths with a reflow procedure that produces a progressively closer-to-linear ODE. After two reflow iterations, a 2-step sampler matches 50-step DDPM quality.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    }
+  ]
+}

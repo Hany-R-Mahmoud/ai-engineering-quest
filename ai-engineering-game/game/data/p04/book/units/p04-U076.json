@@ -1,0 +1,272 @@
+{
+  "id": "p04-U076",
+  "heading": "The Concept",
+  "header": "<p>A diffusion model learns to denoise. Train it to remove a tiny bit of noise from a noisy image, repeat that backwards a thousand times, and you have an image generator.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 07 (U-Net), Phase 1 Lesson 06 (Probability), Phase 3 Lesson 06 (Optimizers)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The forward process</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take an image <code>x_0</code>. Add a tiny amount of Gaussian noise to get <code>x_1</code>. Add a tiny amount more to get <code>x_2</code>. Keep going for <math><mi>T</mi></math> steps until <code>x_T</code> is nearly indistinguishable from pure Gaussian noise.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">;</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msub><mi>β</mi><mi>t</mi></msub></mrow></msqrt><mspace width=\"0.1667em\"></mspace><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo separator=\"true\">,</mo><mspace width=\"0.2778em\"></mspace><msub><mi>β</mi><mi>t</mi></msub><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        31,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>beta_t</code> is a small variance schedule, typically linear from 0.0001 to 0.02 over <math><mrow><mi>T</mi><mo>=</mo><mn>1000</mn></mrow></math> steps. Each step slightly shrinks the signal and injects fresh noise.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The closed-form jump</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Adding noise one step at a time is a Markov chain, but the math folds: you can sample <code>x_t</code> directly from <code>x_0</code> in one step.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Define </mtext><msub><mi>α</mi><mi>t</mi></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mi>t</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Define </mtext><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub><mo>=</mo><mrow><munderover><mo movablelimits=\"false\">∏</mo><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mi>t</mi></munderover></mrow><msub><mi>α</mi><mi>s</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Then: </mtext><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">;</mo><msqrt><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></msqrt><mspace width=\"0.1667em\"></mspace><msub><mi>x</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><mspace width=\"0.2778em\"></mspace><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Equivalently: </mtext><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><msqrt><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></msqrt><mspace width=\"0.1667em\"></mspace><msub><mi>x</mi><mn>0</mn></msub><mo>+</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msub><mover><mi>α</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">‾</mo></mover><mi>t</mi></msub></mrow></msqrt><mspace width=\"0.1667em\"></mspace><mi>ϵ</mi><mspace width=\"1em\"></mspace><mtext>where </mtext><mi>ϵ</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        41,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This single equation is the whole reason diffusion is practical. During training you pick a random <code>t</code>, sample <code>x_t</code> directly from <code>x_0</code>, and train in one step — no simulation of the full Markov chain needed.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The reverse process</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The forward process is fixed. The reverse process <code>p(x_{t-1} | x_t)</code> is what the neural network learns. Diffusion models do not predict <code>x_{t-1}</code> directly; they predict the noise <code>epsilon</code> added at step <math><mi>t</mi></math>, and the math derives <code>x_{t-1}</code> from it.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    X0[&quot;x_0&lt;br/&gt;(clean image)&quot;] --&gt; Q1[&quot;q(x_t|x_0)&lt;br/&gt;add noise&quot;]\n    Q1 --&gt; XT[&quot;x_t&lt;br/&gt;(noisy)&quot;]\n    XT --&gt; MODEL[&quot;model(x_t, t)&quot;]\n    MODEL --&gt; EPS[&quot;predicted epsilon&quot;]\n    EPS --&gt; LOSS[&quot;MSE against&lt;br/&gt;true epsilon&quot;]\n\n    XT -.-&gt;|sampling| STEP[&quot;p(x_{t-1}|x_t)&quot;]\n    STEP -.-&gt; XT1[&quot;x_{t-1}&quot;]\n    XT1 -.-&gt;|repeat 1000x| X0S[&quot;x_0 (sampled)&quot;]\n\n    style X0 fill:#dcfce7,stroke:#16a34a\n    style MODEL fill:#fef3c7,stroke:#d97706\n    style LOSS fill:#fecaca,stroke:#dc2626\n    style X0S fill:#dbeafe,stroke:#2563eb\n</code></pre>",
+      "lines": [
+        56,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The training loss</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For every training step:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Sample a real image <code>x_0</code>.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Sample a timestep <code>t</code> uniformly from <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>1</mn><mo separator=\"true\">,</mo><mi>T</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math>.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Sample noise <code>epsilon ~ N(0, I)</code>.</li></ol>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Compute <code>x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon</code>.</li></ol>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Predict <code>epsilon_theta(x_t, t)</code> with the network.</li></ol>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>Minimise <code>|| epsilon - epsilon_theta(x_t, t) ||^2</code>.</li></ol>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is it. The neural network learns to predict the noise at any timestep. The loss is MSE. There is no adversarial game, no collapse, no oscillation.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The sampler (DDPM)</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To generate: start from <code>x_T ~ N(0, I)</code> and walk backwards one step at a time.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>for t = T, T-1, ..., 1:\n    eps = model(x_t, t)\n    x_{t-1} = (1 / sqrt(alpha_t)) * (x_t - (beta_t / sqrt(1 - alpha_bar_t)) * eps) + sqrt(beta_t) * z\n    where z ~ N(0, I) if t &gt; 1, else 0\nreturn x_0\n</code></pre>",
+      "lines": [
+        91,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key is that even though the reverse conditional is not known in closed form in general, for this specific Gaussian forward process it is. The ugly-looking coefficients are what Bayes' rule gives you.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why 1000 steps</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The forward noise schedule is chosen so each step adds just enough noise that the reverse step is nearly Gaussian. Too few steps and the reverse step is far from Gaussian, the network cannot model it well. Too many steps and sampling becomes expensive with diminishing gain. <math><mrow><mi>T</mi><mo>=</mo><mn>1000</mn></mrow></math> with a linear schedule is the DDPM default.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DDIM: 20x faster sampling</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training is the same. Sampling changes. DDIM (Song et al., 2020) defines a deterministic reverse process that skips timesteps without retraining. Sampling in 50 steps with DDIM gives near-1000-step DDPM quality. Every production system uses DDIM or an even faster variant (DPM-Solver, Euler ancestral).</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Time conditioning</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The network <code>epsilon_theta(x_t, t)</code> needs to know which timestep it is denoising. Modern diffusion models inject <code>t</code> via sinusoidal time embeddings (same idea as positional encoding in transformers) that get added to feature maps at every U-Net level.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>t_embedding = sinusoidal(t)\nfeature_map += MLP(t_embedding)\n</code></pre>",
+      "lines": [
+        113,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without time conditioning the network has to guess the noise level from the image itself, which works but is much less sample-efficient.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-10/p04-U076--cv-diffusion-image.webp\" width=\"1280\" height=\"800\" alt=\"cv-diffusion-image\" loading=\"lazy\"><figcaption>cv-diffusion-image</figcaption></figure>",
+      "lines": [
+        120,
+        122
+      ],
+      "asset": "book/assets/p04-10/p04-U076--cv-diffusion-image.webp"
+    }
+  ]
+}

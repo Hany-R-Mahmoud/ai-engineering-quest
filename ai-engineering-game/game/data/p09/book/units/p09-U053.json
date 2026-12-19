@@ -1,0 +1,127 @@
+{
+  "id": "p09-U053",
+  "heading": "Build It",
+  "header": "<p>A2C throws away each rollout after one update. PPO wraps the policy gradient in a clipped importance ratio so you can do 10+ epochs on the same data without the policy exploding. Schulman et al. (2017). Still the default policy-gradient algorithm in 2026.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 06 (REINFORCE), Phase 9 · 07 (Actor-Critic)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: capture <code>log π_old(a | s)</code> at rollout time</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for step in range(T):\n    probs = softmax(logits(theta, state_features(s)))\n    a = sample(probs, rng)\n    s_next, r, done = env.step(s, a)\n    buffer.append({\n        &quot;s&quot;: s, &quot;a&quot;: a, &quot;r&quot;: r, &quot;done&quot;: done,\n        &quot;v_old&quot;: value(w, state_features(s)),\n        &quot;log_pi_old&quot;: log(probs[a] + 1e-12),\n    })\n    s = s_next\n</code></pre>",
+      "lines": [
+        78,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The snapshot is taken once, at rollout time. It does not change during the update epochs.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: compute GAE advantages (Lesson 07)</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same as A2C. Normalize across the batch.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: clipped surrogate update</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for _ in range(K_EPOCHS):\n    for mb in minibatches(buffer, size=64):\n        for rec in mb:\n            x = state_features(rec[&quot;s&quot;])\n            probs = softmax(logits(theta, x))\n            logp = log(probs[rec[&quot;a&quot;]] + 1e-12)\n            ratio = exp(logp - rec[&quot;log_pi_old&quot;])\n            adv = rec[&quot;advantage&quot;]\n            surrogate = min(\n                ratio * adv,\n                clamp(ratio, 1 - EPS, 1 + EPS) * adv,\n            )\n            # backprop -surrogate, add value loss, subtract entropy\n            grad_logpi = onehot(rec[&quot;a&quot;]) - probs\n            if (adv &gt; 0 and ratio &gt;= 1 + EPS) or (adv &lt; 0 and ratio &lt;= 1 - EPS):\n                pg_grad = 0.0  # clipped\n            else:\n                pg_grad = ratio * adv\n            for i in range(N_ACTIONS):\n                for j in range(N_FEAT):\n                    theta[i][j] += LR * pg_grad * grad_logpi[i] * x[j]\n</code></pre>",
+      "lines": [
+        99,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;clipped → zero gradient&quot; pattern is the heart of PPO. If the new policy has already drifted too far in the beneficial direction, the update stops.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: value and entropy</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add standard MSE to the critic target and an entropy bonus on the actor, same as A2C.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: diagnostics</h3>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three things to watch every update:</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mean KL</strong> <math><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mtext>old</mtext></msub><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>. Should stay in <code>[0, 0.02]</code>. If it blows past <code>0.1</code>, reduce <code>K_EPOCHS</code> or <code>LR</code>.</li></ul>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Clip fraction</strong> — the fraction of samples whose ratio lies outside <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math>. Should be <code>~0.1-0.3</code>. If <code>~0</code>, the clip never triggers → raise <code>LR</code> or <code>K_EPOCHS</code>. If <code>~0.5+</code>, you are over-fitting the rollout → lower them.</li></ul>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Explained variance</strong> <math><mrow><mn>1</mn><mo>−</mo><mtext>Var</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>V</mi><mtext>target</mtext></msub><mo>−</mo><msub><mi>V</mi><mtext>pred</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mtext>Var</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>V</mi><mtext>target</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Critic quality metric. Should climb toward 1 as the critic learns.</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    }
+  ]
+}

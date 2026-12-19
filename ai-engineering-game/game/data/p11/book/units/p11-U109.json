@@ -1,0 +1,175 @@
+{
+  "id": "p11-U109",
+  "heading": "Build It",
+  "header": "<p>MCP gives an AI host one protocol for discovering and invoking tools, resources, and prompts. The 2026-07-28 revision makes that protocol stateless: capability and version context travels with every request, not in a connection-bound handshake.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 03 (Structured Outputs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: register a server surface</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Registration stays simple even though the request contract changed:</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>server = MCPServer(&quot;demo-server&quot;)\n\n@server.tool(\n    &quot;add&quot;,\n    &quot;Add two integers.&quot;,\n    {\n        &quot;type&quot;: &quot;object&quot;,\n        &quot;properties&quot;: {\n            &quot;a&quot;: {&quot;type&quot;: &quot;integer&quot;},\n            &quot;b&quot;: {&quot;type&quot;: &quot;integer&quot;}\n        },\n        &quot;required&quot;: [&quot;a&quot;, &quot;b&quot;]\n    }\n)\ndef add(a: int, b: int) -&gt; dict:\n    return {&quot;sum&quot;: a + b}\n</code></pre>",
+      "lines": [
+        138,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The shipped implementation in <code>code/main.py</code> also registers a resource and prompt. It deliberately uses the standard library so you can see each envelope rather than delegating the protocol to an SDK.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: attach metadata to every request</h3>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def request(method, params=None):\n    body_params = dict(params or {})\n    body_params[&quot;_meta&quot;] = {\n        &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n        &quot;io.modelcontextprotocol/clientCapabilities&quot;: {},\n        &quot;io.modelcontextprotocol/clientInfo&quot;: {\n            &quot;name&quot;: &quot;demo-client&quot;,\n            &quot;version&quot;: &quot;1.0.0&quot;\n        }\n    }\n    return {\n        &quot;jsonrpc&quot;: &quot;2.0&quot;,\n        &quot;id&quot;: 1,\n        &quot;method&quot;: method,\n        &quot;params&quot;: body_params\n    }\n</code></pre>",
+      "lines": [
+        161,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not cache this metadata only in a connection object. The server validates it on each request.</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: optionally discover before listing</h3>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Call <code>server/discover</code>, choose a supported version, then call <code>tools/list</code>. A direct <code>tools/list</code> is also valid if you already know the version and can handle <code>-32022</code>.</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The demo returns tool lists in name order and attaches <code>ttlMs</code>, <code>cacheScope</code>, <code>resultType</code>, and server identity. A tool call returns a complete, non-cacheable result because its output can depend on current state.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: map the same request to HTTP</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A remote <code>tools/call</code> POST includes headers that mirror the JSON-RPC body:</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>POST /mcp HTTP/1.1\nContent-Type: application/json\nAccept: application/json, text/event-stream\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: tools/call\nMcp-Name: add\n</code></pre>",
+      "lines": [
+        192,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>MCP-Protocol-Version</code> header must match the version in <code>_meta</code>. <code>Mcp-Method</code> is required on every JSON-RPC request and must match <code>method</code>. <code>Mcp-Name</code> is required only for <code>tools/call</code>, <code>resources/read</code>, and <code>prompts/get</code>, where it must match the tool name, resource URI, or prompt name. A missing required header or mismatch returns HTTP 400 with <code>HeaderMismatch</code> code <code>-32020</code>.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: enforce safety outside protocol state</h3>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Validate authorization and audience on every HTTP request.</li></ul>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Bind local servers to localhost and validate <code>Origin</code> on Streamable HTTP.</li></ul>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mark mutating tools with <code>destructiveHint: true</code> and require host approval.</li></ul>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pass directory and file scope explicitly instead of depending on deprecated Roots.</li></ul>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Treat resources and tool output as untrusted data.</li></ul>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Keep stdout reserved for JSON-RPC under stdio; write diagnostics to stderr.</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    }
+  ]
+}

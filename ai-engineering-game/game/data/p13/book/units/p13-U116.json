@@ -1,0 +1,31 @@
+{
+  "id": "p13-U116",
+  "heading": "Optional Notifications",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Polling is the baseline. A client that wants push updates sends <code>subscriptions/listen</code> with task ids. For Streamable HTTP, this is a POST whose response is a request-scoped SSE stream. There is no standalone GET event stream and no protocol session to keep alive.</p>",
+      "lines": [
+        356,
+        356
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server acknowledges the accepted ids with <code>notifications/subscriptions/acknowledged</code> and can then send full snapshots through <code>notifications/tasks</code>. The acknowledgement and every task notification carry <code>io.modelcontextprotocol/subscriptionId</code> in <code>_meta</code>, equal to the <code>subscriptions/listen</code> request id. Each task notification is otherwise equivalent to what <code>tasks/get</code> would return at that moment.</p>",
+      "lines": [
+        358,
+        358
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Clients must still declare the Tasks extension. They should reconnect and resume from durable task ids rather than depend on event replay or <code>Last-Event-ID</code>.</p>",
+      "lines": [
+        360,
+        360
+      ]
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "id": "p03-U036",
+  "heading": "The Concept",
+  "header": "<p>Your network makes a prediction. The ground truth says otherwise. How wrong is it? That number is the loss. Pick the wrong loss function and your model optimizes for the wrong thing entirely.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.04 (Activation Functions)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Mean Squared Error (MSE)</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The default for regression. Compute the squared difference between prediction and target, average over all samples.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>MSE</mtext><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mtext>pred</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext>true</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></math>",
+      "lines": [
+        33,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why squaring matters: it penalizes large errors quadratically. An error of 2 costs 4x as much as an error of 1. An error of 10 costs 100x. This makes MSE sensitive to outliers -- a single wildly wrong prediction dominates the loss.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real numbers: if your model predicts housing prices and is off by $10,000 on most houses but off by $200,000 on one mansion, MSE will aggressively try to fix that one mansion, potentially hurting performance on the other 99 houses.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient of MSE with respect to a prediction is:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mfrac><mrow><mi>∂</mi><mtext>MSE</mtext></mrow><mrow><mi>∂</mi><msub><mi>y</mi><mtext>pred</mtext></msub></mrow></mfrac><mo>=</mo><mfrac><mn>2</mn><mi>n</mi></mfrac><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mtext>pred</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext>true</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        43,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Linear in the error. Bigger errors get bigger gradients. This is a feature for regression (large errors need large corrections) and a bug for classification (you want to penalize confident wrong answers exponentially, not linearly).</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cross-Entropy Loss</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss function for classification. Rooted in information theory -- it measures the divergence between the predicted probability distribution and the true distribution.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Binary Cross-Entropy (BCE):</strong></p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>BCE</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>y</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        55,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><mi>y</mi></math> is the true label (0 or 1) and <math><mi>p</mi></math> is the predicted probability.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> works: when the true label is 1 and you predict <math><mrow><mi>p</mi><mo>=</mo><mn>0.99</mn></mrow></math>, the loss is <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.99</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.01</mn></mrow></math>. When you predict <math><mrow><mi>p</mi><mo>=</mo><mn>0.01</mn></mrow></math>, the loss is <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.01</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>4.6</mn></mrow></math>. That 460x difference is why cross-entropy works. It brutally punishes confident wrong predictions while barely penalizing confident correct ones.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient tells the same story:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mfrac><mrow><mi>∂</mi><mtext>BCE</mtext></mrow><mrow><mi>∂</mi><mi>p</mi></mrow></mfrac><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><mi>y</mi><mi>p</mi></mfrac><mo>+</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mi>y</mi></mrow><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        65,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When <math><mrow><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math> and <math><mi>p</mi></math> is near zero, the gradient is <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>1</mn><mi>/</mi><mi>p</mi></mrow></math> which approaches negative infinity. The model gets an enormous signal to fix its mistake. When <math><mi>p</mi></math> is near 1, the gradient is tiny. Already correct, nothing to fix.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Categorical Cross-Entropy:</strong></p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For multi-class classification with one-hot encoded targets.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>CCE</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>y</mi><mi>i</mi></msub><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>p</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        75,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Only the true class contributes to the loss (because all other <math><msub><mi>y</mi><mi>i</mi></msub></math> are zero). If there are 10 classes and the correct class gets probability 0.1 (random guessing), the loss is <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>2.3</mn></mrow></math>. If the correct class gets probability 0.9, the loss is <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.9</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.105</mn></mrow></math>. The model learns to concentrate probability mass on the right answer.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why MSE Fails for Classification</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;MSE on Classification&quot;\n        P1[&quot;Predict 0.5 for class 1&lt;br/&gt;MSE = 0.25&quot;]\n        P2[&quot;Predict 0.9 for class 1&lt;br/&gt;MSE = 0.01&quot;]\n        P3[&quot;Predict 0.1 for class 1&lt;br/&gt;MSE = 0.81&quot;]\n    end\n    subgraph &quot;Cross-Entropy on Classification&quot;\n        C1[&quot;Predict 0.5 for class 1&lt;br/&gt;CE = 0.693&quot;]\n        C2[&quot;Predict 0.9 for class 1&lt;br/&gt;CE = 0.105&quot;]\n        C3[&quot;Predict 0.1 for class 1&lt;br/&gt;CE = 2.303&quot;]\n    end\n    P3 --&gt;|&quot;MSE gradient&lt;br/&gt;flattens near&lt;br/&gt;saturation&quot;| Slow[&quot;Slow correction&quot;]\n    C3 --&gt;|&quot;CE gradient&lt;br/&gt;explodes near&lt;br/&gt;wrong answer&quot;| Fast[&quot;Fast correction&quot;]\n</code></pre>",
+      "lines": [
+        83,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MSE gradients flatten when predictions are near 0 or 1 (due to sigmoid saturation). Cross-entropy gradients compensate for this -- the <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow></mrow></math> cancels the sigmoid's flat regions, giving strong gradients exactly where they are needed most.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Label Smoothing</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard one-hot labels say &quot;this is 100% class 3 and 0% everything else.&quot; That's a strong claim. Label smoothing softens it:</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>smooth_label</mtext><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>one_hot</mtext><mo>+</mo><mfrac><mi>α</mi><mtext>num_classes</mtext></mfrac></mrow></math>",
+      "lines": [
+        105,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <math><mrow><mi>α</mi><mo>=</mo><mn>0.1</mn></mrow></math> and 10 classes: instead of [0, 0, 1, 0, ...], the target becomes [0.01, 0.01, 0.91, 0.01, ...]. The model targets 0.91 instead of 1.0.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this works: a model trying to output exactly 1.0 through a softmax needs to push logits to infinity. This causes overconfidence, hurts generalization, and makes the model brittle to distribution shift. Label smoothing caps the target at 0.9 (with <math><mrow><mi>α</mi><mo>=</mo><mn>0.1</mn></mrow></math>), keeping logits in a reasonable range. GPT and most modern models use label smoothing or its equivalent.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Contrastive Loss</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No labels. No classes. Just pairs of inputs and the question: are these similar or different?</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SimCLR-style contrastive loss (NT-Xent / InfoNCE):</strong></p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take one image. Create two augmented views of it (crop, rotate, color jitter). These are the &quot;positive pair&quot; -- they should have similar embeddings. Every other image in the batch forms a &quot;negative pair&quot; -- they should have different embeddings.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>sim</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>z</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>τ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>k</mi></msub><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>sim</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>z</mi><mi>k</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>τ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        121,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><mrow><mtext>sim</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is cosine similarity, <math><msub><mi>z</mi><mi>i</mi></msub></math> and <math><msub><mi>z</mi><mi>j</mi></msub></math> are the positive pair, the sum is over all negatives, and <math><mi>τ</mi></math> (temperature) controls how sharp the distribution is. Lower temperature = harder negatives = more aggressive separation.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real numbers: batch size 256 means 255 negatives per positive pair. Temperature <math><mrow><mi>τ</mi><mo>=</mo><mn>0.07</mn></mrow></math> (SimCLR default). The loss looks like a softmax over similarities -- it wants the positive pair's similarity to be highest among all 256 options.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Triplet Loss:</strong></p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Takes three inputs: anchor, positive (same class), negative (different class).</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>anchor</mtext><mo separator=\"true\">,</mo><mtext>positive</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>anchor</mtext><mo separator=\"true\">,</mo><mtext>negative</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mtext>margin</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        133,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The margin (typically 0.2-1.0) enforces a minimum gap between positive and negative distances. If the negative is already far enough away, the loss is zero -- no gradient, no update. This makes training efficient but requires careful triplet mining (choosing hard negatives that are close to the anchor).</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Focal Loss</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For imbalanced datasets. Standard cross-entropy treats all correctly classified examples equally. Focal loss down-weights easy examples:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>FL</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>α</mi><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>γ</mi></msup><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>p</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        143,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><msub><mi>p</mi><mi>t</mi></msub></math> is the predicted probability of the true class and <math><mi>γ</mi></math> controls the focusing. With <math><mrow><mi>γ</mi><mo>=</mo><mn>0</mn></mrow></math>, this is standard cross-entropy. With <math><mrow><mi>γ</mi><mo>=</mo><mn>2</mn></mrow></math> (the default):</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Easy example (<math><mrow><msub><mi>p</mi><mi>t</mi></msub><mo>=</mo><mn>0.9</mn></mrow></math>): weight <math><mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>0.01</mn></mrow></math>. Effectively ignored.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Hard example (<math><mrow><msub><mi>p</mi><mi>t</mi></msub><mo>=</mo><mn>0.1</mn></mrow></math>): weight <math><mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.9</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>0.81</mn></mrow></math>. Full gradient signal.</li></ul>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Focal loss was introduced by Lin et al. for object detection, where 99% of candidate regions are background (easy negatives). Without focal loss, the model drowns in easy background examples and never learns to detect objects. With it, the model focuses its capacity on the hard, ambiguous cases that matter.</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Loss Function Decision Tree</h3>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    Start[&quot;What is your task?&quot;] --&gt; Reg{&quot;Regression?&quot;}\n    Start --&gt; Cls{&quot;Classification?&quot;}\n    Start --&gt; Emb{&quot;Learning embeddings?&quot;}\n\n    Reg --&gt;|&quot;Yes&quot;| Outliers{&quot;Outlier sensitive?&quot;}\n    Outliers --&gt;|&quot;Yes, penalize outliers&quot;| MSE[&quot;Use MSE&quot;]\n    Outliers --&gt;|&quot;No, robust to outliers&quot;| MAE[&quot;Use MAE / Huber&quot;]\n\n    Cls --&gt;|&quot;Binary&quot;| BCE[&quot;Use Binary CE&quot;]\n    Cls --&gt;|&quot;Multi-class&quot;| CCE[&quot;Use Categorical CE&quot;]\n    Cls --&gt;|&quot;Imbalanced&quot;| FL[&quot;Use Focal Loss&quot;]\n    CCE --&gt;|&quot;Overconfident?&quot;| LS[&quot;Add Label Smoothing&quot;]\n\n    Emb --&gt;|&quot;Paired data&quot;| CL[&quot;Use Contrastive Loss&quot;]\n    Emb --&gt;|&quot;Triplets available&quot;| TL[&quot;Use Triplet Loss&quot;]\n    Emb --&gt;|&quot;Large batch self-supervised&quot;| NCE[&quot;Use InfoNCE&quot;]\n</code></pre>",
+      "lines": [
+        156,
+        174
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Loss Landscape</h3>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Loss Surface Shape&quot;\n        MSE_S[&quot;MSE&lt;br/&gt;Smooth parabola&lt;br/&gt;Single minimum&lt;br/&gt;Easy to optimize&quot;]\n        CE_S[&quot;Cross-Entropy&lt;br/&gt;Steep near wrong answers&lt;br/&gt;Flat near correct answers&lt;br/&gt;Strong gradients where needed&quot;]\n        CL_S[&quot;Contrastive&lt;br/&gt;Many local minima&lt;br/&gt;Depends on batch composition&lt;br/&gt;Temperature controls sharpness&quot;]\n    end\n    MSE_S --&gt;|&quot;Best for&quot;| Reg2[&quot;Regression&quot;]\n    CE_S --&gt;|&quot;Best for&quot;| Cls2[&quot;Classification&quot;]\n    CL_S --&gt;|&quot;Best for&quot;| Emb2[&quot;Representation learning&quot;]\n</code></pre>",
+      "lines": [
+        178,
+        188
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-05/p03-U036--cross-entropy-loss.webp\" width=\"1280\" height=\"800\" alt=\"cross-entropy-loss\" loading=\"lazy\"><figcaption>cross-entropy-loss</figcaption></figure>",
+      "lines": [
+        190,
+        192
+      ],
+      "asset": "book/assets/p03-05/p03-U036--cross-entropy-loss.webp"
+    }
+  ]
+}

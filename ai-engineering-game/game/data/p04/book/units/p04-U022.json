@@ -1,0 +1,55 @@
+{
+  "id": "p04-U022",
+  "heading": "Use It",
+  "header": "<p>Every major CNN of the last thirty years is the same conv–nonlinearity–downsample recipe with one new idea bolted on. Learn the ideas in order.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 Lesson 11 (PyTorch), Phase 4 Lesson 01 (Image Fundamentals), Phase 4 Lesson 02 (Convolutions from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>torchvision.models</code> gives you pretrained versions of all of the above. The call signature is identical across families, which is exactly the point of the backbone abstraction.</p>",
+      "lines": [
+        335,
+        335
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torchvision.models import resnet18, ResNet18_Weights, vgg16, VGG16_Weights\n\nr18 = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)\nr18.eval()\n\nprint(f&quot;ResNet-18 params: {sum(p.numel() for p in r18.parameters()):,}&quot;)\nprint(r18.layer1[0])\nprint()\n\nv16 = vgg16(weights=VGG16_Weights.IMAGENET1K_V1)\nv16.eval()\nprint(f&quot;VGG-16   params: {sum(p.numel() for p in v16.parameters()):,}&quot;)\n</code></pre>",
+      "lines": [
+        337,
+        350
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ResNet-18 has 11.7M parameters. VGG-16 has 138M. Similar ImageNet top-1 accuracy (69.8% vs 71.6%). Residual connections buy you a 12x parameter efficiency win. That is why ResNet variants dominated from 2016 until ViT arrived in 2021 — and still dominate real-world deployments where compute is the constraint.</p>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For transfer learning, the recipe is always the same: load pretrained, freeze the backbone, replace the classifier head.</p>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for p in r18.parameters():\n    p.requires_grad = False\nr18.fc = nn.Linear(r18.fc.in_features, 10)\n</code></pre>",
+      "lines": [
+        356,
+        360
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three lines. You now have a 10-class CIFAR classifier that inherits the representations ImageNet paid for.</p>",
+      "lines": [
+        362,
+        362
+      ]
+    }
+  ]
+}

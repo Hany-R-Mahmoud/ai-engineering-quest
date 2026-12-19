@@ -1,0 +1,144 @@
+{
+  "id": "p16-U082",
+  "heading": "Concept (continued)",
+  "header": "<p>OpenAI's Swarm (October 2024) distilled multi-agent orchestration to two primitives: <strong>routines</strong> (instructions + tools as a system prompt) and <strong>handoffs</strong> (a tool that returns another Agent). No state machine, no branching DSL — the LLM routes by calling the right handoff tool. The OpenAI Agents SDK (March 2025) is the production successor. Swarm itself remains the cleanest conceptual reference — its entire source fits in a few hundred lines. The pattern is viral because the API surface is roughly &quot;agent = prompt + tools; handoff = function returning agent.&quot; Limitation: stateless, so memory is the caller's problem.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>When Swarm struggles</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Long sessions with shared memory.</strong> Handoffs reset the conversation state to the new agent's prompt plus history. No persistent state across agents without caller-managed memory.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Parallel execution.</strong> Handoff is one-at-a-time — the active agent switches. Parallelism requires the caller orchestrating multiple Swarm runs.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Audit and replay.</strong> Stateless runs are hard to replay exactly; the LLM's handoff choice is not deterministic.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>OpenAI Agents SDK (March 2025)</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The production successor adds:</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Session state.</strong> Persistent thread across runs.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Guardrails.</strong> Input/output validation hooks.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tracing.</strong> Every tool call and handoff is logged.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Handoff filters.</strong> Control what context transfers on handoff.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The handoff primitive survives; production ergonomics get added around it.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Swarm vs GroupChat</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both use LLM-driven routing, but they differ on <strong>who picks next</strong>:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GroupChat: a selector (function or LLM) picks the next speaker from outside.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Swarm: the current agent picks its successor by calling a handoff tool.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Swarm is &quot;agent decides what's next&quot;; GroupChat is &quot;manager decides what's next.&quot; Swarm's decision lives in the active agent's tool call; GroupChat's lives in the <code>GroupChatManager</code>.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-11/handoff.svg\" width=\"900\" height=\"520\" alt=\"Handoffs and Routines — Stateless Orchestration\" loading=\"lazy\"><figcaption>Handoffs and Routines — Stateless Orchestration</figcaption></figure>",
+      "lines": [
+        83,
+        85
+      ],
+      "asset": "book/assets/p16-11/handoff.svg"
+    }
+  ]
+}

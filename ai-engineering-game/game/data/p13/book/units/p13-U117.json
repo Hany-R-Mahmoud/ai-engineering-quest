@@ -1,0 +1,63 @@
+{
+  "id": "p13-U117",
+  "heading": "Failure Semantics",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Use the two error layers correctly.</p>",
+      "lines": [
+        364,
+        364
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Protocol error</h3>",
+      "lines": [
+        366,
+        366
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Invalid method parameters or an unknown task id return a JSON-RPC error, commonly <code>-32602</code>. Missing extension support returns <code>-32021</code> with the required capability object.</p>",
+      "lines": [
+        368,
+        368
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Task execution outcome</h3>",
+      "lines": [
+        370,
+        370
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A normal tool result with <code>isError: true</code> is still a <code>completed</code> task because the tool call produced its defined result.</li></ul>",
+      "lines": [
+        372,
+        372
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A JSON-RPC error during deferred execution makes the task <code>failed</code> and stores that JSON-RPC error under <code>error</code>.</li></ul>",
+      "lines": [
+        373,
+        373
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>User refusal can produce <code>cancelled</code>, a completed refusal result, or another domain-specific safe outcome. Document the choice.</li></ul>",
+      "lines": [
+        374,
+        374
+      ]
+    }
+  ]
+}

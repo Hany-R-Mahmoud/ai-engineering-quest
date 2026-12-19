@@ -1,0 +1,160 @@
+{
+  "id": "p12-U084",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Every VLM we have seen so far keeps images and text separate. Visual tokens come from a vision encoder, flow into a projector, then meet text inside the LLM. The vision and text vocabularies never overlap. Chameleon (Meta, May 2024) asked: what if they did? Train a VQ-VAE that turns an image into a sequence of discrete tokens from a shared vocabulary. Every multimodal document is now one sequence — text tokens and image tokens interleaved, a single autoregressive loss. Side effect: the model can generate mixed-modality outputs — alternating text and image tokens in a single inference call. This lesson reads the early-fusion thesis and builds a toy version end to end.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, VQ-VAE tokenizer + interleaved decoder)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05, Phase 8 (Generative AI)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The tokenizer's reconstruction ceiling</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VQ-VAE is lossy. At 8192 codebook entries and 1024 tokens per 512x512 image, reconstruction PSNR caps around 26-28 dB. This is enough for recognizable image gen but visibly worse than continuous-space diffusion (Stable Diffusion 3 achieves 32+ dB).</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tokenizer is the bottleneck. Better tokenizers (MAGVIT-v2, IBQ, SBER-MoVQGAN) lift the ceiling. Emu3 (Lesson 12.12) achieves SDXL-quality generation via a better tokenizer alone.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chameleon vs BLIP-2 / LLaVA</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chameleon (early fusion, shared vocab):</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>One loss, one decoder.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Generates mixed-modality output.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tokenizer is the quality ceiling.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Expensive: VQ-VAE decoder per generated image on inference path.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BLIP-2 / LLaVA (late fusion, separate towers):</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Vision in, text out only.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reuses pretrained LLM.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No tokenizer bottleneck for understanding.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cheap: single forward pass.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick by task. If you need image generation, Chameleon family. If you only need understanding, adapter-VLM is simpler and reuses more pretrained compute.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fuyu and AnyGPT</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Fuyu (Adept, 2023) is a related approach: skip the separate vision encoder entirely, feed raw image patches through the LLM's input projection as if they were tokens, no tokenizer. Simpler than Chameleon, loses the shared-vocab output generation.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AnyGPT (Zhan et al., 2024) extends Chameleon to four modalities: text, image, speech, music. Same VQ-VAE trick for each, shared transformer. Any-to-any generation. Covered more in Lesson 12.16.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-11/p12-U084--vq-codebook.webp\" width=\"1280\" height=\"800\" alt=\"vq-codebook\" loading=\"lazy\"><figcaption>vq-codebook</figcaption></figure>",
+      "lines": [
+        101,
+        103
+      ],
+      "asset": "book/assets/p12-11/p12-U084--vq-codebook.webp"
+    }
+  ]
+}

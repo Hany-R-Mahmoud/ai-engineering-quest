@@ -1,0 +1,136 @@
+{
+  "id": "p12-U155",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>GPT-4o's product demo in May 2024 was disruptive not because of the underlying model but because of the product shape — a voice interface where you talk, the model sees what the camera sees, and it talks back in under 250ms. The open ecosystem spent the rest of 2024 and 2025 racing to reach that product surface. Qwen2.5-Omni (March 2025) is the reference open design: a Thinker (large text-generating transformer) plus a Talker (parallel speech-generating transformer), linked by streaming speech tokens. Mini-Omni simplified it, Moshi matched its latency, GLM-4-Voice extended it to Chinese. This lesson reads the Thinker-Talker architecture and the latency budget that makes streaming real-time dialogue work.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, streaming pipeline latency simulator + VAD loop), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 19 (audio-LLMs), Phase 12 · 16 (any-to-any)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Qwen3-Omni (November 2025)</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The successor. Qwen3-80B Thinker, larger Talker, improved TMRoPE-v2. Latency close to GPT-4o's 250ms. Open weights. Benchmarks on OmniBench competitive with Gemini 2.0 Live.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Production latency budget</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a typical streaming interaction:</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mic -&gt; audio tokens: 40-80ms.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prefill (prompt + history): 100-200ms at 7B, much more at 70B.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>First Thinker text token: 40ms.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Talker processes first text token: 20ms.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>First speech tokens commit: 40ms.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Residual-VQ decode: 30ms.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Speech waveform decode: 50-80ms.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Total TTFAB: 320-490ms at 7B, 600-900ms at 70B. Frontier quality usually means 70B+; hence the frontier latency gap.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Token-rate math</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At 16kHz speech with 50 Hz base speech tokens, you need 50 speech tokens per second of output. Talker must emit ≥50 tok/s to keep up. At a typical LLM throughput of 30-80 tok/s on an H100, a small (200-300M) Talker is fast enough; a 7B Talker would fall behind.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is why small dedicated Talker models exist rather than &quot;just use the main model.&quot;</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-20/p12-U155--l5-thinker-talker.webp\" width=\"1280\" height=\"800\" alt=\"l5-thinker-talker\" loading=\"lazy\"><figcaption>l5-thinker-talker</figcaption></figure>",
+      "lines": [
+        96,
+        98
+      ],
+      "asset": "book/assets/p12-20/p12-U155--l5-thinker-talker.webp"
+    }
+  ]
+}

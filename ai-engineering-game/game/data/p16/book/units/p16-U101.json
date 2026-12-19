@@ -1,0 +1,55 @@
+{
+  "id": "p16-U101",
+  "heading": "Ship It",
+  "header": "<p>Two approaches coexist in 2026 multi-agent systems: the <strong>message pool</strong> (everyone sees everyone's messages, as in AutoGen GroupChat or MetaGPT) and the <strong>blackboard with subscription</strong> (agents subscribe to relevant events, as in Context-Aware MCP or the Matrix framework). Both are the only stateful part of a multi-agent system — which means both are where the interesting bugs live. The reference failure mode is <strong>memory poisoning</strong>: one agent hallucinates a &quot;fact,&quot; other agents treat it as verified, and accuracy decays gradually in a way that is much harder to debug than an immediate crash. This lesson builds both structures from stdlib, injects a poisoning attack, and shows the three mitigations that actually work in production.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>For any shared-memory design:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Record provenance on every write: <code>(writer, timestamp, prompt_hash, tool_calls_cited, source_uri)</code>.</li></ul>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Make the log append-only. Corrections are new entries that reference the superseded one.</li></ul>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Deploy at least one read-only verifier agent with independent source access.</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Route verifier output to a separate channel, not back into the shared pool.</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Log the ratio of writes that are supersessions — a rising ratio is early evidence of hallucination patterns.</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    }
+  ]
+}

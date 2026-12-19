@@ -1,0 +1,23 @@
+{
+  "id": "p10-U046",
+  "heading": "Use It",
+  "header": "<p>A base model predicts the next token. That's it. It doesn't follow instructions, answer questions, or refuse harmful requests. SFT is the bridge between a token predictor and a useful assistant. Every model you've ever talked to -- Claude, GPT, Llama Chat -- went through this step.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 04 (Pre-Training a Mini GPT)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Full SFT Pipeline Demo</h3>",
+      "lines": [
+        481,
+        481
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>if __name__ == &quot;__main__&quot;:\n    np.random.seed(42)\n\n    test_text = &quot;&quot;&quot;The transformer architecture processes sequences through self-attention.\nEach layer applies multi-head attention followed by a feedforward network.\nResidual connections and layer normalization stabilize deep networks.\nThe model learns to predict the next token given all previous tokens.&quot;&quot;&quot;\n\n    print(&quot;=&quot; * 70)\n    print(&quot;INSTRUCTION TUNING (SFT) DEMO&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    model = MiniGPT(\n        vocab_size=256, embed_dim=128, num_heads=4,\n        num_layers=4, max_seq_len=128, ff_dim=512\n    )\n    print(f&quot;Model: {model.count_parameters():,} parameters&quot;)\n    print(f&quot;Config: 4 layers, 4 heads, 128 dims (mini GPT from Lesson 04)&quot;)\n    print()\n\n    print(&quot;PRE-SFT: Measuring base model loss on raw text&quot;)\n    base_loss = measure_forgetting(model, test_text)\n    print(f&quot;  Base model loss: {base_loss:.4f}&quot;)\n    print()\n\n    print(&quot;=&quot; * 70)\n    print(&quot;SFT TRAINING&quot;)\n    print(&quot;=&quot; * 70)\n\n    model, losses = sft_train(\n        model, INSTRUCTION_DATA, num_epochs=3, lr=2e-5, seq_len=128\n    )\n\n    print()\n    print(&quot;POST-SFT: Measuring fine-tuned model loss on raw text&quot;)\n    sft_loss = measure_forgetting(model, test_text)\n    print(f&quot;  SFT model loss: {sft_loss:.4f}&quot;)\n    print(f&quot;  Change: {((sft_loss - base_loss) / base_loss * 100):+.1f}%&quot;)\n    if abs(sft_loss - base_loss) / base_loss &lt; 0.15:\n        print(&quot;  Minimal forgetting (&lt; 15% change)&quot;)\n    else:\n        print(&quot;  Significant forgetting detected&quot;)\n    print()\n\n    print(&quot;=&quot; * 70)\n    print(&quot;INSTRUCTION FOLLOWING EVALUATION&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    test_instructions = [\n        &quot;What is the capital of France?&quot;,\n        &quot;Name a programming language.&quot;,\n        &quot;Define gravity.&quot;,\n    ]\n    evaluate_instruction_following(model, test_instructions)\n\n    print(&quot;=&quot; * 70)\n    print(&quot;DATA FORMAT EXAMPLES&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    for i, example in enumerate(INSTRUCTION_DATA[:3]):\n        tokens = tokenize_instruction_pair(example[&quot;instruction&quot;], example[&quot;response&quot;])\n        mask = create_loss_mask(tokens)\n        resp_count = int(mask.sum())\n        total_count = len(tokens)\n        print(f&quot;  Example {i + 1}: {total_count} tokens, {resp_count} response tokens ({resp_count/total_count:.0%} of sequence)&quot;)\n        print(f&quot;    Instruction: {example['instruction']}&quot;)\n        print(f&quot;    Response: {example['response']}&quot;)\n        print()\n\n    print(&quot;=&quot; * 70)\n    print(&quot;TRAINING LOSS CURVE&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    if losses:\n        window = max(1, len(losses) // 5)\n        for i in range(0, len(losses), window):\n            chunk = losses[i:i + window]\n            avg = sum(chunk) / len(chunk)\n            print(f&quot;  Steps {i:3d}-{i + len(chunk) - 1:3d}: avg loss = {avg:.4f}&quot;)\n</code></pre>",
+      "lines": [
+        483,
+        567
+      ]
+    }
+  ]
+}

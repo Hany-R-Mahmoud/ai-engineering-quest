@@ -1,0 +1,290 @@
+{
+  "id": "p07-U081",
+  "heading": "The Concept",
+  "header": "<p>Training is parallel and FLOP-bound. Inference is serial and memory-bound. Different bottleneck, different tricks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-12/kv-cache-flash-attn.svg\" width=\"900\" height=\"540\" alt=\"KV cache growth and Flash Attention tiling\" loading=\"lazy\"><figcaption>KV cache growth and Flash Attention tiling</figcaption></figure>",
+      "lines": [
+        25,
+        25
+      ],
+      "asset": "book/assets/p07-12/kv-cache-flash-attn.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KV cache math</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per decoder layer, per token, across all KV heads:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>bytes_per_token_per_layer = 2 * n_kv_heads * d_head * dtype_size\n                          ^\n                          K and V\n</code></pre>",
+      "lines": [
+        31,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 7B model with 32 layers, 32 heads (all used for K and V), d_head=128, fp16:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>per token per layer = 2 * 32 * 128 * 2 = 16384 bytes (16 KiB)\nper token (32 layers) = 512 KiB\nper 32K context = 16 GiB\n</code></pre>",
+      "lines": [
+        39,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For Llama 3 70B (80 layers, d_head=128, GQA with 8 KV heads):</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>per token per layer = 2 * 8 * 128 * 2 = 4096 bytes (4 KiB)\nper 32K context = 10 GiB\n</code></pre>",
+      "lines": [
+        47,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That 10 GiB at 32K grows to 40 GiB at 128K, which is the whole of a 40 GB A100 just for KV cache at batch size 1.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>GQA is the KV-cache win.</strong> MHA with 64 KV heads would be 8x larger, about 80 GiB at 32K. MLA compresses even further.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Drag the dimensions and watch the cache size move. Push the sequence length or batch up and see how fast it blows past a single GPU:</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-12/p07-U081--kv-cache-sizer.webp\" width=\"1280\" height=\"800\" alt=\"kv-cache-sizer\" loading=\"lazy\"><figcaption>kv-cache-sizer</figcaption></figure>",
+      "lines": [
+        58,
+        60
+      ],
+      "asset": "book/assets/p07-12/p07-U081--kv-cache-sizer.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Flash Attention — the tiling trick</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard attention:</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>S = Q @ K^T          (HBM read, N×N, HBM write)\nP = softmax(S)       (HBM read, HBM write)\nO = P @ V            (HBM read, HBM write)\n</code></pre>",
+      "lines": [
+        66,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three HBM round trips. On H100, HBM bandwidth is 3 TB/s; SRAM is 30 TB/s. Every HBM trip is a factor-of-10 slowdown vs keeping everything on-chip.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flash Attention:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>for each block of Q (tile size ~128 × 128):\n    load Q_tile into SRAM\n    for each block of K, V:\n        load K_tile, V_tile into SRAM\n        compute S_tile = Q_tile @ K_tile^T     (SRAM)\n        running softmax aggregation             (SRAM)\n        accumulate into O_tile                  (SRAM)\n    write O_tile to HBM\n</code></pre>",
+      "lines": [
+        76,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One HBM trip per tile. Total memory footprint drops from <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Backward pass recomputes some values from the forward pass instead of storing them — another memory win.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Numerical trick.</strong> Running softmax maintains <code>(max, sum)</code> across tiles so the final normalization is exact. Not an approximation — Flash Attention computes bit-identical output to standard attention (modulo fp16 non-associativity).</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Version evolution:</strong></p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Version</th>\n<th>Year</th>\n<th>Key change</th>\n<th>Speedup on reference hardware</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Flash 1</td>\n<td>2022</td>\n<td>Tiled SRAM kernel</td>\n<td>2× on A100</td>\n</tr>\n<tr>\n<td>Flash 2</td>\n<td>2023</td>\n<td>Better parallelism, causal-first ordering</td>\n<td>3× on A100</td>\n</tr>\n<tr>\n<td>Flash 3</td>\n<td>2024</td>\n<td>Hopper asynchrony, FP8</td>\n<td>1.5–2× on H100 (~740 TFLOPs FP16)</td>\n</tr>\n<tr>\n<td>Flash 4</td>\n<td>2026</td>\n<td>Blackwell 5-stage pipeline, software exp2</td>\n<td>Inference-first (forward only initially)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        93,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flash 4 is forward-pass only at launch. Training still uses Flash 3. GQA and varlen support for Flash 4 is pending (mid-2026).</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Speculative decoding — the other latency win</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cheap model proposes N tokens. Big model verifies all N in parallel. If verification accepts k tokens, you paid 1 big-model forward pass for k generations. Typical k=3–5 on code and prose.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>2026 defaults:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>EAGLE 2 / Medusa.</strong> Integrated draft heads that share the verifier's hidden states. 2–3× speedup with no quality loss.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Speculative decoding with draft model.</strong> 2–4× speedup on consumer hardware.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Lookahead decoding.</strong> Jacobi iteration; no draft model needed. Niche but free.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Continuous batching</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Classic batched inference: wait for the slowest sequence to finish, then start a new batch. Wastes GPU when short responses finish early.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Continuous batching (first shipped in Orca, now in vLLM, TensorRT-LLM, SGLang): swap new requests into the batch as soon as old ones finish. 5–10× throughput gain for typical chat workloads.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PagedAttention — KV cache as virtual memory</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>vLLM's headline feature. KV cache is allocated in 16-token blocks; a page table maps logical positions to physical blocks. Lets you share KV across parallel samples (beam search, parallel sampling), hot-swap prefixes for prompt caching, and defragment memory. 4× throughput improvement over naive contiguous allocation.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-12/p07-U081--flash-attention-memory.webp\" width=\"1280\" height=\"800\" alt=\"flash-attention-memory\" loading=\"lazy\"><figcaption>flash-attention-memory</figcaption></figure>",
+      "lines": [
+        121,
+        123
+      ],
+      "asset": "book/assets/p07-12/p07-U081--flash-attention-memory.webp"
+    }
+  ]
+}

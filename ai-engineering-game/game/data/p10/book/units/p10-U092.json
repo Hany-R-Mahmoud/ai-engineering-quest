@@ -1,0 +1,488 @@
+{
+  "id": "p10-U092",
+  "heading": "The Concept",
+  "header": "<p>Two phases define LLM inference. Prefill processes your prompt in parallel -- compute-bound. Decode generates tokens one at a time -- memory-bound. Every optimization targets one or both.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-08 (Transformer architecture, attention)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Prefill vs Decode</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every LLM inference request has two distinct phases.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Prefill</strong> processes the entire input prompt. All tokens are known, so attention can be computed in parallel across the full sequence. This is a large matrix multiplication -- GPU cores stay busy. The bottleneck is compute: how many FLOPS your hardware can deliver per second. An A100 does 312 TFLOPS (BF16). Prefill for a 4,096-token prompt on a 70B model takes ~400ms on a single A100.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Decode</strong> generates output tokens one at a time. Each new token attends to all previous tokens, but only one token is produced per forward pass. The weight matrices are the same size as during prefill, but you are multiplying them by a single vector instead of a matrix. The GPU cores finish in microseconds, then wait for the next batch of weights to arrive from memory. The bottleneck is memory bandwidth: how fast you can stream model weights from HBM to the compute units. An A100 has 2 TB/s bandwidth. A 70B model in FP16 is 140 GB. Reading the full model once takes 70ms -- that is your floor for a single decode step.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Prefill (compute-bound)&quot;\n        P1[&quot;All prompt tokens&quot;] --&gt; P2[&quot;Parallel attention&quot;]\n        P2 --&gt; P3[&quot;Full matmul utilization&quot;]\n    end\n\n    subgraph &quot;Decode (memory-bound)&quot;\n        D1[&quot;One token at a time&quot;] --&gt; D2[&quot;Sequential generation&quot;]\n        D2 --&gt; D3[&quot;Waiting on memory reads&quot;]\n    end\n\n    P3 --&gt; D1\n</code></pre>",
+      "lines": [
+        37,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <strong>ops:byte ratio</strong> (also called arithmetic intensity) captures this tradeoff. It measures how many operations you perform per byte loaded from memory.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>ops:byte ratio = FLOPs per token / bytes read from memory\n</code></pre>",
+      "lines": [
+        54,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>During prefill with a batch of 4,096 tokens, you perform ~4,096 multiply-accumulate operations per weight loaded. The ratio is high -- you are compute-bound. During decode with batch size 1, you perform ~1 operation per weight loaded. The ratio is low -- you are memory-bound.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fundamental insight: <em>decode is memory-bound because you read the entire model to produce a single token</em>. Every optimization below either reduces what you read, increases the batch of tokens processed per read, or avoids reads entirely.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KV Cache</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>During attention, each token's query attends to every previous token's key and value vectors. Without caching, generating token N requires recomputing the key and value projections for all N-1 preceding tokens. Token 1 gets projected when generating token 2, then again for token 3, then again for token 4. By token 1,000, you have projected token 1 a total of 999 times.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The KV cache stores the key and value projections from all previous tokens. When generating token N, you only compute the key and value for token N, then concatenate them with the cached K/V from tokens 1 through N-1.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Without KV Cache&quot;\n        A1[&quot;Token 5: recompute K,V for tokens 1-4&quot;]\n        A2[&quot;Token 6: recompute K,V for tokens 1-5&quot;]\n        A3[&quot;Token 7: recompute K,V for tokens 1-6&quot;]\n    end\n\n    subgraph &quot;With KV Cache&quot;\n        B1[&quot;Token 5: compute K5,V5, read K1-4,V1-4 from cache&quot;]\n        B2[&quot;Token 6: compute K6,V6, read K1-5,V1-5 from cache&quot;]\n        B3[&quot;Token 7: compute K7,V7, read K1-6,V1-6 from cache&quot;]\n    end\n</code></pre>",
+      "lines": [
+        68,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Memory formula for KV cache:</strong></p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>KV cache size = 2 * num_layers * num_kv_heads * head_dim * seq_len * bytes_per_param\n</code></pre>",
+      "lines": [
+        85,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For Llama 3 70B (80 layers, 8 KV heads with GQA, head_dim=128, BF16):</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>per token: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB\nat 4,096 tokens: 320 KB * 4,096 = 1.28 GB\nat 128K tokens: 320 KB * 131,072 = 40 GB\n</code></pre>",
+      "lines": [
+        91,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single 128K-context conversation for Llama 3 70B consumes 40 GB of KV cache -- half an A100's memory. With 100 concurrent users at 4K tokens each, KV cache alone requires 128 GB. This is why KV cache management is the central challenge of inference optimization.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Continuous Batching</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Static batching waits until a batch of N requests arrives, processes them together, and waits until <em>all</em> finish before accepting new requests. If one request needs 500 tokens and another needs 10, the short request sits idle for 490 decode steps after it finishes.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Continuous batching (also called iteration-level batching) inserts new requests into the batch as soon as any request completes. The batch is reevaluated at every decode step. A request that finishes after 10 tokens is immediately replaced by a waiting request.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant GPU\n    participant R1 as Request 1 (50 tokens)\n    participant R2 as Request 2 (10 tokens)\n    participant R3 as Request 3 (30 tokens)\n    participant R4 as Request 4 (waiting)\n\n    Note over GPU: Static batching\n    GPU-&gt;&gt;R1: Process batch [R1, R2, R3]\n    Note over R2: R2 done at step 10\n    Note over R2: Wasting 40 steps...\n    Note over R3: R3 done at step 30\n    Note over R3: Wasting 20 steps...\n    GPU-&gt;&gt;R4: Finally start R4 at step 50\n\n    Note over GPU: Continuous batching\n    GPU-&gt;&gt;R1: Process batch [R1, R2, R3]\n    Note over R2: R2 done at step 10\n    GPU-&gt;&gt;R4: Insert R4 at step 11\n    Note over R3: R3 done at step 30\n</code></pre>",
+      "lines": [
+        105,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The throughput improvement depends on how much output lengths vary. With uniform lengths, continuous batching matches static batching. With variable lengths (the common case), continuous batching can deliver 2-5x higher throughput because GPU slots never sit empty.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PagedAttention</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The KV cache for each request is a contiguous block of memory. As requests arrive and depart, memory fragments -- exactly like RAM fragmentation in operating systems. A 4K-token request needs 1.28 GB contiguous. Even if you have 2 GB free total, you might not have 1.28 GB <em>contiguous</em>. You either waste memory or reject the request.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PagedAttention (from vLLM) applies OS-style virtual memory to KV cache. Instead of allocating one contiguous block per request, it allocates fixed-size &quot;pages&quot; (typically 16 tokens each). Pages can be anywhere in physical GPU memory. A page table maps each request's logical sequence positions to physical page locations.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Contiguous allocation&quot;\n        C1[&quot;Request A: 2GB block&quot;]\n        C2[&quot;[free: 0.5GB]&quot;]\n        C3[&quot;Request B: 1GB block&quot;]\n        C4[&quot;[free: 1.5GB -- but fragmented]&quot;]\n    end\n\n    subgraph &quot;PagedAttention&quot;\n        P1[&quot;Page pool: 256 pages of 16 tokens each&quot;]\n        P2[&quot;Request A: pages 3,7,12,45,88...&quot;]\n        P3[&quot;Request B: pages 1,4,9,22,67...&quot;]\n        P4[&quot;No fragmentation, no waste&quot;]\n    end\n</code></pre>",
+      "lines": [
+        136,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PagedAttention also enables <strong>copy-on-write</strong> for shared prefixes. If 50 requests share the same system prompt, the KV cache pages for that system prompt are stored once and referenced by all 50 requests. Only when a request diverges (different user messages) does it get its own pages. This cuts memory usage dramatically for applications with shared system prompts.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>vLLM reports near-zero memory waste (~4% vs ~60-80% in naive allocation) through PagedAttention.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Speculative Decoding</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decode is slow because it is sequential -- you generate one token, feed it back, generate the next. But what if you could guess the next 5 tokens cheaply, then verify them all at once?</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Speculative decoding uses a small, fast <strong>draft model</strong> to generate K candidate tokens. The large <strong>target model</strong> then processes all K candidates in a single forward pass (which looks like a prefill -- parallel, compute-bound, efficient). If the target model agrees with the draft model's predictions, you accept all K tokens in the time of one target forward pass. If it disagrees at position j, you accept tokens 1 through j-1 and discard the rest.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    D[&quot;Draft model (1B)&quot;] --&gt;|&quot;Generate 5 tokens&lt;br/&gt;~5ms&quot;| C[&quot;Candidates: the cat sat on the&quot;]\n    C --&gt; T[&quot;Target model (70B)&quot;]\n    T --&gt;|&quot;Verify all 5 in one pass&lt;br/&gt;~70ms&quot;| V{&quot;Match?&quot;}\n    V --&gt;|&quot;4 of 5 match&quot;| A[&quot;Accept 4 tokens in 75ms&lt;br/&gt;vs 280ms sequential&quot;]\n    V --&gt;|&quot;Mismatch at pos 5&quot;| R[&quot;Reject token 5&lt;br/&gt;Resample from target&quot;]\n</code></pre>",
+      "lines": [
+        163,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The speedup depends on the <strong>acceptance rate</strong> -- how often the draft model's predictions match the target. For a Llama 3 8B drafting for Llama 3 70B, acceptance rates of 70-85% are typical on natural language. This translates to 2-3x decode speedup.</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three approaches to speculative decoding:</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Draft source</th>\n<th>Acceptance rate</th>\n<th>Overhead</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Draft-target (Leviathan et al.)</td>\n<td>Separate small model</td>\n<td>70-85%</td>\n<td>Draft model memory</td>\n</tr>\n<tr>\n<td>EAGLE (Li et al.)</td>\n<td>Lightweight head on target</td>\n<td>75-90%</td>\n<td>~1% extra parameters</td>\n</tr>\n<tr>\n<td>N-gram lookup</td>\n<td>Token n-gram table</td>\n<td>40-60%</td>\n<td>Negligible</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        176,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>EAGLE</strong> trains a small autoregressive head on top of the target model's hidden states. It predicts the next token's embedding using the target model's second-to-last layer features. Because it operates on the target model's own representations (not a separate model's), it achieves higher acceptance rates with minimal extra memory. EAGLE-2 adds a dynamic draft tree that adjusts candidate count based on context.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>N-gram speculative decoding</strong> maintains a table of n-gram continuations from the current context or a prebuilt corpus. If the draft matches what appeared before in the same conversation (repetitive patterns, code, structured output), it fires with zero neural network overhead. Acceptance rates are lower on average but the cost per speculation is essentially free.</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Speculative decoding is <em>mathematically exact</em> -- the output distribution is identical to the target model's distribution. It is not an approximation. The verification step ensures that every accepted token has exactly the probability the target model would have assigned.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Prefix Caching</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Many requests share the same prefix. A chatbot system prompt. A RAG context block. A few-shot example set. Without prefix caching, every request recomputes the KV cache for these shared tokens from scratch.</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prefix caching stores the KV cache for common prefixes and reuses it across requests. When a new request arrives with a known prefix, the system copies (or references) the cached KV entries and only computes the KV for the unique suffix.</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 2,000-token system prompt shared across all requests, prefix caching eliminates ~400ms of prefill per request. At 100 requests/second, that saves 40 seconds of GPU compute per second -- more than one GPU's worth of work.</p>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SGLang's RadixAttention implements prefix caching with a radix tree (trie) that indexes prefixes by their token content. Any request matching a stored prefix gets its KV cache for free. The tree enables partial prefix matches -- if you share 1,500 of 2,000 prefix tokens with a cached entry, you reuse those 1,500 and recompute only 500.</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Inference Engines</h3>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three engines dominate production LLM serving:</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Engine</th>\n<th>Key innovation</th>\n<th>Best for</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>vLLM</td>\n<td>PagedAttention, continuous batching</td>\n<td>General-purpose serving, highest compatibility</td>\n</tr>\n<tr>\n<td>SGLang</td>\n<td>RadixAttention (prefix caching), structured generation</td>\n<td>Multi-turn chatbots, constrained decoding</td>\n</tr>\n<tr>\n<td>TensorRT-LLM</td>\n<td>NVIDIA kernel fusion, FP8 quantization</td>\n<td>Maximum single-GPU throughput on NVIDIA hardware</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        202,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>vLLM</strong> is the default starting point. It supports the widest range of models, runs on any GPU vendor (NVIDIA, AMD, Intel), and achieves strong throughput through PagedAttention + continuous batching. The OpenAI-compatible API means you can drop it in as a replacement for any OpenAI API call.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SGLang</strong> builds on the same foundations as vLLM but adds RadixAttention for prefix caching and a domain-specific language for structured LLM programs. If your workload involves multi-turn conversations, tool use, or constrained decoding (JSON output, regex-guided generation), SGLang often outperforms vLLM by 2-5x through prefix reuse.</p>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>TensorRT-LLM</strong> compiles models into optimized NVIDIA GPU kernels. It fuses operations (attention + linear + activation in one kernel), uses FP8 on H100 GPUs, and integrates with NVIDIA Triton Inference Server for production deployment. It achieves the highest single-GPU throughput on NVIDIA hardware but requires more setup and only works on NVIDIA GPUs.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real-world numbers for Llama 3 70B (4xA100-80GB, BF16):</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Metric</th>\n<th>vLLM</th>\n<th>SGLang</th>\n<th>TensorRT-LLM</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Throughput (1 user)</td>\n<td>~50 TPS</td>\n<td>~55 TPS</td>\n<td>~65 TPS</td>\n</tr>\n<tr>\n<td>Throughput (100 users)</td>\n<td>~2,500 total TPS</td>\n<td>~3,200 total TPS</td>\n<td>~3,000 total TPS</td>\n</tr>\n<tr>\n<td>Time to first token</td>\n<td>~400ms</td>\n<td>~300ms (prefix hit)</td>\n<td>~350ms</td>\n</tr>\n<tr>\n<td>Max context</td>\n<td>128K</td>\n<td>128K</td>\n<td>128K</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        216,
+        221
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Ops:Byte Framework</h3>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You cannot optimize what you do not measure. The ops:byte ratio tells you whether you are compute-bound or memory-bound, which determines which optimizations matter.</p>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Compute roof: peak FLOPS of the GPU\nMemory roof:  peak bandwidth * ops:byte ratio\n</code></pre>",
+      "lines": [
+        227,
+        230
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When ops:byte is low (decode, small batches), you hit the memory bandwidth roof. Adding more compute (higher clock, more cores) does not help. You need to reduce memory reads (quantization, KV cache compression) or increase the batch size to amortize reads across more useful work.</p>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When ops:byte is high (prefill, large batches), you hit the compute roof. Memory bandwidth optimization does not help. You need faster GPUs, kernel fusion, or reduced precision to squeeze more FLOPS.</p>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scenario</th>\n<th>ops:byte</th>\n<th>Bound</th>\n<th>Optimize with</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Prefill, batch=1</td>\n<td>~4,096</td>\n<td>Compute</td>\n<td>Kernel fusion, FP8</td>\n</tr>\n<tr>\n<td>Decode, batch=1</td>\n<td>~1</td>\n<td>Memory</td>\n<td>Quantization, KV compression</td>\n</tr>\n<tr>\n<td>Decode, batch=32</td>\n<td>~32</td>\n<td>Memory</td>\n<td>Larger batch, continuous batching</td>\n</tr>\n<tr>\n<td>Decode, batch=256</td>\n<td>~256</td>\n<td>Transitioning</td>\n<td>Both matter</td>\n</tr>\n<tr>\n<td>Decode, batch=1024</td>\n<td>~1,024</td>\n<td>Compute</td>\n<td>Kernel fusion, tensor parallelism</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        236,
+        242
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The crossover point on A100 is around ops:byte = 156 (312 TFLOPS / 2 TB/s). Below 156, you are memory-bound. Above 156, you are compute-bound. Continuous batching pushes decode toward this crossover by packing more tokens per iteration.</p>",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-12/p10-U092--context-window-slide.webp\" width=\"1280\" height=\"800\" alt=\"context-window-slide\" loading=\"lazy\"><figcaption>context-window-slide</figcaption></figure>",
+      "lines": [
+        246,
+        248
+      ],
+      "asset": "book/assets/p10-12/p10-U092--context-window-slide.webp"
+    }
+  ]
+}

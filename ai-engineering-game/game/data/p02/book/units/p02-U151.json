@@ -1,0 +1,424 @@
+{
+  "id": "p02-U151",
+  "heading": "The Concept",
+  "header": "<p>A deployed model fails without an error message. It keeps returning scores while the world moves away from its training data, and only monitoring shows the gap.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 09 (Model Evaluation), 16 (Anomaly Detection), and 19 (ML System Design)</dd></div><div><dt>Time</dt><dd>~110 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What to monitor</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Monitor four layers. The first three give early warnings. Only the fourth measures correctness, and it arrives late.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Layer</th>\n<th>Signals</th>\n<th>Available</th>\n<th>Question it answers</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>System health</td>\n<td>p50 and p99 latency, error rate, throughput, memory</td>\n<td>At once</td>\n<td>Does the service answer?</td>\n</tr>\n<tr>\n<td>Inputs</td>\n<td>Distribution of each feature, missing-value rate, schema, new categories</td>\n<td>At once</td>\n<td>Does live data look like training data?</td>\n</tr>\n<tr>\n<td>Predictions</td>\n<td>Score distribution, positive rate, share of default answers</td>\n<td>At once</td>\n<td>Does the model behave as before?</td>\n</tr>\n<tr>\n<td>Outcomes</td>\n<td>Accuracy, precision, calibration, business metric</td>\n<td>After the label delay</td>\n<td>Is the model still right?</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        33,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input monitoring is the main subject of this lesson, because it works before labels arrive. It has a limit that the demo shows: some changes leave the inputs untouched.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three kinds of drift</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Write the joint distribution of inputs <code>x</code> and labels <code>y</code> in two ways:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        46,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each kind of drift changes a different factor:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Drift</th>\n<th>What changes</th>\n<th>What stays</th>\n<th>Payment example</th>\n<th>Which monitor sees it</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Covariate drift</td>\n<td><code>P(x)</code></td>\n<td><code>P(y | x)</code></td>\n<td>More app users with larger baskets</td>\n<td>Input monitors</td>\n</tr>\n<tr>\n<td>Prior drift</td>\n<td><code>P(y)</code></td>\n<td><code>P(x | y)</code></td>\n<td>The fraud rate doubles during an attack, and fraud looks the same</td>\n<td>Prediction and outcome monitors</td>\n</tr>\n<tr>\n<td>Concept drift</td>\n<td><code>P(y | x)</code></td>\n<td>Can stay</td>\n<td>The same basket now has a different fraud risk</td>\n<td>Outcome monitors only</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        52,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gama et al. call a change in <code>P(y | x)</code> real concept drift. They call a change in <code>P(x)</code> that leaves <code>P(y | x)</code> alone virtual drift. Their survey also sorts drift by how it happens over time: sudden, incremental, gradual, or as a concept that comes back.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Covariate drift does not always hurt. If the model learned <code>P(y | x)</code> well, it stays right for each input. It can still lose accuracy when traffic moves into regions with little training data or close to the decision boundary.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Delayed labels</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The outcome arrives after the prediction. The delay depends on the problem:</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Problem</th>\n<th>When the label arrives</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Ad click</td>\n<td>Seconds</td>\n</tr>\n<tr>\n<td>Churn in the next 30 days</td>\n<td>30 days</td>\n</tr>\n<tr>\n<td>Card fraud</td>\n<td>When the chargeback arrives, often weeks later</td>\n</tr>\n<tr>\n<td>Loan default</td>\n<td>Months or years</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        66,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>During the delay, you have inputs and predictions but no outcomes. Monitor the inputs and predictions, join the labels when they arrive, and compute outcome metrics on the labeled part only. The demo uses a label delay of 500 events, so the outcome monitor always looks 500 events into the past.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reference and current windows</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every drift test compares two samples:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Reference window.</strong> The training data, or a period of production that you checked by hand. It stays fixed until you retrain.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Current window.</strong> The most recent events, either the last <code>N</code> events or the last <code>T</code> hours.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A sliding window moves forward by a step smaller than its size, so consecutive windows overlap. A tumbling window moves by its full size. Window size is a trade-off. A small window reacts quickly but scores noise as drift. A large window is stable but reports a change late.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Seasonality breaks naive windows. Monday traffic differs from Saturday traffic in many products. Make the reference cover a full cycle, or compare each window with the same period in an earlier cycle.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Population Stability Index</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PSI comes from credit scoring. Cut the reference values into bins, usually ten bins at the reference deciles, so that each bin holds 10 percent of the reference. Count the share of current values in each bin. Then add up one term per bin:</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>PSI</mtext><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mtext>bins</mtext></munder></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>current_share</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>reference_share</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mi>ln</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mfrac><mtext>current_share</mtext><mtext>reference_share</mtext></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        90,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A bin with a share of zero makes the log infinite, so clip every share to a small value such as 0.0001. PSI is symmetric. It equals the KL divergence from current to reference plus the KL divergence from reference to current.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Practitioners read PSI with fixed bands: below 0.1 is stable, 0.1 to 0.25 is a moderate shift, and above 0.25 is a significant shift. Treat these bands as a convention, not a test. PSI grows with the number of bins and shrinks with sample size. In the demo, windows of 500 events with no drift score between 0.01 and 0.04.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Kolmogorov-Smirnov statistic</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The two-sample KS statistic <code>D</code> is the largest vertical gap between the two empirical cumulative distribution functions:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>D</mi><mo>=</mo><munder><mi>max</mi><mi>x</mi></munder><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">|</mo><msub><mi>F</mi><mtext>reference</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>F</mi><mtext>current</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">|</mo></mrow></mrow></math>",
+      "lines": [
+        102,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>D</code> is 0 for identical samples and 1 for samples that do not overlap. It needs no bins. The p-value comes from the Kolmogorov distribution with the effective sample size <code>n * m / (n + m)</code>.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With large samples, the p-value goes to zero for a gap that nobody cares about. A shift of 0.02 standard deviations is &quot;significant&quot; with a million events per window. Use <code>D</code> itself as an effect size, and alert only when both <code>D</code> and the p-value pass their thresholds.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chi-square test for categorical features</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a categorical feature, such as the payment channel, build a table with two rows (reference, current) and one column per category. The expected count in each cell comes from the row and column totals:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>expected</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>row_total</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>⋅</mo><mtext>column_total</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mi>/</mi><mtext>grand_total</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>chi2</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mtext>cells</mtext></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>observed</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>expected</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mi>/</mi><mtext>expected</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        114,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The test has <code>k - 1</code> degrees of freedom for <code>k</code> categories. A category that appears only in the current window adds a large term, so the test reacts to new values. Cramér's V is the effect size. For a table with two rows, it equals the square root of <code>chi2 / grand_total</code>.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Alert thresholds and false alarms</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each test has a false-alarm rate <code>alpha</code> when nothing changed. Monitoring runs many tests. With 50 features checked every hour at <code>alpha = 0.05</code>, you expect about 60 false alarms per day when nothing changed. People stop reading alerts long before that.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four rules keep the alert rate useful:</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Correct for multiple tests.</strong> The Bonferroni correction divides <code>alpha</code> by the number of tests. The demo uses a family <code>alpha</code> of 0.01 over two tests, so each test uses 0.005.</li></ol>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Require an effect size.</strong> Alert only when PSI, <code>D</code>, or Cramér's V also passes a threshold.</li></ol>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Require persistence.</strong> Alert only after <code>k</code> consecutive drift windows. The demo uses <code>k = 2</code>.</li></ol>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Separate warnings from alerts.</strong> A warning goes to a dashboard. An alert goes to a person.</li></ol>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The demo shows rule 2 at work. One clean window has a chi-square p-value of 0.0009, below the per-test <code>alpha</code>. Its Cramér's V is below 0.1, so the policy logs a warning, not an alert.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Retraining triggers</h3>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are three common triggers for retraining:</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Schedule.</strong> Retrain every week or month. This is simple, but it retrains when nothing changed and waits when something did.</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Drift.</strong> Retrain when input drift on important features stays above the threshold.</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Performance.</strong> Retrain when an outcome metric drops below the reference value minus a tolerance.</li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The kind of drift decides what retraining can do:</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Drift</th>\n<th>Useful action</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Covariate drift, accuracy stable</td>\n<td>Often none. Keep watching the outcome metric.</td>\n</tr>\n<tr>\n<td>Covariate drift into regions with little data</td>\n<td>Retrain on recent data that includes those regions</td>\n</tr>\n<tr>\n<td>Prior drift</td>\n<td>Recalibrate the scores or move the decision threshold</td>\n</tr>\n<tr>\n<td>Concept drift</td>\n<td>Collect new labels first. Retraining on old labels teaches the old concept again.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        146,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After retraining, test the new model on the most recent labeled data. Roll it out with the shadow and canary stages from the system design lesson. Then reset the reference window to the new training data.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-20/p02-U151--mlprod-drift-psi.webp\" width=\"1280\" height=\"800\" alt=\"mlprod-drift-psi\" loading=\"lazy\"><figcaption>mlprod-drift-psi</figcaption></figure>",
+      "lines": [
+        155,
+        157
+      ],
+      "asset": "book/assets/p02-20/p02-U151--mlprod-drift-psi.webp"
+    }
+  ]
+}

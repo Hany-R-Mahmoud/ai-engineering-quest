@@ -1,0 +1,145 @@
+{
+  "id": "p09-U017",
+  "heading": "The Concept",
+  "header": "<p>Dynamic programming needs a model. Monte Carlo needs nothing but episodes. Run the policy, watch the returns, average them. The simplest idea in RL — and the one that unlocks everything downstream.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-03/monte-carlo.svg\" width=\"900\" height=\"460\" alt=\"Monte Carlo: rollout, compute returns, average; first-visit vs every-visit\" loading=\"lazy\"><figcaption>Monte Carlo: rollout, compute returns, average; first-visit vs every-visit</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p09-03/monte-carlo.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The core idea, in one line:</strong> <math><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>𝔼</mi><mi>π</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msub><mi>G</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>≈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mi>/</mi><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msup><mi>G</mi><mrow class=\"tml-med-pad\"><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> where <math><mrow><msup><mi>G</mi><mrow class=\"tml-med-pad\"><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> are observed returns following visits to <math><mi>s</mi></math> under policy <math><mi>π</mi></math>.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>First-visit vs every-visit MC.</strong> Given an episode that visits state <math><mi>s</mi></math> multiple times, first-visit MC only counts the return from the first visit; every-visit MC counts all visits. First-visit MC is unbiased. Every-visit MC can be slightly biased after a finite number of episodes, because it averages a random number of returns per episode and that number can correlate with the returns, but both converge to <math><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> as the visit count goes to infinity. First-visit is simpler to analyze (iid samples). Every-visit uses more data per episode and typically converges faster in practice.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Incremental mean.</strong> Instead of storing all returns, update the running average:</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>V</mi><mi>n</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mi>/</mi><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msub><mi>G</mi><mi>n</mi></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        28,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reorganize: <math><mrow><msub><mi>V</mi><mtext>new</mtext></msub><mo>=</mo><msub><mi>V</mi><mtext>old</mtext></msub><mo>+</mo><mi>α</mi><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>target</mtext><mo>−</mo><msub><mi>V</mi><mtext>old</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> with <math><mrow><mi>α</mi><mo>=</mo><mn>1</mn><mi>/</mi><mi>n</mi></mrow></math>. Swap <math><mrow><mn>1</mn><mi>/</mi><mi>n</mi></mrow></math> for a constant step-size <math><mrow><mi>α</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and you get a non-stationary MC estimator that tracks changes in <math><mi>π</mi></math>. That move is the entire jump from MC to TD to every modern RL algorithm.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Exploration is now a problem.</strong> DP touched every state by enumeration. MC only sees states the policy visits. If <math><mi>π</mi></math> is deterministic, whole regions of the state space never get sampled, and their value estimates stay at zero forever. Three fixes, in historical order:</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Exploring starts.</strong> Start each episode from a random (s, a) pair. Guarantees coverage; unrealistic in practice (you cannot &quot;reset&quot; a robot into an arbitrary state).</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>ε-greedy.</strong> Act greedy w.r.t. current Q, but with probability <math><mi>ϵ</mi></math> pick a random action. All state-action pairs get sampled asymptotically.</li></ol>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Off-policy MC.</strong> Collect data under a behavior policy <math><mi>μ</mi></math>, learn about target policy <math><mi>π</mi></math> via importance sampling. High variance, but it's the bridge to replay-buffer methods like DQN.</li></ol>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Monte Carlo Control.</strong> Evaluate → improve → evaluate, just like policy iteration, but evaluation is sampling-based:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Run <math><mi>π</mi></math>, get an episode.</li></ol>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Update <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> from observed returns.</li></ol>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Make <math><mi>π</mi></math> ε-greedy w.r.t. <math><mi>Q</mi></math>.</li></ol>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Repeat.</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Converges to <math><msup><mi>Q</mi><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\" class=\"tml-med-pad\">∗</mo></msup></math> and <math><msup><mi>π</mi><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">∗</mo></msup></math> with probability 1 under mild conditions (every pair visited infinitely often, <math><mi>α</mi></math> satisfies Robbins-Monro).</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-03/monte-carlo.svg\" width=\"900\" height=\"460\" alt=\"Monte Carlo: rollout, compute returns, average; first-visit vs every-visit\" loading=\"lazy\"><figcaption>Monte Carlo: rollout, compute returns, average; first-visit vs every-visit</figcaption></figure>",
+      "lines": [
+        49,
+        51
+      ],
+      "asset": "book/assets/p09-03/monte-carlo.svg"
+    }
+  ]
+}

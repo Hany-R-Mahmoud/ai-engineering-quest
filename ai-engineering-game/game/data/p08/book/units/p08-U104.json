@@ -1,0 +1,63 @@
+{
+  "id": "p08-U104",
+  "heading": "Build It",
+  "header": "<p>Audio is a 1-D signal at 16-48 kHz. A five-second clip is 80-240k samples. No transformer attends to that sequence directly. The solution for every production audio model in 2026 is the same: a neural codec (Encodec, SoundStream, DAC) compresses audio to discrete tokens at 50-75 Hz, and a transformer or diffusion model generates tokens.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Audio Features), Phase 6 · 04 (ASR), Phase 8 · 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> simulates the core idea: train a tiny next-token transformer on synthetic &quot;audio token&quot; sequences generated from two distinct &quot;styles&quot; (alternating low and high tokens for style A, monotonic ramp for style B). Condition on style and sample.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: synthetic audio tokens</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_tokens(style, length, vocab_size, rng):\n    if style == 0:  # &quot;speech-like&quot;: alternating\n        return [i % vocab_size for i in range(length)]\n    # &quot;music-like&quot;: ramp\n    return [(i * 3) % vocab_size for i in range(length)]\n</code></pre>",
+      "lines": [
+        69,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: train a tiny token predictor</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A bigram-style predictor conditioned on style. The point is the pattern: codec tokens → cross-entropy training → autoregressive sampling.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: sample conditionally</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given the style token and a starting token, sample the next token from the predicted distribution. Continue for 20-40 tokens.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    }
+  ]
+}

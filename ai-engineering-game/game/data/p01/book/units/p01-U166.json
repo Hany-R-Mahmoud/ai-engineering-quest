@@ -1,0 +1,103 @@
+{
+  "id": "p01-U166",
+  "heading": "Build It",
+  "header": "<p>Randomness with structure. The math behind random walks, Markov chains, and diffusion models.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 06-07 (probability, Bayes)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Random walk simulator</h3>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef random_walk_1d(n_steps, seed=None):\n    rng = np.random.RandomState(seed)\n    steps = rng.choice([-1, 1], size=n_steps)\n    positions = np.concatenate([[0], np.cumsum(steps)])\n    return positions\n\n\ndef random_walk_2d(n_steps, seed=None):\n    rng = np.random.RandomState(seed)\n    directions = rng.choice(4, size=n_steps)\n    dx = np.zeros(n_steps)\n    dy = np.zeros(n_steps)\n    dx[directions == 0] = 1   # right\n    dx[directions == 1] = -1  # left\n    dy[directions == 2] = 1   # up\n    dy[directions == 3] = -1  # down\n    x = np.concatenate([[0], np.cumsum(dx)])\n    y = np.concatenate([[0], np.cumsum(dy)])\n    return x, y\n</code></pre>",
+      "lines": [
+        239,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 1D walk stores cumulative sums. Each step is +1 or -1. After <math><mi>n</mi></math> steps, the position is the sum. The variance grows linearly with <math><mi>n</mi></math>, so the standard deviation grows as <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math>.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Markov chain</h3>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class MarkovChain:\n    def __init__(self, transition_matrix, state_names=None):\n        self.P = np.array(transition_matrix, dtype=float)\n        self.n_states = len(self.P)\n        self.state_names = state_names or [str(i) for i in range(self.n_states)]\n\n    def step(self, current_state, rng=None):\n        if rng is None:\n            rng = np.random.RandomState()\n        probs = self.P[current_state]\n        return rng.choice(self.n_states, p=probs)\n\n    def simulate(self, start_state, n_steps, seed=None):\n        rng = np.random.RandomState(seed)\n        states = [start_state]\n        current = start_state\n        for _ in range(n_steps):\n            current = self.step(current, rng)\n            states.append(current)\n        return states\n\n    def stationary_distribution(self):\n        eigenvalues, eigenvectors = np.linalg.eig(self.P.T)\n        idx = np.argmin(np.abs(eigenvalues - 1.0))\n        stationary = np.real(eigenvectors[:, idx])\n        stationary = stationary / stationary.sum()\n        return np.abs(stationary)\n</code></pre>",
+      "lines": [
+        267,
+        295
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The stationary distribution is the left eigenvector of <math><mi>P</mi></math> with eigenvalue 1. We find it by computing eigenvectors of <math><msup><mi>P</mi><mi class=\"tml-med-pad\">T</mi></msup></math> (transposing turns left eigenvectors into right eigenvectors).</p>",
+      "lines": [
+        297,
+        297
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Langevin dynamics</h3>",
+      "lines": [
+        299,
+        299
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def langevin_dynamics(grad_U, x0, dt, temperature, n_steps, seed=None):\n    rng = np.random.RandomState(seed)\n    x = np.array(x0, dtype=float)\n    trajectory = [x.copy()]\n    for _ in range(n_steps):\n        noise = rng.randn(*x.shape)\n        x = x - dt * grad_U(x) + np.sqrt(2 * temperature * dt) * noise\n        trajectory.append(x.copy())\n    return np.array(trajectory)\n</code></pre>",
+      "lines": [
+        301,
+        311
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient pushes <math><mi>x</mi></math> toward low energy. The noise prevents it from getting stuck. At equilibrium, the distribution of samples is proportional to <math><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>U</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mtext>temperature</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Metropolis-Hastings</h3>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def metropolis_hastings(target_log_prob, proposal_std, x0, n_samples, seed=None):\n    rng = np.random.RandomState(seed)\n    x = np.array(x0, dtype=float)\n    samples = [x.copy()]\n    accepted = 0\n    for _ in range(n_samples - 1):\n        x_proposed = x + rng.randn(*x.shape) * proposal_std\n        log_ratio = target_log_prob(x_proposed) - target_log_prob(x)\n        if np.log(rng.rand()) &lt; log_ratio:\n            x = x_proposed\n            accepted += 1\n        samples.append(x.copy())\n    acceptance_rate = accepted / (n_samples - 1)\n    return np.array(samples), acceptance_rate\n</code></pre>",
+      "lines": [
+        317,
+        332
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The algorithm proposes a new point, checks if it has higher probability (or accepts with probability proportional to the ratio), and repeats. The acceptance rate should be around 23-50% for good mixing.</p>",
+      "lines": [
+        334,
+        334
+      ]
+    }
+  ]
+}

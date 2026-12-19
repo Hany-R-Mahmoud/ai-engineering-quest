@@ -1,0 +1,47 @@
+{
+  "id": "p08-U079",
+  "heading": "Production note: LoRA swaps, ControlNet lanes, multi-tenant serving",
+  "header": "<p>Text alone is a clumsy control signal. ControlNet lets you clone a pretrained diffusion model and steer it with a depth map, pose skeleton, scribble, or edge image. LoRA lets you fine-tune a 2B-parameter model by training 10 million parameters. Together they turned Stable Diffusion from a toy into the 2026 image pipeline that ships at every agency.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 10 (LLMs from Scratch — for LoRA foundation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A real text-to-image SaaS serves hundreds of LoRAs and a dozen ControlNets over the same base checkpoint. The serving problem looks a lot like LLM multi-tenancy (the production literature covers the LLM case under continuous batching and LoRAX / S-LoRA):</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hot-swap LoRAs, do not merge.</strong> Merging <math><mrow><msup><mi>W</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo>=</mo><mi>W</mi><mo>+</mo><mi>α</mi><mo>⋅</mo><mi>B</mi><mo>⋅</mo><mi>A</mi></mrow></math> into the base gives ~3-5% faster per-step inference but freezes <math><mi>α</mi></math> and the base. Keep LoRAs hot in VRAM as rank-r deltas; diffusers exposes <code>pipe.load_lora_weights()</code> + <code>pipe.set_adapters([...], adapter_weights=[...])</code> for per-request activation. Swap cost is the <code>2 · d · r · num_layers</code> weights — MB-scale, sub-second.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ControlNet as a second attention lane.</strong> The cloned encoder runs in parallel with the base. Two ControlNets at weight 1.0 each = two extra forward passes per step, not one merged pass. Batch-size headroom drops quadratically. Budget for ~1.5× step cost per active ControlNet.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Quantized LoRAs too.</strong> If you quantized the base (see Lesson 07, Flux on 8GB), the LoRA delta also quantizes cleanly to 8-bit or 4-bit. QLoRA-style loading lets you stack 5-10 LoRAs on top of a 4-bit Flux base without blowing memory.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flux-specific: Niels' Flux-on-8GB notebook quantizes the base to 4-bit; stacking a style LoRA (<code>pipe.load_lora_weights(&quot;user/style-lora&quot;)</code>) on that quantized base at <code>weight_name=&quot;pytorch_lora_weights.safetensors&quot;</code> still works. This is the recipe most SaaS agencies ship in 2026.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    }
+  ]
+}

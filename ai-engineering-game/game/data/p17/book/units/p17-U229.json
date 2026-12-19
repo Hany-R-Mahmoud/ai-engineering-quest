@@ -1,0 +1,255 @@
+{
+  "id": "p17-U229",
+  "heading": "Build It (part 2 of 2)",
+  "header": "<p>A model demo has one contract: an input, a model call, and an output. Put a limit on each part before you share the link.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 13 (Building a Production LLM Application), Phase 17 · 08 (Inference Metrics), Phase 17 · 19 (AI Gateways)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: The request handler</h3>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>DemoHandler</code> extends <code>BaseHTTPRequestHandler</code>. The POST handler runs the checks in the order from the concept section:</p>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def do_POST(self):\n    app = self.server.app\n    request_id = uuid.uuid4().hex[:12]\n    client_id = self.client_address[0]\n    started = time.perf_counter()\n    route = self.path if self.path in self.routes else &quot;other&quot;\n    status, code, chars = 200, None, 0\n    try:\n        declared = self.headers.get(&quot;Content-Length&quot;)\n        try:\n            if route == &quot;other&quot;:\n                raise DemoError(404, &quot;not_found&quot;, &quot;This endpoint does not exist.&quot;,\n                                &quot;Send requests to /api/predict or /api/stream.&quot;)\n            size = check_body_size(declared, app.config.max_body_bytes)\n        except DemoError:\n            self.drain(int(declared) if declared and declared.isdigit() else 0)\n            raise\n        try:\n            body = self.rfile.read(size)\n        except TimeoutError:\n            self.close_connection = True\n            raise DemoError(408, &quot;request_timeout&quot;, &quot;The request body did not arrive in time.&quot;,\n                            &quot;Send the request again with the full body.&quot;) from None\n        app.admit(client_id, self.headers.get(&quot;Authorization&quot;))\n        text = app.read_text(self.headers.get(&quot;Content-Type&quot;), body)\n        chars = len(text)\n        app.charge()\n        if route == &quot;/api/predict&quot;:\n            self.send_json(200, predict(text), request_id)\n        else:\n            code = self.send_stream(text, request_id)\n    except DemoError as err:\n        status, code = err.status, err.code\n        self.send_error_json(err, request_id)\n    except TimeoutError:\n        status, code = 408, &quot;request_timeout&quot;\n        self.close_connection = True\n    except Exception:\n        status, code = 500, &quot;internal_error&quot;\n        self.send_error_json(DemoError(500, &quot;internal_error&quot;, &quot;The server failed on this request.&quot;,\n                                       &quot;Try again. Quote the request id if you report the problem.&quot;), request_id)\n    finally:\n        latency_ms = (time.perf_counter() - started) * 1000\n        app.log.record(request_id, route, client_id, status, chars, latency_ms, code)\n</code></pre>",
+      "lines": [
+        352,
+        397
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>admit</code> checks the access token and the token bucket. <code>charge</code> checks the daily cap. It runs last, so only valid requests count against the cap. Every request writes one log record in the <code>finally</code> block, and that includes rejected requests. The record keeps <code>route</code>, never the raw path, because a path can carry a query string with user text.</p>",
+      "lines": [
+        399,
+        399
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four details prevent failures that are easy to miss:</p>",
+      "lines": [
+        401,
+        401
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>timeout = 10</code> on the handler class closes a connection when the client stops sending. Without it, a client that declares 100 bytes and sends 10 holds a server thread forever. The handler sends a 408 JSON error with the request id and closes the connection. A timeout after the stream starts only closes the connection, because the status line is already sent.</li></ul>",
+      "lines": [
+        403,
+        403
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>log_message</code> returns without output. This removes the default log line with the client address and the request line.</li></ul>",
+      "lines": [
+        404,
+        404
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>drain</code> reads and discards up to 64 KiB of a refused body. RFC 1122 says that TCP sends a reset when a host closes a connection with unread data. The client can then lose the 413 reply.</li></ul>",
+      "lines": [
+        405,
+        405
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>send_stream</code> catches <code>BrokenPipeError</code> and closes the generator. When the user closes the tab, the model stops, and the request costs nothing more.</li></ul>",
+      "lines": [
+        406,
+        406
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>BaseHTTPRequestHandler</code> uses HTTP/1.0 by default. The end of a streamed body is then the moment when the server closes the connection. A server that uses HTTP/1.1 sends the body with chunked transfer coding for the same purpose.</p>",
+      "lines": [
+        408,
+        408
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: The page</h3>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>render_page</code> returns one HTML document with an inline style and an inline script. The page loads no external script, font, or image. The script reads the stream like this:</p>",
+      "lines": [
+        412,
+        412
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">javascript</span><pre><code>const reader = response.body.getReader();\nconst decoder = new TextDecoder();\nlet buffer = &quot;&quot;;\nwhile (true) {\n  const chunk = await reader.read();\n  if (chunk.done) { break; }\n  buffer += decoder.decode(chunk.value, { stream: true });\n  let cut = buffer.indexOf(&quot;\\n\\n&quot;);\n  while (cut &gt;= 0) {\n    const frame = parseFrame(buffer.slice(0, cut));\n    buffer = buffer.slice(cut + 2);\n    cut = buffer.indexOf(&quot;\\n\\n&quot;);\n    if (frame.event === &quot;token&quot;) { output.textContent += frame.data.text; }\n  }\n}\n</code></pre>",
+      "lines": [
+        414,
+        430
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A network chunk can end in the middle of an event. The reader keeps the incomplete part in <code>buffer</code> until the blank line arrives.</p>",
+      "lines": [
+        432,
+        432
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The page writes model output with <code>textContent</code> and never with <code>innerHTML</code>. Model output is untrusted text. Suppose the page inserts a reply as HTML, and the reply contains an element with an <code>onerror</code> attribute. That attribute can then run code in the user's browser.</p>",
+      "lines": [
+        434,
+        434
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server also sends a <code>Content-Security-Policy</code> header with <code>default-src 'none'</code>. The policy allows one inline script and one inline style, identified by their SHA-256 hashes. The browser refuses every other script, including a script that an attacker injects into the page.</p>",
+      "lines": [
+        436,
+        436
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def csp_hash(source):\n    digest = hashlib.sha256(source.encode(&quot;utf-8&quot;)).digest()\n    return &quot;'sha256-&quot; + base64.b64encode(digest).decode(&quot;ascii&quot;) + &quot;'&quot;\n</code></pre>",
+      "lines": [
+        438,
+        442
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Run it and try to break it</h3>",
+      "lines": [
+        444,
+        444
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start the server, then use <code>curl</code> from a second terminal. Send seven requests in a row to a fresh server. The bucket holds five tokens and gets one new token every two seconds:</p>",
+      "lines": [
+        446,
+        446
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>for i in 1 2 3 4 5 6 7; do\n  curl -s -o /dev/null -w '%{http_code} ' -X POST http://127.0.0.1:8000/api/predict \\\n    -H 'Content-Type: application/json' -d '{&quot;text&quot;: &quot;ok&quot;}'\ndone\n</code></pre>",
+      "lines": [
+        448,
+        453
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>200 200 200 200 200 429 429\n</code></pre>",
+      "lines": [
+        455,
+        457
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wait ten seconds, then send an empty text:</p>",
+      "lines": [
+        459,
+        459
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>curl -s -X POST http://127.0.0.1:8000/api/predict \\\n  -H 'Content-Type: application/json' -d '{&quot;text&quot;: &quot;&quot;}'\n</code></pre>",
+      "lines": [
+        461,
+        464
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{&quot;error&quot;: {&quot;code&quot;: &quot;empty_text&quot;, &quot;message&quot;: &quot;The text is empty.&quot;, &quot;hint&quot;: &quot;Type a sentence or pick an example.&quot;, &quot;request_id&quot;: &quot;e3e3599feaea&quot;}}\n</code></pre>",
+      "lines": [
+        466,
+        468
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Watch the event stream with <code>curl -N</code>, which turns off output buffering:</p>",
+      "lines": [
+        470,
+        470
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>curl -N -X POST http://127.0.0.1:8000/api/stream \\\n  -H 'Content-Type: application/json' -d '{&quot;text&quot;: &quot;The screen is bright.&quot;}'\n</code></pre>",
+      "lines": [
+        472,
+        475
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To require an access token, set <code>DEMO_ACCESS_TOKEN</code> before you start the server. The page then shows a field for the token.</p>",
+      "lines": [
+        477,
+        477
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>export DEMO_ACCESS_TOKEN=&quot;$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')&quot;\necho &quot;$DEMO_ACCESS_TOKEN&quot;\npython3 code/main.py --serve\nnpx tsx code/main.ts --serve\n</code></pre>",
+      "lines": [
+        479,
+        484
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run the tests:</p>",
+      "lines": [
+        486,
+        486
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 -m unittest discover -s code/tests -v\n</code></pre>",
+      "lines": [
+        488,
+        490
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The HTTP tests start the server on port 0, so the operating system picks a free port. <code>tearDown</code> stops the server and checks that its thread has ended.</p>",
+      "lines": [
+        492,
+        492
+      ]
+    }
+  ]
+}

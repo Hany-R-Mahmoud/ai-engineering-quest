@@ -1,0 +1,119 @@
+{
+  "id": "p09-U032",
+  "heading": "Build It",
+  "header": "<p>2013: Mnih trained one Q-learning network on raw pixels, beat every classical RL agent on seven Atari games. 2015: extended to 49 games, published in Nature, sparked the deep-RL era. DQN is Q-learning plus three tricks that make function approximation stable.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 03 (Backpropagation), Phase 9 · 04 (Q-learning, SARSA)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code here is stdlib-only numpy-free — we use a hand-rolled single-hidden-layer MLP on a tiny continuous GridWorld, so every training step runs in microseconds. The algorithm is identical to Atari DQN at scale.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: replay buffer</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ReplayBuffer:\n    def __init__(self, capacity):\n        self.buf = []\n        self.capacity = capacity\n    def push(self, s, a, r, s_next, done):\n        if len(self.buf) == self.capacity:\n            self.buf.pop(0)\n        self.buf.append((s, a, r, s_next, done))\n    def sample(self, batch, rng):\n        return rng.sample(self.buf, batch)\n</code></pre>",
+      "lines": [
+        62,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>~10⁶ capacity for Atari, as in the original DQN (it collects 50,000 transitions before learning starts); 5,000 suffices for our toy env.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: a tiny Q-network (manual MLP)</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class QNet:\n    def __init__(self, n_in, n_hidden, n_actions, rng):\n        self.W1 = [[rng.gauss(0, 0.3) for _ in range(n_in)] for _ in range(n_hidden)]\n        self.b1 = [0.0] * n_hidden\n        self.W2 = [[rng.gauss(0, 0.3) for _ in range(n_hidden)] for _ in range(n_actions)]\n        self.b2 = [0.0] * n_actions\n    def forward(self, x):\n        h = [max(0.0, sum(w * xi for w, xi in zip(row, x)) + b) for row, b in zip(self.W1, self.b1)]\n        q = [sum(w * hi for w, hi in zip(row, h)) + b for row, b in zip(self.W2, self.b2)]\n        return q, h\n</code></pre>",
+      "lines": [
+        79,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Forward pass: linear → ReLU → linear. That is the entire net.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: the DQN update</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_step(online, target, batch, gamma, lr):\n    grads = zeros_like(online)\n    for s, a, r, s_next, done in batch:\n        q, h = online.forward(s)\n        if done:\n            y = r\n        else:\n            q_next, _ = target.forward(s_next)\n            y = r + gamma * max(q_next)\n        td_error = q[a] - y\n        accumulate_grads(grads, online, s, h, a, td_error)\n    apply_sgd(online, grads, lr / len(batch))\n</code></pre>",
+      "lines": [
+        96,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The shape is Q-learning from Lesson 04 with two differences: (a) we backprop through a differentiable <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo separator=\"true\">;</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> instead of indexing a table, (b) the target uses <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo separator=\"true\">;</mo><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: the outer loop</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For each episode, act ε-greedy on <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo separator=\"true\">;</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, push transitions into the buffer, sample a minibatch, take a gradient step, periodically sync <math><mrow><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup><mo stretchy=\"false\">←</mo><mi>θ</mi></mrow></math>. The pattern:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for episode in range(N):\n    s = env.reset()\n    while not done:\n        a = epsilon_greedy(online, s, epsilon)\n        s_next, r, done = env.step(s, a)\n        buffer.push(s, a, r, s_next, done)\n        if len(buffer) &gt;= batch:\n            train_step(online, target, buffer.sample(batch), gamma, lr)\n        if steps % sync_every == 0:\n            target = copy(online)\n        s = s_next\n</code></pre>",
+      "lines": [
+        117,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On our tiny GridWorld with a 16-dim one-hot state, the agent learns a near-optimal policy in ~500 episodes. On Atari, scale this to 200M frames and add a CNN feature extractor.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    }
+  ]
+}

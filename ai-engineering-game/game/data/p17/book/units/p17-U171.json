@@ -1,0 +1,120 @@
+{
+  "id": "p17-U171",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Traditional load testers were not designed for streaming responses, variable output lengths, token-level metrics, or GPU saturation. Two traps bite most teams. The GIL trap: Locust's token-level measurement runs tokenization under the Python GIL, which competes with request generation under heavy concurrency; tokenization backlog then inflates reported inter-token latency — your client is the bottleneck, not the server. The prompt-uniformity trap: identical prompts in a loop test one point on the token distribution; real traffic has variable length and diverse prefix matches. LLMPerf fixes this with <code>--mean-input-tokens</code> + <code>--stddev-input-tokens</code>. Tool mapping in 2026: LLM-specialized (GenAI-Perf, LLMPerf, LLM-Locust, guidellm) for token-level accuracy; <strong>k6 v2026.1.0</strong> + <strong>k6 Operator 1.0 GA (Sept 2025)</strong> — streaming-aware, Kubernetes-native distributed via TestRun/PrivateLoadZone CRDs, best for CI/CD gates; Vegeta for Go constant-rate saturation; Locust 2.43.3 only with LLM-Locust extension for streaming. Load patterns: steady-state, ramp, spike (autoscaling test), soak (memory leaks).</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy realistic-prompt generator + latency collector)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 08 (Inference Metrics), Phase 17 · 03 (GPU Autoscaling)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>SLA gate in CI</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run k6 on the PR with:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>30-50 iterations each at baseline RPS.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Gate: P50/P95 TTFT, 5xx &lt; 5%, TPOT under threshold.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Break the build on breach.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Realistic prompt distribution</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build from real traffic samples (if you have them) or from published distributions (e.g., ShareGPT prompts for chat, HumanEval for code). Feed the mean + stddev to LLMPerf. Avoid loop-with-one-prompt at all costs.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>k6 Operator 1.0 GA: September 2025.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>k6 v2026.1.0: streaming-aware metrics.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Typical LLMPerf run: 100-1000 requests at concurrency X.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Typical CI gate: 30-50 iterations per PR.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Four patterns: steady, ramp, spike, soak.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-22/p17-U171--load-pattern-waves.webp\" width=\"1280\" height=\"800\" alt=\"load-pattern-waves\" loading=\"lazy\"><figcaption>load-pattern-waves</figcaption></figure>",
+      "lines": [
+        85,
+        87
+      ],
+      "asset": "book/assets/p17-22/p17-U171--load-pattern-waves.webp"
+    }
+  ]
+}

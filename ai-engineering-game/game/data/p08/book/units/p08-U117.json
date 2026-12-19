@@ -1,0 +1,47 @@
+{
+  "id": "p08-U117",
+  "heading": "Production note: 3D has no shared substrate yet",
+  "header": "<p>3D is the modality where 2D-to-3D leverage is strongest. The 2023 breakthrough was 3D Gaussian Splatting. The 2024-2026 generative push layers multi-view diffusion + 3D reconstruction on top to produce objects and scenes from a single prompt or photo.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 (Vision), Phase 8 · 07 (Latent Diffusion)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Unlike image (latent diffusion + DiT) and video (spatiotemporal DiT), 3D has no single dominant runtime in 2026. The production decision tree forks on the representation:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>NeRF / triplane.</strong> Inference is ray-marching + an MLP forward per sample. A 512² render requires millions of MLP forwards. Batch the ray samples aggressively; SDPA/xformers applies.</li></ul>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Multi-view diffusion + LRM reconstruction.</strong> Two-stage pipeline. Stage 1 (multi-view DiT) is a diffusion server just like Lesson 07. Stage 2 (LRM transformer) is a one-shot forward pass over the views. The overall latency profile is &quot;diffusion + one-shot&quot; — pick per-stage serving primitives accordingly.</li></ul>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SDS / DreamFusion.</strong> Per-asset optimization, not inference. Build jobs, not request handlers.</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For most 2026 products, the right answer is &quot;run a multi-view diffusion model on request, reconstruct to 3DGS asynchronously, serve the 3DGS for real-time viewing&quot;. This splits the workload cleanly between a GPU-inference server (fast) and an offline optimizer (slow).</p>",
+      "lines": [
+        156,
+        156
+      ]
+    }
+  ]
+}

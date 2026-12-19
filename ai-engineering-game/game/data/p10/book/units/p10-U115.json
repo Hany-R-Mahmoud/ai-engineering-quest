@@ -1,0 +1,39 @@
+{
+  "id": "p10-U115",
+  "heading": "The Problem",
+  "header": "<p>Phase 7 · Lesson 16 proved the math: the Leviathan rejection rule preserves the verifier's distribution exactly. This lesson is the training-stack view of 2026 production speculative decoding. EAGLE-3 turned the draft model from a cheap approximation into a purpose-built tiny network trained on the verifier's own hidden states, then added a training-time test loop that aligns its train and inference distributions. Result: 3× to 6.5× end-to-end speedup, accepted per-token rates above 0.9 on chat, no distributional tradeoff. Every production inference stack in 2026 ships it by default.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Autoregressive decoding on a 70B model runs at maybe 35 tokens per second on an H100. The GPU is nowhere near saturated. Memory bandwidth is the ceiling: every token loads 70B of weights from HBM, does one step of arithmetic, and produces one float. The compute units sit mostly idle.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Speculative decoding turns that into a throughput problem you can actually solve. A cheap draft proposes <code>N</code> tokens in <code>N</code> small forward passes. The verifier runs once on the prefix plus all <code>N</code> drafts. If the verifier's distribution at position <code>i</code> agrees with the draft (in a statistical sense we will make precise), we accept; if not, we reject and sample a correction from the residual distribution. A single big-model forward produces up to <code>N+1</code> accepted tokens instead of one.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The theorem that matters is Leviathan, Kalman, Matias (ICML 2023): the output distribution is identical to what sampling from the verifier directly would have produced. Not approximately. Identically. This is the entire reason speculative decoding is acceptable in production — it is a pure latency optimization with no quality tradeoff.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>What Phase 7 · Lesson 16 gave you was the math. What this lesson gives you is the training stack. A good draft is worth 2× more speedup than a cheap draft. EAGLE, EAGLE-2, and EAGLE-3 (Li et al., 2024–2025) turned &quot;draft = smaller version of the same model&quot; into a precise engineering discipline. 2026 production inference servers default to EAGLE-3.</p>",
+      "lines": [
+        25,
+        25
+      ]
+    }
+  ]
+}

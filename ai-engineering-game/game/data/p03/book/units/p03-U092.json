@@ -1,0 +1,552 @@
+{
+  "id": "p03-U092",
+  "heading": "The Concept",
+  "header": "<p>PyTorch mutates tensors. TensorFlow builds graphs. JAX compiles pure functions. That last one changes how you think about deep learning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 03 Lessons 01-10, basic NumPy</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The JAX Philosophy</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JAX is a functional framework. No classes, no mutable state, no <code>.backward()</code> method. Instead:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>PyTorch</th>\n<th>JAX</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>nn.Module</code> class with state</td>\n<td>Pure function: <code>f(params, x) -&gt; y</code></td>\n</tr>\n<tr>\n<td><code>loss.backward()</code></td>\n<td><code>jax.grad(loss_fn)(params, x, y)</code></td>\n</tr>\n<tr>\n<td>Eager execution</td>\n<td>JIT compilation via XLA</td>\n</tr>\n<tr>\n<td><code>for x in batch:</code> manual loop</td>\n<td><code>jax.vmap(f)</code> auto-vectorization</td>\n</tr>\n<tr>\n<td><code>DataParallel</code> / <code>FSDP</code></td>\n<td><code>jax.pmap(f)</code> auto-parallelism</td>\n</tr>\n<tr>\n<td>Mutable <code>model.parameters()</code></td>\n<td>Immutable pytree of arrays</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        33,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is not a style preference. It is a compiler constraint. JIT compilation requires pure functions -- same inputs always produce same outputs, no side effects. That restriction is what makes 100x speedups possible.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>jax.numpy: The Familiar Surface</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JAX reimplements the NumPy API on accelerators:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import jax.numpy as jnp\n\na = jnp.array([1.0, 2.0, 3.0])\nb = jnp.array([4.0, 5.0, 6.0])\nc = jnp.dot(a, b)\n</code></pre>",
+      "lines": [
+        48,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same function names. Same broadcasting rules. Same slicing semantics. But the arrays live on GPU/TPU, and every operation is traceable by the compiler.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One critical difference: JAX arrays are immutable. No <code>a[0] = 5</code>. Instead: <code>a = a.at[0].set(5)</code>. This feels awkward for a week, then it clicks -- immutability is what makes transformations like <code>grad</code>, <code>jit</code>, and <code>vmap</code> composable.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>jax.grad: Functional Autodiff</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch attaches gradients to tensors (<code>.grad</code>). JAX attaches gradients to functions.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import jax\n\ndef f(x):\n    return x ** 2\n\ndf = jax.grad(f)\ndf(3.0)\n</code></pre>",
+      "lines": [
+        64,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>jax.grad</code> takes a function and returns a new function that computes the gradient. No <code>.backward()</code> call. No computation graph stored on tensors. The gradient is just another function you can call, compose, or JIT-compile.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This composes arbitrarily:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>d2f = jax.grad(jax.grad(f))\nd2f(3.0)\n</code></pre>",
+      "lines": [
+        78,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Second derivatives. Third derivatives. Jacobians. Hessians. All by composing <code>grad</code>. PyTorch can do this too (<code>torch.autograd.functional.hessian</code>), but it is bolted on. In JAX, it is the foundation.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The constraint: <code>grad</code> only works on pure functions. No print statements inside (they run during tracing, not execution). No mutation of external state. No random number generation without explicit key management.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>jit: Compile to XLA</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@jax.jit\ndef train_step(params, x, y):\n    loss = loss_fn(params, x, y)\n    return loss\n\nfast_step = jax.jit(train_step)\n</code></pre>",
+      "lines": [
+        89,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On the first call, JAX traces the function -- it records which operations happen, without executing them. Then it hands that trace to XLA (Accelerated Linear Algebra), Google's compiler for TPUs and GPUs. XLA fuses operations, eliminates redundant memory copies, and generates optimized machine code.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Subsequent calls skip Python entirely. The compiled code runs on the accelerator at C++ speed.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When JIT helps:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training steps (same computation repeated thousands of times)</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Inference (same model, different inputs)</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any function called more than once with similar-shaped inputs</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When JIT hurts:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Functions with Python control flow that depends on values (<code>if x &gt; 0</code> where x is a traced array)</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>One-shot computations (compilation overhead exceeds runtime)</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Debugging (tracing hides the actual execution)</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The control flow restriction is real. <code>jax.lax.cond</code> replaces <code>if/else</code>. <code>jax.lax.scan</code> replaces <code>for</code> loops. These are not optional -- they are the price of compilation.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>vmap: Automatic Vectorization</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You write a function that processes one example:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def predict(params, x):\n    return jnp.dot(params['w'], x) + params['b']\n</code></pre>",
+      "lines": [
+        118,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>vmap</code> lifts it to process a batch:</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>batch_predict = jax.vmap(predict, in_axes=(None, 0))\n</code></pre>",
+      "lines": [
+        125,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>in_axes=(None, 0)</code> means: do not batch over <code>params</code> (shared), batch over axis 0 of <code>x</code>. No manual <code>for</code> loop. No reshaping. No batch dimension threading. JAX figures out the batch dimension and vectorizes the entire computation.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is not syntactic sugar. <code>vmap</code> generates fused vectorized code that runs 10-100x faster than a Python loop. And it composes with <code>jit</code> and <code>grad</code>:</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>per_example_grads = jax.vmap(jax.grad(loss_fn), in_axes=(None, 0, 0))\n</code></pre>",
+      "lines": [
+        133,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-example gradients. One line. This is nearly impossible in PyTorch without hacks.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>pmap: Data Parallelism Across Devices</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>parallel_step = jax.pmap(train_step, axis_name='devices')\n</code></pre>",
+      "lines": [
+        141,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>pmap</code> replicates the function across all available devices (GPUs/TPUs) and splits the batch. Inside the function, <code>jax.lax.pmean</code> and <code>jax.lax.psum</code> synchronize gradients across devices.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Google trains Gemini across thousands of TPU v5e chips using <code>pmap</code> (and its successor <code>shard_map</code>). The programming model: write the single-device version, wrap with <code>pmap</code>, done.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Pytrees: The Universal Data Structure</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JAX operates on &quot;pytrees&quot; -- nested combinations of lists, tuples, dicts, and arrays. Your model parameters are a pytree:</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>params = {\n    'layer1': {'w': jnp.zeros((784, 256)), 'b': jnp.zeros(256)},\n    'layer2': {'w': jnp.zeros((256, 128)), 'b': jnp.zeros(128)},\n    'layer3': {'w': jnp.zeros((128, 10)),  'b': jnp.zeros(10)},\n}\n</code></pre>",
+      "lines": [
+        153,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every JAX transformation -- <code>grad</code>, <code>jit</code>, <code>vmap</code> -- knows how to traverse pytrees. <code>jax.tree.map(f, tree)</code> applies <code>f</code> to every leaf. This is how optimizers update all parameters at once:</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>params = jax.tree.map(lambda p, g: p - lr * g, params, grads)\n</code></pre>",
+      "lines": [
+        163,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No <code>.parameters()</code> method. No parameter registration. The tree structure is the model.</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Functional vs Object-Oriented</h3>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch stores state inside objects:</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Model(nn.Module):\n    def __init__(self):\n        self.linear = nn.Linear(784, 10)\n\n    def forward(self, x):\n        return self.linear(x)\n</code></pre>",
+      "lines": [
+        173,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JAX uses pure functions with explicit state:</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def predict(params, x):\n    return jnp.dot(x, params['w']) + params['b']\n</code></pre>",
+      "lines": [
+        184,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The params are passed in. Nothing is stored. Nothing is mutated. This makes every function testable, composable, and compilable. It also means you manage the params yourself -- or use a library like Flax or Equinox.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The JAX Ecosystem</h3>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JAX gives you primitives. Libraries give you ergonomics:</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Library</th>\n<th>Role</th>\n<th>Style</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Flax</strong> (Google)</td>\n<td>Neural network layers</td>\n<td><code>nn.Module</code> with explicit state</td>\n</tr>\n<tr>\n<td><strong>Equinox</strong> (Patrick Kidger)</td>\n<td>Neural network layers</td>\n<td>Pytree-based, Pythonic</td>\n</tr>\n<tr>\n<td><strong>Optax</strong> (DeepMind)</td>\n<td>Optimizers + LR schedules</td>\n<td>Composable gradient transforms</td>\n</tr>\n<tr>\n<td><strong>Orbax</strong> (Google)</td>\n<td>Checkpointing</td>\n<td>Save/restore pytrees</td>\n</tr>\n<tr>\n<td><strong>CLU</strong> (Google)</td>\n<td>Metrics + logging</td>\n<td>Training loop utilities</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        195,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Optax is the standard optimizer library. It separates the gradient transformation (Adam, SGD, clipping) from the parameter update, making it trivial to compose:</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>optimizer = optax.chain(\n    optax.clip_by_global_norm(1.0),\n    optax.adam(learning_rate=1e-3),\n)\n</code></pre>",
+      "lines": [
+        205,
+        210
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to Use JAX vs PyTorch</h3>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Factor</th>\n<th>JAX</th>\n<th>PyTorch</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>TPU support</td>\n<td>First-class (Google built both)</td>\n<td>Community-maintained (torch_xla)</td>\n</tr>\n<tr>\n<td>GPU support</td>\n<td>Good (CUDA via XLA)</td>\n<td>Best-in-class (native CUDA)</td>\n</tr>\n<tr>\n<td>Debugging</td>\n<td>Hard (tracing + compilation)</td>\n<td>Easy (eager, line-by-line)</td>\n</tr>\n<tr>\n<td>Ecosystem</td>\n<td>Research-focused (Flax, Equinox)</td>\n<td>Massive (HuggingFace, torchvision, etc.)</td>\n</tr>\n<tr>\n<td>Hiring</td>\n<td>Niche (Google/DeepMind/Anthropic)</td>\n<td>Mainstream (everywhere)</td>\n</tr>\n<tr>\n<td>Large-scale training</td>\n<td>Superior (XLA, pmap, mesh)</td>\n<td>Good (FSDP, DeepSpeed)</td>\n</tr>\n<tr>\n<td>Prototyping speed</td>\n<td>Slower (functional overhead)</td>\n<td>Faster (mutate and go)</td>\n</tr>\n<tr>\n<td>Production inference</td>\n<td>TensorFlow Serving, Vertex AI</td>\n<td>TorchServe, Triton, ONNX</td>\n</tr>\n<tr>\n<td>Who uses it</td>\n<td>DeepMind (Gemini), Anthropic (Claude)</td>\n<td>Meta (Llama), OpenAI (GPT), Stability AI</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        214,
+        224
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The honest answer: use PyTorch unless you have a specific reason to use JAX. Those reasons are -- TPU access, need for per-example gradients, multi-device training at massive scale, or working at Google/DeepMind/Anthropic.</p>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Random Numbers in JAX</h3>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JAX does not have a global random state. Every random operation requires an explicit PRNG key:</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>key = jax.random.PRNGKey(42)\nkey1, key2 = jax.random.split(key)\nw = jax.random.normal(key1, shape=(784, 256))\n</code></pre>",
+      "lines": [
+        232,
+        236
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is annoying at first. But it guarantees reproducibility across devices and compilations -- a property that PyTorch's <code>torch.manual_seed</code> cannot guarantee in multi-GPU settings.</p>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-12/p03-U092--batchnorm-effect.webp\" width=\"1280\" height=\"800\" alt=\"batchnorm-effect\" loading=\"lazy\"><figcaption>batchnorm-effect</figcaption></figure>",
+      "lines": [
+        240,
+        242
+      ],
+      "asset": "book/assets/p03-12/p03-U092--batchnorm-effect.webp"
+    }
+  ]
+}

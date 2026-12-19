@@ -1,0 +1,72 @@
+{
+  "id": "p13-U267",
+  "heading": "Cancellation Is a Race",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Two event orders are both valid.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cancellation wins</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>request starts\nclient sends cancellation signal\nserver marks request cancelled\nworker reaches completion\nserver suppresses the response\n</code></pre>",
+      "lines": [
+        84,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Completion wins</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>request starts\nworker commits the result\nserver sends the response\ncancellation arrives late\nserver ignores the late notification\n</code></pre>",
+      "lines": [
+        94,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The client must also ignore a late response for a request it already abandoned. Network latency means neither side can prove which event the other side observed first.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-29/p13-U267--mcp-reliability-race.webp\" width=\"1280\" height=\"800\" alt=\"mcp-reliability-race\" loading=\"lazy\"><figcaption>mcp-reliability-race</figcaption></figure>",
+      "lines": [
+        104,
+        106
+      ],
+      "asset": "book/assets/p13-29/p13-U267--mcp-reliability-race.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lesson's <code>RequestCoordinator</code> stores one terminal state. <code>complete()</code> returns no response after cancellation. A late cancellation cannot change a completed record.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    }
+  ]
+}

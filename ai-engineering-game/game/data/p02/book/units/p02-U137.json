@@ -1,0 +1,39 @@
+{
+  "id": "p02-U137",
+  "heading": "Use It",
+  "header": "<p>More features is not better. The right features is better.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09, 08 (feature engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With scikit-learn, feature selection is built into the pipeline:</p>",
+      "lines": [
+        466,
+        466
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.feature_selection import (\n    VarianceThreshold,\n    mutual_info_classif,\n    RFE,\n    SelectFromModel,\n)\nfrom sklearn.linear_model import Lasso, LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier\n\nvt = VarianceThreshold(threshold=0.01)\nX_filtered = vt.fit_transform(X)\n\nmi_scores = mutual_info_classif(X, y)\ntop_k = np.argsort(mi_scores)[-10:]\n\nrfe_selector = RFE(LogisticRegression(), n_features_to_select=10)\nrfe_selector.fit(X, y)\nX_rfe = rfe_selector.transform(X)\n\nlasso_selector = SelectFromModel(Lasso(alpha=0.01))\nlasso_selector.fit(X, y)\nX_lasso = lasso_selector.transform(X)\n\nrf = RandomForestClassifier(n_estimators=100)\nrf.fit(X, y)\nimportances = rf.feature_importances_\n</code></pre>",
+      "lines": [
+        468,
+        495
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The from-scratch implementations show exactly what happens inside each method. Variance threshold is just computing <code>var(X, axis=0)</code> and applying a mask. Mutual information is counting joint and marginal frequencies in a contingency table. RFE is a loop that trains, ranks, and prunes. L1 is gradient descent with a soft-thresholding step. Tree importance accumulates impurity reductions across splits. No magic -- just statistics and loops.</p>",
+      "lines": [
+        497,
+        497
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The sklearn versions add robustness (e.g., mutual_info_classif uses k-NN density estimation instead of binning), speed (C implementations), and pipeline integration.</p>",
+      "lines": [
+        499,
+        499
+      ]
+    }
+  ]
+}

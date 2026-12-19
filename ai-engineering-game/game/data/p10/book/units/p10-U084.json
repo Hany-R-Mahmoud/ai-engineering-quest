@@ -1,0 +1,424 @@
+{
+  "id": "p10-U084",
+  "heading": "The Concept",
+  "header": "<p>A 70B model in FP16 needs 140GB. Two A100s just for weights. Quantize to FP8: one 80GB GPU. INT4: a MacBook.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-10 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Number Formats: What Each Bit Does</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every floating-point number has three parts: sign, exponent, and mantissa (also called significand). The sign is one bit. The exponent determines the range (how large or small the number can be). The mantissa determines the precision (how many decimal places you get).</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>FP32:  [1 sign] [8 exponent] [23 mantissa]  = 32 bits\nFP16:  [1 sign] [5 exponent] [10 mantissa]  = 16 bits\nBF16:  [1 sign] [8 exponent] [7  mantissa]  = 16 bits\nFP8:   [1 sign] [4 exponent] [3  mantissa]  = 8  bits (E4M3)\nFP8:   [1 sign] [5 exponent] [2  mantissa]  = 8  bits (E5M2)\nINT8:  [1 sign] [7 value]                   = 8  bits (uniform steps)\nINT4:  [1 sign] [3 value]                   = 4  bits (16 levels total)\n</code></pre>",
+      "lines": [
+        35,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>FP32</strong> is full precision. 23 mantissa bits give you about 7 decimal digits of precision. Range: roughly <math><mrow><mn>1.2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>38</mn></mrow></msup></mrow></math> to <math><mrow><mn>3.4</mn><mo>×</mo><msup><mn>10</mn><mn>38</mn></msup></mrow></math>. Training used to happen exclusively in FP32. It still does for accumulation (running sums during matrix multiplication).</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>FP16</strong> halves the bits. 10 mantissa bits give about 3.3 decimal digits. The exponent shrinks to 5 bits, reducing the range dramatically (max value ~65,504). This is fine for weights (which cluster near zero) but dangerous for activations and gradients that can spike during training. FP16 training requires loss scaling to prevent underflow.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>BF16</strong> (Brain Float 16) keeps the 8-bit exponent from FP32 but shrinks the mantissa to 7 bits. Same range as FP32, less precision than FP16. Google designed it specifically for deep learning. The intuition: range matters more than precision for neural networks. A gradient of <math><msup><mn>10</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>20</mn></mrow></msup></math> that underflows to zero in FP16 survives in BF16. A weight of 0.07342 that rounds to 0.0734 in BF16 is close enough. Every modern training run uses BF16 or a BF16/FP32 mix.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>FP8</strong> comes in two flavors. E4M3 (4 exponent, 3 mantissa) is used for weights and activations during inference. E5M2 (5 exponent, 2 mantissa) is used for gradients during training where range matters more than precision. FP8 inference on H100 GPUs achieves 30-50% speedup over FP16 with negligible quality loss.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>INT8</strong> is an integer format. No exponent, no mantissa. Just 256 evenly spaced values from -128 to 127. You need a scale factor to map floating-point weights into this range. The advantage: integer arithmetic is faster and more power-efficient than floating-point. INT8 matrix multiplication on an A100 runs at 624 TOPS versus 312 TFLOPS for FP16.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>INT4</strong> pushes further. Only 16 possible values. The scale factor does heavy lifting. Quality depends entirely on how you choose the scale and which weights you quantize. State-of-the-art INT4 methods (GPTQ, AWQ) retain 95%+ of original model quality.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Formats[&quot;Number Format Landscape&quot;]\n        direction TB\n        FP32[&quot;FP32\\n32 bits\\n4 bytes/param\\nTraining gold standard&quot;]\n        BF16[&quot;BF16\\n16 bits\\n2 bytes/param\\nTraining default&quot;]\n        FP16[&quot;FP16\\n16 bits\\n2 bytes/param\\nInference baseline&quot;]\n        FP8[&quot;FP8\\n8 bits\\n1 byte/param\\n30-50% faster&quot;]\n        INT8[&quot;INT8\\n8 bits\\n1 byte/param\\n2x throughput&quot;]\n        INT4[&quot;INT4\\n4 bits\\n0.5 bytes/param\\n4x compression&quot;]\n    end\n\n    FP32 --&gt;|&quot;training&quot;| BF16\n    BF16 --&gt;|&quot;inference&quot;| FP16\n    FP16 --&gt;|&quot;H100 native&quot;| FP8\n    FP16 --&gt;|&quot;server deploy&quot;| INT8\n    FP16 --&gt;|&quot;edge/laptop&quot;| INT4\n\n    style FP32 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style BF16 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style FP16 fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style FP8 fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style INT8 fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style INT4 fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        57,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How Quantization Works</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core operation is simple. Take a tensor of floating-point values, find a scale factor, multiply, round to the nearest integer, and store the integers plus the scale factor.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Quantize:</strong></p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>scale = max(abs(tensor)) / max_int_value\nquantized = round(tensor / scale)\n</code></pre>",
+      "lines": [
+        88,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Dequantize:</strong></p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>reconstructed = quantized * scale\n</code></pre>",
+      "lines": [
+        94,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For INT8 with a symmetric range (-127 to 127):</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>scale = max(abs(tensor)) / 127\nquantized = clamp(round(tensor / scale), -128, 127)\n</code></pre>",
+      "lines": [
+        99,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The error is the rounding error. Each value can be off by at most <code>scale / 2</code>. The total error across a layer depends on how many weights you have and how sensitive the model is to perturbations in those weights.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Per-tensor vs per-channel quantization.</strong> Per-tensor uses one scale factor for the entire weight matrix. Simple but lossy: if one column has large values and another has small values, the small values lose most of their precision. Per-channel uses one scale factor per output channel (per row or column of the weight matrix). More overhead (you store N scale factors instead of 1) but dramatically better quality. Every production quantization method uses per-channel or finer granularity.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Asymmetric quantization</strong> adds a zero-point offset: <code>quantized = round(tensor / scale) + zero_point</code>. This handles distributions that are not centered at zero. ReLU activations, for example, are always non-negative. Symmetric quantization wastes half the integer range on negative values that never appear. Asymmetric quantization maps the actual range [min, max] to the full integer range.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sensitivity Hierarchy</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not everything in a model tolerates quantization equally. There is a clear hierarchy.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Weights (most robust).</strong> Model weights change slowly during training and follow a roughly Gaussian distribution centered near zero. They quantize well. INT8 weights with per-channel scales produce nearly lossless results. INT4 requires more sophisticated methods but works.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Activations (moderate sensitivity).</strong> Activations are the intermediate values flowing through the network during inference. They have wider dynamic range than weights and contain outliers. A single attention head might produce activation values 100x larger than the mean. These outliers are critical for model quality. Quantizing them naively destroys information. Solutions: keep outlier channels in higher precision (LLM.int8()), use per-token or per-channel activation scales.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>KV cache (high sensitivity).</strong> The key-value cache stores attention states for all previous tokens. At long context lengths, the KV cache dominates memory. For a 70B model at 32K context, the KV cache alone is 40GB in FP16. Quantizing the KV cache to FP8 or INT8 saves massive memory but any error compounds across all future attention computations. The quality impact scales with sequence length.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Attention logits (most sensitive).</strong> The softmax in attention is highly sensitive to small changes in its inputs. A quantization error of 0.01 in a pre-softmax logit can shift the attention distribution meaningfully. Most quantization schemes keep attention computation in higher precision (FP16 or BF16) even when everything else is quantized.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Sensitivity[&quot;Quantization Sensitivity (Low to High)&quot;]\n        direction LR\n        W[&quot;Weights\\nGaussian, near zero\\nINT4 works well&quot;]\n        A[&quot;Activations\\nWider range, outliers\\nINT8 with care&quot;]\n        KV[&quot;KV Cache\\nErrors compound\\nFP8 or INT8&quot;]\n        ATT[&quot;Attention Logits\\nSoftmax amplifies error\\nKeep in FP16&quot;]\n    end\n\n    W --&gt;|&quot;safe&quot;| A\n    A --&gt;|&quot;careful&quot;| KV\n    KV --&gt;|&quot;dangerous&quot;| ATT\n\n    style W fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style A fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style KV fill:#1a1a2e,stroke:#e94560,color:#fff\n    style ATT fill:#1a1a2e,stroke:#ff0000,color:#fff\n</code></pre>",
+      "lines": [
+        122,
+        140
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PTQ vs QAT</h3>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Post-Training Quantization (PTQ)</strong> quantizes an already-trained model. No retraining. You take the FP16 weights, compute scale factors, round, and deploy. Fast (minutes to hours) and cheap. Works well for INT8 and FP8. For INT4, naive PTQ often fails badly because rounding errors accumulate. Advanced PTQ methods (GPTQ, AWQ) use calibration data to minimize the quantization error.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Quantization-Aware Training (QAT)</strong> inserts fake quantization operations into the forward pass during training. The model learns to place its weights where rounding errors are small. Gradients flow through the fake quantization using the straight-through estimator (STE): pretend the rounding operation has gradient 1. QAT produces better INT4 and INT2 models than PTQ but requires a full training run. Google used QAT for Gemini's efficient serving. Meta used QAT for some Llama deployment targets.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Aspect</th>\n<th>PTQ</th>\n<th>QAT</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Cost</td>\n<td>Minutes to hours</td>\n<td>Full training run</td>\n</tr>\n<tr>\n<td>Quality at INT8</td>\n<td>Excellent (&lt; 0.1% loss)</td>\n<td>Excellent</td>\n</tr>\n<tr>\n<td>Quality at INT4</td>\n<td>Good with GPTQ/AWQ (1-3% loss)</td>\n<td>Better (&lt; 1% loss)</td>\n</tr>\n<tr>\n<td>Quality at INT2</td>\n<td>Poor</td>\n<td>Usable for some tasks</td>\n</tr>\n<tr>\n<td>Calibration data</td>\n<td>128-1024 examples</td>\n<td>Full training dataset</td>\n</tr>\n<tr>\n<td>When to use</td>\n<td>Deployment, iteration</td>\n<td>Maximum quality at low bit-width</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        148,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GPTQ, AWQ, GGUF</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>GPTQ (GPT Quantization)</strong> is a one-shot PTQ method. It quantizes weights one layer at a time, using a small calibration dataset (128 examples is typical) to measure the Hessian (second-order information about how sensitive the output is to each weight). Weights that the Hessian says are important get quantized more carefully. GPTQ was the first method to make INT4 quantization practical for LLMs. The TheBloke on Hugging Face popularized GPTQ by releasing quantized versions of hundreds of models.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AWQ (Activation-Aware Weight Quantization)</strong> observes that a small fraction of weights (about 1%) are disproportionately important because they multiply with large activation values. AWQ identifies these salient weights using calibration data and scales them up before quantization (then scales the corresponding activations down). This keeps the important weights in a range where INT4 quantization is accurate. AWQ typically matches or slightly beats GPTQ quality while being 1.5-2x faster to apply.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>GGUF (GPT-Generated Unified Format)</strong> is the file format used by llama.cpp and its ecosystem. It supports mixed quantization: different layers get different bit widths. The first and last layers (embedding and output head) are typically kept at higher precision. Middle layers get INT4 or INT3. GGUF files are self-contained: weights, tokenizer, metadata all in one file. The format is designed for CPU inference and Apple Silicon, where loading the entire model into memory and running matrix multiplications on the CPU or Metal GPU is the standard path. Q4_K_M is the most popular GGUF quantization variant, balancing quality and size.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Methods[&quot;Quantization Methods&quot;]\n        direction TB\n        GPTQ_[&quot;GPTQ\\nHessian-guided\\nPer-layer optimization\\nPopular on HuggingFace&quot;]\n        AWQ_[&quot;AWQ\\nActivation-aware\\nSalient weight scaling\\n1.5-2x faster than GPTQ&quot;]\n        GGUF_[&quot;GGUF\\nMixed precision\\nCPU + Metal optimized\\nllama.cpp ecosystem&quot;]\n    end\n\n    subgraph Use[&quot;Best For&quot;]\n        GPU[&quot;GPU inference\\n(CUDA, ROCm)&quot;]\n        EDGE[&quot;Edge / Laptop\\n(CPU, Metal)&quot;]\n    end\n\n    GPTQ_ --&gt; GPU\n    AWQ_ --&gt; GPU\n    GGUF_ --&gt; EDGE\n\n    style GPTQ_ fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style AWQ_ fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style GGUF_ fill:#1a1a2e,stroke:#0f3460,color:#fff\n</code></pre>",
+      "lines": [
+        165,
+        186
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Quality Measurement</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How do you know if your quantized model is still good?</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Perplexity.</strong> The most common metric. Lower is better. Compute perplexity on a held-out dataset (WikiText-2 is standard) for both the original and quantized model. The delta tells you how much information the quantization destroyed. Rules of thumb: delta &lt; 0.5 is excellent, 0.5-1.0 is good, 1.0-2.0 is acceptable for most tasks, &gt; 2.0 means something went wrong.</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Task-specific benchmarks.</strong> Run the quantized model on MMLU, HumanEval, GSM8K, or your custom eval suite. Compare against the original. Quantization affects different capabilities unevenly. Math and code tasks are more sensitive to precision loss than general knowledge.</p>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Output comparison.</strong> Generate responses from both models on the same prompts and compare. LLM-as-judge (Lesson 10) works well here. Compute a win rate: what fraction of prompts does the quantized model match or beat the original on?</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Latency and throughput.</strong> Quantization exists to make models faster and cheaper. Measure tokens per second, time to first token, and memory usage. A quantized model that is slower than the original is worse than useless.</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Format</th>\n<th>Size</th>\n<th>Perplexity (WikiText-2)</th>\n<th>MMLU</th>\n<th>Tokens/sec (A100)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Llama 3 70B</td>\n<td>FP16</td>\n<td>140GB</td>\n<td>3.12</td>\n<td>79.5%</td>\n<td>38</td>\n</tr>\n<tr>\n<td>Llama 3 70B</td>\n<td>FP8</td>\n<td>70GB</td>\n<td>3.14</td>\n<td>79.3%</td>\n<td>55</td>\n</tr>\n<tr>\n<td>Llama 3 70B</td>\n<td>GPTQ INT4</td>\n<td>35GB</td>\n<td>4.32</td>\n<td>77.8%</td>\n<td>72</td>\n</tr>\n<tr>\n<td>Llama 3 70B</td>\n<td>AWQ INT4</td>\n<td>35GB</td>\n<td>4.18</td>\n<td>78.1%</td>\n<td>75</td>\n</tr>\n<tr>\n<td>Llama 3 70B</td>\n<td>GGUF Q4_K_M</td>\n<td>40GB</td>\n<td>4.25</td>\n<td>77.9%</td>\n<td>28 (CPU)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        200,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pattern: FP8 is nearly free. INT4 costs 1-2 MMLU points but doubles throughput and quarters memory. The tradeoff is worth it for almost every deployment.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Real Numbers</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FP16 to FP8 on H100: 30-50% inference speedup, &lt; 0.1% quality loss. This is the no-brainer quantization. Every H100 deployment should use it.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FP16 to INT8 (LLM.int8()): 2x memory reduction, &lt; 0.5% quality loss. The mixed-precision approach keeps outlier features in FP16 while quantizing everything else to INT8.</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FP16 to INT4 (GPTQ/AWQ): 4x memory reduction, 1-3% quality loss depending on the model and method. Enables 70B models on a single 48GB GPU.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FP16 to INT4 (GGUF Q4_K_M): 3.5x memory reduction, 1-2% quality loss. Optimized for CPU inference. A 70B model at Q4_K_M is about 40GB and runs at 10-15 tokens/second on an M3 Max with 64GB.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FP16 to INT2: 8x memory reduction, 5-15% quality loss. Only viable for specific narrow tasks where you can tolerate degradation. Research frontier, not production-ready for general use.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-11/p10-U084--quantization.webp\" width=\"1280\" height=\"800\" alt=\"quantization\" loading=\"lazy\"><figcaption>quantization</figcaption></figure>",
+      "lines": [
+        222,
+        224
+      ],
+      "asset": "book/assets/p10-11/p10-U084--quantization.webp"
+    }
+  ]
+}

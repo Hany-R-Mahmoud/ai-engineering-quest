@@ -1,0 +1,47 @@
+{
+  "id": "p04-U182",
+  "heading": "Use It",
+  "header": "<p>The U-Net is not the secret of diffusion. Replace it with a transformer, swap the noise schedule for a straight-line flow, and suddenly you have SD3, FLUX, and every 2026 text-to-image model.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>For real image generation with FLUX / SD3 / Z-Image, <code>diffusers</code> ships every one with a unified API:</p>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from diffusers import FluxPipeline, StableDiffusion3Pipeline\nimport torch\n\npipe = FluxPipeline.from_pretrained(\n    &quot;black-forest-labs/FLUX.1-schnell&quot;,\n    torch_dtype=torch.bfloat16,\n).to(&quot;cuda&quot;)\n\nout = pipe(\n    prompt=&quot;a golden retriever surfing a tsunami, hyperrealistic, studio lighting&quot;,\n    guidance_scale=0.0,           # schnell was trained without CFG\n    num_inference_steps=4,\n    max_sequence_length=256,\n).images[0]\nout.save(&quot;surf.png&quot;)\n</code></pre>",
+      "lines": [
+        291,
+        307
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three lines. <code>FLUX.1-schnell</code> in four steps. Swap the model id for <code>black-forest-labs/FLUX.1-dev</code> for higher quality at 20-30 steps with CFG.</p>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For SD3:</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>pipe = StableDiffusion3Pipeline.from_pretrained(\n    &quot;stabilityai/stable-diffusion-3.5-large&quot;,\n    torch_dtype=torch.bfloat16,\n).to(&quot;cuda&quot;)\nout = pipe(prompt, guidance_scale=3.5, num_inference_steps=28).images[0]\n</code></pre>",
+      "lines": [
+        313,
+        319
+      ]
+    }
+  ]
+}

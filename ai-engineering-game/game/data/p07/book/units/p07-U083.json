@@ -1,0 +1,39 @@
+{
+  "id": "p07-U083",
+  "heading": "Use It",
+  "header": "<p>Training is parallel and FLOP-bound. Inference is serial and memory-bound. Different bottleneck, different tricks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># HuggingFace transformers auto-enables KV cache on decoder-only generate().\nfrom transformers import AutoModelForCausalLM\nmodel = AutoModelForCausalLM.from_pretrained(\n    &quot;meta-llama/Llama-3.2-3B&quot;,\n    attn_implementation=&quot;flash_attention_2&quot;,  # use FA3 if Hopper\n    torch_dtype=&quot;bfloat16&quot;,\n)\n# generate() uses KV cache automatically\n</code></pre>",
+      "lines": [
+        185,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>vLLM production:</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install vllm\nvllm serve meta-llama/Llama-3.1-70B-Instruct \\\n    --tensor-parallel-size 4 \\\n    --max-model-len 32768 \\\n    --enable-prefix-caching \\\n    --kv-cache-dtype fp8\n</code></pre>",
+      "lines": [
+        198,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prefix caching across requests is a big 2026 win — the same system prompt, few-shot examples, or long context document reuses KV across calls. For agent workloads with repeated tool prompts, prefix caching is routinely 5× throughput gain.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    }
+  ]
+}

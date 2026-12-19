@@ -1,0 +1,824 @@
+{
+  "id": "p01-U125",
+  "heading": "The Concept",
+  "header": "<p>Solving <math><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math> is the oldest problem in mathematics that still runs your neural network.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors &amp; Matrices), 03 (Matrix Transformations)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What Ax = b means geometrically</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A system of linear equations has a geometric interpretation. Each equation defines a hyperplane. The solution is the point (or set of points) where all hyperplanes intersect.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>2x + y = 5          Two lines in 2D.\nx - y  = 1          They intersect at x=2, y=1.\n</code></pre>",
+      "lines": [
+        31,
+        34
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[&quot;2x + y = 5&quot;] --- S[&quot;Solution: (2, 1)&quot;]\n    B[&quot;x - y = 1&quot;] --- S\n</code></pre>",
+      "lines": [
+        36,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three things can happen:</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;One Solution&quot;\n        A1[&quot;Lines intersect at a single point&quot;]\n    end\n    subgraph &quot;No Solution&quot;\n        A2[&quot;Lines are parallel — no intersection&quot;]\n    end\n    subgraph &quot;Infinite Solutions&quot;\n        A3[&quot;Lines are identical — every point is a solution&quot;]\n    end\n</code></pre>",
+      "lines": [
+        44,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In matrix form, &quot;one solution&quot; means <math><mi>A</mi></math> is invertible. &quot;No solution&quot; means the system is inconsistent. &quot;Infinite solutions&quot; means <math><mi>A</mi></math> has a null space. Most ML problems fall in the &quot;no exact solution&quot; category because you have more equations (data points) than unknowns (parameters). That is where least squares comes in.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Column picture vs row picture</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are two ways to read <math><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math>.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Row picture.</strong> Each row of <math><mi>A</mi></math> defines one equation. Each equation is a hyperplane. The solution is where they all intersect.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Column picture.</strong> Each column of <math><mi>A</mi></math> is a vector. The question becomes: what linear combination of the columns of <math><mi>A</mi></math> produces <math><mi>b</mi></math>?</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>A = | 2  1 |    b = | 5 |\n    | 1 -1 |        | 1 |\n\nRow picture: solve 2x + y = 5 and x - y = 1 simultaneously.\n\nColumn picture: find x1, x2 such that:\n  x1 * [2, 1] + x2 * [1, -1] = [5, 1]\n  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   check.\n</code></pre>",
+      "lines": [
+        67,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The column picture is more fundamental. If <math><mi>b</mi></math> lies in the column space of <math><mi>A</mi></math>, the system has a solution. If <math><mi>b</mi></math> does not, you find the closest point in the column space. That closest point is the least-squares solution.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gaussian elimination</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gaussian elimination transforms <math><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math> into an upper triangular system <math><mrow><mi>U</mi><mi>x</mi><mo>=</mo><mi>c</mi></mrow></math> that you solve by back substitution. It is the most direct method.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The algorithm:</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. For each column k (the pivot column):\n   a. Find the largest entry in column k at or below row k (partial pivoting).\n   b. Swap that row with row k.\n   c. For each row i below k:\n      - Compute multiplier m = A[i][k] / A[k][k]\n      - Subtract m times row k from row i.\n2. Back substitute: solve from the last equation upward.\n</code></pre>",
+      "lines": [
+        86,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Example:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Original:\n| 2  1  1 | 8 |       R2 = R2 - (2)R1     | 2  1   1 |  8 |\n| 4  3  3 |20 |  --&gt;  R3 = R3 - (1)R1 --&gt; | 0  1   1 |  4 |\n| 2  3  1 |12 |                            | 0  2   0 |  4 |\n\n                       R3 = R3 - (2)R2     | 2  1   1 |  8 |\n                                       --&gt; | 0  1   1 |  4 |\n                                           | 0  0  -2 | -4 |\n\nBack substitute:\n  -2 * x3 = -4    --&gt;  x3 = 2\n  x2 + 2  = 4     --&gt;  x2 = 2\n  2*x1 + 2 + 2 = 8 --&gt; x1 = 2\n</code></pre>",
+      "lines": [
+        98,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gaussian elimination costs <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> operations. For a <math><mrow><mn>1000</mn><mo>×</mo><mn>1000</mn></mrow></math> system, that is about a billion floating-point operations. Fast, but you can do better if you need to solve multiple systems with the same <math><mi>A</mi></math>.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Partial pivoting: why it matters</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without pivoting, Gaussian elimination can fail or produce garbage. If a pivot element is zero, you divide by zero. If it is small, you amplify rounding errors.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Bad pivot:                       With partial pivoting:\n| 0.001  1 | 1.001 |            Swap rows first:\n| 1      1 | 2     |            | 1      1 | 2     |\n                                 | 0.001  1 | 1.001 |\nm = 1/0.001 = 1000              m = 0.001/1 = 0.001\nR2 = R2 - 1000*R1               R2 = R2 - 0.001*R1\n| 0.001  1     | 1.001   |      | 1      1     | 2     |\n| 0     -999   | -999.0  |      | 0      0.999 | 0.999 |\n\nx2 = 1.000 (correct)            x2 = 1.000 (correct)\nx1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000 (correct)\n   = 0.001/0.001 = 1.000        Stable because the multiplier is small.\n</code></pre>",
+      "lines": [
+        120,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In floating-point arithmetic with limited precision, the unpivoted version can lose significant digits. Partial pivoting always selects the largest available pivot to minimize error amplification.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LU decomposition</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LU decomposition factors <math><mi>A</mi></math> into a lower triangular matrix <math><mi>L</mi></math> and an upper triangular matrix <math><mi>U</mi></math>: <math><mrow><mi>A</mi><mo>=</mo><mi>L</mi><mi>U</mi></mrow></math>. The <math><mi>L</mi></math> matrix stores the multipliers from Gaussian elimination. The <math><mi>U</mi></math> matrix is the result of elimination.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>A = L @ U\n\n| 2  1  1 |   | 1  0  0 |   | 2  1   1 |\n| 4  3  3 | = | 2  1  0 | @ | 0  1   1 |\n| 2  3  1 |   | 1  2  1 |   | 0  0  -2 |\n</code></pre>",
+      "lines": [
+        141,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why factor instead of just eliminating? Because once you have <math><mi>L</mi></math> and <math><mi>U</mi></math>, solving <math><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math> for any new <math><mi>b</mi></math> costs only <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>A</mi><mi>x</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>b</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>L</mi><mi>U</mi><mi>x</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>b</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Let </mtext><mi>y</mi><mo>=</mo><mi>U</mi><mi>x</mi><mtext>:</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>L</mi><mi>y</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>b</mi><mspace width=\"1em\"></mspace><mtext>(forward substitution, </mtext><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext>)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>U</mi><mi>x</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>y</mi><mspace width=\"1em\"></mspace><mtext>(back substitution, </mtext><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext>)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        151,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> cost is paid once during factorization. Every subsequent solve is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. If you need to solve 1000 systems with the same <math><mi>A</mi></math> but different <math><mi>b</mi></math> vectors, LU saves a factor of 1000/3 in total work.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With partial pivoting, you get <math><mrow><mi>P</mi><mi>A</mi><mo>=</mo><mi>L</mi><mi>U</mi></mrow></math> where <math><mi>P</mi></math> is a permutation matrix recording the row swaps.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>QR decomposition</h3>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>QR decomposition factors <math><mi>A</mi></math> into an orthogonal matrix <math><mi>Q</mi></math> and an upper triangular matrix <math><mi>R</mi></math>: <math><mrow><mi>A</mi><mo>=</mo><mi>Q</mi><mi>R</mi></mrow></math>.</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An orthogonal matrix has the property <math><mrow><msup><mi>Q</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>Q</mi><mo>=</mo><mi>I</mi></mrow></math>. Its columns are orthonormal vectors. Multiplying by <math><mi>Q</mi></math> preserves lengths and angles.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>A = Q @ R\n\nQ has orthonormal columns: Q^T Q = I\nR is upper triangular\n\nTo solve Ax = b:\n  QRx = b\n  Rx = Q^T b    (just multiply by Q^T, no inversion needed)\n  Back substitute to get x.\n</code></pre>",
+      "lines": [
+        171,
+        181
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>QR is numerically more stable than LU for solving least-squares problems. The Gram-Schmidt process builds <math><mi>Q</mi></math> column by column:</p>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Given columns a1, a2, ... of A:\n\nq1 = a1 / ||a1||\n\nq2 = a2 - (a2 . q1) * q1        (subtract projection onto q1)\nq2 = q2 / ||q2||                (normalize)\n\nq3 = a3 - (a3 . q1) * q1 - (a3 . q2) * q2\nq3 = q3 / ||q3||\n\nR[i][j] = qi . aj    for i &lt;= j\n</code></pre>",
+      "lines": [
+        185,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each step removes the component along all previous <math><mi>q</mi></math> vectors, leaving only the new orthogonal direction.</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cholesky decomposition</h3>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When <math><mi>A</mi></math> is symmetric (<math><mrow><mi>A</mi><mo>=</mo><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup></mrow></math>) and positive definite (all eigenvalues positive), you can factor it as <math><mrow><mi>A</mi><mo>=</mo><mi>L</mi><msup><mi>L</mi><mi class=\"tml-sml-pad\">T</mi></msup></mrow></math> where <math><mi>L</mi></math> is lower triangular. This is the Cholesky decomposition.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>A = L @ L^T\n\n| 4  2 |   | 2  0 |   | 2  1 |\n| 2  5 | = | 1  2 | @ | 0  2 |\n\nL[i][i] = sqrt(A[i][i] - sum(L[i][k]^2 for k &lt; i))\nL[i][j] = (A[i][j] - sum(L[i][k]*L[j][k] for k &lt; j)) / L[j][j]    for i &gt; j\n</code></pre>",
+      "lines": [
+        205,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cholesky is twice as fast as LU and requires half the storage. It only works for symmetric positive definite matrices, but those show up constantly:</p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Covariance matrices are symmetric positive semi-definite (positive definite with regularization).</li></ul>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The kernel matrix in Gaussian processes is symmetric positive definite.</li></ul>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The Hessian of a convex function at a minimum is symmetric positive definite.</li></ul>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>A</mi></mrow></math> is always symmetric positive semi-definite.</li></ul>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In Gaussian processes, you factor the kernel matrix <math><mi>K</mi></math> with Cholesky, then solve <math><mrow><mi>K</mi><mi>α</mi><mo>=</mo><mi>y</mi></mrow></math> to get the predictive mean. The Cholesky factor also gives you the log-determinant for the marginal likelihood: <math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mrow><mi>det</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>K</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>2</mn><mo movablelimits=\"false\">∑</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>diag</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>L</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Least squares: when Ax = b has no exact solution</h3>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mi>A</mi></math> is <math><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></math> with <math><mrow><mi>m</mi><mo>&gt;</mo><mi>n</mi></mrow></math> (more equations than unknowns), the system is overdetermined. There is no exact solution. Instead, you minimize the squared error:</p>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>minimize ||Ax - b||^2\n\nThis is the sum of squared residuals:\n  sum((A[i,:] @ x - b[i])^2 for i in range(m))\n</code></pre>",
+      "lines": [
+        228,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The minimizer satisfies the normal equations:</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>A</mi><mi>x</mi><mo>=</mo><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>b</mi></mrow></math>",
+      "lines": [
+        237,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Derivation: expand <math><mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>A</mi><mi>x</mi><mo>−</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mi>x</mi><mo>−</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>T</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mi>x</mi><mo>−</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mi class=\"tml-sml-pad\">T</mi></msup><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>A</mi><mi>x</mi><mo>−</mo><mn>2</mn><msup><mi>x</mi><mi class=\"tml-sml-pad\">T</mi></msup><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>b</mi><mo>+</mo><msup><mi>b</mi><mi>T</mi></msup><mi>b</mi></mrow></math>. Take the gradient with respect to <math><mi>x</mi></math>, set it to zero: <math><mrow><mn>2</mn><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>A</mi><mi>x</mi><mo>−</mo><mn>2</mn><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>b</mi><mo>=</mo><mn>0</mn></mrow></math>.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Original system (overdetermined, 4 equations, 2 unknowns):\n| 1  1 |         | 3 |\n| 1  2 | x     = | 5 |       No exact x satisfies all 4 equations.\n| 1  3 |         | 6 |\n| 1  4 |         | 8 |\n\nNormal equations:\nA^T A = | 4  10 |    A^T b = | 22 |\n        | 10 30 |            | 63 |\n\nSolve: x = [1.5, 1.7]\n\nThis is linear regression. x[0] is the intercept, x[1] is the slope.\n</code></pre>",
+      "lines": [
+        243,
+        257
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Normal equations = linear regression</h3>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The connection is exact. In linear regression, your data matrix <math><mi>X</mi></math> has one row per sample and one column per feature. Your target vector <math><mi>y</mi></math> has one entry per sample. The weight vector <math><mi>w</mi></math> satisfies:</p>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mi>w</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        263,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the closed-form solution to linear regression. Every call to <code>sklearn.linear_model.LinearRegression.fit()</code> computes this (or an equivalent via QR or SVD).</p>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add a regularization term <math><mrow><mi>λ</mi><mi>I</mi></mrow></math> to the matrix and you get ridge regression:</p>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo>+</mo><mi>λ</mi><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>w</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo>+</mo><mi>λ</mi><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        274,
+        279
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The regularization makes the matrix better conditioned (easier to invert accurately) and prevents overfitting by shrinking the weights toward zero. The matrix <math><mrow><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo>+</mo><mi>λ</mi><mi>I</mi></mrow></math> is always symmetric positive definite when <math><mrow><mi>λ</mi><mo>&gt;</mo><mn>0</mn></mrow></math>, so you can use Cholesky to solve it.</p>",
+      "lines": [
+        281,
+        281
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Pseudoinverse (Moore-Penrose)</h3>",
+      "lines": [
+        283,
+        283
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pseudoinverse <math><msup><mi>A</mi><mo form=\"prefix\" stretchy=\"false\" class=\"tml-lrg-pad\">+</mo></msup></math> generalizes matrix inversion to non-square and singular matrices. For any matrix <math><mi>A</mi></math>:</p>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>x</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mi>A</mi><mo form=\"prefix\" stretchy=\"false\" class=\"tml-lrg-pad\">+</mo></msup><mi>b</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>where </mtext><msup><mi>A</mi><mo class=\"tml-lrg-pad\">+</mo></msup></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>V</mi><msup><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><mo>+</mo></msup><msup><mi>U</mi><mi class=\"tml-sml-pad\">T</mi></msup><mspace width=\"1em\"></mspace><mtext>(computed via SVD)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        287,
+        292
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><msup><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><mo form=\"prefix\" stretchy=\"false\">+</mo></msup></math> is formed by taking the reciprocal of each nonzero singular value and transposing the result. If <math><mrow><mi>A</mi><mo>=</mo><mi>U</mi><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><msup><mi>V</mi><mi>T</mi></msup></mrow></math>, then <math><mrow><msup><mi>A</mi><mo form=\"prefix\" stretchy=\"false\" class=\"tml-lrg-pad\">+</mo></msup><mo>=</mo><mi>V</mi><msup><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><mo>+</mo></msup><msup><mi>U</mi><mi class=\"tml-sml-pad\">T</mi></msup></mrow></math>.</p>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>A = U Sigma V^T        (SVD)\n\nSigma = | 5  0 |       Sigma+ = | 1/5  0  0 |\n        | 0  2 |                | 0  1/2  0 |\n        | 0  0 |\n\nA+ = V Sigma+ U^T\n</code></pre>",
+      "lines": [
+        296,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pseudoinverse gives the minimum-norm least-squares solution. If the system has:</p>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>One solution: <math><mrow><msup><mi>A</mi><mo form=\"prefix\" stretchy=\"false\" class=\"tml-lrg-pad\">+</mo></msup><mi>b</mi></mrow></math> gives it.</li></ul>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No solution: <math><mrow><msup><mi>A</mi><mo form=\"prefix\" stretchy=\"false\" class=\"tml-lrg-pad\">+</mo></msup><mi>b</mi></mrow></math> gives the least-squares solution.</li></ul>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Infinite solutions: <math><mrow><msup><mi>A</mi><mo form=\"prefix\" stretchy=\"false\" class=\"tml-lrg-pad\">+</mo></msup><mi>b</mi></mrow></math> gives the one with the smallest <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></math>.</li></ul>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NumPy's <code>np.linalg.lstsq</code> and <code>np.linalg.pinv</code> both use the SVD internally.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Condition number</h3>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The condition number measures how sensitive the solution is to small changes in the input. For a matrix <math><mi>A</mi></math>, the condition number is:</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>κ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><msup><mi>A</mi><mrow class=\"tml-lrg-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mo>=</mo><mfrac><msub><mi>σ</mi><mrow><mi>max</mi><mo>⁡</mo></mrow></msub><msub><mi>σ</mi><mrow><mi>min</mi><mo>⁡</mo></mrow></msub></mfrac></mrow></math>",
+      "lines": [
+        317,
+        319
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><msub><mi>σ</mi><mrow><mi>max</mi><mo>⁡</mo></mrow></msub></math> and <math><msub><mi>σ</mi><mrow><mi>min</mi><mo>⁡</mo></mrow></msub></math> are the largest and smallest singular values.</p>",
+      "lines": [
+        321,
+        321
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Well-conditioned (kappa ~ 1):        Ill-conditioned (kappa ~ 10^15):\nSmall change in b --&gt;                Small change in b --&gt;\nsmall change in x                    huge change in x\n\n| 2  0 |   kappa = 2/1 = 2          | 1   1          |   kappa ~ 10^15\n| 0  1 |   safe to solve            | 1   1+10^(-15) |   solution is garbage\n</code></pre>",
+      "lines": [
+        323,
+        330
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rules of thumb:</p>",
+      "lines": [
+        332,
+        332
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>κ</mi><mo>&lt;</mo><mn>100</mn></mrow></math>: safe, solution is accurate.</li></ul>",
+      "lines": [
+        333,
+        333
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>κ</mi><mo>≈</mo><msup><mn>10</mn><mi>k</mi></msup></mrow></math>: you lose about <math><mi>k</mi></math> digits of precision from your floating-point arithmetic.</li></ul>",
+      "lines": [
+        334,
+        334
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>κ</mi><mo>≈</mo><msup><mn>10</mn><mn>16</mn></msup></mrow></math> (for float64): the solution is meaningless. The matrix is effectively singular.</li></ul>",
+      "lines": [
+        335,
+        335
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML, ill-conditioning happens when features are nearly collinear. Regularization (adding <math><mrow><mi>λ</mi><mi>I</mi></mrow></math>) improves the condition number from <math><mrow><msub><mi>σ</mi><mrow><mi>max</mi><mo>⁡</mo></mrow></msub><mi>/</mi><msub><mi>σ</mi><mrow><mi>min</mi><mo>⁡</mo></mrow></msub></mrow></math> to <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>σ</mi><mrow><mi>max</mi><mo>⁡</mo></mrow></msub><mo>+</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>σ</mi><mrow><mi>min</mi><mo>⁡</mo></mrow></msub><mo>+</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        337,
+        337
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Iterative methods: conjugate gradient</h3>",
+      "lines": [
+        339,
+        339
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For very large sparse systems (millions of unknowns), direct methods like LU or Cholesky are too expensive. Iterative methods approximate the solution by improving a guess over many iterations.</p>",
+      "lines": [
+        341,
+        341
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Conjugate gradient (CG) solves <math><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math> when <math><mi>A</mi></math> is symmetric positive definite. It finds the exact solution in at most <math><mi>n</mi></math> iterations (in exact arithmetic), but typically converges much faster if the eigenvalues of <math><mi>A</mi></math> are clustered.</p>",
+      "lines": [
+        343,
+        343
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Algorithm sketch:\n  x0 = initial guess (often zero)\n  r0 = b - A x0           (residual)\n  p0 = r0                 (search direction)\n\n  For k = 0, 1, 2, ...:\n    alpha = (rk . rk) / (pk . A pk)\n    x_{k+1} = xk + alpha * pk\n    r_{k+1} = rk - alpha * A pk\n    beta = (r_{k+1} . r_{k+1}) / (rk . rk)\n    p_{k+1} = r_{k+1} + beta * pk\n    if ||r_{k+1}|| &lt; tolerance: stop\n</code></pre>",
+      "lines": [
+        345,
+        358
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CG is used in:</p>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Large-scale optimization (Newton-CG method)</li></ul>",
+      "lines": [
+        361,
+        361
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Solving PDE discretizations</li></ul>",
+      "lines": [
+        362,
+        362
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Kernel methods where the kernel matrix is too large to factor</li></ul>",
+      "lines": [
+        363,
+        363
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Preconditioning for other iterative solvers</li></ul>",
+      "lines": [
+        364,
+        364
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The convergence rate depends on the condition number. Better conditioned systems converge faster, which is another reason regularization helps.</p>",
+      "lines": [
+        366,
+        366
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The full picture: which method when</h3>",
+      "lines": [
+        368,
+        368
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Requirements</th>\n<th>Cost</th>\n<th>Use case</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Gaussian elimination</td>\n<td>Square, nonsingular <math><mi>A</mi></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>One-off solve of a square system</td>\n</tr>\n<tr>\n<td>LU decomposition</td>\n<td>Square, nonsingular <math><mi>A</mi></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> factor + <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> solve</td>\n<td>Multiple solves with the same <math><mi>A</mi></math></td>\n</tr>\n<tr>\n<td>QR decomposition</td>\n<td>Any <math><mi>A</mi></math> (<math><mrow><mi>m</mi><mo>≥</mo><mi>n</mi></mrow></math>)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Least squares, numerically stable</td>\n</tr>\n<tr>\n<td>Cholesky</td>\n<td>Symmetric positive definite <math><mi>A</mi></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mi>/</mi><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Covariance matrices, Gaussian processes, ridge regression</td>\n</tr>\n<tr>\n<td>Normal equations</td>\n<td>Overdetermined (<math><mrow><mi>m</mi><mo>&gt;</mo><mi>n</mi></mrow></math>)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msup><mi>n</mi><mn>2</mn></msup><mo>+</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Linear regression (small <math><mi>n</mi></math>)</td>\n</tr>\n<tr>\n<td>SVD / pseudoinverse</td>\n<td>Any <math><mi>A</mi></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Rank-deficient systems, minimum-norm solutions</td>\n</tr>\n<tr>\n<td>Conjugate gradient</td>\n<td>Symmetric positive definite, sparse <math><mi>A</mi></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>k</mi><mo>⋅</mo><mtext>nnz</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Large sparse systems, <math><mi>k</mi></math> = iterations</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        370,
+        378
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Connection to ML</h3>",
+      "lines": [
+        380,
+        380
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every method in this lesson appears in production ML:</p>",
+      "lines": [
+        382,
+        382
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Linear regression.</strong> The closed-form solution solves the normal equations <math><mrow><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mi>w</mi><mo>=</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></math>. This is done via Cholesky (if <math><mi>n</mi></math> is small) or QR (if numerical stability matters) or SVD (if the matrix might be rank-deficient).</p>",
+      "lines": [
+        384,
+        384
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Ridge regression.</strong> Adds <math><mrow><mi>λ</mi><mi>I</mi></mrow></math> to <math><mrow><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi></mrow></math>. The regularized system <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo>+</mo><mi>λ</mi><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>w</mi><mo>=</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></math> is always solvable via Cholesky because <math><mrow><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo>+</mo><mi>λ</mi><mi>I</mi></mrow></math> is symmetric positive definite for <math><mrow><mi>λ</mi><mo>&gt;</mo><mn>0</mn></mrow></math>.</p>",
+      "lines": [
+        386,
+        386
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gaussian processes.</strong> The predictive mean requires solving <math><mrow><mi>K</mi><mi>α</mi><mo>=</mo><mi>y</mi></mrow></math> where <math><mi>K</mi></math> is the kernel matrix. Cholesky factorization of <math><mi>K</mi></math> is the standard approach. The log marginal likelihood uses <math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mrow><mi>det</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>K</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>2</mn><mo movablelimits=\"false\">∑</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>diag</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>L</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Neural network initialization.</strong> Orthogonal initialization uses QR decomposition to create weight matrices whose columns are orthonormal. This prevents signal collapse in deep networks.</p>",
+      "lines": [
+        390,
+        390
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Preconditioning.</strong> Large-scale optimizers use incomplete Cholesky or incomplete LU as preconditioners for conjugate gradient solvers.</p>",
+      "lines": [
+        392,
+        392
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Feature engineering.</strong> The condition number of <math><mrow><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi></mrow></math> tells you if your features are collinear. If <math><mi>κ</mi></math> is large, drop features or add regularization.</p>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-17/p01-U125--linear-system-conditioning.webp\" width=\"1280\" height=\"800\" alt=\"linear-system-conditioning\" loading=\"lazy\"><figcaption>linear-system-conditioning</figcaption></figure>",
+      "lines": [
+        396,
+        398
+      ],
+      "asset": "book/assets/p01-17/p01-U125--linear-system-conditioning.webp"
+    }
+  ]
+}

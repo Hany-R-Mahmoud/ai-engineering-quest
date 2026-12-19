@@ -1,0 +1,95 @@
+{
+  "id": "p05-U033",
+  "heading": "Use It",
+  "header": "<p>The canonical NLP task. Most of what you need to know about classical text classification shows up here.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 2 · 14 (Naive Bayes)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>scikit-learn does it in six lines, correctly.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import Pipeline\n\npipe = Pipeline([\n    (&quot;tfidf&quot;, TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True, stop_words=None)),\n    (&quot;clf&quot;, LogisticRegression(C=1.0, max_iter=1000)),\n])\npipe.fit(X_train, y_train)\nprint(pipe.score(X_test, y_test))\n</code></pre>",
+      "lines": [
+        190,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three things to notice. <code>stop_words=None</code> keeps negations. <code>ngram_range=(1, 2)</code> adds bigrams so <code>not good</code> becomes a feature (scikit-learn joins the two words with a space). <code>sublinear_tf=True</code> dampens repeated words. These three flags are the difference between a 75%-accurate baseline and an 85%-accurate baseline on SST-2.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to reach for a transformer</h3>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sarcasm detection. Classical models fail here. Period.</li></ul>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Long reviews where sentiment shifts mid-document.</li></ul>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Aspect-based sentiment. &quot;Camera was great but battery was terrible.&quot; You need to attribute sentiment to aspects. Transformers or structured output models only.</li></ul>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Non-English, low-resource languages. Multilingual BERT gives you a zero-shot baseline for free.</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you need any of the above, skip ahead to phase 7 (transformers deep dive). Otherwise, Naive Bayes or logistic regression on TF-IDF plus bigrams plus negation handling is your 2026 production baseline.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The reproducibility trap (again)</h3>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Retraining sentiment models is routine. Re-evaluating them is not. Accuracy numbers reported in papers use specific splits, specific preprocessing, specific tokenizers. If you compare your new model to a baseline without using the identical pipeline, you will get misleading deltas. Always regenerate the baseline on your pipeline, not the paper's number.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    }
+  ]
+}

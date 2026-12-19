@@ -1,0 +1,312 @@
+{
+  "id": "p04-U044",
+  "heading": "The Concept",
+  "header": "<p>Detection is classification plus regression, run at every position in a feature map, then cleaned up with non-maximum suppression.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 05 (Transfer Learning)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Detection as dense prediction</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A classifier outputs C numbers per image. A YOLO-style detector outputs <code>(S x S x (5 + C))</code> numbers per image, where S is the spatial grid size.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Input 416x416 RGB&quot;] --&gt; BB[&quot;Backbone&lt;br/&gt;(ResNet, DarkNet, ...)&quot;]\n    BB --&gt; FM[&quot;Feature map&lt;br/&gt;(C_feat, 13, 13)&quot;]\n    FM --&gt; HEAD[&quot;Detection head&lt;br/&gt;(1x1 convs)&quot;]\n    HEAD --&gt; OUT[&quot;Output tensor&lt;br/&gt;(13, 13, B * (5 + C))&quot;]\n    OUT --&gt; DEC[&quot;Decode&lt;br/&gt;(grid + sigmoid + exp)&quot;]\n    DEC --&gt; NMS[&quot;Non-max suppression&quot;]\n    NMS --&gt; RESULT[&quot;Final boxes&quot;]\n\n    style IMG fill:#dbeafe,stroke:#2563eb\n    style HEAD fill:#fef3c7,stroke:#d97706\n    style NMS fill:#fecaca,stroke:#dc2626\n    style RESULT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        31,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each of the <code>S * S</code> grid cells predicts <code>B</code> boxes. For each box:</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>4 numbers describe geometry: <code>tx, ty, tw, th</code>.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>1 number is the objectness score: &quot;is there an object centred in this cell?&quot;</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>C numbers are class probabilities.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Total per cell: <code>B * (5 + C)</code>. For VOC with <code>S=13, B=2, C=20</code>, that is 50 numbers per cell.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why grids and anchors</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plain regression would predict <code>(x, y, w, h)</code> for every object as an absolute coordinate. That is hard for a conv network because translating the image should not translate all predictions by the same amount — each object is spatially anchored. The grid answers this by assigning each ground-truth box to the grid cell its centre falls in; only that cell is responsible for that object.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anchors address a second problem. A 3x3 conv cannot easily regress a 500-pixel-wide box out of a 16-pixel receptive field feature cell. Instead, we pre-define <code>B</code> prior box shapes (anchors) per cell and predict small deltas from each anchor. The model learns to pick the right anchor and nudge it rather than regress from nothing.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Anchor box priors (example for 416x416 input):\n\n  small:   (30,  60)\n  medium:  (75,  170)\n  large:   (200, 380)\n\nAt each grid cell, every anchor emits (tx, ty, tw, th, obj, c_1, ..., c_C).\n</code></pre>",
+      "lines": [
+        61,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern detectors often use FPN with different anchor sets per resolution — small anchors on shallow high-resolution maps, large anchors on deep low-resolution maps. Same idea, more scales.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Decoding predictions</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The raw <code>tx, ty, tw, th</code> are not box coordinates; they are regression targets to be transformed before plotting:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>centre </mtext><mi>x</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>t</mi><mi>x</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msub><mtext>cell</mtext><mi>x</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>stride</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>centre </mtext><mi>y</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>t</mi><mi>y</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msub><mtext>cell</mtext><mi>y</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>stride</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>width</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mtext>anchor</mtext><mi>w</mi></msub><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>t</mi><mi>w</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>height</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mtext>anchor</mtext><mi>h</mi></msub><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>t</mi><mi>h</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        77,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>sigmoid</code> keeps centre offsets inside the cell. <code>exp</code> lets the width scale freely from the anchor without a sign flip. <code>stride</code> scales the grid coordinates back to pixels. This decode step is the same in every YOLO version since v2.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>IoU</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Detection's universal similarity metric between two boxes:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mpadded lspace=\"0\"><mi>IoU</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mo separator=\"true\">,</mo><mi>B</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>area</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mo>∩</mo><mi>B</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>area</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mo>∪</mo><mi>B</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        92,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mpadded lspace=\"0\"><mi>IoU</mi></mpadded><mo>=</mo><mn>1</mn></mrow></math> means identical; <math><mrow><mpadded lspace=\"0\"><mi>IoU</mi></mpadded><mo>=</mo><mn>0</mn></mrow></math> means no overlap. IoU between the prediction and the ground-truth box is what decides whether a prediction counts as a true positive (typically <math><mrow><mpadded lspace=\"0\"><mi>IoU</mi></mpadded><mo>≥</mo><mn>0.5</mn></mrow></math>). IoU between two predictions is what NMS uses to deduplicate.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Non-maximum suppression</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A conv network trained on adjacent anchors will often predict overlapping boxes for the same object. NMS keeps the highest-confidence prediction and deletes any other prediction with IoU above a threshold.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>NMS(boxes, scores, iou_threshold):\n    sort boxes by score descending\n    keep = []\n    while boxes not empty:\n        pick the top-scoring box, add to keep\n        remove every box with IoU &gt; iou_threshold to the picked box\n    return keep\n</code></pre>",
+      "lines": [
+        102,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Typical threshold: 0.45 for object detection. Recent detectors replace standard NMS with <code>soft-NMS</code>, <code>DIoU-NMS</code>, or learn the suppression directly (RT-DETR) but the structural purpose is the same.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The loss</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>YOLO loss is three losses added with weights:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>L</mi><mo>=</mo><mrow></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>λ</mi><mtext>coord</mtext></msub><mo>⋅</mo><msub><mi>L</mi><mtext>box</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>pred</mtext><mo separator=\"true\">,</mo><mtext>target</mtext><mo separator=\"true\">,</mo><mtext>where obj</mtext><mo>=</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mo form=\"prefix\" stretchy=\"false\">+</mo><mrow></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>λ</mi><mtext>obj</mtext></msub><mo>⋅</mo><msub><mi>L</mi><mtext>obj</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>pred</mtext><mo separator=\"true\">,</mo><mn>1</mn><mo separator=\"true\">,</mo><mtext>where obj</mtext><mo>=</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mo form=\"prefix\" stretchy=\"false\">+</mo><mrow></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>λ</mi><mtext>noobj</mtext></msub><mo>⋅</mo><msub><mi>L</mi><mtext>obj</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>pred</mtext><mo separator=\"true\">,</mo><mn>0</mn><mo separator=\"true\">,</mo><mtext>where obj</mtext><mo>=</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mo form=\"prefix\" stretchy=\"false\">+</mo><mrow></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>λ</mi><mtext>cls</mtext></msub><mo>⋅</mo><msub><mi>L</mi><mtext>cls</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>pred</mtext><mo separator=\"true\">,</mo><mtext>target</mtext><mo separator=\"true\">,</mo><mtext>where obj</mtext><mo>=</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        118,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Only cells that contain an object contribute to the box-regression and classification losses. Cells without objects contribute only to the objectness loss (teaching the model to stay silent). <code>lambda_noobj</code> is usually small (~0.5) because the vast majority of cells are empty and would otherwise dominate the total loss.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern variants swap MSE box loss for CIoU / DIoU (which optimise IoU directly), use focal loss for class imbalance, and balance objectness with quality focal loss. The three-component structure is unchanged.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Detection metrics</h3>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Accuracy does not transfer to detection. Four numbers that do:</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Precision@IoU=0.5</strong> — of the predictions counted as positives, how many are actually correct.</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Recall@IoU=0.5</strong> — of the real objects, how many did we find.</li></ul>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AP@0.5</strong> — precision-recall curve area at IoU threshold 0.5; one number per class.</li></ul>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>mAP@0.5:0.95</strong> — average of AP over IoU thresholds 0.5, 0.55, ..., 0.95. The COCO metric; strictest and most informative.</li></ul>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Report all four. A detector that is strong on mAP@0.5 but weak on mAP@0.5:0.95 is localising roughly but not tightly; fix with better box-regression loss. A detector with high precision and low recall is too conservative; lower the confidence threshold or increase the objectness weight.</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-06/p04-U044--object-detection-nms.webp\" width=\"1280\" height=\"800\" alt=\"object-detection-nms\" loading=\"lazy\"><figcaption>object-detection-nms</figcaption></figure>",
+      "lines": [
+        142,
+        144
+      ],
+      "asset": "book/assets/p04-06/p04-U044--object-detection-nms.webp"
+    }
+  ]
+}

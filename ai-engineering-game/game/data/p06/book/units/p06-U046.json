@@ -1,0 +1,127 @@
+{
+  "id": "p06-U046",
+  "heading": "Build It",
+  "header": "<p>ASR inverts speech to text; TTS inverts text to speech. The 2026 stack is three parts: text → tokens, tokens → mel, mel → waveform. Each part has a default model that fits in a laptop.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 09 (Seq2Seq), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: phonemize input</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from phonemizer import phonemize\nph = phonemize(&quot;Hello world&quot;, language=&quot;en-us&quot;, backend=&quot;espeak&quot;)\n# 'həloʊ wɜːld'\n</code></pre>",
+      "lines": [
+        77,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Phonemes are the universal bridge. Avoid feeding raw text to anything below VITS-level quality.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: run Kokoro (2026 CPU default)</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from kokoro import KPipeline\ntts = KPipeline(lang_code=&quot;a&quot;)  # &quot;a&quot; = American English\naudio, sr = tts(&quot;Please remind me to water the plants at 6 pm.&quot;, voice=&quot;af_bella&quot;)\n# audio: float32 tensor, sr=24000\n</code></pre>",
+      "lines": [
+        87,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Runs offline, single file, 82M params.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: run F5-TTS with voice cloning</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from f5_tts.api import F5TTS\ntts = F5TTS()\nwav = tts.infer(\n    ref_file=&quot;my_voice_5s.wav&quot;,\n    ref_text=&quot;The quick brown fox jumps over the lazy dog.&quot;,\n    gen_text=&quot;Please remind me to water the plants.&quot;,\n)\n</code></pre>",
+      "lines": [
+        98,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pass a 5-second reference clip + its transcript; F5 clones prosody and timbre.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: HiFi-GAN vocoder from scratch</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Too big to fit in a tutorial script, but the shape is:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class HiFiGAN(nn.Module):\n    def __init__(self, mel_channels=80, upsample_rates=[8, 8, 2, 2]):\n        super().__init__()\n        # 4 upsample blocks, total 256x to go from mel-rate to audio-rate\n        ...\n    def forward(self, mel):\n        return self.blocks(mel)  # -&gt; waveform\n</code></pre>",
+      "lines": [
+        114,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training: adversarial (discriminator on short windows) + mel-spectrogram reconstruction loss + feature-matching loss. Commoditized — use pretrained checkpoints from <code>hifi-gan</code> repo or nvidia-NeMo.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: the full pipeline (pseudocode)</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>text = &quot;Please remind me at 6 pm.&quot;\nphones = phonemize(text)\nmel = acoustic_model(phones, speaker=alice)      # [T, 80]\nwav = vocoder(mel)                                # [T * 256]\nsoundfile.write(&quot;out.wav&quot;, wav, 24000)\n</code></pre>",
+      "lines": [
+        128,
+        134
+      ]
+    }
+  ]
+}

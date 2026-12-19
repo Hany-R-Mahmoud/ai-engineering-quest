@@ -1,0 +1,23 @@
+{
+  "id": "p17-U046",
+  "heading": "Use It",
+  "header": "<p>Treat the KV cache as a first-class, reusable resource stored in a radix tree, and scheduling changes with it: instead of FCFS (first-come, first-served), vLLM's default policy, a cache-aware scheduler prioritizes requests with longer shared prefixes — effectively a depth-first radix traversal so hot branches stay resident in HBM. SGLang is the engine that built serving around this idea, though its shipped default policy is <code>fcfs</code> and longest-prefix scheduling needs <code>--schedule-policy lpm</code> (checked against SGLang v1.0.0, December 2026). Its paper reports up to 6.4x higher throughput than the 2023 baseline systems across its benchmark tasks, with cache hit rates from 50% to 99%. SGLang's documentation says it runs on more than 400,000 GPUs. The gotcha is that the gain evaporates when prefix ordering is inconsistent — ordering is the engineer's lever.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy radix-tree cache + cache-aware scheduler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a toy radix-tree KV cache plus a scheduler with two policies: FCFS and cache-aware. Runs the same workload through both, reports prefix-cache hit rate and throughput delta. Then runs a &quot;scrambled ordering&quot; workload to show the gain collapse.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <a href=\"https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?workload=shared&amp;shared=4096\" target=\"_blank\" rel=\"noopener noreferrer\">Inside an LLM Serving GPU</a> machine shows the radix cache on a real L4 run. Four groups each have their own 4,096-token system prompt. The first request of a group computes its prompt. While that prompt stays in the cache, later requests of the group compute only the 128-token question. Switch the radix cache off to see the median first token go from 479 ms to 14,706 ms.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    }
+  ]
+}

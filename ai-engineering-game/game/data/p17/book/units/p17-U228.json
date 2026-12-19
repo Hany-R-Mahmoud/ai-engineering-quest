@@ -1,0 +1,191 @@
+{
+  "id": "p17-U228",
+  "heading": "Build It (part 1 of 2)",
+  "header": "<p>A model demo has one contract: an input, a model call, and an output. Put a limit on each part before you share the link.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 13 (Building a Production LLM Application), Phase 17 · 08 (Inference Metrics), Phase 17 · 19 (AI Gateways)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>Build It</h2>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code is one file, <code>code/main.py</code>, with no dependencies outside the standard library. Run the self-test first:</p>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py\nnpx tsx code/main.ts\n</code></pre>",
+      "lines": [
+        208,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The self-test checks the validator, the token bucket, the stream format, and one real HTTP round trip. It starts the server on a free port, sends three requests, stops the server, and exits. Start the server for a browser only when you need it:</p>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py --serve\nnpx tsx code/main.ts --serve\n</code></pre>",
+      "lines": [
+        215,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Open <code>http://127.0.0.1:8000</code> in a browser. Press Ctrl+C to stop the server.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The model call</h3>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model is a toy keyword counter. It labels text as positive, negative, or neutral. It also produces a short reply, one token at a time.</p>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def classify(text):\n    words = WORD_RE.findall(text.lower())\n    positive = sum(1 for word in words if word in POSITIVE)\n    negative = sum(1 for word in words if word in NEGATIVE)\n    score = (positive - negative) / max(1, positive + negative)\n    if score &gt; 0:\n        label = &quot;positive&quot;\n    elif score &lt; 0:\n        label = &quot;negative&quot;\n    else:\n        label = &quot;neutral&quot;\n    return {&quot;label&quot;: label, &quot;score&quot;: round(score, 3), &quot;positive_cues&quot;: positive,\n            &quot;negative_cues&quot;: negative, &quot;words&quot;: len(words)}\n\n\ndef generate(text):\n    result = classify(text)\n    reply = (\n        f&quot;Label: {result['label']}. Positive cues: {result['positive_cues']}. &quot;\n        f&quot;Negative cues: {result['negative_cues']}. Words read: {result['words']}.&quot;\n    )\n    parts = reply.split(&quot; &quot;)\n    yield parts[0]\n    for part in parts[1:]:\n        yield &quot; &quot; + part\n</code></pre>",
+      "lines": [
+        226,
+        252
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A real model replaces <code>generate</code> and nothing else. Put an API call or a local model inside it. Keep the signature: a string goes in, and tokens come out. The validator, the limits, and the page stay the same.</p>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Validation and error responses</h3>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One exception class carries every error. It holds the HTTP status, a stable code, a message, a hint, and optional response headers.</p>",
+      "lines": [
+        258,
+        258
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class DemoError(Exception):\n    def __init__(self, status, code, message, hint, headers=None):\n        super().__init__(message)\n        self.status = status\n        self.code = code\n        self.message = message\n        self.hint = hint\n        self.headers = dict(headers or {})\n\n\ndef validate_text(payload, max_chars=MAX_CHARS):\n    if &quot;text&quot; not in payload:\n        raise DemoError(422, &quot;missing_text&quot;, 'The field &quot;text&quot; is missing.', 'Add a &quot;text&quot; field with your input.')\n    text = payload[&quot;text&quot;]\n    if not isinstance(text, str):\n        raise DemoError(422, &quot;text_not_string&quot;, 'The field &quot;text&quot; is not a string.', &quot;Send the input as a string.&quot;)\n    text = text.strip()\n    if not text:\n        raise DemoError(422, &quot;empty_text&quot;, &quot;The text is empty.&quot;, &quot;Type a sentence or pick an example.&quot;)\n    if len(text) &gt; max_chars:\n        raise DemoError(422, &quot;text_too_long&quot;, f&quot;The text has {len(text)} characters. The limit is {max_chars}.&quot;,\n                        f&quot;Shorten the text to {max_chars} characters or fewer.&quot;)\n    if CONTROL_RE.search(text):\n        raise DemoError(422, &quot;control_characters&quot;, &quot;The text contains control characters.&quot;,\n                        &quot;Remove the hidden characters, then send the text again.&quot;)\n    return text\n</code></pre>",
+      "lines": [
+        260,
+        287
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The validator removes leading and trailing white space first. A text of only spaces then fails as empty, and the hint tells the user what to type. <code>check_body_size</code> and <code>parse_json_body</code> use the same pattern for the 411, 413, 415, and 400 cases. <code>error_body</code> turns any <code>DemoError</code> into the JSON shape from the concept section.</p>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: The token bucket</h3>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TokenBucket:\n    def __init__(self, capacity, refill_per_second, now):\n        if capacity &lt; 1:\n            raise ValueError(&quot;capacity must be at least 1&quot;)\n        if refill_per_second &lt;= 0:\n            raise ValueError(&quot;refill_per_second must be positive&quot;)\n        self.capacity = float(capacity)\n        self.refill_per_second = float(refill_per_second)\n        self.tokens = float(capacity)\n        self.updated = now\n\n    def take(self, now, cost=1.0):\n        elapsed = max(0.0, now - self.updated)\n        self.tokens = min(self.capacity, self.tokens + elapsed * self.refill_per_second)\n        self.updated = now\n        if self.tokens &gt;= cost:\n            self.tokens -= cost\n            return 0.0\n        return (cost - self.tokens) / self.refill_per_second\n</code></pre>",
+      "lines": [
+        293,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>take</code> returns 0.0 when it accepts the request. Otherwise it returns the seconds until the bucket has enough tokens. The server rounds that value up and sends it in <code>Retry-After</code>.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>RateLimiter</code> keeps one bucket per client in an <code>OrderedDict</code>. A lock protects the dictionary, because <code>ThreadingHTTPServer</code> handles each request in its own thread. When the dictionary has more than <code>max_clients</code> entries, the limiter removes the client with the oldest request. A removed client gets a full bucket on its next request. Set <code>max_clients</code> above the number of active clients that you expect.</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The limiter takes a <code>clock</code> argument. The tests pass a <code>FakeClock</code>, so a test can move time forward by ten seconds with no wait. <code>UsageCap</code> uses the same clock pattern for the daily total. It counts calls in fixed windows of 86,400 seconds, and it returns the seconds until the next window when the count is full.</p>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: The stream</h3>",
+      "lines": [
+        321,
+        321
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sse_event(event, data):\n    payload = json.dumps(data, separators=(&quot;,&quot;, &quot;:&quot;), ensure_ascii=False)\n    return f&quot;event: {event}\\ndata: {payload}\\n\\n&quot;.encode(&quot;utf-8&quot;)\n\n\ndef stream_events(text, generate_fn=generate, delay=0.0, sleep=time.sleep):\n    count = 0\n    try:\n        for token in generate_fn(text):\n            yield sse_event(&quot;token&quot;, {&quot;index&quot;: count, &quot;text&quot;: token})\n            count += 1\n            if delay:\n                sleep(delay)\n    except Exception:\n        yield sse_event(&quot;error&quot;, MODEL_ERROR)\n        return\n    result = classify(text)\n    yield sse_event(&quot;done&quot;, {&quot;label&quot;: result[&quot;label&quot;], &quot;score&quot;: result[&quot;score&quot;], &quot;tokens&quot;: count})\n</code></pre>",
+      "lines": [
+        323,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>json.dumps</code> writes a newline inside a string as the two characters <code>\\n</code>. Each event therefore has one data line with no raw newline in it. A raw newline in the data would break the event format.</p>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The generator catches a model failure and sends an <code>error</code> event, because the server already sent the status line. The <code>delay</code> and <code>sleep</code> arguments slow the stream down for a browser, and they keep the tests fast.</p>",
+      "lines": [
+        346,
+        346
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "p01-U060",
+  "heading": "Build It",
+  "header": "<p>Training a neural network is nothing more than finding the bottom of a valley.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 04-05 (Derivatives, Gradients)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Define a test function</h3>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Rosenbrock function is a classic optimization benchmark. Its minimum is at (1, 1) inside a narrow curved valley that is easy to find but hard to follow.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo>+</mo><mn>100</mn><mo>⋅</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo>−</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></math>",
+      "lines": [
+        210,
+        212
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rosenbrock(params):\n    x, y = params\n    return (1 - x) ** 2 + 100 * (y - x ** 2) ** 2\n\ndef rosenbrock_gradient(params):\n    x, y = params\n    df_dx = -2 * (1 - x) + 200 * (y - x ** 2) * (-2 * x)\n    df_dy = 200 * (y - x ** 2)\n    return [df_dx, df_dy]\n</code></pre>",
+      "lines": [
+        214,
+        224
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Vanilla gradient descent</h3>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class GradientDescent:\n    def __init__(self, lr=0.001):\n        self.lr = lr\n\n    def step(self, params, grads):\n        return [p - self.lr * g for p, g in zip(params, grads)]\n</code></pre>",
+      "lines": [
+        228,
+        235
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: SGD with momentum</h3>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SGDMomentum:\n    def __init__(self, lr=0.001, momentum=0.9):\n        self.lr = lr\n        self.momentum = momentum\n        self.velocity = None\n\n    def step(self, params, grads):\n        if self.velocity is None:\n            self.velocity = [0.0] * len(params)\n        self.velocity = [\n            self.momentum * v + g\n            for v, g in zip(self.velocity, grads)\n        ]\n        return [p - self.lr * v for p, v in zip(params, self.velocity)]\n</code></pre>",
+      "lines": [
+        239,
+        254
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Adam</h3>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Adam:\n    def __init__(self, lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8):\n        self.lr = lr\n        self.beta1 = beta1\n        self.beta2 = beta2\n        self.epsilon = epsilon\n        self.m = None\n        self.v = None\n        self.t = 0\n\n    def step(self, params, grads):\n        if self.m is None:\n            self.m = [0.0] * len(params)\n            self.v = [0.0] * len(params)\n\n        self.t += 1\n\n        self.m = [\n            self.beta1 * m + (1 - self.beta1) * g\n            for m, g in zip(self.m, grads)\n        ]\n        self.v = [\n            self.beta2 * v + (1 - self.beta2) * g ** 2\n            for v, g in zip(self.v, grads)\n        ]\n\n        m_hat = [m / (1 - self.beta1 ** self.t) for m in self.m]\n        v_hat = [v / (1 - self.beta2 ** self.t) for v in self.v]\n\n        return [\n            p - self.lr * mh / (vh ** 0.5 + self.epsilon)\n            for p, mh, vh in zip(params, m_hat, v_hat)\n        ]\n</code></pre>",
+      "lines": [
+        258,
+        292
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Run and compare</h3>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def optimize(optimizer, func, grad_func, start, steps=5000):\n    params = list(start)\n    history = [params[:]]\n    for _ in range(steps):\n        grads = grad_func(params)\n        params = optimizer.step(params, grads)\n        history.append(params[:])\n    return history\n\nstart = [-1.0, 1.0]\n\ngd_history = optimize(GradientDescent(lr=0.0005), rosenbrock, rosenbrock_gradient, start)\nsgd_history = optimize(SGDMomentum(lr=0.0001, momentum=0.9), rosenbrock, rosenbrock_gradient, start)\nadam_history = optimize(Adam(lr=0.01), rosenbrock, rosenbrock_gradient, start)\n\nfor name, history in [(&quot;GD&quot;, gd_history), (&quot;SGD+M&quot;, sgd_history), (&quot;Adam&quot;, adam_history)]:\n    final = history[-1]\n    loss = rosenbrock(final)\n    print(f&quot;{name:6s} -&gt; x={final[0]:.6f}, y={final[1]:.6f}, loss={loss:.8f}&quot;)\n</code></pre>",
+      "lines": [
+        296,
+        316
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expected output: Adam converges fastest. SGD with momentum follows a smoother path. Vanilla GD makes slow progress along the narrow valley.</p>",
+      "lines": [
+        318,
+        318
+      ]
+    }
+  ]
+}

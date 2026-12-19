@@ -1,0 +1,30 @@
+/* Spec 7b: the Update notice and the phone safe areas. Loaded last; values come from tokens.css only. */
+
+/* the Update notice: one button over the free part of the top bar (left on a phone, centre on desktop), outside #app; icon only on a phone, the word stays for screen readers */
+.upd { position: fixed; z-index: 60; top: env(safe-area-inset-top); left: max(8px, env(safe-area-inset-left)); }
+.updbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--tap); min-height: var(--tap); padding: 0; border: var(--bw) solid var(--fg); border-radius: var(--r-full); background: var(--mint); color: var(--fg); font: 700 var(--fs-base)/1 var(--font-body); box-shadow: var(--shadow-sm); }
+.updbtn:active { box-shadow: none; translate: 1px 1px; }
+.updbtn:disabled { background: var(--muted); box-shadow: none; cursor: default; }
+.updtx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a 320 px bar has no free space: while the notice is up, the bar starts after the icon and drops its place chip (the rail shows the place) */
+@media (max-width: 360px) {
+  body:has(.upd) .bar { padding-left: calc(max(8px, env(safe-area-inset-left)) + var(--tap) + 4px); }
+  body:has(.upd) .bar .where { display: none; }
+}
+@media (min-width: 601px) {
+  .upd { left: 50%; translate: -50% 0; }
+  .updbtn { padding: 0 18px; }
+  .updtx { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
+/* safe areas (notch, rounded corners, home bar): the top bar, the order rail, the title plate. Zero insets leave every size as before. */
+.bar { height: calc(var(--bar-h) + var(--bw) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+.rail { height: calc(var(--rail-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+.skipnote { left: max(24px, env(safe-area-inset-left)); }
+.plate { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 600px) {
+  .bar { padding-right: max(8px, env(safe-area-inset-right)); padding-left: max(8px, env(safe-area-inset-left)); }
+}
+@media (min-width: 601px) {
+  .livebar .sheet { top: calc(var(--bar-h) + var(--bw) + 8px + env(safe-area-inset-top)); height: calc(100dvh - var(--bar-h) - var(--bw) - 20px - env(safe-area-inset-top)); }
+}

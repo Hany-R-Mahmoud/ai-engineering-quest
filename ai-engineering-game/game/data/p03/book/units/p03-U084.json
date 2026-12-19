@@ -1,0 +1,472 @@
+{
+  "id": "p03-U084",
+  "heading": "The Concept",
+  "header": "<p>You built the engine from pistons and crankshafts. Now learn the one everyone actually drives.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.10 (Build Your Own Mini Framework)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why PyTorch Won</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2015, TensorFlow required you to define a static computation graph before running anything. You built the graph, compiled it, then fed data through it. Debugging meant staring at graph visualizations. Changing the architecture meant rebuilding the graph from scratch.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch launched in 2017 with a different philosophy: eager execution. You write Python. It runs immediately. <code>y = model(x)</code> actually computes y right now, not &quot;add a node to a graph that will compute y later.&quot; This meant standard Python debugging tools worked. print() worked. pdb worked. if/else in your forward pass worked.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>By 2020, the market had spoken. PyTorch's share in ML research papers went from 7% (2017) to over 75% (2022). Meta, Google DeepMind, OpenAI, Anthropic, and Hugging Face all use PyTorch as their primary framework. TensorFlow 2.x adopted eager execution in response -- tacit admission that PyTorch's design was correct.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lesson: developer experience compounds. A framework that is 10% slower but 50% faster to debug wins every time.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tensors</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A tensor is a multi-dimensional array with three critical properties: shape, dtype, and device.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\n\nx = torch.zeros(3, 4)           # shape: (3, 4), dtype: float32, device: cpu\nx = torch.randn(2, 3, 224, 224) # batch of 2 RGB images, 224x224\nx = torch.tensor([1, 2, 3])     # from a Python list\n</code></pre>",
+      "lines": [
+        45,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Shape</strong> is the dimensionality. A scalar is shape (), a vector is (n,), a matrix is (m, n), a batch of images is (batch, channels, height, width).</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Dtype</strong> controls precision and memory.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>dtype</th>\n<th>Bits</th>\n<th>Range</th>\n<th>Use case</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>float32</td>\n<td>32</td>\n<td>~7 decimal digits</td>\n<td>Default training</td>\n</tr>\n<tr>\n<td>float16</td>\n<td>16</td>\n<td>~3.3 decimal digits</td>\n<td>Mixed precision</td>\n</tr>\n<tr>\n<td>bfloat16</td>\n<td>16</td>\n<td>Same range as float32, less precision</td>\n<td>LLM training</td>\n</tr>\n<tr>\n<td>int8</td>\n<td>8</td>\n<td>-128 to 127</td>\n<td>Quantized inference</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        57,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Device</strong> determines where computation happens.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)\nx = torch.randn(3, 4, device=device)\nx = x.to(&quot;cuda&quot;)\nx = x.cpu()\n</code></pre>",
+      "lines": [
+        66,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every operation requires all tensors on the same device. This is the #1 PyTorch error beginners hit: <code>RuntimeError: Expected all tensors to be on the same device</code>. Fix it by moving everything to the same device before computation.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Reshaping</strong> is constant-time -- it changes the metadata, not the data.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>x = torch.randn(2, 3, 4)\nx.view(2, 12)      # reshape to (2, 12) -- must be contiguous\nx.reshape(6, 4)    # reshape to (6, 4) -- works always\nx.permute(2, 0, 1) # reorder dimensions\nx.unsqueeze(0)     # add dimension: (1, 2, 3, 4)\nx.squeeze()        # remove size-1 dimensions\n</code></pre>",
+      "lines": [
+        77,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Autograd</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Your mini framework required you to implement backward() for every module. PyTorch does not. It records every operation on tensors into a directed acyclic graph (the computational graph) and then traverses that graph in reverse to compute gradients automatically.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    x[&quot;x (leaf)&quot;] --&gt; mul[&quot;*&quot;]\n    w[&quot;w (leaf, requires_grad)&quot;] --&gt; mul\n    mul --&gt; add[&quot;+&quot;]\n    b[&quot;b (leaf, requires_grad)&quot;] --&gt; add\n    add --&gt; loss[&quot;loss&quot;]\n    loss --&gt; |&quot;.backward()&quot;| add\n    add --&gt; |&quot;grad&quot;| b\n    add --&gt; |&quot;grad&quot;| mul\n    mul --&gt; |&quot;grad&quot;| w\n</code></pre>",
+      "lines": [
+        90,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key difference from your framework: PyTorch uses tape-based autodiff. Every operation appends to a &quot;tape&quot; during the forward pass. Calling <code>.backward()</code> replays the tape in reverse.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>x = torch.randn(3, requires_grad=True)\ny = x ** 2 + 3 * x\nz = y.sum()\nz.backward()\nprint(x.grad)  # dz/dx = 2x + 3\n</code></pre>",
+      "lines": [
+        105,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three rules of autograd:</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Only leaf tensors with <code>requires_grad=True</code> accumulate gradients</li></ol>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Gradients accumulate by default -- call <code>optimizer.zero_grad()</code> before each backward pass</li></ol>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><code>torch.no_grad()</code> disables gradient tracking (use during evaluation)</li></ol>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>nn.Module</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>nn.Module</code> is the base class for every neural network component in PyTorch. You already built this abstraction in Lesson 10. PyTorch's version adds automatic parameter registration, recursive module discovery, device management, and state dict serialization.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\n\nclass MLP(nn.Module):\n    def __init__(self, input_dim, hidden_dim, output_dim):\n        super().__init__()\n        self.layer1 = nn.Linear(input_dim, hidden_dim)\n        self.relu = nn.ReLU()\n        self.layer2 = nn.Linear(hidden_dim, output_dim)\n\n    def forward(self, x):\n        x = self.layer1(x)\n        x = self.relu(x)\n        x = self.layer2(x)\n        return x\n</code></pre>",
+      "lines": [
+        123,
+        138
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you assign an <code>nn.Module</code> or <code>nn.Parameter</code> as an attribute in <code>__init__</code>, PyTorch automatically registers it. <code>model.parameters()</code> recursively collects every registered parameter. This is why you never have to manually gather weights like you did in the mini framework.</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key building blocks:</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Module</th>\n<th>What it does</th>\n<th>Parameters</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>nn.Linear(in, out)</td>\n<td><math><mrow><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math></td>\n<td>in*out + out</td>\n</tr>\n<tr>\n<td>nn.Conv2d(in_ch, out_ch, k)</td>\n<td>2D convolution</td>\n<td>in_ch<em>out_ch</em>k*k + out_ch</td>\n</tr>\n<tr>\n<td>nn.BatchNorm1d(features)</td>\n<td>Normalize activations</td>\n<td>2 * features</td>\n</tr>\n<tr>\n<td>nn.Dropout(p)</td>\n<td>Random zeroing</td>\n<td>0</td>\n</tr>\n<tr>\n<td>nn.ReLU()</td>\n<td><math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>0</td>\n</tr>\n<tr>\n<td>nn.GELU()</td>\n<td>Gaussian error linear</td>\n<td>0</td>\n</tr>\n<tr>\n<td>nn.Embedding(vocab, dim)</td>\n<td>Lookup table</td>\n<td>vocab * dim</td>\n</tr>\n<tr>\n<td>nn.LayerNorm(dim)</td>\n<td>Per-sample normalization</td>\n<td>2 * dim</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        144,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Loss Functions and Optimizers</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch ships production-ready versions of everything you built.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loss functions</strong> (from <code>torch.nn</code>):</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Loss</th>\n<th>Task</th>\n<th>Input</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>nn.MSELoss()</td>\n<td>Regression</td>\n<td>Any shape</td>\n</tr>\n<tr>\n<td>nn.CrossEntropyLoss()</td>\n<td>Multi-class classification</td>\n<td>Logits (not softmax)</td>\n</tr>\n<tr>\n<td>nn.BCEWithLogitsLoss()</td>\n<td>Binary classification</td>\n<td>Logits (not sigmoid)</td>\n</tr>\n<tr>\n<td>nn.L1Loss()</td>\n<td>Regression (robust)</td>\n<td>Any shape</td>\n</tr>\n<tr>\n<td>nn.CTCLoss()</td>\n<td>Sequence alignment</td>\n<td>Log probabilities</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        161,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Note: <code>CrossEntropyLoss</code> combines <code>LogSoftmax</code> + <code>NLLLoss</code> internally. Pass raw logits, not softmax outputs. This is a common mistake that produces wrong gradients silently.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Optimizers</strong> (from <code>torch.optim</code>):</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Optimizer</th>\n<th>When to use</th>\n<th>Typical LR</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>SGD(params, lr, momentum)</td>\n<td>CNNs, well-tuned pipelines</td>\n<td>0.01--0.1</td>\n</tr>\n<tr>\n<td>Adam(params, lr)</td>\n<td>Default starting point</td>\n<td>1e-3</td>\n</tr>\n<tr>\n<td>AdamW(params, lr, weight_decay)</td>\n<td>Transformers, fine-tuning</td>\n<td>1e-4--1e-3</td>\n</tr>\n<tr>\n<td>LBFGS(params)</td>\n<td>Small-scale, second-order</td>\n<td>1.0</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        173,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Training Loop</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every PyTorch training loop follows the same 5-step pattern. You already know this from Lesson 10.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant D as DataLoader\n    participant M as Model\n    participant L as Loss fn\n    participant O as Optimizer\n\n    loop Each Epoch\n        D-&gt;&gt;M: batch = next(dataloader)\n        M-&gt;&gt;L: predictions = model(batch)\n        L-&gt;&gt;L: loss = criterion(predictions, targets)\n        L-&gt;&gt;M: loss.backward()\n        O-&gt;&gt;M: optimizer.step()\n        O-&gt;&gt;O: optimizer.zero_grad()\n    end\n</code></pre>",
+      "lines": [
+        184,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The canonical pattern:</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for epoch in range(num_epochs):\n    model.train()\n    for inputs, targets in train_loader:\n        inputs, targets = inputs.to(device), targets.to(device)\n        optimizer.zero_grad()\n        outputs = model(inputs)\n        loss = criterion(outputs, targets)\n        loss.backward()\n        optimizer.step()\n</code></pre>",
+      "lines": [
+        203,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five lines inside the batch loop. Five lines that trained GPT-4, Stable Diffusion, and LLaMA. The architecture changes. The data changes. These five lines do not.</p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Dataset and DataLoader</h3>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch's <code>Dataset</code> is an abstract class with two methods: <code>__len__</code> and <code>__getitem__</code>. <code>DataLoader</code> wraps it with batching, shuffling, and multi-process data loading.</p>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.utils.data import Dataset, DataLoader\n\nclass MNISTDataset(Dataset):\n    def __init__(self, images, labels):\n        self.images = images\n        self.labels = labels\n\n    def __len__(self):\n        return len(self.labels)\n\n    def __getitem__(self, idx):\n        return self.images[idx], self.labels[idx]\n\nloader = DataLoader(dataset, batch_size=64, shuffle=True, num_workers=4)\n</code></pre>",
+      "lines": [
+        221,
+        236
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>num_workers=4</code> spawns 4 processes to load data in parallel while the GPU trains on the current batch. On disk-bound workloads (large images, audio), this alone can double training speed.</p>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GPU Training</h3>",
+      "lines": [
+        240,
+        240
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Moving a model to GPU:</p>",
+      "lines": [
+        242,
+        242
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)\nmodel = model.to(device)\n</code></pre>",
+      "lines": [
+        244,
+        247
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This recursively moves every parameter and buffer to the GPU. Then move each batch during training:</p>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>inputs, targets = inputs.to(device), targets.to(device)\n</code></pre>",
+      "lines": [
+        251,
+        253
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mixed precision</strong> halves memory usage and doubles throughput on modern GPUs (A100, H100, RTX 4090) by running forward/backward in float16 while keeping the master weights in float32:</p>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.amp import autocast, GradScaler\n\nscaler = GradScaler()\nfor inputs, targets in loader:\n    with autocast(device_type=&quot;cuda&quot;):\n        outputs = model(inputs)\n        loss = criterion(outputs, targets)\n    scaler.scale(loss).backward()\n    scaler.step(optimizer)\n    scaler.update()\n    optimizer.zero_grad()\n</code></pre>",
+      "lines": [
+        257,
+        269
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Comparison: Mini Framework vs PyTorch vs JAX</h3>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Feature</th>\n<th>Mini Framework (L10)</th>\n<th>PyTorch</th>\n<th>JAX</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Autodiff</td>\n<td>Manual backward()</td>\n<td>Tape-based autograd</td>\n<td>Functional transforms</td>\n</tr>\n<tr>\n<td>Execution</td>\n<td>Eager (Python loops)</td>\n<td>Eager (C++ kernels)</td>\n<td>Traced + JIT compiled</td>\n</tr>\n<tr>\n<td>GPU support</td>\n<td>No</td>\n<td>Yes (CUDA, ROCm, MPS)</td>\n<td>Yes (CUDA, TPU)</td>\n</tr>\n<tr>\n<td>Speed (MNIST MLP)</td>\n<td>~300s/epoch</td>\n<td>~0.5s/epoch</td>\n<td>~0.3s/epoch</td>\n</tr>\n<tr>\n<td>Module system</td>\n<td>Custom Module class</td>\n<td>nn.Module</td>\n<td>Stateless functions (Flax/Equinox)</td>\n</tr>\n<tr>\n<td>Debugging</td>\n<td>print()</td>\n<td>print(), pdb, breakpoint()</td>\n<td>Harder (JIT tracing breaks print)</td>\n</tr>\n<tr>\n<td>Ecosystem</td>\n<td>None</td>\n<td>Hugging Face, Lightning, timm</td>\n<td>Flax, Optax, Orbax</td>\n</tr>\n<tr>\n<td>Learning curve</td>\n<td>You built it</td>\n<td>Moderate</td>\n<td>Steep (functional paradigm)</td>\n</tr>\n<tr>\n<td>Production use</td>\n<td>Toy problems</td>\n<td>Meta, OpenAI, Anthropic, HF</td>\n<td>Google DeepMind, Midjourney</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        273,
+        283
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-11/p03-U084--dropout-mask.webp\" width=\"1280\" height=\"800\" alt=\"dropout-mask\" loading=\"lazy\"><figcaption>dropout-mask</figcaption></figure>",
+      "lines": [
+        285,
+        287
+      ],
+      "asset": "book/assets/p03-11/p03-U084--dropout-mask.webp"
+    }
+  ]
+}

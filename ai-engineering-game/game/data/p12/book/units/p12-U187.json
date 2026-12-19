@@ -1,0 +1,216 @@
+{
+  "id": "p12-U187",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Vision-native document RAG is one slice. Production multimodal RAG goes wider — retrieving across text, images, audio, and video for workflows like trip planning (&quot;find me a quiet vegan brunch with natural light&quot;), medical triage (&quot;what injury matches this photo + these notes&quot;), e-commerce (&quot;outfits similar to this selfie, in my size&quot;), and field service (&quot;diagnose this engine sound plus photo of the part&quot;). Three 2025 surveys — Abootorabi et al., Mei et al., Zhao et al. — codified the sub-problems: cross-modal retrieval, retrieval fusion, generation grounding, multimodal evaluation. This lesson reads the surveys and designs a production pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, cross-modal retriever with fusion + grounded generator), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 23 (ColPali), Phase 11 (RAG basics)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>MuRAG — the foundational paper</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MuRAG (Chen et al., 2022) was the first multimodal RAG. Retrieved image + text from a multimodal KB, generated answers. Showed feasibility before the VLM wave. Modern systems (REACT, VisRAG, M3DocRAG) build on it.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A production trip-planner example</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Query: &quot;find me a quiet vegan brunch with natural light.&quot;</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pipeline:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Decompose query. &quot;quiet&quot; → audio/review keyword; &quot;vegan brunch&quot; → menu item; &quot;natural light&quot; → image feature.</li></ol>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Retrieve per modality:</li></ol>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text retrieval on reviews: &quot;vegan brunch, quiet ambiance.&quot;</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image retrieval on restaurant photos: &quot;natural light, airy.&quot;</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Audio retrieval on ambient-sound clips: &quot;low decibel, no music.&quot;</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Fuse scores. Each restaurant has a composite score.</li></ol>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Top-k restaurants → VLM generator with all evidence → answer with citations.</li></ol>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is well beyond text-RAG. Each modality adds signal that text alone misses.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Agentic multimodal RAG</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-hop: if the first retrieval does not return high-confidence answers, the LLM reformulates and retrieves again. Agentic RAG patterns from Phase 14 apply here. Examples:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Retrieve initial top-10 → LLM asks &quot;too noisy, filter for &lt;40 dB&quot; → re-retrieve.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Retrieve images → LLM sees one has a menu → retrieve the menu text → answer.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Adds complexity but handles queries that single-shot retrieval cannot.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-modal evaluation is still immature. Common proxies:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Recall@k per modality.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fused top-k accuracy.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Human-judged end-to-end satisfaction.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Task-specific (bookings completed, purchases made).</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No standard benchmark spans all modalities. Most papers evaluate on domain-specific tasks.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-24/p12-U187--contrastive-matrix.webp\" width=\"1280\" height=\"800\" alt=\"contrastive-matrix\" loading=\"lazy\"><figcaption>contrastive-matrix</figcaption></figure>",
+      "lines": [
+        114,
+        116
+      ],
+      "asset": "book/assets/p12-24/p12-U187--contrastive-matrix.webp"
+    }
+  ]
+}

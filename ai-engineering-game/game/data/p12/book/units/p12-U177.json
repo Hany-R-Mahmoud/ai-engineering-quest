@@ -1,0 +1,79 @@
+{
+  "id": "p12-U177",
+  "heading": "The Problem",
+  "header": "<p>Traditional RAG parses PDFs into text, splits into chunks, embeds chunks, stores vectors. Every step loses signal: OCR drops chart data, chunking breaks table rows, text embeddings ignore figures. ColPali (Faysse et al., July 2024) asked the simpler question: why extract text at all? Embed the page image directly via PaliGemma, use ColBERT-style late interaction for retrieval, and keep all the layout, figures, fonts, and formatting signal the document carries. Published benchmarks: 20-40% better end-to-end accuracy than text-RAG on visually-rich documents. ColQwen2, ColSmol, and VisRAG extended the pattern. This lesson reads the vision-native RAG thesis and builds a tiny ColPali-like indexer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, multi-vector indexer + MaxSim scorer), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 (LLM Engineering — RAG basics), Phase 12 · 05 (LLaVA)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Text-RAG on PDFs throws away most of the document. A financial report's Q3 revenue growth is usually in a chart; a medical report's findings are in annotated images; a legal contract's signature block is a layout fact, not a text fact.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The text-RAG pipeline:</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>PDF → text via OCR / pdftotext.</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Text → 300-500 token chunks.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Chunk → bi-encoder embedding (one vector).</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>User query → embedding → cosine similarity → top-k chunks.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Chunks + query → LLM.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five lossy steps. Charts not captured. Tables broken across chunks. Multi-column layout flattens. Figure annotations disappear.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColPali's fix: skip OCR, embed the page image directly. Use ColBERT-style late interaction for retrieval so the model can attend to fine-grained patches at query time.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    }
+  ]
+}

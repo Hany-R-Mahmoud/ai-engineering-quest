@@ -1,0 +1,71 @@
+{
+  "id": "p06-U047",
+  "heading": "Use It",
+  "header": "<p>ASR inverts speech to text; TTS inverts text to speech. The 2026 stack is three parts: text → tokens, tokens → mel, mel → waveform. Each part has a default model that fits in a laptop.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 09 (Seq2Seq), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The 2026 stack:</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>Pick</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Real-time English voice assistant</td>\n<td>Kokoro (CPU) or XTTS v2 (GPU)</td>\n</tr>\n<tr>\n<td>Voice cloning from 5 s reference</td>\n<td>F5-TTS</td>\n</tr>\n<tr>\n<td>Commercial character voices</td>\n<td>ElevenLabs v2.5</td>\n</tr>\n<tr>\n<td>Audiobook narration</td>\n<td>ElevenLabs v2.5 or XTTS v2 + fine-tune</td>\n</tr>\n<tr>\n<td>Low-resource language</td>\n<td>Train VITS on 5–20 h target-lang data</td>\n</tr>\n<tr>\n<td>Expressive / emotion tags</td>\n<td>ElevenLabs v2.5 or StyleTTS 2 fine-tune</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        140,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Open-source leader as of 2026: <strong>F5-TTS for quality, Kokoro for efficiency</strong>. Don't reach for Tacotron unless you are a historian.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h2>Pitfalls</h2>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No text normalizer.</strong> &quot;Dr. Smith&quot; reads as &quot;Doctor&quot; or &quot;Drive&quot;? &quot;2026&quot; as &quot;twenty twenty six&quot; or &quot;two zero two six&quot;? Normalize BEFORE phonemizer.</li></ul>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OOV proper nouns.</strong> &quot;Ghumare&quot; → &quot;ghyu-mair&quot;? Ship a fallback grapheme-to-phoneme model for unknown tokens.</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Clipping.</strong> Vocoder output rarely clips, but mel scaling mismatch at inference can overshoot ±1.0. Always <code>np.clip(wav, -1, 1)</code>.</li></ul>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sample-rate mismatch.</strong> Kokoro outputs 24 kHz; your downstream pipeline expects 16 kHz → resample or get aliasing.</li></ul>",
+      "lines": [
+        156,
+        156
+      ]
+    }
+  ]
+}

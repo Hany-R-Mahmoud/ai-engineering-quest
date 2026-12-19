@@ -1,0 +1,239 @@
+{
+  "id": "p02-U121",
+  "heading": "Use It",
+  "header": "<p>Normal is easy to define. Abnormal is whatever doesn't fit.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With sklearn (using library implementations, not from-scratch):</p>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.ensemble import IsolationForest\nfrom sklearn.neighbors import LocalOutlierFactor\n\niso = IsolationForest(n_estimators=100, contamination=0.05, random_state=42)\niso.fit(X_train)\npredictions = iso.predict(X_test)\n\nlof = LocalOutlierFactor(n_neighbors=20, contamination=0.05, novelty=True)\nlof.fit(X_train)\npredictions = lof.predict(X_test)\n</code></pre>",
+      "lines": [
+        362,
+        373
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Note <code>contamination</code> sets the expected fraction of anomalies. Setting it correctly matters -- too low misses anomalies, too high creates false alarms.</p>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>anomaly_detection.py</code> compares from-scratch implementations against sklearn on the same data.</p>",
+      "lines": [
+        377,
+        377
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>sklearn Contamination Parameter</h3>",
+      "lines": [
+        379,
+        379
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>contamination</code> parameter in sklearn determines the threshold for converting continuous anomaly scores into binary predictions. It does not change the underlying scores.</p>",
+      "lines": [
+        381,
+        381
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>iso_5 = IsolationForest(contamination=0.05)\niso_10 = IsolationForest(contamination=0.10)\n</code></pre>",
+      "lines": [
+        383,
+        386
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both produce the same anomaly scores. But <code>iso_5</code> flags the top 5% while <code>iso_10</code> flags the top 10%. If you do not know the true anomaly rate (you usually do not), set contamination to &quot;auto&quot; and work with the raw scores directly. Set your own threshold based on the cost tradeoff between false positives and false negatives.</p>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>One-Class SVM</h3>",
+      "lines": [
+        390,
+        390
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Another unsupervised anomaly detector worth knowing. One-Class SVM fits a boundary around normal data in a high-dimensional feature space (using the kernel trick).</p>",
+      "lines": [
+        392,
+        392
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.svm import OneClassSVM\n\noc_svm = OneClassSVM(kernel=&quot;rbf&quot;, gamma=&quot;auto&quot;, nu=0.05)\noc_svm.fit(X_train)\npredictions = oc_svm.predict(X_test)\n</code></pre>",
+      "lines": [
+        394,
+        400
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>nu</code> parameter approximates the fraction of anomalies. One-Class SVM works well on small to medium datasets but does not scale to very large data (the kernel matrix grows quadratically).</p>",
+      "lines": [
+        402,
+        402
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Autoencoder Approach (Preview)</h3>",
+      "lines": [
+        404,
+        404
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Autoencoders are neural networks that learn to compress and reconstruct data. Train on normal data. At test time, anomalies have high reconstruction error because the network learned to reconstruct normal patterns only.</p>",
+      "lines": [
+        406,
+        406
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is covered in Phase 3 (Deep Learning), but the principle is the same: model what is normal, flag what deviates.</p>",
+      "lines": [
+        408,
+        408
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Ensemble Anomaly Detection</h3>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Just as ensemble methods improve classification (Lesson 11), combining multiple anomaly detectors improves detection. The simplest approach:</p>",
+      "lines": [
+        412,
+        412
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Run multiple detectors (Z-score, IQR, Isolation Forest, LOF)</li></ol>",
+      "lines": [
+        414,
+        414
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Normalize each detector's scores to [0, 1]</li></ol>",
+      "lines": [
+        415,
+        415
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Average the normalized scores</li></ol>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Flag points above the threshold on the average score</li></ol>",
+      "lines": [
+        417,
+        417
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This reduces false positives because different methods have different failure modes. A point flagged by all four methods is almost certainly anomalous. A point flagged by only one might be a quirk of that method.</p>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>More sophisticated ensembles weight each detector by its estimated reliability (measured on a validation set with known anomalies, if available).</p>",
+      "lines": [
+        421,
+        421
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Production Considerations</h3>",
+      "lines": [
+        423,
+        423
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Threshold drift.</strong> As data distribution shifts, a fixed threshold becomes outdated. Monitor the distribution of anomaly scores and adjust periodically.</li></ol>",
+      "lines": [
+        425,
+        425
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Alert fatigue.</strong> Too many false alarms and operators stop paying attention. Start with a high threshold (fewer, more reliable alerts) and lower it as trust builds.</li></ol>",
+      "lines": [
+        426,
+        426
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Ensemble approach.</strong> In production, combine multiple detectors. Flag a point only if multiple methods agree it is anomalous. This reduces false positives significantly.</li></ol>",
+      "lines": [
+        427,
+        427
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Feature engineering.</strong> Raw features are rarely enough. Add rolling statistics, ratios, time-since-last-event, and domain-specific features. A good feature set matters more than the choice of detector.</li></ol>",
+      "lines": [
+        428,
+        428
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Feedback loop.</strong> When operators investigate flagged items and confirm or dismiss them, feed this back into the system. Accumulate labeled data over time to evaluate and improve the detector.</li></ol>",
+      "lines": [
+        429,
+        429
+      ]
+    }
+  ]
+}

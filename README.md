@@ -1,0 +1,38 @@
+# AI Engineering Quest
+
+Learn AI engineering by reading a short lesson, solving a hands-on challenge, and checking the rule behind the result. The game includes 20 phases across six volumes, from setup and math foundations to multi-agent systems and capstone projects.
+
+## Play locally
+
+1. Clone this repository and open its root directory.
+2. Start a local server with Python 3.
+
+   ```sh
+   python3 -m http.server 8000 --bind 127.0.0.1 --directory ai-engineering-game/game
+   ```
+
+3. Open [the game](http://127.0.0.1:8000/) and choose **Start your quest**.
+
+The browser version uses static HTML, CSS, and JavaScript. It runs without an install step, account, or API key. Progress is stored in the current browser. Use **Transfer** in the chapter hall to move progress to another browser.
+
+## What a quest looks like
+
+In the setup phase, sort computers into **Plain PyTorch** or **CUDA PyTorch**. Submit the arrangement to see your score and the reason each build fits its hardware.
+
+<img src="ai-engineering-game/game/landing/pytorch-sort.webp" width="390" alt="The MacBook is sorted into Plain PyTorch, and both RTX computers are sorted into CUDA PyTorch.">
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `ai-engineering-game/game/index.html` | Start page with a real quest example |
+| `ai-engineering-game/game/play.html` | Chapter hall, lesson reader, and challenges |
+| `ai-engineering-game/game/data/` | Phase catalog, lessons, and challenge data |
+| `ai-engineering-game/game/src/` | Game engine, interface, and progress handling |
+| `ai-engineering-game/game/sw.js` | Service worker for offline play |
+
+## Credits
+
+Lessons are adapted from Rohit Ghumare’s [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch). The game builds on the [Agent AI engine](docs/ENGINE-ORIGIN.md).
+
+Project code is available under the [MIT License](LICENSE). See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for bundled material.

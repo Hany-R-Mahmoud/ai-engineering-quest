@@ -1,0 +1,135 @@
+{
+  "id": "p03-U037",
+  "heading": "Build It",
+  "header": "<p>Your network makes a prediction. The ground truth says otherwise. How wrong is it? That number is the loss. Pick the wrong loss function and your model optimizes for the wrong thing entirely.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.04 (Activation Functions)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: MSE and Its Gradient</h3>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mse(predictions, targets):\n    n = len(predictions)\n    total = 0.0\n    for p, t in zip(predictions, targets):\n        total += (p - t) ** 2\n    return total / n\n\ndef mse_gradient(predictions, targets):\n    n = len(predictions)\n    grads = []\n    for p, t in zip(predictions, targets):\n        grads.append(2.0 * (p - t) / n)\n    return grads\n</code></pre>",
+      "lines": [
+        198,
+        212
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Binary Cross-Entropy</h3>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The log(0) problem is real. If the model predicts exactly 0 for a positive example, <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>∞</mi></mrow></math>. Clipping prevents this.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef binary_cross_entropy(predictions, targets, eps=1e-15):\n    n = len(predictions)\n    total = 0.0\n    for p, t in zip(predictions, targets):\n        p_clipped = max(eps, min(1 - eps, p))\n        total += -(t * math.log(p_clipped) + (1 - t) * math.log(1 - p_clipped))\n    return total / n\n\ndef bce_gradient(predictions, targets, eps=1e-15):\n    grads = []\n    for p, t in zip(predictions, targets):\n        p_clipped = max(eps, min(1 - eps, p))\n        grads.append(-(t / p_clipped) + (1 - t) / (1 - p_clipped))\n    return grads\n</code></pre>",
+      "lines": [
+        218,
+        235
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Categorical Cross-Entropy with Softmax</h3>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Softmax converts raw logits to probabilities. Then we compute the cross-entropy against one-hot targets.</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def softmax(logits):\n    max_val = max(logits)\n    exps = [math.exp(x - max_val) for x in logits]\n    total = sum(exps)\n    return [e / total for e in exps]\n\ndef categorical_cross_entropy(logits, target_index, eps=1e-15):\n    probs = softmax(logits)\n    p = max(eps, probs[target_index])\n    return -math.log(p)\n\ndef cce_gradient(logits, target_index):\n    probs = softmax(logits)\n    grads = list(probs)\n    grads[target_index] -= 1.0\n    return grads\n</code></pre>",
+      "lines": [
+        241,
+        258
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient of softmax + cross-entropy simplifies beautifully: it's just (predicted probability - 1) for the true class, and (predicted probability) for all other classes. This elegant simplification is not a coincidence -- it's why softmax and cross-entropy are paired.</p>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Label Smoothing</h3>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):\n    probs = softmax(logits)\n    loss = 0.0\n    for i in range(num_classes):\n        if i == target_index:\n            smooth_target = 1.0 - alpha + alpha / num_classes\n        else:\n            smooth_target = alpha / num_classes\n        p = max(eps, probs[i])\n        loss += -smooth_target * math.log(p)\n    return loss\n</code></pre>",
+      "lines": [
+        264,
+        276
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Contrastive Loss (Simplified InfoNCE)</h3>",
+      "lines": [
+        278,
+        278
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cosine_similarity(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    norm_a = math.sqrt(sum(x * x for x in a))\n    norm_b = math.sqrt(sum(x * x for x in b))\n    if norm_a &lt; 1e-10 or norm_b &lt; 1e-10:\n        return 0.0\n    return dot / (norm_a * norm_b)\n\ndef contrastive_loss(anchor, positive, negatives, temperature=0.07):\n    sim_pos = cosine_similarity(anchor, positive) / temperature\n    sim_negs = [cosine_similarity(anchor, neg) / temperature for neg in negatives]\n\n    max_sim = max(sim_pos, max(sim_negs)) if sim_negs else sim_pos\n    exp_pos = math.exp(sim_pos - max_sim)\n    exp_negs = [math.exp(s - max_sim) for s in sim_negs]\n    total_exp = exp_pos + sum(exp_negs)\n\n    return -math.log(max(1e-15, exp_pos / total_exp))\n</code></pre>",
+      "lines": [
+        280,
+        299
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: MSE vs Cross-Entropy on Classification</h3>",
+      "lines": [
+        301,
+        301
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train the same network from lesson 04 (circle dataset) with both loss functions. Watch cross-entropy converge faster.</p>",
+      "lines": [
+        303,
+        303
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\ndef sigmoid(x):\n    x = max(-500, min(500, x))\n    return 1.0 / (1.0 + math.exp(-x))\n\ndef make_circle_data(n=200, seed=42):\n    random.seed(seed)\n    data = []\n    for _ in range(n):\n        x = random.uniform(-2, 2)\n        y = random.uniform(-2, 2)\n        label = 1.0 if x * x + y * y &lt; 1.5 else 0.0\n        data.append(([x, y], label))\n    return data\n\n\nclass LossComparisonNetwork:\n    def __init__(self, loss_type=&quot;bce&quot;, hidden_size=8, lr=0.1):\n        random.seed(0)\n        self.loss_type = loss_type\n        self.lr = lr\n        self.hidden_size = hidden_size\n\n        self.w1 = [[random.gauss(0, 0.5) for _ in range(2)] for _ in range(hidden_size)]\n        self.b1 = [0.0] * hidden_size\n        self.w2 = [random.gauss(0, 0.5) for _ in range(hidden_size)]\n        self.b2 = 0.0\n\n    def forward(self, x):\n        self.x = x\n        self.z1 = []\n        self.h = []\n        for i in range(self.hidden_size):\n            z = self.w1[i][0] * x[0] + self.w1[i][1] * x[1] + self.b1[i]\n            self.z1.append(z)\n            self.h.append(max(0.0, z))\n\n        self.z2 = sum(self.w2[i] * self.h[i] for i in range(self.hidden_size)) + self.b2\n        self.out = sigmoid(self.z2)\n        return self.out\n\n    def backward(self, target):\n        if self.loss_type == &quot;mse&quot;:\n            d_loss = 2.0 * (self.out - target)\n        else:\n            eps = 1e-15\n            p = max(eps, min(1 - eps, self.out))\n            d_loss = -(target / p) + (1 - target) / (1 - p)\n\n        d_sigmoid = self.out * (1 - self.out)\n        d_out = d_loss * d_sigmoid\n\n        for i in range(self.hidden_size):\n            d_relu = 1.0 if self.z1[i] &gt; 0 else 0.0\n            d_h = d_out * self.w2[i] * d_relu\n            self.w2[i] -= self.lr * d_out * self.h[i]\n            for j in range(2):\n                self.w1[i][j] -= self.lr * d_h * self.x[j]\n            self.b1[i] -= self.lr * d_h\n        self.b2 -= self.lr * d_out\n\n    def compute_loss(self, pred, target):\n        if self.loss_type == &quot;mse&quot;:\n            return (pred - target) ** 2\n        else:\n            eps = 1e-15\n            p = max(eps, min(1 - eps, pred))\n            return -(target * math.log(p) + (1 - target) * math.log(1 - p))\n\n    def train(self, data, epochs=200):\n        losses = []\n        for epoch in range(epochs):\n            total_loss = 0.0\n            correct = 0\n            for x, y in data:\n                pred = self.forward(x)\n                self.backward(y)\n                total_loss += self.compute_loss(pred, y)\n                if (pred &gt;= 0.5) == (y &gt;= 0.5):\n                    correct += 1\n            avg_loss = total_loss / len(data)\n            accuracy = correct / len(data) * 100\n            losses.append((avg_loss, accuracy))\n            if epoch % 50 == 0 or epoch == epochs - 1:\n                print(f&quot;    Epoch {epoch:3d}: loss={avg_loss:.4f}, accuracy={accuracy:.1f}%&quot;)\n        return losses\n</code></pre>",
+      "lines": [
+        305,
+        393
+      ]
+    }
+  ]
+}

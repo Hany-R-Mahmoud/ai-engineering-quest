@@ -1,0 +1,416 @@
+{
+  "id": "p10-U155",
+  "heading": "The Concept",
+  "header": "<p>Phase 10 · Lesson 14 named the six architectural knobs every open model turns. DeepSeek-V3 (December 2024, 671B parameters total, 37B active) turns all six and adds four more: Multi-Head Latent Attention, auxiliary-loss-free load balancing, Multi-Token Prediction, and DualPipe training. This lesson reads DeepSeek-V3's architecture top to bottom and derives every parameter count from the published config. By the end you can explain why the 671B/37B ratio is the right bet and why MLA + MoE together beat either alone at the frontier.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, parameter calculator), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 14 (open-model walkthroughs), Phase 10 · 17 (NSA), Phase 10 · 18 (MTP), Phase 10 · 19 (DualPipe)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The invariant core, again</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V3 is still autoregressive. It still stacks decoder blocks. Each block still has attention plus MLP plus two RMSNorms. It still uses SwiGLU in the MLP. It still uses RoPE. Pre-norm. Weight-tied embeddings. Same baseline as every Llama or Mistral.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The twist: MLA instead of GQA</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From Phase 10 · 14 you know GQA shrinks the KV cache by sharing K and V across groups of Q heads. Multi-Head Latent Attention (MLA) goes further: K and V are compressed into a shared low-rank latent representation (the <code>kv_lora_rank</code>), then decompressed per head on the fly. The KV cache stores only the latent — typically 512 floats per token per layer, not 8 x 128 = 1024 floats.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At 128k context, DeepSeek-V3 with MLA (one shared latent <code>c^{KV}</code> per token per layer; K and V are both derived from this latent via up-projections that can be absorbed into the subsequent matmul):</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element\n         = 61 * 512 * 131072 * 2\n         = 7.6 GB\n</code></pre>",
+      "lines": [
+        35,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A hypothetical GQA baseline (Llama 3 70B shape, 8 KV heads, head dim 128) would pay:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>kv_cache = 2 * 61 * 8 * 128 * 131072 * 2\n         = 30.5 GB\n</code></pre>",
+      "lines": [
+        43,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MLA is 4x smaller than a Llama-3-70B-style GQA cache at 128k context.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tradeoff: MLA adds a decompression step per attention computation (per head). The extra compute is small compared to the bandwidth saved. Net win for long-context inference.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The routing: auxiliary-loss-free load balancing</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MoE routers decide which top-k experts process each token. A naive router concentrates too much work on a few experts, leaving others idle. Standard fix: add an auxiliary loss term that penalizes load imbalance. This works but slightly degrades main-task performance.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V3 introduces an auxiliary-loss-free scheme. Per-expert bias terms are added to the router logits, adjusted during training by a simple rule: if expert <code>e</code> is overloaded, decrease <code>bias_e</code>; if underloaded, increase it. No extra loss term. Training stays clean. Expert load stays balanced.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Effect on the main loss: none measurable. Effect on the MoE architecture: cleaner, no auxiliary-loss hyperparameter to tune.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The MTP: denser training + free draft</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From Phase 10 · 18 you know DeepSeek-V3 adds D=1 MTP module that predicts the token two positions ahead. At inference, the trained module is repurposed as a speculative-decoding draft with 80%+ acceptance. At training, each hidden state is supervised on D+1 = 2 targets, providing a denser signal.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Parameters: 14B on top of the 671B main. Overhead: 2.1%.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The training: DualPipe</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From Phase 10 · 19 you know DualPipe is a bidirectional pipeline that overlaps forward and backward chunks with cross-node all-to-all comms. At DeepSeek-V3's 2,048-H800 scale, it recovers roughly 245k GPU-hours that 1F1B would have lost to pipeline bubbles.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The config, field by field</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is the DeepSeek-V3 config (simplified):</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>hidden_size: 7168\nintermediate_size: 18432   (dense MLP hidden size, used on first few layers)\nmoe_intermediate_size: 2048 (expert MLP hidden size)\nnum_hidden_layers: 61\nfirst_k_dense_layers: 3    (first 3 layers use dense MLP)\nnum_attention_heads: 128\nnum_key_value_heads: 128   (formally equal to num_heads under MLA, but\n                           the real compression is in kv_lora_rank)\nkv_lora_rank: 512          (MLA latent dimension)\nnum_experts: 256            (MoE expert count per block)\nnum_experts_per_tok: 8      (top-8 routing)\nshared_experts: 1           (always-on shared expert per block)\nmax_position_embeddings: 163840\nrope_theta: 10000.0\nvocab_size: 129280\nmtp_module: 1               (1 MTP module at depth 1)\n</code></pre>",
+      "lines": [
+        74,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Parse it:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>hidden_size=7168</code>: embedding dimension.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>num_hidden_layers=61</code>: total block depth.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>first_k_dense_layers=3</code>: the first 3 blocks use a dense MLP of size 18432. The remaining 58 use MoE.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>num_attention_heads=128</code>: 128 query heads.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>kv_lora_rank=512</code>: K and V are compressed to this latent dimension and decompressed per head.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>num_experts=256, num_experts_per_tok=8</code>: each MoE block has 256 experts, routes top-8.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>shared_experts=1</code>: on top of the 256 routed experts, 1 always-on expert contributes to every token. Think of it as a &quot;dense floor&quot; that ensures every token gets something reliable.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>moe_intermediate_size=2048</code>: each expert's MLP hidden size. Smaller than the dense MLP because there are 256 of them.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parameter accounting</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The full calculation lives in <code>code/main.py</code>. The headline:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Embedding: <code>vocab * hidden = 129280 * 7168 = ~0.93B</code>.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>First 3 dense blocks: attention with MLA (~84M per block in the calculator's simplified count) + dense SwiGLU MLP (<code>3 * 7168 * 18432 = ~396M</code> per block) + norms. About 1.4B total.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>58 MoE blocks: attention with MLA (~84M) + 256 routed experts (<code>3 * 7168 * 2048 = ~44M</code> apiece) + 1 shared expert (~44M) + router + norms. About 11.4B per block, including all experts. About 661B for the 58 MoE blocks.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MTP module: the published module is 14B. The calculator uses a dense stand-in of ~0.8B.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Grand total: the calculator lands at ~664B against the published 671B for the main model. The Hugging Face checkpoint is 685B because it adds the 14B MTP module on top of the 671B. The remaining ~1% gap comes from simplifications: the calculator skips the decoupled RoPE dimensions in MLA, the untied output head, and a few small tensors.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Active parameters per forward:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Attention: 84M per layer * 61 = ~5.1B (all layers fire).</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MLP active: first 3 layers dense (<code>3 * 396M = ~1.2B</code>), 58 MoE layers each active with 8 routed + 1 shared expert (<code>9 * 44M = ~396M</code> per layer, ~23B total). About 24B in all.</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Embedding + norms: ~0.9B.</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Total active: ~30B from the calculator against the published 37B. Most of the gap is attention: full MLA, with its RoPE dimensions and wider query and key heads, is larger than the simplified count. The MTP module does not count toward the 37B.</li></ul>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 671B / 37B ratio</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>18x sparsity ratio (active params are 5.5% of total). DeepSeek-V3 is the sparsest frontier MoE model that has shipped open weights. Mixtral 8x7B at ratio 13/47 (28%) is much denser. Llama 4 Maverick at ratio 17B/400B (4.25%) is comparable. The DeepSeek bet: at frontier scale, more experts with lower activation ratio produces better quality per active-FLOP.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where DeepSeek-V3 sits</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Total</th>\n<th>Active</th>\n<th>Ratio</th>\n<th>Attention</th>\n<th>Novel ideas</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Llama 3 70B</td>\n<td>70B</td>\n<td>70B</td>\n<td>100%</td>\n<td>GQA 64/8</td>\n<td>—</td>\n</tr>\n<tr>\n<td>Llama 4 Maverick</td>\n<td>400B</td>\n<td>17B</td>\n<td>4.25%</td>\n<td>GQA</td>\n<td>—</td>\n</tr>\n<tr>\n<td>Mixtral 8x22B</td>\n<td>141B</td>\n<td>39B</td>\n<td>27%</td>\n<td>GQA</td>\n<td>—</td>\n</tr>\n<tr>\n<td>DeepSeek V3</td>\n<td>671B</td>\n<td>37B</td>\n<td>5.5%</td>\n<td>MLA 512</td>\n<td>MLA + MTP + aux-free + DualPipe</td>\n</tr>\n<tr>\n<td>Qwen 2.5 72B</td>\n<td>72B</td>\n<td>72B</td>\n<td>100%</td>\n<td>GQA 64/8</td>\n<td>YaRN extension</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        128,
+        134
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The follow-on: R1, V4</h3>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-R1 (2025) is a reasoning-training run on the V3 backbone. R1 uses the same architecture. What changed is the post-training recipe (large-scale RL on verifiable tasks), not the pretraining architecture.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V4 (if it ships) is expected to keep MLA + MoE + MTP and add DSA (DeepSeek Sparse Attention), the successor to NSA from Phase 10 · 17. The lineage is stable: architecture-level innovations accumulate; each version turns additional knobs.</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-20/v3-anatomy.svg\" width=\"960\" height=\"580\" alt=\"v3 anatomy\" loading=\"lazy\"><figcaption>v3 anatomy</figcaption></figure>",
+      "lines": [
+        142,
+        144
+      ],
+      "asset": "book/assets/p10-20/v3-anatomy.svg"
+    }
+  ]
+}

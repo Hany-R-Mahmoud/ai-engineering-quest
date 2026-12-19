@@ -1,0 +1,111 @@
+{
+  "id": "p13-U276",
+  "heading": "Practice Lab",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Add a <code>reserve_inventory</code> mutation to <code>MutationLedger</code>.</p>",
+      "lines": [
+        368,
+        368
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Requirements:</p>",
+      "lines": [
+        370,
+        370
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>The key binds SKU, quantity, tenant, and operation name.</li></ol>",
+      "lines": [
+        372,
+        372
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>A retry with the same key and same arguments returns the first reservation.</li></ol>",
+      "lines": [
+        373,
+        373
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>A retry with changed quantity fails without another reservation.</li></ol>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>An execution that committed but lost its response can be reconciled by key.</li></ol>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>The result records no secret or payment data.</li></ol>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>Automatic retry is disabled when the client did not provide a key.</li></ol>",
+      "lines": [
+        377,
+        377
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li>Add a simulated subscription drop and refetch the inventory record before deciding what to do next.</li></ol>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"8\"><li>Start two ledger connections at a barrier and submit the same key\nconcurrently. Assert one reservation was committed.</li></ol>",
+      "lines": [
+        379,
+        380
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"9\"><li>Mutate the first returned reservation object. Replay the key and prove the\nstored result did not change.</li></ol>",
+      "lines": [
+        381,
+        382
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"10\"><li>Close and reopen the ledger file, then reconcile the reservation by key.</li></ol>",
+      "lines": [
+        383,
+        383
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keep the lab honest: if inventory lives in another service, explain whether\nthat service accepts the same idempotency key or whether a transactional outbox\nbridges the local commit to the remote effect.</p>",
+      "lines": [
+        385,
+        387
+      ]
+    }
+  ]
+}

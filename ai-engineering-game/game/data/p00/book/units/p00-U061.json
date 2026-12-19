@@ -1,0 +1,375 @@
+{
+  "id": "p00-U061",
+  "heading": "Build It",
+  "header": "<p>Data is the fuel. How you manage it determines how fast you go.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lesson 01</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Install the datasets library</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install datasets huggingface_hub\n</code></pre>",
+      "lines": [
+        43,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Load a dataset</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from datasets import load_dataset\n\ndataset = load_dataset(&quot;stanfordnlp/imdb&quot;)\nprint(dataset)\nprint(dataset[&quot;train&quot;][0])\n</code></pre>",
+      "lines": [
+        49,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This downloads the IMDB movie review dataset. After the first download, it loads from cache at <code>~/.cache/huggingface/datasets/</code>.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Stream large datasets</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Some datasets are too large to fit on disk. Streaming loads them row by row without downloading the full thing.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>dataset = load_dataset(&quot;wikimedia/wikipedia&quot;, &quot;20231101.en&quot;, split=&quot;train&quot;, streaming=True)\n\nfor i, example in enumerate(dataset):\n    print(example[&quot;title&quot;])\n    if i &gt;= 4:\n        break\n</code></pre>",
+      "lines": [
+        63,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Streaming gives you an <code>IterableDataset</code>. You process rows as they arrive. Memory usage stays constant regardless of dataset size.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Dataset formats</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>datasets</code> library uses Apache Arrow under the hood. You can convert to other formats depending on what your pipeline needs.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>dataset = load_dataset(&quot;stanfordnlp/imdb&quot;, split=&quot;train&quot;)\n\ndataset.to_csv(&quot;imdb_train.csv&quot;)\ndataset.to_json(&quot;imdb_train.json&quot;)\ndataset.to_parquet(&quot;imdb_train.parquet&quot;)\n</code></pre>",
+      "lines": [
+        78,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Format comparison:</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Format</th>\n<th>Size</th>\n<th>Read Speed</th>\n<th>Best For</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>CSV</td>\n<td>Large</td>\n<td>Slow</td>\n<td>Human readability, spreadsheets</td>\n</tr>\n<tr>\n<td>JSON</td>\n<td>Large</td>\n<td>Slow</td>\n<td>APIs, nested data</td>\n</tr>\n<tr>\n<td>Parquet</td>\n<td>Small</td>\n<td>Fast</td>\n<td>Analytics, columnar queries</td>\n</tr>\n<tr>\n<td>Arrow</td>\n<td>Small</td>\n<td>Fastest</td>\n<td>In-memory processing (what <code>datasets</code> uses internally)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        88,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For AI work, Parquet is the best storage format. Arrow is what you work with in memory. CSV and JSON are for interchange.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Data splits</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every ML project needs three splits:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Train</strong>: The model learns from this (typically 80%)</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Validation</strong>: You check progress during training (typically 10%)</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Test</strong>: Final evaluation after training is done (typically 10%)</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Some datasets come pre-split. When they don't, split them yourself:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>dataset = load_dataset(&quot;stanfordnlp/imdb&quot;, split=&quot;train&quot;)\n\nsplit = dataset.train_test_split(test_size=0.2, seed=42)\ntrain_val = split[&quot;train&quot;].train_test_split(test_size=0.125, seed=42)\n\ntrain_ds = train_val[&quot;train&quot;]\nval_ds = train_val[&quot;test&quot;]\ntest_ds = split[&quot;test&quot;]\n\nprint(f&quot;Train: {len(train_ds)}, Val: {len(val_ds)}, Test: {len(test_ds)}&quot;)\n</code></pre>",
+      "lines": [
+        107,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always set a seed for reproducibility. The same seed produces the same split every time.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Download and cache models</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Models are large files. The <code>huggingface_hub</code> library handles downloading and caching.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from huggingface_hub import hf_hub_download, snapshot_download\n\nmodel_path = hf_hub_download(\n    repo_id=&quot;sentence-transformers/all-MiniLM-L6-v2&quot;,\n    filename=&quot;config.json&quot;\n)\nprint(f&quot;Cached at: {model_path}&quot;)\n\nmodel_dir = snapshot_download(&quot;sentence-transformers/all-MiniLM-L6-v2&quot;)\nprint(f&quot;Full model at: {model_dir}&quot;)\n</code></pre>",
+      "lines": [
+        126,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Models cache to <code>~/.cache/huggingface/hub/</code>. Once downloaded, they load instantly on subsequent runs.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Handle large files</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Model weights and large datasets should not go into git. Three options:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Option A: .gitignore (simplest)</strong></p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>*.bin\n*.safetensors\n*.pt\n*.onnx\ndata/*.parquet\ndata/*.csv\nmodels/\n</code></pre>",
+      "lines": [
+        147,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Option B: Git LFS (track large files in git)</strong></p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>git lfs install\ngit lfs track &quot;*.bin&quot;\ngit lfs track &quot;*.safetensors&quot;\ngit add .gitattributes\n</code></pre>",
+      "lines": [
+        159,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Git LFS stores pointers in your repo and the actual files on a separate server. GitHub gives you 1 GB free.</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Option C: DVC (data version control)</strong></p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install dvc\ndvc init\ndvc add data/training_set.parquet\ngit add data/training_set.parquet.dvc data/.gitignore\ngit commit -m &quot;Track training data with DVC&quot;\n</code></pre>",
+      "lines": [
+        170,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DVC creates small <code>.dvc</code> files that point to your data. The data itself lives in S3, GCS, or another remote storage backend.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Approach</th>\n<th>Complexity</th>\n<th>Best For</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>.gitignore</td>\n<td>Low</td>\n<td>Personal projects, downloaded data you can re-fetch</td>\n</tr>\n<tr>\n<td>Git LFS</td>\n<td>Medium</td>\n<td>Teams sharing model weights via git</td>\n</tr>\n<tr>\n<td>DVC</td>\n<td>High</td>\n<td>Reproducible experiments, large datasets, teams</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        180,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For this course, <code>.gitignore</code> is enough. Use DVC when you need to reproduce exact experiments across machines.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Storage patterns</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Local storage</strong> works for datasets under ~10 GB. The HF cache handles this automatically.</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Cloud storage</strong> is for anything larger or shared across machines:</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import os\n\nlocal_path = os.path.expanduser(&quot;~/.cache/huggingface/datasets/&quot;)\n\n# s3_path = &quot;s3://my-bucket/datasets/&quot;\n# gcs_path = &quot;gs://my-bucket/datasets/&quot;\n</code></pre>",
+      "lines": [
+        194,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DVC integrates with S3 and GCS directly:</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>dvc remote add -d myremote s3://my-bucket/dvc-store\ndvc push\n</code></pre>",
+      "lines": [
+        205,
+        208
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For this course, local storage is sufficient. Cloud storage becomes relevant when you fine-tune on remote GPU instances.</p>",
+      "lines": [
+        210,
+        210
+      ]
+    }
+  ]
+}

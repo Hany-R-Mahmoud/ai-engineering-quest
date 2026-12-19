@@ -1,0 +1,65 @@
+/* Cache-cost bench (S023): requests on a time rail, three wax stamps, the till. Tokens only; classes start with cc-. Loaded after run-loop.css. */
+.capsule.cc { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; overflow: auto; overscroll-behavior: contain; }
+.cc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.cc-cap { font: 600 var(--fs-base)/1.1 var(--font-label); color: var(--fg); }
+.cc-terms { font-size: var(--fs-sm); font-weight: 600; color: var(--fg-soft); }
+
+/* the rail: one card per request in time order, a line under them as the time axis */
+.cc-rail { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; padding: 10px 8px 8px; border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); background: var(--violet-scrim); }
+.cc-rail > li { display: flex; min-width: 0; }
+.cc-req { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; text-align: left; padding: 5px 7px 6px; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-top: 8px solid var(--violet-deep); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: inherit; }
+.cc-req.live { cursor: pointer; outline: var(--bw) dashed var(--fg); outline-offset: 2px; }
+.cc-req.live:hover { background: var(--amber-tint); }
+.cc-req.live:focus-visible { outline: 3px solid var(--violet-deep); }
+.cc-when { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 6px; font-size: var(--fs-sm); line-height: 1.25; }
+.cc-gap { font-size: var(--fs-xs); font-weight: 600; color: var(--fg-soft); }
+.cc-new { font-size: var(--fs-xs); font-weight: 600; color: var(--fg-soft); }
+.cc-brace { align-self: flex-start; font-size: var(--fs-xs); font-weight: 600; line-height: 1.2; padding: 0 8px; background: var(--amber); border: var(--bw) solid var(--control-edge); border-radius: var(--r-full); }
+.cc-cost { font: 600 var(--fs-base)/1.1 var(--font-mono); }
+.cc-bar { position: relative; display: block; height: 10px; border: var(--bw) solid var(--control-edge); border-radius: var(--r-full); background: var(--muted); overflow: hidden; }
+.cc-bar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--action); }
+.cc-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--p); width: 3px; background: var(--fg); } /* the same request at the plain price */
+
+/* the imprint a stamp leaves on a request (empty slot = dashed ring) */
+.cc-slot { min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 6px; border: var(--bw) dashed var(--fg); border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 600; background: var(--muted); }
+.cc-slot svg, .cc-stamp svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cc-slot.write { border-style: solid; background: var(--amber); }
+.cc-slot.read { border-style: solid; background: var(--mint); }
+.cc-slot.plain { border-style: solid; background: var(--white); }
+.cc-dash { font-size: var(--fs-md); color: var(--fg-soft); }
+
+/* the tray: three stamps and the probe */
+.cc-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cc-stamp { min-width: 96px; min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-sm)/1 var(--font-body); }
+.cc-stamp.write { background: var(--amber-tint); }
+.cc-stamp.read { background: var(--mint-tint); }
+.cc-stamp[aria-pressed="true"] { background: var(--amber); box-shadow: 0 0 0 3px var(--violet-deep), var(--shadow-sm); }
+.cc-stamp:hover { background: var(--amber-tint); }
+.cc-go { min-height: var(--tap); min-width: 88px; padding: 0 14px; margin-left: auto; background: var(--action); color: var(--on-accent); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-sm)/1 var(--font-body); }
+.cc-go:disabled { background: var(--muted); color: var(--fg-soft); border-style: dashed; box-shadow: none; cursor: default; }
+
+/* the till */
+.cc-till { background: var(--white); border: var(--bw) solid var(--control-edge); border-left: 8px solid var(--amber); border-radius: var(--r-sm); padding: 4px 10px 6px; font-size: var(--fs-sm); line-height: 1.3; }
+.cc-till p { margin: 2px 0 0; }
+.cc-warn { color: var(--fg-soft); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-stamp, .cc-go, .cc-req.live { transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), background-color var(--dur) ease; }
+  .cc-stamp:hover, .cc-go:enabled:hover { transform: translate(-1px, -1px); }
+  .cc-stamp:active, .cc-go:active { transform: translateY(1px); box-shadow: none; }
+}
+
+/* phone 390 x 844: the rail wraps in rows of four, the capsule scrolls */
+@media (max-width: 600px) {
+  .capsule.cc { padding: 8px; gap: 8px; }
+  .cc-tray { order: 1; } /* the stamps sit above the rail so the first screen shows what to pick up */
+  .cc-rail { order: 2; }
+  .cc-till { order: 3; }
+  .cc-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px 6px 6px; }
+  .cc-req { padding: 4px 4px 5px; }
+  .cc-slot { flex-direction: column; gap: 0; padding: 2px 0; }
+  .cc-slot svg { width: 20px; height: 20px; }
+  .cc-stamp { min-width: 0; flex: 1; padding: 0 6px; }
+  .cc-hint { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+  .cc-hint .putdown { margin: 0; }
+}

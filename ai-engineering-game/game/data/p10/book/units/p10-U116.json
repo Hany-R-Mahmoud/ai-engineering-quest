@@ -1,0 +1,176 @@
+{
+  "id": "p10-U116",
+  "heading": "The Concept",
+  "header": "<p>Phase 7 · Lesson 16 proved the math: the Leviathan rejection rule preserves the verifier's distribution exactly. This lesson is the training-stack view of 2026 production speculative decoding. EAGLE-3 turned the draft model from a cheap approximation into a purpose-built tiny network trained on the verifier's own hidden states, then added a training-time test loop that aligns its train and inference distributions. Result: 3× to 6.5× end-to-end speedup, accepted per-token rates above 0.9 on chat, no distributional tradeoff. Every production inference stack in 2026 ships it by default.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The invariant: Leviathan rejection sampling</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let <code>p(t)</code> be the draft's distribution for the next token given some prefix, and <code>q(t)</code> be the verifier's. Sample a draft token <code>d ~ p</code>. Accept with probability <code>min(1, q(d) / p(d))</code>. On reject, sample from the residual distribution <code>(q - p)_+ / ||(q - p)_+||_1</code>. The resulting samples are distributed according to <code>q</code>. This is true regardless of how bad <code>p</code> is — the worse it is, the more often you reject, but the output remains exact.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stack <code>N</code> of these calls back to back using one verifier forward pass on <code>prefix + d_1 + ... + d_N</code>. The verifier returns <code>q_1, q_2, ..., q_{N+1}</code> simultaneously. Walk left to right. On the first rejection at position <code>j</code>, sample from <code>residual(q_j, p_j)</code> and stop. On full acceptance, sample one bonus token from <code>q_{N+1}</code>.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What determines speedup</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let <code>α</code> be the expected acceptance rate per drafted token. Let <code>c = cost(draft) / cost(verifier)</code> be the cost ratio. The expected number of accepted tokens per verifier forward is:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mtext>accepted</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        39,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The expected total wall time per accepted token is <code>(N * c + 1) / E[accepted]</code>. Minimize that with respect to <code>N</code> and you get the sweet spot. For <code>α = 0.8, c = 0.05</code>: optimal <code>N</code> is around 5–7, speedup is 3.2×. For <code>α = 0.95, c = 0.02</code>: optimal <code>N</code> is around 8–10, speedup pushes 5×.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The single biggest lever is <code>α</code>. Going from <code>α = 0.6</code> (vanilla draft) to <code>α = 0.9</code> (EAGLE-3) at fixed <code>N = 5</code> takes you from 2.2 expected accepted tokens per verifier forward to 4.1. Nearly 2× more throughput from the same verifier.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The two-year progression</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Vanilla speculative (Leviathan, 2023).</strong> Draft model is an independently trained smaller LLM from the same family. Easy to wire up, <code>α ≈ 0.6</code>, speedup around 2× at best.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>EAGLE-1 (Li et al., 2024).</strong> Draft is a tiny transformer — typically one or two layers — that takes the verifier's last-layer hidden state as input and predicts the next token directly. Because the draft sees the verifier's feature representation, its distribution is much closer to the verifier's. <code>α</code> climbs to 0.7–0.8.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>EAGLE-2 (Li et al., 2024).</strong> Adds a dynamic draft tree: instead of proposing a single sequence of <code>N</code> tokens, propose a small tree of candidates, score each with the verifier in one forward pass (tree attention), and walk the highest-probability path. Draft length becomes adaptive per step. <code>α</code> per accepted-path token climbs above 0.85.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>EAGLE-3 (Li et al., 2025, NeurIPS).</strong> Two more changes. First, drop the feature-prediction loss entirely — EAGLE-1/2 trained the draft to match the verifier's hidden states, which caps how much data helps. EAGLE-3 trains directly on token prediction. Second, training-time test (TTT): during draft training, feed the draft's own previous predictions back as inputs over multiple steps, the same way it operates at inference. This aligns the train and test distributions and stops error accumulation. Measured speedup: up to 6.5× on chat, 38% throughput improvement at batch 64 in SGLang on H100.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KV cache rollback</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verification extends the verifier's KV cache by <code>N</code> entries in one pass. If rejection happens at position <code>j</code>, the cache contents past position <code>j-1</code> are now wrong. Two common implementations: write to a scratch buffer and commit on acceptance (vLLM, TensorRT-LLM), or keep a physical KV cache plus a logical length and truncate on reject. Either way, the rollback cost is bytes per layer per head, which is negligible next to the forward-pass cost.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For EAGLE-2 tree search, the verifier runs attention with a non-causal mask that respects tree topology. The engineering is fiddly but the computation is a standard flash-attention call with a custom mask.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Draft architectures in 2026</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Strategy</th>\n<th>Draft type</th>\n<th><code>α</code></th>\n<th>Speedup</th>\n<th>Training cost</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Vanilla</td>\n<td>Separate small LLM</td>\n<td>0.55-0.70</td>\n<td>1.8-2.3×</td>\n<td>None (reuse existing small model)</td>\n</tr>\n<tr>\n<td>Medusa</td>\n<td>Extra LM heads on verifier</td>\n<td>0.65-0.75</td>\n<td>2-3×</td>\n<td>~1B SFT tokens</td>\n</tr>\n<tr>\n<td>EAGLE-1</td>\n<td>1-layer transformer on hidden states</td>\n<td>0.70-0.80</td>\n<td>2.5-3×</td>\n<td>~60B tokens</td>\n</tr>\n<tr>\n<td>EAGLE-2</td>\n<td>EAGLE-1 + dynamic draft tree</td>\n<td>0.80-0.88</td>\n<td>3-4×</td>\n<td>~60B tokens</td>\n</tr>\n<tr>\n<td>EAGLE-3</td>\n<td>Multi-layer feature fusion + TTT</td>\n<td>0.88-0.92</td>\n<td>3.0-6.5×</td>\n<td>~60-200B tokens</td>\n</tr>\n<tr>\n<td>Lookahead</td>\n<td>No draft (Jacobi iteration)</td>\n<td>N/A</td>\n<td>1.3-1.6×</td>\n<td>None</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        65,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>α</code> column is the per-token acceptance rate along the accepted path, on chat benchmarks, with a draft trained on matching chat data. It is the upper band. Phase 10 · 25 quotes 0.82 for EAGLE-3 from a different setup, and Phase 17 · 05 plans production rollouts with 0.6 to 0.8 on general chat. Measure <code>α</code> on your own traffic before you choose <code>N</code>.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2026 production: vLLM and SGLang default to EAGLE-3 when available, EAGLE-2 otherwise. TensorRT-LLM has the fastest Medusa path for Meta and NVIDIA public models. llama.cpp ships vanilla draft for CPU deployments.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-15/eagle3-loop.svg\" width=\"960\" height=\"520\" alt=\"eagle3 loop\" loading=\"lazy\"><figcaption>eagle3 loop</figcaption></figure>",
+      "lines": [
+        78,
+        80
+      ],
+      "asset": "book/assets/p10-15/eagle3-loop.svg"
+    }
+  ]
+}

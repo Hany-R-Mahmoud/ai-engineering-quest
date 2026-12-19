@@ -1,0 +1,568 @@
+{
+  "id": "p02-U143",
+  "heading": "The Concept",
+  "header": "<p>A model is one part of a system. The design decides what the model predicts, who acts on it, what it costs, and what happens when it fails.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 09 (Model Evaluation) and 13 (ML Pipelines)</dd></div><div><dt>Time</dt><dd>~110 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>From a business goal to an ML task</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A business goal is not an ML task. You turn it into one with four questions:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>What exactly does the model predict, and for which entity (user, payment, store, item)?</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Which decision uses the prediction, and who or what makes that decision?</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>When is the prediction needed, and which data exists at that moment?</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>How will you know that the decision got better?</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Business goal</th>\n<th>Prediction</th>\n<th>Decision that uses it</th>\n<th>ML task</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Reduce churn</td>\n<td>Probability that a user cancels in the next 30 days</td>\n<td>Send a save offer to the top 5 percent each night</td>\n<td>Binary classification</td>\n</tr>\n<tr>\n<td>Cut fraud losses</td>\n<td>Probability that a payment is fraud</td>\n<td>Approve, review, or block within 100 ms</td>\n<td>Binary classification</td>\n</tr>\n<tr>\n<td>Keep shelves stocked</td>\n<td>Units sold per store per day next week</td>\n<td>Order quantity for each store</td>\n<td>Forecasting</td>\n</tr>\n<tr>\n<td>Show relevant items</td>\n<td>Relevance score for a (user, item) pair</td>\n<td>Order of items in the feed</td>\n<td>Ranking</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        38,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The second column needs the most care. &quot;Predict churn&quot; leaves the horizon, the entity, and the action open. &quot;Predict whether this user cancels in the next 30 days, so that tonight's job can pick who gets an offer&quot; fixes all three.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When not to use ML</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule #1 in Google's Rules of Machine Learning says not to be afraid to launch a product without machine learning. Machine learning needs data, and a simple heuristic often gets you part of the way. Do not use ML in these cases:</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A short rule reaches the goal and stays correct. A rule is cheaper to run, test, and explain.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You have no labels and no practical way to collect them.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Nobody acts on the prediction, so a better prediction changes nothing.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The data that exists at prediction time does not contain the signal.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>One error is unacceptable and no person can check the output.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Building and running the system costs more than the better decisions are worth.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When a rule gets long and fragile, ML starts to pay off. Rule #3 of the same guide prefers ML over a complex heuristic, because a learned model is easier to update and maintain.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three layers of metrics</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You measure an ML system at three layers, plus a set of limits:</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Layer</th>\n<th>When you can measure it</th>\n<th>Churn example</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Offline metric</td>\n<td>Before launch, on held-out past data</td>\n<td>F1 at the offer threshold, precision in the top 5 percent</td>\n</tr>\n<tr>\n<td>Online metric</td>\n<td>During launch, on live traffic</td>\n<td>Offer acceptance rate, share of users scored, score distribution</td>\n</tr>\n<tr>\n<td>Business metric</td>\n<td>Weeks after launch, with an experiment</td>\n<td>30-day churn rate in the treated group versus a holdout group</td>\n</tr>\n<tr>\n<td>Guardrail metric</td>\n<td>All the time</td>\n<td>Offer cost per saved user, unsubscribe rate, p99 latency</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        64,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Offline metric&lt;br/&gt;held-out data] --&gt; B[Online metric&lt;br/&gt;live traffic]\n    B --&gt; C[Business metric&lt;br/&gt;experiment result]\n    G[Guardrails&lt;br/&gt;must not get worse] -.-&gt; B\n    G -.-&gt; C\n</code></pre>",
+      "lines": [
+        71,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The layers often disagree. An offline metric scores past data, and the past did not contain your model. An online metric depends on how people react to the decision. A business metric moves slowly and carries noise from everything else in the company.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick the offline metric that matches the decision. If the job contacts the top 5 percent of users, measure precision in the top 5 percent. AUC averages over every threshold, including thresholds that you never use. Rule #2 of the same guide says to design and implement metrics first, before you decide what the ML system will do.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Baselines</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A metric value means nothing alone. An F1 of 0.56 is good if the best alternative reaches 0.30 and poor if a rule reaches 0.60. Compare every model with three kinds of baseline:</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Trivial baseline.</strong> Always predict the majority class, or always predict the training mean. We used this check in the model evaluation lesson.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Heuristic baseline.</strong> A rule from domain knowledge, or a one-feature threshold that you fit on the training data.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Current system.</strong> Whatever makes the decision today, even when it is a person with a spreadsheet.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lift is the model score minus the score of the strongest baseline. Set a minimum lift before you look at the results, and make it large enough to pay for the extra system. The trivial baseline is usually weak. The heuristic baseline is the hard one to beat.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data and label requirements</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Answer these questions before you train:</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Label source.</strong> Which table or event defines the label, and who owns it?</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Label delay.</strong> How long after the prediction does the true outcome arrive? Fraud chargebacks can arrive weeks after the payment. Churn labels arrive at the end of the 30-day horizon.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Label quality.</strong> Who assigns the label, and how often is it wrong?</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Availability at prediction time.</strong> Does every feature exist at the moment of the prediction? A feature that the system writes after the outcome leaks the label into training.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Volume per class.</strong> How many positive examples exist? Two hundred positives limit you to simple models.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Time split.</strong> Hold out the most recent period. We split data by time in the time-series lesson for the same reason.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Latency, throughput, and cost budgets</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three numbers bound every serving design:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Latency budget.</strong> The p99 latency is the time that 99 of 100 requests stay under. A payment check can need 50 ms. A nightly report can take hours.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Peak throughput.</strong> Size the system for the busiest minute, not for the daily average. Peak QPS is often several times the average.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cost budget.</strong> Express it as dollars per day or dollars per 1000 predictions, so that you can compare designs.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Little's law connects the first two. The number of requests in progress equals throughput times latency. At 400 requests per second and 50 ms each, 20 requests are in progress at any moment.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Batch inference versus online inference</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are two basic ways to serve predictions:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Batch inference.</strong> A scheduled job scores every entity and writes the scores to a table or a key-value store. The application reads the stored score at request time.</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Online inference.</strong> The application sends the features to a model service at request time and waits for the score.</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Property</th>\n<th>Batch</th>\n<th>Online</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Freshness</td>\n<td>As old as the last run, plus the run time</td>\n<td>Uses the data of the request</td>\n</tr>\n<tr>\n<td>Request latency</td>\n<td>One key-value read, a few ms</td>\n<td>Feature fetch plus model time</td>\n</tr>\n<tr>\n<td>Cost driver</td>\n<td>Number of entities times runs per day</td>\n<td>Replicas sized for peak QPS</td>\n</tr>\n<tr>\n<td>New entities</td>\n<td>No score until the next run</td>\n<td>Scored on the first request</td>\n</tr>\n<tr>\n<td>When it breaks</td>\n<td>Old scores stay readable</td>\n<td>Requests fail or time out</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        121,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The toolkit in this lesson prices both. Batch cost grows with the number of entities and with the number of runs per day. A shorter staleness limit means more runs. Online cost grows with peak traffic, because you pay for idle replicas between peaks. A batch job that takes one hour cannot meet a staleness limit under one hour at any price.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A hybrid design is common. A nightly batch job scores known users, and an online path scores new users and requests that need fresh data.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Deployment patterns</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A new model reaches users in stages:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Shadow.</strong> The new model receives a copy of live traffic. The system logs its predictions and never uses them. You compare latency, error rate, and prediction distribution with the current model.</li></ol>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Canary.</strong> The new model makes real decisions for a small share of traffic, often 1 to 5 percent. You widen the share in steps and roll back when a guardrail breaks.</li></ol>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>A/B test.</strong> A random split of users sees each model. You measure the business metric with a statistical test, and you need enough traffic and enough time to see the difference.</li></ol>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every stage needs a rollback that takes minutes. Keep the old model version deployed and switch traffic with configuration. The LLM serving phase covers the same three patterns for language models in the <a href=\"../../../17-infrastructure-and-production/20-shadow-canary-progressive/docs/en.md\" target=\"_blank\" rel=\"noopener noreferrer\">shadow and canary lesson</a> and the <a href=\"../../../17-infrastructure-and-production/21-ab-testing-llm-features/docs/en.md\" target=\"_blank\" rel=\"noopener noreferrer\">A/B testing lesson</a>.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Feedback loops</h3>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A feedback loop exists when the model's decisions change the data that trains its next version. Sculley et al. list direct and hidden feedback loops among the main sources of technical debt in ML systems. Three common cases:</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Interventions hide the label.</strong> A churn model sends offers, and the offers keep some users. Next month, high-risk users look loyal, and the retrained model learns that their features do not predict churn.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Blocked actions have no outcome.</strong> A fraud model blocks a payment, so that payment never gets a chargeback label. Retrained models see fewer fraud examples from the blocked region.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Exposure limits feedback.</strong> A ranking model shows its top items, so only those items collect clicks.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fixes share one idea: keep some data that the model did not influence. Hold out a small random group that never gets the intervention. Give a small share of traffic a random decision. Log the score and the decision with each example, so that later training can tell influenced data from clean data.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Failure modes and safe defaults</h3>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every part of the system fails sooner or later. Decide the default action for each failure in the design, not during the incident:</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Failure</th>\n<th>Result without a plan</th>\n<th>Safe default</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Model service times out</td>\n<td>The request fails</td>\n<td>Use the heuristic baseline</td>\n</tr>\n<tr>\n<td>Nightly batch job fails</td>\n<td>Scores go missing or get old</td>\n<td>Serve the last good scores for a fixed time, then the rule</td>\n</tr>\n<tr>\n<td>Feature is missing or out of range</td>\n<td>The model scores bad input</td>\n<td>Use the documented default value and log the event</td>\n</tr>\n<tr>\n<td>New entity with no history</td>\n<td>No score exists</td>\n<td>Use the rule or the population average</td>\n</tr>\n<tr>\n<td>Score distribution moves suddenly</td>\n<td>Wrong decisions at scale</td>\n<td>Pause automatic actions and alert a person</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        157,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The heuristic baseline from your metric section is also the default for most failures, so build it first.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The design document</h3>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The design document records every decision above in one place, before training starts. The checker in this lesson scores a JSON version of it. Six items block a review, because each one makes the system unsafe or useless:</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Section</th>\n<th>Question it answers</th>\n<th>Blocking</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Problem</td>\n<td>What is predicted, which decision uses it, and why rules are not enough?</td>\n<td>The decision</td>\n</tr>\n<tr>\n<td>Metrics</td>\n<td>Which offline, online, business, and guardrail metrics apply?</td>\n<td>The business metric</td>\n</tr>\n<tr>\n<td>Baselines</td>\n<td>Which trivial, heuristic, and current-system baselines apply?</td>\n<td>A heuristic or current baseline</td>\n</tr>\n<tr>\n<td>Data</td>\n<td>Where do labels come from, how late, and does each feature exist at prediction time?</td>\n<td>No leakage</td>\n</tr>\n<tr>\n<td>Budgets and serving</td>\n<td>Which latency, peak QPS, cost, and staleness limits apply, and which serving mode fits them?</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Rollout</td>\n<td>Which shadow, canary, and A/B stages apply, and how do you roll back?</td>\n<td>Shadow or canary, plus rollback</td>\n</tr>\n<tr>\n<td>Feedback loops</td>\n<td>How can the model change its own future data, and what keeps clean data?</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Failure modes</td>\n<td>What is the default action for each failure?</td>\n<td>A default for every failure</td>\n</tr>\n<tr>\n<td>Monitoring</td>\n<td>What do you watch after launch?</td>\n<td>No</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        171,
+        181
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-19/p02-U143--mlprod-serving-cost.webp\" width=\"1280\" height=\"800\" alt=\"mlprod-serving-cost\" loading=\"lazy\"><figcaption>mlprod-serving-cost</figcaption></figure>",
+      "lines": [
+        183,
+        185
+      ],
+      "asset": "book/assets/p02-19/p02-U143--mlprod-serving-cost.webp"
+    }
+  ]
+}

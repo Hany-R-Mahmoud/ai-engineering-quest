@@ -1,0 +1,39 @@
+{
+  "id": "p14-U316",
+  "heading": "Production patterns in the wild",
+  "header": "<p>Agents that do not see real command output guess. A feedback runner captures stdout, stderr, exit code, and timing into a structured record the next turn can read. Then the agent reacts to facts instead of to its own prediction of facts.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench), Phase 14 · 35 (Init Script)</dd></div><div><dt>Time</dt><dd>~50 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Three patterns harden the runner enough to ship.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Redact at write, not at read.</strong> Any record that touches stdout or stderr can leak secrets. The runner ships a redaction pass before the JSONL append: strip lines matching <code>^Bearer </code>, <code>password=</code>, <code>api[_-]?key=</code>, <code>AKIA[0-9A-Z]{16}</code> (AWS), <code>xox[baprs]-</code> (Slack). Redaction at read time is a foot-gun; the file on disk is what an attacker reaches. Audit the redaction patterns quarterly against the production runtime's observed secret formats.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Rotation policy, not a single file.</strong> Cap <code>feedback_record.jsonl</code> at 1 MB per file; on overflow rotate to <code>.1</code>, <code>.2</code>, drop <code>.5</code>. The agent's loop only reads the current file, so the runtime cost is bounded. CI artifact storage gets the full rotated set. Without rotation the file becomes the bottleneck on every loader call.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Parent-command id for retry chains.</strong> Every record gets <code>command_id</code>; retries carry <code>parent_command_id</code> pointing at the previous attempt. The reviewer's &quot;failed attempts&quot; list (Phase 14 · 40) and the verification gate's audit both follow the chain. Without this link, retries look like independent successes and the audit hides the failure history.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    }
+  ]
+}

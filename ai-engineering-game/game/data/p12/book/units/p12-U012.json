@@ -1,0 +1,207 @@
+{
+  "id": "p12-U012",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>OpenAI's CLIP (2021) proved a single idea big enough to power the next five years: align an image encoder and a text encoder in the same vector space using only noisy web image-caption pairs and a contrastive loss. Zero supervised labels. 400M pairs. The resulting embedding space does zero-shot classification, image-text retrieval, and plugs into every 2026 VLM as its vision tower. SigLIP 2 (2025) replaced softmax with sigmoid and scaled past CLIP at lower cost. This lesson walks the math from InfoNCE to sigmoid pairwise loss and builds the training step in stdlib Python.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, InfoNCE + sigmoid loss implementations)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 01 (ViT patches), Phase 7 (Transformers)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The dual encoder</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CLIP has two towers:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image encoder <code>f</code>: ViT or ResNet, outputs a D-dim vector per image.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text encoder <code>g</code>: small transformer, outputs a D-dim vector per caption.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both towers normalize their outputs to unit length. Similarity is <code>cos(f(x), g(y)) = f(x)^T g(y)</code> since both are unit-norm.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a batch of <math><mi>N</mi></math> (image, caption) pairs, build the similarity matrix <code>S</code> of shape <code>(N, N)</code>:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>S</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>τ</mi></mrow></math>",
+      "lines": [
+        40,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <code>tau</code> is a learned temperature (CLIP initializes to 0.07; learned in log-space).</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>InfoNCE loss</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>CLIP uses a symmetric cross-entropy over rows and columns:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>loss_i2t = CE(S, labels=identity)     # each image's positive is its own caption\nloss_t2i = CE(S^T, labels=identity)   # each caption's positive is its own image\nloss = (loss_i2t + loss_t2i) / 2\n</code></pre>",
+      "lines": [
+        50,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is InfoNCE. The softmax in CE forces each image to match its caption more than every other caption in the batch. The &quot;negatives&quot; are all other batch items. Bigger batches = more negatives = stronger signal. CLIP trained at batch 32k; scale matters.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Temperature</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>tau</code> controls the sharpness of the softmax. Low <math><mi>τ</mi></math> → sharp distribution, hard negative mining effect. High <math><mi>τ</mi></math> → soft, all samples contribute. CLIP learns <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mi>/</mi><mi>τ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, clipped to prevent collapse. SigLIP 2 fixes the initial <math><mi>τ</mi></math> and uses a learned bias instead.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why sigmoid scales better (SigLIP)</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Softmax needs the whole similarity matrix in sync. In distributed training you must all-gather every embedding to every replica, then do the softmax. This is quadratic in world size for communication.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SigLIP replaces softmax with element-wise sigmoid: for each pair <code>(i, j)</code>, the loss is a binary classification of &quot;are these the matching pair?&quot; positive class labels are the diagonal, everything else is negative. The loss is:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></munder></mrow><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.8em\" maxsize=\"1.8em\">[</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>S</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.8em\" maxsize=\"1.8em\">]</mo></mrow></mrow></math>",
+      "lines": [
+        68,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>y_ij = 1</code> if <code>i == j</code>, else 0. Each pair's loss is independent. No all-gather needed. Each GPU computes its local block and sums. SigLIP 2 scales to batch 32k-512k cheaply where CLIP would need proportionally more communication.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Zero-shot classification</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given N class names, for each class build a text template:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&quot;a photo of a {class}&quot;\n</code></pre>",
+      "lines": [
+        78,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Embed each template with the text encoder. Embed your image with the image encoder. Argmax cosine similarity = predicted class. No training on the target classes.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prompt templates matter. CLIP's original paper used 80 templates per class (plain, artistic, photo, painting, etc.) and averaged the embeddings. +3 ImageNet points. Modern usage typically picks one or two templates.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    }
+  ]
+}

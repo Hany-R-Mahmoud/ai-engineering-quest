@@ -1,0 +1,95 @@
+{
+  "id": "p10-U142",
+  "heading": "Use It",
+  "header": "<p>Every autoregressive LLM from GPT-2 to Llama 3 trains on one loss per position: predict the next token. DeepSeek-V3 added a second loss per position: predict the token after that. The extra 14B of parameters (on a 671B model) got distilled back into the main model through gradient flow, and the trained MTP heads were repurposed at inference as speculative-decoding drafters with 80%+ acceptance. 1.8× generation throughput came for free. This lesson builds the sequential MTP module from the DeepSeek technical report, computes the loss and the shared-head parameter layout, and explains why MTP keeps the causal chain while Gloeckle et al.'s original parallel MTP broke it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 04 (pre-training a mini GPT), Phase 10 · 15 (speculative decoding)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>MTP is integrated into DeepSeek-V3 (December 2024) and the DeepSeek-R1 series. At inference:</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DeepSeek's own serving stack consumes MTP modules as speculative decoders out of the box.</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>vLLM and SGLang have integration paths for DeepSeek-V3 MTP as of April 2026.</li></ul>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>AMD's ROCm SGLang tutorial shows a specific MTP speculative-decoding config with measured 1.8× speedup on the V3 checkpoint.</li></ul>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use MTP in a new pre-training run:</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You control the full pre-training pipeline and want to bank denser training signal.</li></ul>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You know you will serve the model at scale and want speculative decoding for free.</li></ul>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Your hidden size is at least 4096. At 1B-scale the overhead hurts more than the gain helps.</li></ul>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When not to:</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fine-tuning an existing pre-trained dense model. The MTP module is not trained.</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Research models where you want a clean baseline to compare against. MTP changes the architecture.</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    }
+  ]
+}

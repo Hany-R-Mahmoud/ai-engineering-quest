@@ -1,0 +1,113 @@
+{
+  "id": "p09-U003",
+  "heading": "The Concept",
+  "header": "<p>A Markov Decision Process is five things: states, actions, transitions, rewards, a discount. Everything in RL — Q-learning, PPO, DPO, GRPO — optimizes over this shape. Learn it once, read the rest of reinforcement learning for free.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 · 06 (Probability &amp; Distributions), Phase 2 · 01 (ML Taxonomy)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-01/mdp.svg\" width=\"900\" height=\"460\" alt=\"Markov decision process: states, actions, transitions, rewards, discount\" loading=\"lazy\"><figcaption>Markov decision process: states, actions, transitions, rewards, discount</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p09-01/mdp.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The five objects.</strong></p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>States</strong> <math><mi>S</mi></math>. Everything the agent needs to decide. In GridWorld, the cell. In chess, the board. In an LLM, the context window plus any memory.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Actions</strong> <math><mi>A</mi></math>. The choices. Move up/down/left/right. Play a move. Emit a token.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Transitions</strong> <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Given state <math><mi>s</mi></math> and action <math><mi>a</mi></math>, the distribution over next state. Deterministic in chess, stochastic in inventory, almost-deterministic in LLM decoding.</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rewards</strong> <math><mrow><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo separator=\"true\">,</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The scalar signal. Win = +1, loss = -1. Revenue minus cost. The log-likelihood ratio term in GRPO.</li></ul>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Discount</strong> <math><mrow><mi>γ</mi><mo>∈</mo><mo form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>. How much future reward counts vs present. <math><mrow><mi>γ</mi><mo>=</mo><mn>0.99</mn></mrow></math> buys a horizon of ~100 steps; <math><mrow><mi>γ</mi><mo>=</mo><mn>0.9</mn></mrow></math> buys ~10.</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The Markov property</strong> <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><msub><mi>a</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><msub><mi>a</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>s</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><msub><mi>a</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The future depends only on the present state. If it does not, the state representation is incomplete — not a failure of the method, a failure of the state.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Policies and returns.</strong> A policy <math><mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> maps states to action distributions. The return <math><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><mi>…</mi></mrow></math> is the discounted sum of future rewards. The value <math><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msub><mi>G</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> is the expected return starting from <math><mi>s</mi></math> under policy <math><mi>π</mi></math>. The Q-value <math><mrow><msup><mi>Q</mi><mi class=\"tml-med-pad\">π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msub><mi>G</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mi>s</mi><mo separator=\"true\">,</mo><msub><mi>a</mi><mi>t</mi></msub><mo>=</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> is the expected return starting with a specific action. Every RL algorithm estimates one of these two, then improves <math><mi>π</mi></math> accordingly.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The Bellman equations.</strong> The fixed-point equations that everything in this phase uses:</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>a</mi></munder></mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi></mrow></munder></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo>+</mo><mi>γ</mi><msup><mi>V</mi><mi>π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msup><mi>Q</mi><mi class=\"tml-med-pad\">π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi></mrow></munder></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo>+</mo><mi>γ</mi><mrow><munder><mo movablelimits=\"false\">∑</mo><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup></munder></mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msup><mi>Q</mi><mi class=\"tml-med-pad\">π</mi></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        36,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These split expected return into &quot;this step's reward&quot; plus &quot;discounted value of where you land.&quot; Recursive. Every algorithm in Phase 9 either iterates this equation to convergence (dynamic programming), samples from it (Monte Carlo), or bootstraps it one step (temporal difference).</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-01/mdp.svg\" width=\"900\" height=\"460\" alt=\"Markov decision process: states, actions, transitions, rewards, discount\" loading=\"lazy\"><figcaption>Markov decision process: states, actions, transitions, rewards, discount</figcaption></figure>",
+      "lines": [
+        45,
+        47
+      ],
+      "asset": "book/assets/p09-01/mdp.svg"
+    }
+  ]
+}

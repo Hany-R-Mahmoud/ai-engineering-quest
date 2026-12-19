@@ -1,0 +1,335 @@
+{
+  "id": "p00-U069",
+  "heading": "Build It",
+  "header": "<p>The terminal is where AI engineers live. Get comfortable here.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>--</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lesson 01</dd></div><div><dt>Time</dt><dd>~35 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Know your shell</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Check which shell you're running:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>echo $SHELL\n</code></pre>",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most systems use <code>bash</code> or <code>zsh</code>. Both work fine. The commands in this course work in either.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key things to know:</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Move around\ncd ~/projects/ai-engineering-from-scratch\npwd\nls -la\n\n# History search (most useful shortcut you'll learn)\n# Ctrl+R then type part of a previous command\n# Press Ctrl+R again to cycle through matches\n\n# Clear terminal\nclear   # or Ctrl+L\n\n# Cancel a running command\n# Ctrl+C\n\n# Suspend a running command (resume with fg)\n# Ctrl+Z\n</code></pre>",
+      "lines": [
+        56,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Piping and redirects</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Piping connects commands together. This is how you process logs, filter output, and chain tools. You will use this constantly.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Count how many times &quot;loss&quot; appears in a log\ncat train.log | grep &quot;loss&quot; | wc -l\n\n# Extract just the loss values from training output\ngrep &quot;loss:&quot; train.log | awk '{print $NF}' &gt; losses.txt\n\n# Watch a log file update in real time, filtering for errors\ntail -f train.log | grep --line-buffered &quot;ERROR&quot;\n\n# Sort experiments by final accuracy\ngrep &quot;final_accuracy&quot; results/*.log | sort -t= -k2 -n -r\n\n# Redirect stdout and stderr to separate files\npython train.py &gt; output.log 2&gt; errors.log\n\n# Redirect both to the same file\npython train.py &gt; train_full.log 2&gt;&amp;1\n</code></pre>",
+      "lines": [
+        80,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The four redirects and the pipe you need:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Symbol</th>\n<th>What it does</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>&gt;</code></td>\n<td>Write stdout to file (overwrite)</td>\n</tr>\n<tr>\n<td><code>&gt;&gt;</code></td>\n<td>Append stdout to file</td>\n</tr>\n<tr>\n<td><code>2&gt;</code></td>\n<td>Write stderr to file</td>\n</tr>\n<tr>\n<td><code>2&gt;&amp;1</code></td>\n<td>Send stderr to same place as stdout</td>\n</tr>\n<tr>\n<td><code>|</code></td>\n<td>Send stdout of one command as stdin to the next</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        102,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Background processes</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training runs take hours. You don't want to keep your terminal open the whole time.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Run in background (output still goes to terminal)\npython train.py &amp;\n\n# Run in background, immune to hangup (closing terminal won't kill it)\nnohup python train.py &gt; train.log 2&gt;&amp;1 &amp;\n\n# Check what's running in background\njobs\nps aux | grep train.py\n\n# Bring a background job to foreground\nfg %1\n\n# Kill a background process\nkill %1\n# or find its PID and kill that\nkill $(pgrep -f &quot;train.py&quot;)\n</code></pre>",
+      "lines": [
+        114,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The difference between <code>&amp;</code>, <code>nohup</code>, and <code>screen</code>/<code>tmux</code>:</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Survives terminal close?</th>\n<th>Can reattach?</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>command &amp;</code></td>\n<td>No</td>\n<td>No</td>\n</tr>\n<tr>\n<td><code>nohup command &amp;</code></td>\n<td>Yes</td>\n<td>No (check log file)</td>\n</tr>\n<tr>\n<td><code>screen</code> / <code>tmux</code></td>\n<td>Yes</td>\n<td>Yes</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        136,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For anything longer than a few minutes, use tmux.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: tmux</h3>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>tmux lets you create persistent terminal sessions with multiple panes. This is the single most useful tool for managing training runs.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Install\n# macOS\nbrew install tmux\n# Ubuntu\nsudo apt install tmux\n\n# Start a named session\ntmux new -s training\n\n# Split horizontally\n# Ctrl+B then &quot;\n\n# Split vertically\n# Ctrl+B then %\n\n# Navigate between panes\n# Ctrl+B then arrow keys\n\n# Detach (session keeps running)\n# Ctrl+B then d\n\n# Reattach\ntmux attach -t training\n\n# List sessions\ntmux ls\n\n# Kill a session\ntmux kill-session -t training\n</code></pre>",
+      "lines": [
+        148,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A typical AI workflow session:</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>tmux new -s train\n\n# Pane 1: start training\npython train.py --epochs 100 --lr 1e-4\n\n# Ctrl+B, &quot; to split, then run GPU monitor\nwatch -n1 nvidia-smi\n\n# Ctrl+B, % to split vertically, tail the logs\ntail -f logs/experiment.log\n\n# Now detach with Ctrl+B, d\n# SSH out, go get coffee, come back\n# tmux attach -t train\n</code></pre>",
+      "lines": [
+        182,
+        197
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Monitoring with htop and nvtop</h3>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># System processes (better than top)\nhtop\n\n# GPU processes (if you have NVIDIA GPU)\n# Install: sudo apt install nvtop (Ubuntu) or brew install nvtop (macOS)\nnvtop\n\n# Quick GPU check without nvtop\nnvidia-smi\n\n# Watch GPU usage update every second\nwatch -n1 nvidia-smi\n\n# See which processes are using the GPU\nnvidia-smi --query-compute-apps=pid,name,used_memory --format=csv\n</code></pre>",
+      "lines": [
+        201,
+        217
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>htop</code> keybindings you'll use:</p>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>F6</code> or <code>&gt;</code> to sort by column (sort by memory to find memory leaks)</li></ul>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>F5</code> to toggle tree view (see child processes)</li></ul>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>F9</code> to kill a process</li></ul>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>/</code> to search for a process name</li></ul>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: SSH for remote GPU boxes</h3>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you rent a cloud GPU (Lambda, RunPod, Vast.ai), you connect via SSH.</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Basic connection\nssh user@gpu-box-ip\n\n# With a specific key\nssh -i ~/.ssh/my_gpu_key user@gpu-box-ip\n\n# Copy files to remote\nscp model.pt user@gpu-box-ip:~/models/\n\n# Copy files from remote\nscp user@gpu-box-ip:~/results/metrics.json ./\n\n# Sync a whole directory (faster for many files)\nrsync -avz ./data/ user@gpu-box-ip:~/data/\n\n# Port forward (access remote Jupyter/TensorBoard locally)\nssh -L 8888:localhost:8888 user@gpu-box-ip\n# Now open localhost:8888 in your browser\n\n# SSH config for convenience\n# Add to ~/.ssh/config:\n# Host gpu\n#     HostName 192.168.1.100\n#     User ubuntu\n#     IdentityFile ~/.ssh/gpu_key\n#\n# Then just:\n# ssh gpu\n</code></pre>",
+      "lines": [
+        229,
+        258
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Useful aliases for AI work</h3>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add these to your <code>~/.bashrc</code> or <code>~/.zshrc</code>:</p>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>source phases/00-setup-and-tooling/10-terminal-and-shell/code/shell_aliases.sh\n</code></pre>",
+      "lines": [
+        264,
+        266
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or copy the ones you want. The key aliases:</p>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># GPU status at a glance\nalias gpu='nvidia-smi --query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader'\n\n# Kill all Python training processes\nalias killtraining='pkill -f &quot;python.*train&quot;'\n\n# Quick virtual environment activate\nalias ae='source .venv/bin/activate'\n\n# Watch training loss\nalias watchloss='tail -f logs/*.log | grep --line-buffered &quot;loss&quot;'\n</code></pre>",
+      "lines": [
+        270,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/shell_aliases.sh</code> for the full set.</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Common AI terminal patterns</h3>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These come up repeatedly in practice:</p>",
+      "lines": [
+        288,
+        288
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Run training, log everything, notify when done\npython train.py 2&gt;&amp;1 | tee train.log; echo &quot;DONE&quot; | mail -s &quot;Training complete&quot; you@email.com\n\n# Compare two experiment logs side by side\ndiff &lt;(grep &quot;accuracy&quot; exp1.log) &lt;(grep &quot;accuracy&quot; exp2.log)\n\n# Find the largest model files (clean up disk space)\nfind . -name &quot;*.pt&quot; -o -name &quot;*.safetensors&quot; | xargs du -h | sort -rh | head -20\n\n# Download a model from Hugging Face\nwget https://huggingface.co/model/resolve/main/model.safetensors\n\n# Untar a dataset\ntar xzf dataset.tar.gz -C ./data/\n\n# Count lines in all Python files (see how big your project is)\nfind . -name &quot;*.py&quot; | xargs wc -l | tail -1\n\n# Check disk space (training data fills disks fast)\ndf -h\ndu -sh ./data/*\n\n# Environment variable check before training\nenv | grep -i cuda\nenv | grep -i torch\n</code></pre>",
+      "lines": [
+        290,
+        316
+      ]
+    }
+  ]
+}

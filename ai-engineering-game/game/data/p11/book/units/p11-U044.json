@@ -1,0 +1,400 @@
+{
+  "id": "p11-U044",
+  "heading": "The Concept",
+  "header": "<p>Your LLM knows everything up to its training cutoff. It knows nothing about your company's docs, your codebase, or last week's meeting notes. RAG solves this by retrieving relevant documents and stuffing them into the prompt. It's the most deployed pattern in production AI. If you build one thing from this course, build a RAG pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 (LLMs from Scratch), Phase 11 Lessons 01-05</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The RAG Pattern</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The entire pattern fits in four steps:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    Q[&quot;User Query&quot;] --&gt; R[&quot;Retrieve&quot;]\n    R --&gt; A[&quot;Augment Prompt&quot;]\n    A --&gt; G[&quot;Generate&quot;]\n    G --&gt; Ans[&quot;Answer&quot;]\n\n    subgraph &quot;Retrieve&quot;\n        R --&gt; Embed[&quot;Embed query&quot;]\n        Embed --&gt; Search[&quot;Search vector store&quot;]\n        Search --&gt; TopK[&quot;Return top-k chunks&quot;]\n    end\n\n    subgraph &quot;Augment&quot;\n        TopK --&gt; Format[&quot;Format chunks into prompt&quot;]\n        Format --&gt; Combine[&quot;Combine with user question&quot;]\n    end\n\n    subgraph &quot;Generate&quot;\n        Combine --&gt; LLM[&quot;LLM generates answer&quot;]\n        LLM --&gt; Cite[&quot;Answer grounded in retrieved docs&quot;]\n    end\n</code></pre>",
+      "lines": [
+        32,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Query -&gt; Retrieve -&gt; Augment prompt -&gt; Generate. Every RAG system follows this pattern. The differences between production RAG systems are in the details of each step: how you chunk, how you embed, how you search, and how you construct the prompt.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why RAG Beats Fine-Tuning</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Concern</th>\n<th>Fine-tuning</th>\n<th>RAG</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Cost</td>\n<td>$1,000-$100,000+ per training run</td>\n<td>$0.01-$0.10 per query (embedding + LLM)</td>\n</tr>\n<tr>\n<td>Freshness</td>\n<td>Stale until retrained</td>\n<td>Updated in minutes by re-indexing docs</td>\n</tr>\n<tr>\n<td>Auditability</td>\n<td>Cannot trace answer to source</td>\n<td>Can show exact retrieved passages</td>\n</tr>\n<tr>\n<td>Hallucination</td>\n<td>Still hallucinates freely</td>\n<td>Grounded in retrieved documents</td>\n</tr>\n<tr>\n<td>Data privacy</td>\n<td>Training data baked into weights</td>\n<td>Documents stay in your vector store</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        60,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Fine-tuning changes the model's weights permanently. RAG changes the model's context temporarily. For most applications, temporary context is what you want.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The one case where fine-tuning wins: when you need the model to adopt a specific style, tone, or reasoning pattern that cannot be achieved through prompting alone. For factual knowledge retrieval, RAG wins every time.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Embedding Models</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An embedding model converts text into a dense vector. Similar texts produce vectors that are close together in this high-dimensional space. &quot;How do I reset my password?&quot; and &quot;I need to change my password&quot; produce nearly identical vectors despite sharing few words. &quot;The cat sat on the mat&quot; produces a very different vector.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common embedding models (2026 lineup — see Phase 5 · 22 for full analysis):</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Dimensions</th>\n<th>Provider</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>text-embedding-3-small</td>\n<td>1536 (Matryoshka)</td>\n<td>OpenAI</td>\n<td>Best price/performance for most use cases</td>\n</tr>\n<tr>\n<td>text-embedding-3-large</td>\n<td>3072 (Matryoshka)</td>\n<td>OpenAI</td>\n<td>Higher accuracy, truncatable to 256/512/1024</td>\n</tr>\n<tr>\n<td>Gemini Embedding 2</td>\n<td>3072 (Matryoshka)</td>\n<td>Google</td>\n<td>Top MTEB retrieval; 8K context</td>\n</tr>\n<tr>\n<td>voyage-4</td>\n<td>1024/2048 (Matryoshka)</td>\n<td>Voyage AI</td>\n<td>Domain variants (code, finance, law)</td>\n</tr>\n<tr>\n<td>Cohere embed-v4</td>\n<td>1024 (Matryoshka)</td>\n<td>Cohere</td>\n<td>Strong multilingual, 128K context</td>\n</tr>\n<tr>\n<td>BGE-M3</td>\n<td>1024 (dense + sparse + ColBERT)</td>\n<td>BAAI (open-weight)</td>\n<td>Three views from one model</td>\n</tr>\n<tr>\n<td>Qwen3-Embedding</td>\n<td>4096 (Matryoshka)</td>\n<td>Alibaba (open-weight)</td>\n<td>Top open-weight retrieval score</td>\n</tr>\n<tr>\n<td>all-MiniLM-L6-v2</td>\n<td>384</td>\n<td>Open-weight (Sentence Transformers)</td>\n<td>Prototyping baseline</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        78,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For this lesson, we build our own simple embedding using TF-IDF. Not because TF-IDF is what production systems use, but because it makes the concept concrete: text goes in, a vector comes out, similar texts produce similar vectors.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Vector Similarity</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given two vectors, how do you measure similarity? Three options:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Cosine similarity</strong>: the cosine of the angle between two vectors. Ranges from -1 (opposite) to 1 (identical). Ignores magnitude, only cares about direction. This is the default for RAG.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mrow><mrow><mi mathvariant=\"normal\">c</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">o</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">s</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">i</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">n</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">e</mi><mspace></mspace></mrow><mi>_</mi><mrow><mi mathvariant=\"normal\">s</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">i</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">m</mi><mspace></mspace></mrow></mrow></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>dot</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        97,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Dot product</strong>: the raw inner product. Larger vectors get higher scores. Useful when magnitude carries information (longer documents might be more relevant).</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>dot</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>a</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub></mrow></math>",
+      "lines": [
+        103,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>L2 (Euclidean) distance</strong>: straight-line distance in the vector space. Smaller distance = more similar. Sensitive to magnitude differences.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>L2</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msqrt><mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math>",
+      "lines": [
+        109,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cosine similarity is the standard. It handles documents of different lengths gracefully because it normalizes by magnitude. When someone says &quot;vector search,&quot; they almost always mean cosine similarity.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chunking Strategies</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Documents are too long to embed as single vectors. A 50-page PDF might produce a terrible embedding because it contains dozens of topics. Instead, you split documents into chunks and embed each chunk separately.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Fixed-size chunking</strong>: split every N tokens. Simple and predictable. A 512-token chunk with 50-token overlap means chunk 1 is tokens 0-511, chunk 2 is tokens 462-973, and so on. The overlap ensures you do not split a sentence at an unlucky boundary.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Semantic chunking</strong>: split at natural boundaries. Paragraphs, sections, or markdown headers. Each chunk is a coherent unit of meaning. More complex to implement but produces better retrieval.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recursive chunking</strong>: try to split at the largest boundary first (section headers). If a section is still too large, split at paragraph boundaries. If a paragraph is still too large, split at sentence boundaries. This is the LangChain RecursiveCharacterTextSplitter approach and it works well in practice.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chunk size matters more than people think:</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Too small (64-128 tokens): each chunk lacks context. &quot;It increased 15% last quarter&quot; means nothing without knowing what &quot;it&quot; refers to.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Too large (2048+ tokens): each chunk covers multiple topics, diluting relevance. When you search for revenue data, you get a chunk that's 10% about revenue and 90% about headcount.</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sweet spot (256-512 tokens): enough context to be self-contained, focused enough to be relevant.</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most production RAG systems use 256-512 token chunks with 50-token overlap. Anthropic's RAG guidelines recommend this range.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Vector Databases</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once you have embeddings, you need somewhere to store and search them. Options:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Database</th>\n<th>Type</th>\n<th>Best for</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>FAISS</td>\n<td>Library (in-process)</td>\n<td>Prototyping, small to medium datasets</td>\n</tr>\n<tr>\n<td>Chroma</td>\n<td>Lightweight DB</td>\n<td>Local development, small deployments</td>\n</tr>\n<tr>\n<td>Pinecone</td>\n<td>Managed service</td>\n<td>Production without ops overhead</td>\n</tr>\n<tr>\n<td>Weaviate</td>\n<td>Open source DB</td>\n<td>Self-hosted production</td>\n</tr>\n<tr>\n<td>pgvector</td>\n<td>Postgres extension</td>\n<td>Already using Postgres</td>\n</tr>\n<tr>\n<td>Qdrant</td>\n<td>Open source DB</td>\n<td>High-performance self-hosted</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        137,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For this lesson, we build a simple in-memory vector store. It stores vectors in a list and does brute-force cosine similarity search. This is equivalent to FAISS with a flat index. It scales to maybe 100,000 vectors before getting slow. Production systems use approximate nearest neighbor (ANN) algorithms like HNSW to search millions of vectors in milliseconds.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Full Pipeline</h3>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Indexing (offline)&quot;\n        D[&quot;Documents&quot;] --&gt; C[&quot;Chunk&quot;]\n        C --&gt; E[&quot;Embed each chunk&quot;]\n        E --&gt; S[&quot;Store vectors + text&quot;]\n    end\n\n    subgraph &quot;Querying (online)&quot;\n        Q[&quot;User query&quot;] --&gt; QE[&quot;Embed query&quot;]\n        QE --&gt; VS[&quot;Vector search (top-k)&quot;]\n        VS --&gt; P[&quot;Build prompt with chunks&quot;]\n        P --&gt; LLM[&quot;LLM generates answer&quot;]\n    end\n\n    S -.-&gt;|&quot;same vector space&quot;| VS\n</code></pre>",
+      "lines": [
+        150,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The indexing phase runs once per document (or when documents update). The querying phase runs on every user request. In production, indexing might process millions of documents over hours. Querying must respond in under a second.</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Real Numbers</h3>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most production RAG systems use these parameters:</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>k = 5 to 10</strong> retrieved chunks per query</li></ul>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Chunk size = 256 to 512 tokens</strong> with 50-token overlap</li></ul>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Context budget</strong>: 2,500-5,000 tokens of retrieved content per query</li></ul>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Total prompt</strong>: ~8,000-16,000 tokens (system prompt + retrieved chunks + conversation history + user query)</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Embedding dimension</strong>: 384-3072 depending on model</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Indexing throughput</strong>: 100-1,000 documents per second with API embeddings</li></ul>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Query latency</strong>: 50-200ms for retrieval, 500-3000ms for generation</li></ul>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-06/p11-U044--rag-chunking.webp\" width=\"1280\" height=\"800\" alt=\"rag-chunking\" loading=\"lazy\"><figcaption>rag-chunking</figcaption></figure>",
+      "lines": [
+        182,
+        184
+      ],
+      "asset": "book/assets/p11-06/p11-U044--rag-chunking.webp"
+    }
+  ]
+}

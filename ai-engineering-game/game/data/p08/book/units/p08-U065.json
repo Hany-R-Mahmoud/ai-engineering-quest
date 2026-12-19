@@ -1,0 +1,119 @@
+{
+  "id": "p08-U065",
+  "heading": "Build It",
+  "header": "<p>Pixel-space diffusion on 512×512 images is a computational war crime. Rombach et al. (2022) noticed that you do not need all 786k dimensions to generate an image — you need enough to capture semantic structure, and a separate decoder for the rest. Run diffusion inside a VAE's latent space. That one idea is Stable Diffusion.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> stacks a toy 1-D &quot;VAE&quot; (a fixed scale-by-0.5 encoder and its exact inverse as the decoder, for demonstration; a real VAE would be a conv net) on top of the DDPM from Lesson 06 and adds class conditioning with classifier-free guidance. It shows that the same diffusion loss works whether you run on raw 1-D values or on encoded values. That is the key insight.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: encoder/decoder</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def encode(x):    return x * 0.5          # toy &quot;compression&quot; to smaller scale\ndef decode(z):    return z * 2.0\n</code></pre>",
+      "lines": [
+        56,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A real VAE has trained weights. For pedagogy, this linear map is enough to show that diffusion operates on <math><mi>z</mi></math> without caring about the original data space.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: diffusion in <code>z</code>-space</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same DDPM as Lesson 06. The data the net sees is <math><mrow><mi>z</mi><mo>=</mo><mi>E</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. After sampling <math><msub><mi>z</mi><mn>0</mn></msub></math>, decode with <math><mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: classifier-free guidance</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>During training, drop the class label 10% of the time (replace with a null token). At inference, compute both <math><msub><mi>ϵ</mi><mtext>cond</mtext></msub></math> and <math><msub><mi>ϵ</mi><mtext>uncond</mtext></msub></math>, then:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>eps_cfg = (1 + w) * eps_cond - w * eps_uncond\n</code></pre>",
+      "lines": [
+        71,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mi>w</mi><mo>=</mo><mn>0</mn></mrow></math> = no guidance (full diversity), <math><mrow><mi>w</mi><mo>=</mo><mn>3</mn></mrow></math> = default, <math><mrow><mi>w</mi><mo>=</mo><mn>7</mn><mo>+</mo></mrow></math> = saturated / over-sharp.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: text conditioning (concept, not code)</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace the class label with a frozen text encoder output. Feed the text embedding to the U-Net via cross-attention:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)\n</code></pre>",
+      "lines": [
+        81,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the only substantive difference between a class-conditional diffusion model and Stable Diffusion.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    }
+  ]
+}

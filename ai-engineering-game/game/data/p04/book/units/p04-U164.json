@@ -1,0 +1,208 @@
+{
+  "id": "p04-U164",
+  "heading": "The Concept",
+  "header": "<p>A pose is a set of ordered keypoints. A keypoint detector is a heatmap regressor. Everything else is bookkeeping.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (Detection), Phase 4 Lesson 07 (U-Net)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Top-down vs bottom-up</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph TD[&quot;Top-down pipeline&quot;]\n        A1[&quot;Detect person boxes&quot;] --&gt; A2[&quot;Crop each box&quot;]\n        A2 --&gt; A3[&quot;Per-box keypoint model&lt;br/&gt;(HRNet, ViTPose)&quot;]\n    end\n    subgraph BU[&quot;Bottom-up pipeline&quot;]\n        B1[&quot;One pass over image&quot;] --&gt; B2[&quot;All keypoint heatmaps&lt;br/&gt;+ association field&quot;]\n        B2 --&gt; B3[&quot;Group keypoints into&lt;br/&gt;instances (greedy matching)&quot;]\n    end\n\n    style TD fill:#dbeafe,stroke:#2563eb\n    style BU fill:#fef3c7,stroke:#d97706\n</code></pre>",
+      "lines": [
+        29,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Top-down</strong> — detect people first, then run a per-person keypoint model on each crop. Highest accuracy; scales linearly with number of people.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Bottom-up</strong> — one forward pass predicts all keypoints plus an association field; group them. Constant time regardless of crowd size.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-down (HRNet, ViTPose) is the accuracy leader; bottom-up (OpenPose, HigherHRNet) is the throughput leader for crowded scenes.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Heatmap regression</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instead of regressing <code>(x, y)</code> directly, predict an <code>H x W</code> heatmap per keypoint with a Gaussian blob centred at the true location.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>target</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>k</mi><mo separator=\"true\">,</mo><mi>y</mi><mo separator=\"true\">,</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><msub><mi>𝑐𝑥</mi><mi>k</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo>−</mo><msub><mi>𝑐𝑦</mi><mi>k</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow><mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        53,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference, the argmax of each heatmap is the predicted keypoint location.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why heatmaps work better than direct regression: the network's spatial structure (conv feature map) aligns naturally with spatial output. Gaussian targets also regularise — a small localisation error produces a small loss, not zero.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sub-pixel localisation</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Argmax gives integer coordinates. For sub-pixel precision, refine by fitting a parabola to the argmax and its neighbours, or shift the argmax toward the higher neighbour with <code>dx = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1])</code> and the same for <code>dy</code>, as the code does.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part Affinity Fields (PAFs)</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenPose's trick for bottom-up association. For each pair of connected keypoints (e.g. left shoulder to left elbow), predict a 2-channel field that encodes the unit vector pointing from one to the other. To associate a shoulder with its elbow, integrate the PAF along the line connecting candidate pairs; the pair with the highest integral is matched.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>For each connection (limb):\n  PAF channels: 2 (unit vector x, y)\n  Line integral: sum over sample points of (PAF . line_direction)\n  Higher integral = stronger match\n</code></pre>",
+      "lines": [
+        69,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Elegant and scales to arbitrary crowd sizes without per-person crops.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>COCO keypoints</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The standard body-pose dataset: 17 keypoints per person, PCK (Percentage of Correct Keypoints) and OKS (Object Keypoint Similarity) as metrics. OKS is the keypoint analogue of IoU and is what COCO mAP@OKS reports.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2D vs 3D</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>2D pose</strong> — image coordinates; solved at production quality (MediaPipe, HRNet, ViTPose).</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>3D pose</strong> — world / camera coordinates; still active research. Common approaches:</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lift 2D predictions to 3D with a small MLP (VideoPose3D).</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Direct 3D regression from image (PyMAF, MHFormer).</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Multi-view setups (CMU Panoptic) for ground truth.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-21/p04-U164--cv3-pose-heatmap.webp\" width=\"1280\" height=\"800\" alt=\"cv3-pose-heatmap\" loading=\"lazy\"><figcaption>cv3-pose-heatmap</figcaption></figure>",
+      "lines": [
+        90,
+        92
+      ],
+      "asset": "book/assets/p04-21/p04-U164--cv3-pose-heatmap.webp"
+    }
+  ]
+}

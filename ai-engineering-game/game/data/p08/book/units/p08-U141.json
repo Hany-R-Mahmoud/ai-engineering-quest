@@ -1,0 +1,248 @@
+{
+  "id": "p08-U141",
+  "heading": "The Concept",
+  "header": "<p>Diffusion models sample iteratively in time (denoising steps). VAR samples iteratively in scale — it predicts a 1x1 token, then 2x2, then 4x4, up to the final resolution, each scale conditioning on the previous. The 2024 paper showed VAR matches GPT-style scaling laws for image generation and beats DiT at the same compute budget. This lesson builds the core mechanism.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with PyTorch)</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 Lesson 03 (Multi-Head Attention), Phase 8 Lesson 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>VQ-VAE Multi-Scale Tokenizer</h3>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VAR needs a <strong>multi-scale discrete tokenizer</strong>. For an image <math><mi>x</mi></math>, it produces a sequence of progressively higher-resolution token grids:</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>x -&gt; encoder -&gt; latent f\nf -&gt; tokenize at 1x1: token grid z_1 of shape (1, 1)\nf -&gt; tokenize at 2x2: token grid z_2 of shape (2, 2)\n...\nf -&gt; tokenize at (H/p)x(W/p): token grid z_K of shape (H/p, W/p)\n</code></pre>",
+      "lines": [
+        26,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each <math><msub><mi>z</mi><mi>k</mi></msub></math> uses the same codebook (typical size 4096-16384). The tokenization at each scale is not independent — it is trained so that summing the residuals at each scale reconstructs <math><mi>f</mi></math>:</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>f</mi><mo>≈</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>upsample</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>embed</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mtext>target_size</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>⋯</mi><mo>+</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>upsample</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>embed</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>K</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mtext>target_size</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        36,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a <strong>residual VQ</strong> variant. Scale <math><mi>k</mi></math> captures what scales <math><mrow><mn>1</mn><mi>…</mi><mi>k</mi><mo>−</mo><mn>1</mn></mrow></math> missed. Decoder takes the sum of all scale embeddings and produces the image.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The multi-scale VQ tokenizer is trained once (like VQGAN) and then frozen. All the generative work is done by the autoregressive model on top.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Next-Scale Prediction</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The generative model is a transformer that sees tokens from all previous scales and predicts the tokens at the next scale.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input sequence structure:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[START, z_1 tokens, z_2 tokens, z_3 tokens, ..., z_K tokens]\n</code></pre>",
+      "lines": [
+        49,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Position embeddings encode both scale index and spatial position within the scale. Attention is causal in scale order and block-wise inside a scale: token at scale <math><mi>k</mi></math>, position <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> can attend to all tokens at scales <math><mrow><mn>1</mn><mi>…</mi><mi>k</mi></mrow></math>, including every position of scale <math><mi>k</mi></math> itself. There is no intra-scale order and no intra-scale causality, so all positions within a scale are predicted in parallel.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training loss: at each scale <math><mi>k</mi></math>, predict the tokens <math><msub><mi>z</mi><mi>k</mi></msub></math> given all prior-scale tokens. Cross-entropy loss on the discrete VQ codes. Same structure as GPT except the &quot;sequence&quot; is now scale-structured.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Generation</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>generate z_1 = sample from p(z_1)                    # 1 token\ngenerate z_2 = sample from p(z_2 | z_1)              # 4 tokens in parallel\ngenerate z_3 = sample from p(z_3 | z_1, z_2)         # 16 tokens in parallel\n...\ndecode: f = sum of embed-and-upsample scales 1..K\nimage = VAE_decoder(f)\n</code></pre>",
+      "lines": [
+        60,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>K</mi><mo>=</mo><mn>10</mn></mrow></math> scales, generation is 10 transformer forward passes. Each pass produces its entire scale in parallel — no per-token autoregression within a scale. For a 256x256 image this is roughly 10 passes vs DiT's 28-50.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why Next-Scale Wins Over Next-Token</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three structural wins:</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Coarse-to-fine aligns with natural image statistics.</strong> Human visual perception and image datasets both exhibit scale-dependent regularities: low-frequency structure is stable and predictable; high-frequency detail is conditional on low-frequency content. Next-scale prediction exploits this.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Parallel generation within scale.</strong> Unlike GPT-style token AR, VAR produces all tokens at a scale in one step. Effective generation length is log-scale instead of linear.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>No generation order bias.</strong> Tokens at scale k see all of scale k-1; there is no &quot;left-of&quot; or &quot;above&quot; bias that forces early tokens to commit before late context is available.</li></ol>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scaling Law</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tian et al. demonstrated that VAR follows a power-law scaling curve for FID on ImageNet — just like GPT does for perplexity. Doubling parameters or compute reliably halves error. This was the first image-generative model to exhibit this kind of scaling behavior as cleanly as language models. The result is that VAR-scale predictions become predictable from compute, not empirical guesses per architecture.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Relationship to Diffusion</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VAR and diffusion share the same data-compression story: both break the generation problem into a sequence of easier subproblems.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Diffusion: gradually add noise, learn to undo one step.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>VAR: gradually add resolution, learn to predict the next scale.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>They are different axes through the problem. Both yield tractable conditional distributions. Empirically VAR is faster at inference (fewer passes, all parallel within a scale) and matches or beats DiT on class-conditional ImageNet. Text-conditional VAR (VARclip, HART) is an active research direction.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-19/p08-U141--gx-var-next-scale.webp\" width=\"1280\" height=\"800\" alt=\"gx-var-next-scale\" loading=\"lazy\"><figcaption>gx-var-next-scale</figcaption></figure>",
+      "lines": [
+        91,
+        93
+      ],
+      "asset": "book/assets/p08-19/p08-U141--gx-var-next-scale.webp"
+    }
+  ]
+}

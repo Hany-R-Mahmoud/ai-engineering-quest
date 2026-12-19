@@ -1,0 +1,136 @@
+{
+  "id": "p12-U139",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>A 1-hour 4K video at 24 FPS, patched and embedded, produces on the order of 60 million tokens. A 2-hour podcast episode transcribed is 30,000 tokens. A full Blu-ray feature film, even compressed with aggressive pooling, is hundreds of thousands of tokens. Google's Gemini 1.5 (March 2024) opened this era with a 10-million-token context, doing reliable needle-in-a-haystack recall over hour-long videos. LWM (Liu et al., February 2024) showed ring attention's scaling path. LongVILA and Video-XL scaled ingestion further. VideoAgent swapped raw context for agentic retrieval. Each approach is a different trade-off on compute, recall, and engineering complexity. This lesson reads them side by side.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, needle-in-haystack simulator + agentic-retrieval router), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 17 (video temporal tokens)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Needle-in-a-haystack benchmarks</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The standard long-context test: insert a unique visual or textual marker at a random point in the video, then ask a query that requires recalling it.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Metric: Recall@k across video length and marker position.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gemini 2.5 Pro scores &gt;99% recall at up to 90-minute videos. Open 72B models (Qwen2.5-VL-72B, InternVL3-78B) score ~85-90% at 30 minutes and degrade past 60.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VideoAgent can match or beat raw-context models at 2+ hours because retrieval hits the needle if the tool is good.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Which path to pick</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 15-minute clip at frontier accuracy: open 72B + native context usually works. Pick Qwen2.5-VL-72B.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For 30-minute to 1-hour content: LongVILA or Video-XL for open; Gemini 2.5 Pro for closed. The quality bar matters — frontier goes closed.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For 2+ hour content: VideoAgent or similar retrieval patterns. Alternatively, summarize to smaller chunks and feed hierarchical summaries.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 production pattern</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, production long-video pipelines are hybrid:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Run dynamic-FPS sampling + aggressive pooling on the entire video (get a 100k-token global representation).</li></ol>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Pass to a 72B VLM for a global summary.</li></ol>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>If user asks detailed questions, run agentic retrieval using the summary as an index.</li></ol>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This combines brute-context for global understanding and retrieval for local detail.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-18/p12-U139--mm-video-token-budget.webp\" width=\"1280\" height=\"800\" alt=\"mm-video-token-budget\" loading=\"lazy\"><figcaption>mm-video-token-budget</figcaption></figure>",
+      "lines": [
+        95,
+        97
+      ],
+      "asset": "book/assets/p12-18/p12-U139--mm-video-token-budget.webp"
+    }
+  ]
+}

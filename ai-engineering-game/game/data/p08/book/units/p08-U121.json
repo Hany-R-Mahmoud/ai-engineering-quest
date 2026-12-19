@@ -1,0 +1,208 @@
+{
+  "id": "p08-U121",
+  "heading": "The Concept",
+  "header": "<p>Diffusion models take 20-50 sampling steps because they walk a curved path from noise to data. Flow matching (Lipman et al., 2023) and rectified flow (Liu et al., 2022) trained straight paths. Straighter paths mean fewer steps mean faster inference. Stable Diffusion 3, Flux.1, and AudioCraft 2 all switched to flow matching in 2024.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 06 (DDPM), Phase 1 · Calculus</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-13/flow-matching.svg\" width=\"900\" height=\"500\" alt=\"Flow matching: straight-line interpolation between noise and data\" loading=\"lazy\"><figcaption>Flow matching: straight-line interpolation between noise and data</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p08-13/flow-matching.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Straight-line flow</h3>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Define:</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>=</mo><mi>t</mi><mo>⋅</mo><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msub><mi>x</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mi>t</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        26,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>∼</mo><mtext>data</mtext></mrow></math> and <math><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The time derivative along this straight line is constant:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mfrac><mrow><mi>d</mi><msub><mi>x</mi><mi>t</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub></mrow></math>",
+      "lines": [
+        32,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Define a neural vector field <math><mrow><msub><mi>v</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and train it to match this derivative:</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><msub><mi>𝔼</mi><mrow><msub><mi>x</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><mi>t</mi></mrow></msub><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">‖</mo><msub><mi>v</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">‖</mo></mrow><mn>2</mn></msup></mrow></math>",
+      "lines": [
+        38,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the <strong>conditional flow matching</strong> loss (Lipman 2023). Training is simulation-free: you never unroll the ODE. Just sample <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> and regress.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sampling</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference, integrate the learned vector field <em>backwards</em> in time:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mrow><mi mathvariant=\"normal\">Δ</mi><mspace></mspace></mrow><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><mrow><mi mathvariant=\"normal\">Δ</mi><mspace></mspace></mrow><mi>t</mi><mo>⋅</mo><msub><mi>v</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start at <math><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, Euler-step down to <math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math>.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rectified flow (Liu 2022)</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Straight-line flow works but the learned paths are <em>not actually straight</em> — they curve because many <math><msub><mi>x</mi><mn>0</mn></msub></math>'s can map to the same <math><msub><mi>x</mi><mn>1</mn></msub></math>. Rectified flow's reflow step:</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Train flow model <math><msub><mi>v</mi><mn>1</mn></msub></math> with random pairings.</li></ol>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Sample N pairs <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> by integrating <math><msub><mi>v</mi><mn>1</mn></msub></math> from <math><msub><mi>x</mi><mn>1</mn></msub></math> to its landing <math><msub><mi>x</mi><mn>0</mn></msub></math>.</li></ol>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Train <math><msub><mi>v</mi><mn>2</mn></msub></math> on those paired examples. Because the pairs are now &quot;ODE-matched&quot;, the straight-line interpolant between them is genuinely flatter.</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Repeat.</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice 2 reflow iterations get you to near-linear, enabling 2-4 step inference. SDXL-Turbo, SD3-Turbo, LCM are all distilled-from-flow-matching models.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this won for images in 2024</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three reasons:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Simulation-free training</strong> — no ODE unrolling during training, trivial to implement.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Better loss geometry</strong> — straight paths have consistent signal-to-noise, whereas DDPM ε-loss has bad SNR at edges of the schedule.</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Faster inference</strong> — 4-8 steps at SDXL-Turbo quality; 1 step with consistency distillation.</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    }
+  ]
+}

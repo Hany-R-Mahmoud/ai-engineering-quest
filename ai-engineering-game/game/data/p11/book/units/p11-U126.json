@@ -1,0 +1,80 @@
+{
+  "id": "p11-U126",
+  "heading": "The Skill",
+  "header": "<p>A ReAct loop written by hand is a <code>while True</code>. The same loop written as an explicit graph is something you can checkpoint, interrupt, branch, and time-travel through. The agent hasn't changed. The harness around it has.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>You build agents as graphs, not as <code>while True</code> loops.</p>",
+      "lines": [
+        168,
+        168
+      ],
+      "quote": true
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before you reach for LangGraph, do a 60-second design:</p>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Name the nodes.</strong> Every discrete decision or side-effecting action is a node. &quot;Agent thinks,&quot; &quot;tool runs,&quot; &quot;reviewer approves,&quot; &quot;response streams.&quot; If you can't list them, the task is not agent-shaped yet.</li></ol>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Declare the state.</strong> Minimal TypedDict with a reducer for every list field. Do not stuff everything into <code>messages</code>; hoist task-specific fields (a working <code>plan</code>, a <code>budget</code> counter, a <code>retrieved_docs</code> list) to the top level.</li></ol>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Draw the edges.</strong> Static unless the next step depends on model output. Every conditional edge needs a router function with named branches.</li></ol>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Choose a checkpointer up front.</strong> <code>MemorySaver</code> for tests, Postgres/Redis/SQLite for anything else. Do not ship without one — no checkpointer means no resume, no interrupt, no time-travel.</li></ol>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Decide interrupts before tools run, not after.</strong> Approvals go on the edge into a side-effecting node so you can cancel before harm; validation goes on the edge out of the model so you can reject bad calls cheaply.</li></ol>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Stream by default.</strong> <code>mode=&quot;updates&quot;</code> for the UI, <code>mode=&quot;messages&quot;</code> for token-level streaming inside model nodes, <code>mode=&quot;values&quot;</code> for full snapshots during eval.</li></ol>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Refuse to ship a LangGraph agent that has no checkpointer. Refuse to ship one that interrupts <em>after</em> the side effect. Refuse to ship a <code>messages</code> field without <code>add_messages</code> as its reducer.</p>",
+      "lines": [
+        179,
+        179
+      ]
+    }
+  ]
+}

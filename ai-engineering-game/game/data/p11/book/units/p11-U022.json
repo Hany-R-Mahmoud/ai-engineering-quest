@@ -1,0 +1,79 @@
+{
+  "id": "p11-U022",
+  "heading": "Use It",
+  "header": "<p>Your LLM returns a string. Your application needs JSON. That gap has crashed more production systems than any model hallucination. Structured output is the bridge between natural language and typed data. Get it right and your LLM becomes a reliable API. Get it wrong and you're parsing free-text with regex at 3am.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-05 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>OpenAI Structured Outputs</h3>",
+      "lines": [
+        428,
+        428
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># from openai import OpenAI\n# from pydantic import BaseModel\n#\n# client = OpenAI()\n#\n# class Product(BaseModel):\n#     product: str\n#     price: float\n#     in_stock: bool\n#\n# response = client.beta.chat.completions.parse(\n#     model=&quot;gpt-5-mini&quot;,\n#     messages=[\n#         {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;Extract product information.&quot;},\n#         {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Sony WH-1000XM5, $348, in stock&quot;},\n#     ],\n#     response_format=Product,\n# )\n#\n# product = response.choices[0].message.parsed\n# print(product.product, product.price, product.in_stock)\n</code></pre>",
+      "lines": [
+        430,
+        452
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenAI's structured output mode uses constrained decoding internally. Every token the model generates is guaranteed to produce output matching the Pydantic schema. No retries needed. No validation needed. The constraint is baked into the decoding process.</p>",
+      "lines": [
+        454,
+        454
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Anthropic Tool Use</h3>",
+      "lines": [
+        456,
+        456
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># import anthropic\n#\n# client = anthropic.Anthropic()\n#\n# response = client.messages.create(\n#     model=&quot;claude-opus-4-7&quot;,\n#     max_tokens=1024,\n#     tools=[{\n#         &quot;name&quot;: &quot;extract_product&quot;,\n#         &quot;description&quot;: &quot;Extract product information from text&quot;,\n#         &quot;input_schema&quot;: {\n#             &quot;type&quot;: &quot;object&quot;,\n#             &quot;properties&quot;: {\n#                 &quot;product&quot;: {&quot;type&quot;: &quot;string&quot;},\n#                 &quot;price&quot;: {&quot;type&quot;: &quot;number&quot;},\n#                 &quot;in_stock&quot;: {&quot;type&quot;: &quot;boolean&quot;},\n#             },\n#             &quot;required&quot;: [&quot;product&quot;, &quot;price&quot;, &quot;in_stock&quot;],\n#         },\n#     }],\n#     messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Extract: Sony WH-1000XM5, $348, in stock&quot;}],\n# )\n</code></pre>",
+      "lines": [
+        458,
+        481
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anthropic achieves structured output through tool use. The model emits a tool call with structured arguments that match the input_schema. Same result, different API surface.</p>",
+      "lines": [
+        483,
+        483
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Instructor Library</h3>",
+      "lines": [
+        485,
+        485
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># pip install instructor\n# import instructor\n# from openai import OpenAI\n# from pydantic import BaseModel\n#\n# client = instructor.from_openai(OpenAI())\n#\n# class Product(BaseModel):\n#     product: str\n#     price: float\n#     in_stock: bool\n#\n# product = client.chat.completions.create(\n#     model=&quot;gpt-5-mini&quot;,\n#     response_model=Product,\n#     messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Sony WH-1000XM5, $348, in stock&quot;}],\n# )\n</code></pre>",
+      "lines": [
+        487,
+        505
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instructor wraps any LLM client and adds automatic retries with validation. If the first attempt fails validation, it sends the errors back to the model as context and asks it to fix the output. This works with any provider, not just OpenAI.</p>",
+      "lines": [
+        507,
+        507
+      ]
+    }
+  ]
+}

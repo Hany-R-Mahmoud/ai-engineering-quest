@@ -1,0 +1,121 @@
+{
+  "id": "p06-U073",
+  "heading": "The Concept",
+  "header": "<p>Batch pipelines process a file. Real-time pipelines process the next 20 milliseconds before the next 20 arrive. Every conversational AI, broadcast studio, and telephony bot lives and dies by this latency budget.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-11/real-time.svg\" width=\"880\" height=\"480\" alt=\"Streaming audio pipeline with ring buffer, VAD gate, interruption\" loading=\"lazy\"><figcaption>Streaming audio pipeline with ring buffer, VAD gate, interruption</figcaption></figure>",
+      "lines": [
+        28,
+        28
+      ],
+      "asset": "book/assets/p06-11/real-time.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Frame / chunk / window.</strong> Real-time audio flows as fixed-size blocks. Common choice: 20 ms (320 samples at 16 kHz). Everything downstream must keep up with this cadence.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Ring buffer.</strong> Fixed-size circular buffer. Producer thread writes new frames, consumer thread reads. Prevents allocations in the hot path. Size ≈ maximum-latency × sample-rate; a 2-second 16 kHz ring = 32,000 samples.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>VAD (Voice Activity Detection).</strong> Gates downstream work when nobody is speaking. Silero VAD 4.0 (2024) runs &lt;1 ms per 30 ms frame on CPU. <code>webrtcvad</code> is the older alternative.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Streaming ASR.</strong> Models that emit partial transcripts as audio arrives. Parakeet-CTC-0.6B in streaming mode (NeMo, 2024) does 2–5% WER at 320 ms latency. Whisper-Streaming (Macháček et al., 2023) chunks Whisper for near-streaming at ~2 s latency.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Interruption.</strong> When the user speaks while the assistant is talking, you must (a) detect the barge-in, (b) stop the TTS, (c) discard the remaining LLM output. All within 100 ms, or the user perceives deaf assistant.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WebRTC Opus transport.</strong> 20 ms frames, 48 kHz, adaptive bitrate 8–128 kbps. Standard for browser and mobile. LiveKit, Daily.co, Pion are the 2026 stacks for building voice apps.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Jitter buffer.</strong> Network packets arrive out of order / late. The jitter buffer reorders and smooths; too small → audible gaps, too large → latency. 60–80 ms typical.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common gotchas</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Thread contention.</strong> Python's GIL + heavy models can starve the audio thread. Use a C-callback audio library (sounddevice, PortAudio) and keep Python off the hot path.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sample-rate conversion latency.</strong> Resampling inside the pipeline adds 5–20 ms. Either resample upfront or use a zero-latency resampler (PolyPhase, <code>soxr_hq</code>).</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TTS priming.</strong> Even fast TTS like Kokoro has a 100–200 ms warm-up on first request. Cache model + warm it with a dummy run before the first real turn.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Echo cancellation.</strong> Without AEC, TTS output re-enters the mic and triggers ASR on the bot's own voice. WebRTC AEC3 is the open-source default.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-11/real-time.svg\" width=\"880\" height=\"480\" alt=\"Streaming audio pipeline with ring buffer, VAD gate, interruption\" loading=\"lazy\"><figcaption>Streaming audio pipeline with ring buffer, VAD gate, interruption</figcaption></figure>",
+      "lines": [
+        51,
+        53
+      ],
+      "asset": "book/assets/p06-11/real-time.svg"
+    }
+  ]
+}

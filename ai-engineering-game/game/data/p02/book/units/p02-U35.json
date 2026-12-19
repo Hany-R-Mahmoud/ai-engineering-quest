@@ -1,0 +1,456 @@
+{
+  "id": "p02-U35",
+  "heading": "The Concept",
+  "header": "<p>Find the widest street between two classes. That is the entire idea.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Lessons 08 Optimization, 14 Norms and Distances, 18 Convex Optimization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The maximum margin classifier</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given linearly separable data with labels <math><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">{</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>1</mn><mo separator=\"true\">,</mo><mo form=\"prefix\" stretchy=\"false\">+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">}</mo></mrow></mrow></math> and feature vectors <math><msub><mi>x</mi><mi>i</mi></msub></math>, we want a hyperplane <math><mrow><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>x</mi><mo>+</mo><mi>b</mi><mo>=</mo><mn>0</mn></mrow></math> that separates the classes.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The distance from a point <math><msub><mi>x</mi><mi>i</mi></msub></math> to the hyperplane is:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>distance</mtext><mo>=</mo><mfrac><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></mfrac></mrow></math>",
+      "lines": [
+        35,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a correctly classified point: <math><mrow><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>&gt;</mo><mn>0</mn></mrow></math>. The margin is twice the distance from the hyperplane to the nearest point on either side.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Margin\n        direction TB\n        A[&quot;w^T x + b = +1&quot;] ~~~ B[&quot;w^T x + b = 0&quot;] ~~~ C[&quot;w^T x + b = -1&quot;]\n    end\n    D[&quot;+ class points&quot;] --&gt; A\n    E[&quot;- class points&quot;] --&gt; C\n    B --- F[&quot;Decision boundary&quot;]\n</code></pre>",
+      "lines": [
+        41,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The optimization problem:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>maximize</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mfrac><mn>2</mn><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></mfrac><mspace width=\"1em\"></mspace><mtext>(the margin width)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>subject to</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>1</mn><mspace width=\"1em\"></mspace><mtext>for all </mtext><mi>i</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        54,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Equivalently (minimizing <math><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup></math> is easier to optimize):</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>minimize</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>subject to</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>1</mn><mspace width=\"1em\"></mspace><mtext>for all </mtext><mi>i</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        63,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a convex quadratic program. It has a unique global solution. The data points that sit exactly on the margin boundaries (where <math><mrow><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1</mn></mrow></math>) are the support vectors. They are the only points that determine the decision boundary. Move or remove any non-support-vector point, and the boundary does not change.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Support vectors: the critical few</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Classification\n        SV1[&quot;Support Vector (+ class)&lt;br&gt;y(w'x+b) = 1&quot;] --- DB[&quot;Decision Boundary&lt;br&gt;w'x+b = 0&quot;]\n        DB --- SV2[&quot;Support Vector (- class)&lt;br&gt;y(w'x+b) = 1&quot;]\n    end\n    O1[&quot;Other + points&lt;br&gt;(do not affect boundary)&quot;] -.-&gt; SV1\n    O2[&quot;Other - points&lt;br&gt;(do not affect boundary)&quot;] -.-&gt; SV2\n</code></pre>",
+      "lines": [
+        74,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most training points are irrelevant. Only the support vectors matter. This is why SVMs are memory-efficient at prediction time: you only need to store the support vectors, not the entire training set.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The number of support vectors also gives a bound on generalization error. Fewer support vectors relative to the dataset size means better generalization.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Soft margin: handling noise with the C parameter</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real data is rarely perfectly separable. Some points may be on the wrong side of the boundary, or inside the margin. The soft margin formulation allows violations by introducing slack variables.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>minimize</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>C</mi><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>ξ</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>subject to</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>1</mn><mo>−</mo><msub><mi>ξ</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>ξ</mi><mi>i</mi></msub><mo>≥</mo><mn>0</mn><mspace width=\"1em\"></mspace><mtext>for all </mtext><mi>i</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        92,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The slack variable <math><msub><mi>ξ</mi><mi>i</mi></msub></math> measures how much point <math><mi>i</mi></math> violates the margin. <math><mi>C</mi></math> controls the trade-off:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th><math><mi>C</mi></math> value</th>\n<th>Behavior</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Large <math><mi>C</mi></math></td>\n<td>Penalizes violations heavily. Narrow margin, fewer misclassifications. Overfits</td>\n</tr>\n<tr>\n<td>Small <math><mi>C</mi></math></td>\n<td>Allows more violations. Wide margin, more misclassifications. Underfits</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        102,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mi>C</mi></math> is the regularization strength, inverted. Large <math><mi>C</mi></math> = less regularization. Small <math><mi>C</mi></math> = more regularization.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hinge loss: the SVM loss function</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The soft margin SVM can be rewritten as an unconstrained optimization:</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>minimize</mtext><mspace width=\"1em\"></mspace><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>C</mi><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        113,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The term <math><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is the hinge loss. It is zero when the point is correctly classified and beyond the margin. It is linear when the point is inside the margin or misclassified.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Hinge loss for a single point:\n\nloss\n  |\n  | \\\n  |  \\\n  |   \\\n  |    \\\n  |     \\_______________\n  |\n  +-----|-----|--------&gt;  y * f(x)\n       0     1\n\nZero loss when y*f(x) &gt;= 1 (correctly classified, outside margin).\nLinear penalty when y*f(x) &lt; 1.\n</code></pre>",
+      "lines": [
+        119,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare with logistic loss (logistic regression):</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Hinge:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><mi>y</mi><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Hard cutoff at margin</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Logistic:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>y</mi><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Smooth, never exactly zero</mtext></mtd></mtr></mtable></math>",
+      "lines": [
+        139,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hinge loss produces sparse solutions (only support vectors have nonzero contribution). Logistic loss uses all data points. This makes SVMs more memory-efficient at prediction time.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Training a linear SVM with gradient descent</h3>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You can train a linear SVM using gradient descent on the hinge loss plus L2 regularization, without solving the constrained QP:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mi>λ</mi><mn>2</mn></mfrac><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>+</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Gradient with respect to </mtext><mi>w</mi><mtext>:</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><mtext>If </mtext><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>1</mn><mtext>:</mtext><mspace width=\"1em\"></mspace><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac><mo>=</mo><mi>λ</mi><mi>w</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><mtext>If </mtext><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>&lt;</mo><mn>1</mn><mtext>:</mtext><mspace width=\"1em\"></mspace><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac><mo>=</mo><mi>λ</mi><mi>w</mi><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><msub><mi>x</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Gradient with respect to </mtext><mi>b</mi><mtext>:</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><mtext>If </mtext><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>1</mn><mtext>:</mtext><mspace width=\"1em\"></mspace><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>b</mi></mrow></mfrac><mo>=</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><mtext>If </mtext><msub><mi>y</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>&lt;</mo><mn>1</mn><mtext>:</mtext><mspace width=\"1em\"></mspace><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>b</mi></mrow></mfrac><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>y</mi><mi>i</mi></msub></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        152,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is called the primal formulation. It runs in <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per epoch, where <math><mi>n</mi></math> is the number of samples and <math><mi>d</mi></math> is the number of features. For large, sparse, high-dimensional data (text classification), this is fast.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The dual formulation and the kernel trick</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Lagrangian dual of the SVM problem (from Phase 1 Lesson 18, KKT conditions) is:</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>maximize</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>α</mi><mi>i</mi></msub><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi></mrow></munder></mrow><msub><mi>α</mi><mi>i</mi></msub><msub><mi>α</mi><mi>j</mi></msub><msub><mi>y</mi><mi>i</mi></msub><msub><mi>y</mi><mi>j</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>subject to</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mn>0</mn><mo>≤</mo><msub><mi>α</mi><mi>i</mi></msub><mo>≤</mo><mi>C</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>α</mi><mi>i</mi></msub><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        170,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The dual only involves dot products <math><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>x</mi><mi>j</mi></msub></mrow></math> between data points. This is the key insight. Replace every dot product with a kernel function <math><mrow><mi>K</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and the SVM can learn nonlinear boundaries without ever computing the transformation explicitly.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Linear kernel:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>K</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>x</mi><mo>⋅</mo><mi>z</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Polynomial kernel:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>K</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>⋅</mo><mi>z</mi><mo>+</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>d</mi></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>RBF (Gaussian):</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>K</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>γ</mi><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo>−</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        180,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The RBF kernel maps data into an infinite-dimensional space. Points that are close in input space have kernel value near 1. Points that are far apart have kernel value near 0. It can learn any smooth decision boundary.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Input Space (not separable)&quot;\n        A[&quot;Data points in 2D&lt;br&gt;circular boundary&quot;]\n    end\n    subgraph &quot;Feature Space (separable)&quot;\n        B[&quot;Data points in higher dim&lt;br&gt;linear boundary&quot;]\n    end\n    A --&gt;|&quot;Kernel trick&lt;br&gt;K(x,z) = phi(x).phi(z)&quot;| B\n</code></pre>",
+      "lines": [
+        190,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The kernel trick computes the dot product in the high-dimensional space without ever going there. For the polynomial kernel of degree <math><mi>d</mi></math> in <math><mi>D</mi></math> dimensions, the explicit feature space has <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>D</mi><mi class=\"tml-sml-pad\">d</mi></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> dimensions. But <math><mrow><mi>K</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is computed in <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>D</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> time.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SVM for regression (SVR)</h3>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Support Vector Regression fits a tube of width <math><mi>ϵ</mi></math> around the data. Points inside the tube have zero loss. Points outside the tube are penalized linearly.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>minimize</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>C</mi><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>ξ</mi><mi>i</mi></msub><mo>+</mo><msubsup><mi>ξ</mi><mi>i</mi><mo form=\"prefix\" stretchy=\"false\">∗</mo></msubsup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>subject to</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mi>ϵ</mi><mo>+</mo><msub><mi>ξ</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo>≤</mo><mi>ϵ</mi><mo>+</mo><msubsup><mi>ξ</mi><mi>i</mi><mo form=\"prefix\" stretchy=\"false\">∗</mo></msubsup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>ξ</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msubsup><mi>ξ</mi><mi>i</mi><mo form=\"prefix\" stretchy=\"false\">∗</mo></msubsup><mo>≥</mo><mn>0</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        207,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><mi>ϵ</mi></math> parameter controls the tube width. Wider tube = fewer support vectors = smoother fit. Narrower tube = more support vectors = tighter fit.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why SVMs lost to deep learning (and when they still win)</h3>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SVMs dominated ML from the late 1990s through the early 2010s. Deep learning surpassed them for several reasons:</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Factor</th>\n<th>SVMs</th>\n<th>Deep learning</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Feature engineering</td>\n<td>Requires it</td>\n<td>Learns features</td>\n</tr>\n<tr>\n<td>Scalability</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for kernel</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per epoch with SGD</td>\n</tr>\n<tr>\n<td>Image/text/audio</td>\n<td>Needs handcrafted features</td>\n<td>Learns from raw data</td>\n</tr>\n<tr>\n<td>Large datasets (&gt;100k)</td>\n<td>Slow</td>\n<td>Scales well</td>\n</tr>\n<tr>\n<td>GPU acceleration</td>\n<td>Limited benefit</td>\n<td>Massive speedup</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        222,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SVMs still win in these situations:</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Small datasets (hundreds to low thousands of samples)</li></ul>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>High-dimensional sparse data (text with TF-IDF features)</li></ul>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When you need mathematical guarantees (margin bounds)</li></ul>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When training time must be minimal (linear SVM is very fast)</li></ul>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Binary classification with clear margin structure</li></ul>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Anomaly detection (one-class SVM)</li></ul>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-05/p02-U35--svm-margin.webp\" width=\"1280\" height=\"800\" alt=\"svm-margin\" loading=\"lazy\"><figcaption>svm-margin</figcaption></figure>",
+      "lines": [
+        238,
+        240
+      ],
+      "asset": "book/assets/p02-05/p02-U35--svm-margin.webp"
+    }
+  ]
+}

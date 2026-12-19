@@ -1,0 +1,231 @@
+{
+  "id": "p12-U106",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Transfusion mixes continuous and discrete representations. Show-o (Xie et al., August 2024) goes the other way: text tokens use causal next-token prediction, image tokens use masked discrete diffusion in the spirit of MaskGIT. Both sit inside one transformer with a hybrid attention mask. The result unifies VQA, text-to-image, inpainting, and mixed-modality generation on one backbone, one tokenizer per modality, one loss formulation (next-token extended to masked prediction). This lesson walks the Show-o design — why masked discrete diffusion is a parallel, few-step image generator — and contrasts with Transfusion and Emu3.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, masked-discrete-diffusion sampler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 13 (Transfusion)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Masked discrete diffusion (MaskGIT)</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original Chang et al. (2022) MaskGIT trick is elegant. Start from a fully-masked image (every token is the special <code>&lt;MASK&gt;</code> id). At each step, predict all masked tokens in parallel, then keep the top-K most confident predictions and re-mask the rest. After ~8-16 iterations, all tokens are filled in. The schedule of how many tokens to unmask per step is tuned — cosine schedules work well.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training is simple: sample a masking ratio uniformly from [0, 1], apply it to the image's VQ tokens, train the transformer to recover the masked ones. Exactly what BERT did for text, scaled to image generation.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Show-o: one transformer, hybrid mask</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show-o puts MaskGIT inside a causal-language-model transformer. The attention mask is:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text tokens: causal (standard LLM).</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image tokens: full bidirectional within the image block (so the masked tokens can see every other image token during prediction).</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text-to-image: text attends to prior images, image attends to prior text.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training alternates between:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Standard NTP on text sequences.</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>T2I samples: text → image with masked image tokens, masked-token-prediction loss.</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>VQA samples: image → text with masked text tokens (really just NTP).</li></ol>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The unified loss is cross-entropy on <code>&lt;MASK&gt;</code> tokens, which covers both text NTP (only the last token is &quot;masked&quot;) and image masked-diffusion (random subset is masked).</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parallel sampling</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show-o generates an image in ~16 steps instead of ~1000 (autoregressive per token) or ~20 (diffusion). At each step, predict all masked tokens in parallel; commit the top-K confident; repeat.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Chameleon / Emu3 (autoregressive over tokens): N_tokens forward passes, typically 1024-4096 per image.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Transfusion (continuous diffusion): ~20 steps, each a full transformer pass.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Show-o (masked discrete diffusion): ~16 steps, each a full transformer pass.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show-o is faster than Chameleon at similar-scale models, roughly matches Transfusion step count with lower per-step cost (discrete vocab logits vs continuous MSE loss).</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tasks in one checkpoint</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show-o supports four tasks at inference, selected by prompt format:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text generation: standard autoregressive text output.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>VQA: image in, text out.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>T2I: text in, image out via masked discrete diffusion.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Inpainting: image with some tokens masked, fill in.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The inpainting capability comes for free from the masked-prediction training. Mask a region of the VQ-token grid, feed the rest plus a text prompt, predict the masked tokens.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    }
+  ]
+}

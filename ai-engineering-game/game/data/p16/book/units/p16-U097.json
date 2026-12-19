@@ -1,0 +1,191 @@
+{
+  "id": "p16-U097",
+  "heading": "Concept",
+  "header": "<p>Two approaches coexist in 2026 multi-agent systems: the <strong>message pool</strong> (everyone sees everyone's messages, as in AutoGen GroupChat or MetaGPT) and the <strong>blackboard with subscription</strong> (agents subscribe to relevant events, as in Context-Aware MCP or the Matrix framework). Both are the only stateful part of a multi-agent system — which means both are where the interesting bugs live. The reference failure mode is <strong>memory poisoning</strong>: one agent hallucinates a &quot;fact,&quot; other agents treat it as verified, and accuracy decays gradually in a way that is much harder to debug than an immediate crash. This lesson builds both structures from stdlib, injects a poisoning attack, and shows the three mitigations that actually work in production.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The two main topologies</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Full message pool.</strong> Every agent reads every message. AutoGen GroupChat and MetaGPT use this. Simple, transparent, inspectable, but does not scale past ~10 agents because each agent's context fills with other agents' work.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>agent-A ──write──▶ ┌────────────────┐ ◀──read── agent-D\n                   │ message pool   │\nagent-B ──write──▶ │                │ ◀──read── agent-E\n                   │ (global log)   │\nagent-C ──write──▶ └────────────────┘ ◀──read── agent-F\n</code></pre>",
+      "lines": [
+        24,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Blackboard with subscription.</strong> Agents declare interest in topics; the substrate routes only relevant messages. CA-MCP (arXiv:2601.11595) and the Matrix decentralized framework (arXiv:2511.21686) use this. Scales further, but requires upfront schema design to make subscriptions meaningful.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>                   ┌─ topic: prices ──┐\nagent-A ──pub────▶ │                  │ ──▶ agent-D (subscribed)\n                   ├─ topic: orders ──┤\nagent-B ──pub────▶ │                  │ ──▶ agent-E (subscribed)\n                   ├─ topic: alerts ──┤\nagent-C ──pub────▶ │                  │ ──▶ agent-F (subscribed)\n                   └──────────────────┘\n</code></pre>",
+      "lines": [
+        34,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When each wins</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Full pool</strong> wins when agents are few (&lt; 10), heterogeneous, and the conversation is short-horizon. Reasoning about who said what is trivial when everyone sees everything.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Blackboard</strong> wins when agents are many, homogeneous in role but numerous in instance (swarms), and the conversation is long-running. Routing saves token cost and context pollution.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production systems often mix: a small full pool at the top (planning layer), blackboards below (worker layer).</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Memory poisoning, in one scenario</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three agents work on a research task. Agent A is a retrieval agent. Agent B is a summarizer. Agent C is an analyst.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>A fetches a page and writes a message to shared state: &quot;The study reports a 42% accuracy improvement.&quot;</li></ol>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>The fetched page actually said &quot;4.2% improvement.&quot; A hallucinated a decimal.</li></ol>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>B, reading shared state, writes: &quot;Large 42% accuracy gain reported (source: A).&quot;</li></ol>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>C, reading shared state, writes: &quot;Recommend adoption — 42% lift is transformative.&quot;</li></ol>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>The final report cites a 42% number that never existed.</li></ol>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No agent crashed. No test failed. The system &quot;worked.&quot; The hallucination crossed from one agent's context into every downstream agent's reasoning via shared state.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this is structural</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without shared state, agent A's hallucination stays in A's context. Downstream agents would re-fetch or re-derive and might catch the error. With naive shared state, A's context becomes everyone's context, and the hallucination is laundered into fact.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The problem is not shared state per se — it is shared state <strong>without provenance and without an independent verifier</strong>. Three mitigations address this:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Attribute provenance on every write.</strong> Every entry in shared state records who wrote it, when, under what prompt, and (if applicable) what source the agent cited. Downstream agents read with skepticism keyed to provenance.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Version writes; treat them as append-only.</strong> A correction is a new entry that supersedes the old, not an in-place update. The audit trail is preserved.</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Keep at least one agent that cannot write to shared state.</strong> A read-only verifier agent samples entries, re-fetches sources, and flags inconsistencies. It still reads the pool, so it can be fooled by a bad entry, but it checks each entry against the original source and cannot write, so its verdicts never feed a poisoned fact back into shared state.</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    }
+  ]
+}

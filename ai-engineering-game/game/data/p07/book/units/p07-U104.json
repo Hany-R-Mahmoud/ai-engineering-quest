@@ -1,0 +1,87 @@
+{
+  "id": "p07-U104",
+  "heading": "Use It",
+  "header": "<p>Full attention is a circle. Every token sees every token, and memory pays the price. Three variants bend the shape of the circle and recover half the cost.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>2026 production patterns:</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModelForCausalLM\n# Gemma 3 mixes SWA (window=1024) and global layers at 5:1.\nmodel = AutoModelForCausalLM.from_pretrained(&quot;google/gemma-3-27b-it&quot;)\n# print(model.config.sliding_window, model.config.layer_types)\n</code></pre>",
+      "lines": [
+        153,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FlexAttention in PyTorch 2.5+ accepts a mask function:</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.nn.attention.flex_attention import flex_attention, create_block_mask\n\ndef swa_pattern(b, h, q_idx, kv_idx):\n    return (q_idx - kv_idx &lt; 1024) &amp; (q_idx &gt;= kv_idx)\n\nmask = create_block_mask(swa_pattern, B=batch, H=heads, Q_LEN=n, KV_LEN=n)\nout = flex_attention(q, k, v, block_mask=mask)\n</code></pre>",
+      "lines": [
+        162,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This compiles to a custom Triton kernel. Within 10% of FlashAttention-3 speed for common patterns, and the mask function is a Python callable.</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When to pick each:</strong></p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pure full attention</strong> — every layer up to ~16K context, or when retrieval quality is paramount.</li></ul>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SWA + global mix</strong> — long context (&gt;32K), training and inference memory-bound. The 2026 default above 32K.</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sparse block attention</strong> — custom kernel, custom pattern. Reserved for specialized workloads (retrieval, audio).</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Differential attention</strong> — any workload where attention-sink contamination hurts (long-context RAG, needle-in-haystack).</li></ul>",
+      "lines": [
+        179,
+        179
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p10-U102",
+  "heading": "Use It",
+  "header": "<p>Everything from Lessons 01 to 12 is one stage of one pipeline. This lesson is the scaffold that turns those stages into a single end-to-end run: tokenize, pre-train, scale, SFT, align, evaluate, quantize, serve. You will not train a 70B model on a laptop. You will produce the orchestration layer, the manifest, the eval gate, and the rollback plan that a 2026 frontier team uses to decide what gets shipped. This is the capstone.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>All Phase 10 lessons 01-12</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The canonical workflow has three commands.</p>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python code/main.py plan    # validate manifest, compute cost estimate, print DAG\npython code/main.py run     # execute stages, writing to manifest.out.yaml\npython code/main.py gate    # read manifest.out.yaml, apply eval gates, ship-or-hold\n</code></pre>",
+      "lines": [
+        219,
+        223
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Rust port runs the same <code>plan</code> step:</p>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>rustc --edition 2021 -O code/main.rs -o /tmp/lesson &amp;&amp; /tmp/lesson plan\n</code></pre>",
+      "lines": [
+        227,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run <code>plan</code> first every time. Most pipeline bugs show up at plan time -- missing gate thresholds, stale hashes, budget overruns. Running <code>plan</code> is free. Running <code>run</code> is expensive. Save money by catching bugs on the cheap side.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The output of <code>gate</code> is either <code>SHIP</code> or <code>HOLD: &lt;reason&gt;</code>. A held run is not a failure; it is a decision point. A named reviewer either overrides (and the override is logged), or they approve the rollback.</p>",
+      "lines": [
+        233,
+        233
+      ]
+    }
+  ]
+}

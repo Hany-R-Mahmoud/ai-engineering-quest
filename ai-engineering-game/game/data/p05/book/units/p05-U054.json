@@ -1,0 +1,79 @@
+{
+  "id": "p05-U054",
+  "heading": "Use It",
+  "header": "<p>Convolutions learn n-grams. Recurrences remember. Both are superseded by attention. Both still matter on constrained hardware.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 11 (PyTorch Intro), Phase 5 · 03 (Word Embeddings), Phase 4 · 02 (Convolutions from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch's <code>nn.LSTM</code>, <code>nn.GRU</code>, and <code>nn.Conv1d</code> are production-ready. Training code is standard.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hugging Face ships pretrained embeddings you plug in as the input layer:</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModel\n\nencoder = AutoModel.from_pretrained(&quot;bert-base-uncased&quot;)\nfor param in encoder.parameters():\n    param.requires_grad = False\n\n\nclass BertCNN(nn.Module):\n    def __init__(self, n_classes, filter_widths=(2, 3, 4), n_filters=64):\n        super().__init__()\n        self.encoder = encoder\n        self.convs = nn.ModuleList([nn.Conv1d(768, n_filters, kernel_size=k) for k in filter_widths])\n        self.fc = nn.Linear(n_filters * len(filter_widths), n_classes)\n\n    def forward(self, input_ids, attention_mask):\n        with torch.no_grad():\n            out = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state\n        x = out.transpose(1, 2)\n        pooled = [F.max_pool1d(F.relu(conv(x)), kernel_size=conv(x).size(2)).squeeze(2) for conv in self.convs]\n        return self.fc(torch.cat(pooled, dim=1))\n</code></pre>",
+      "lines": [
+        126,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use-when-it-fits-the-constraint checklist.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Edge / on-device inference.</strong> TextCNN with GloVe embeddings is 10-100x smaller than a transformer. If your deploy target is a phone, this is the stack.</li></ul>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Streaming / online classification.</strong> RNN processes one token at a time; transformers need the full sequence. For real-time incoming text, LSTMs still win.</li></ul>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tiny models for baselines.</strong> Fast iteration on a new task. Train a TextCNN in 5 minutes on a CPU.</li></ul>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sequence labeling with limited data.</strong> BiLSTM-CRF (lesson 06) is still a production-grade NER architecture for 1k-10k labeled sentences.</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everything else goes to a transformer.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    }
+  ]
+}

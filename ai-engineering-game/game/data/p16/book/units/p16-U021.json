@@ -1,0 +1,135 @@
+{
+  "id": "p16-U021",
+  "heading": "Build It",
+  "header": "<p>Agents that can't speak the same language aren't a team. They're strangers shouting into the void.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering), Lesson 16.01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Core Message Types</h3>",
+      "lines": [
+        608,
+        608
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every multi-agent system starts with a message format. We define types that map to what the real protocols use:</p>",
+      "lines": [
+        610,
+        610
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>import crypto from &quot;node:crypto&quot;;\n\ntype MessageRole = &quot;ROLE_USER&quot; | &quot;ROLE_AGENT&quot;;\n\ntype MessagePart =\n  | { text: string }\n  | { data: unknown; mediaType: string }\n  | { url: string; filename: string; mediaType: string };\n\ntype TrajectoryEntry = {\n  reasoning: string;\n  toolName?: string;\n  toolInput?: unknown;\n  toolOutput?: unknown;\n  timestamp: number;\n};\n\ntype AgentMessage = {\n  id: string;\n  role: MessageRole;\n  parts: MessagePart[];\n  trajectory?: TrajectoryEntry[];\n  replyTo?: string;\n  timestamp: number;\n};\n\nfunction createMessage(\n  role: MessageRole,\n  parts: MessagePart[],\n  replyTo?: string\n): AgentMessage {\n  return {\n    id: crypto.randomUUID(),\n    role,\n    parts,\n    replyTo,\n    timestamp: Date.now(),\n  };\n}\n\nfunction textMessage(role: MessageRole, text: string): AgentMessage {\n  return createMessage(role, [{ text }]);\n}\n</code></pre>",
+      "lines": [
+        612,
+        656
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Notice: <code>MessagePart</code> is multimodal (text, structured data, files) just like the real A2A and ACP specs. As in A2A 1.0, the field that is present (<code>text</code>, <code>data</code>, or <code>url</code>) says what the part is; there is no <code>kind</code> tag. <code>TrajectoryEntry</code> captures the reasoning chain, matching ACP's TrajectoryMetadata.</p>",
+      "lines": [
+        658,
+        658
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: A2A Agent Card and Registry</h3>",
+      "lines": [
+        660,
+        660
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build agent discovery that matches the real A2A spec:</p>",
+      "lines": [
+        662,
+        662
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type Skill = {\n  id: string;\n  name: string;\n  description: string;\n  tags: string[];\n  inputModes: string[];\n  outputModes: string[];\n};\n\ntype AgentInterface = {\n  url: string;\n  protocolBinding: string;\n  protocolVersion: string;\n};\n\ntype AgentCard = {\n  name: string;\n  description: string;\n  version: string;\n  supportedInterfaces: AgentInterface[];\n  capabilities: {\n    streaming: boolean;\n    pushNotifications: boolean;\n  };\n  defaultInputModes: string[];\n  defaultOutputModes: string[];\n  skills: Skill[];\n};\n\nclass AgentRegistry {\n  private cards: Map&lt;string, AgentCard&gt; = new Map();\n\n  register(card: AgentCard) {\n    this.cards.set(card.name, card);\n  }\n\n  discoverBySkillTag(tag: string): AgentCard[] {\n    return [...this.cards.values()].filter((card) =&gt;\n      card.skills.some((skill) =&gt; skill.tags.includes(tag))\n    );\n  }\n\n  discoverByInputMode(mimeType: string): AgentCard[] {\n    return [...this.cards.values()].filter(\n      (card) =&gt;\n        card.defaultInputModes.includes(mimeType) ||\n        card.skills.some((skill) =&gt; skill.inputModes.includes(mimeType))\n    );\n  }\n\n  resolve(name: string): AgentCard | undefined {\n    return this.cards.get(name);\n  }\n\n  listAll(): AgentCard[] {\n    return [...this.cards.values()];\n  }\n}\n</code></pre>",
+      "lines": [
+        664,
+        723
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is substantially richer than a simple name-to-capability map. You can discover agents by skill tags, by input MIME types, or by name, just like the real A2A spec supports.</p>",
+      "lines": [
+        725,
+        725
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: A2A Task Lifecycle</h3>",
+      "lines": [
+        727,
+        727
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build the full task state machine:</p>",
+      "lines": [
+        729,
+        729
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type TaskState =\n  | &quot;TASK_STATE_SUBMITTED&quot;\n  | &quot;TASK_STATE_WORKING&quot;\n  | &quot;TASK_STATE_INPUT_REQUIRED&quot;\n  | &quot;TASK_STATE_AUTH_REQUIRED&quot;\n  | &quot;TASK_STATE_COMPLETED&quot;\n  | &quot;TASK_STATE_FAILED&quot;\n  | &quot;TASK_STATE_CANCELED&quot;\n  | &quot;TASK_STATE_REJECTED&quot;;\n\nconst TERMINAL_STATES: TaskState[] = [\n  &quot;TASK_STATE_COMPLETED&quot;,\n  &quot;TASK_STATE_FAILED&quot;,\n  &quot;TASK_STATE_CANCELED&quot;,\n  &quot;TASK_STATE_REJECTED&quot;,\n];\n\ntype TaskStatus = {\n  state: TaskState;\n  message?: AgentMessage;\n  timestamp: number;\n};\n\ntype Artifact = {\n  id: string;\n  name: string;\n  parts: MessagePart[];\n};\n\ntype Task = {\n  id: string;\n  contextId: string;\n  status: TaskStatus;\n  artifacts: Artifact[];\n  history: AgentMessage[];\n};\n\ntype TaskEvent =\n  | { statusUpdate: { taskId: string; status: TaskStatus } }\n  | {\n      artifactUpdate: {\n        taskId: string;\n        artifact: Artifact;\n        append: boolean;\n        lastChunk: boolean;\n      };\n    };\n\ntype TaskHandler = (\n  task: Task,\n  message: AgentMessage\n) =&gt; AsyncGenerator&lt;TaskEvent&gt;;\n\nclass TaskManager {\n  private tasks: Map&lt;string, Task&gt; = new Map();\n  private handlers: Map&lt;string, TaskHandler&gt; = new Map();\n  private listeners: Map&lt;string, ((event: TaskEvent) =&gt; void)[]&gt; = new Map();\n\n  registerHandler(agentName: string, handler: TaskHandler) {\n    this.handlers.set(agentName, handler);\n  }\n\n  subscribe(taskId: string, listener: (event: TaskEvent) =&gt; void) {\n    const existing = this.listeners.get(taskId) ?? [];\n    existing.push(listener);\n    this.listeners.set(taskId, existing);\n  }\n\n  async sendMessage(\n    agentName: string,\n    message: AgentMessage,\n    contextId?: string\n  ): Promise&lt;Task&gt; {\n    const handler = this.handlers.get(agentName);\n    if (!handler) {\n      const task = this.createTask(contextId);\n      task.status = {\n        state: &quot;TASK_STATE_REJECTED&quot;,\n        timestamp: Date.now(),\n        message: textMessage(&quot;ROLE_AGENT&quot;, `No handler for ${agentName}`),\n      };\n      return task;\n    }\n\n    const task = this.createTask(contextId);\n    task.history.push(message);\n    task.status = { state: &quot;TASK_STATE_SUBMITTED&quot;, timestamp: Date.now() };\n\n    this.processTask(task, handler, message).catch((err) =&gt; {\n      task.status = {\n        state: &quot;TASK_STATE_FAILED&quot;,\n        timestamp: Date.now(),\n        message: textMessage(&quot;ROLE_AGENT&quot;, String(err)),\n      };\n    });\n    return task;\n  }\n\n  getTask(taskId: string): Task | undefined {\n    return this.tasks.get(taskId);\n  }\n\n  cancelTask(taskId: string): boolean {\n    const task = this.tasks.get(taskId);\n    if (!task || TERMINAL_STATES.includes(task.status.state)) return false;\n    task.status = { state: &quot;TASK_STATE_CANCELED&quot;, timestamp: Date.now() };\n    this.emit(taskId, {\n      statusUpdate: { taskId, status: task.status },\n    });\n    return true;\n  }\n\n  private createTask(contextId?: string): Task {\n    const task: Task = {\n      id: crypto.randomUUID(),\n      contextId: contextId ?? crypto.randomUUID(),\n      status: { state: &quot;TASK_STATE_SUBMITTED&quot;, timestamp: Date.now() },\n      artifacts: [],\n      history: [],\n    };\n    this.tasks.set(task.id, task);\n    return task;\n  }\n\n  private async processTask(\n    task: Task,\n    handler: TaskHandler,\n    message: AgentMessage\n  ) {\n    task.status = { state: &quot;TASK_STATE_WORKING&quot;, timestamp: Date.now() };\n    this.emit(task.id, {\n      statusUpdate: { taskId: task.id, status: task.status },\n    });\n\n    try {\n      for await (const event of handler(task, message)) {\n        if (TERMINAL_STATES.includes(task.status.state)) break;\n\n        if (&quot;statusUpdate&quot; in event) {\n          task.status = event.statusUpdate.status;\n        }\n        if (&quot;artifactUpdate&quot; in event) {\n          const update = event.artifactUpdate;\n          const existing = task.artifacts.find(\n            (a) =&gt; a.id === update.artifact.id\n          );\n          if (existing &amp;&amp; update.append) {\n            existing.parts.push(...update.artifact.parts);\n          } else {\n            task.artifacts.push(update.artifact);\n          }\n        }\n        this.emit(task.id, event);\n      }\n    } catch (err) {\n      task.status = {\n        state: &quot;TASK_STATE_FAILED&quot;,\n        timestamp: Date.now(),\n        message: textMessage(&quot;ROLE_AGENT&quot;, String(err)),\n      };\n      this.emit(task.id, {\n        statusUpdate: { taskId: task.id, status: task.status },\n      });\n    }\n  }\n\n  private emit(taskId: string, event: TaskEvent) {\n    for (const listener of this.listeners.get(taskId) ?? []) {\n      listener(event);\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        731,
+        904
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This implements the real A2A task lifecycle: <code>TASK_STATE_SUBMITTED</code>, <code>TASK_STATE_WORKING</code>, <code>TASK_STATE_INPUT_REQUIRED</code>, then a terminal state. Handlers are async generators that yield <code>statusUpdate</code> and <code>artifactUpdate</code> events, the same wrappers the SSE stream carries.</p>",
+      "lines": [
+        906,
+        906
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: ACP-Style Audit Trail</h3>",
+      "lines": [
+        908,
+        908
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wrap communication with trajectory tracking:</p>",
+      "lines": [
+        910,
+        910
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type AuditEntry = {\n  runId: string;\n  agentName: string;\n  input: AgentMessage[];\n  output: AgentMessage[];\n  trajectory: TrajectoryEntry[];\n  status: &quot;created&quot; | &quot;in-progress&quot; | &quot;completed&quot; | &quot;failed&quot; | &quot;awaiting&quot;;\n  startedAt: number;\n  completedAt?: number;\n  sessionId?: string;\n};\n\nclass AuditableRunner {\n  private log: AuditEntry[] = [];\n  private handlers: Map&lt;\n    string,\n    (input: AgentMessage[]) =&gt; Promise&lt;{\n      output: AgentMessage[];\n      trajectory: TrajectoryEntry[];\n    }&gt;\n  &gt; = new Map();\n\n  registerAgent(\n    name: string,\n    handler: (input: AgentMessage[]) =&gt; Promise&lt;{\n      output: AgentMessage[];\n      trajectory: TrajectoryEntry[];\n    }&gt;\n  ) {\n    this.handlers.set(name, handler);\n  }\n\n  async run(\n    agentName: string,\n    input: AgentMessage[],\n    sessionId?: string\n  ): Promise&lt;AuditEntry&gt; {\n    const entry: AuditEntry = {\n      runId: crypto.randomUUID(),\n      agentName,\n      input: structuredClone(input),\n      output: [],\n      trajectory: [],\n      status: &quot;created&quot;,\n      startedAt: Date.now(),\n      sessionId,\n    };\n    this.log.push(entry);\n\n    const handler = this.handlers.get(agentName);\n    if (!handler) {\n      entry.status = &quot;failed&quot;;\n      return entry;\n    }\n\n    entry.status = &quot;in-progress&quot;;\n    try {\n      const result = await handler(input);\n      entry.output = structuredClone(result.output);\n      entry.trajectory = structuredClone(result.trajectory);\n      entry.status = &quot;completed&quot;;\n      entry.completedAt = Date.now();\n    } catch (err) {\n      entry.status = &quot;failed&quot;;\n      entry.trajectory.push({\n        reasoning: `Error: ${String(err)}`,\n        timestamp: Date.now(),\n      });\n      entry.completedAt = Date.now();\n    }\n    return entry;\n  }\n\n  getFullAuditLog(): AuditEntry[] {\n    return structuredClone(this.log);\n  }\n\n  getAuditLogForAgent(agentName: string): AuditEntry[] {\n    return structuredClone(\n      this.log.filter((e) =&gt; e.agentName === agentName)\n    );\n  }\n\n  getAuditLogForSession(sessionId: string): AuditEntry[] {\n    return structuredClone(\n      this.log.filter((e) =&gt; e.sessionId === sessionId)\n    );\n  }\n\n  getTrajectoryForRun(runId: string): TrajectoryEntry[] {\n    const entry = this.log.find((e) =&gt; e.runId === runId);\n    return entry ? structuredClone(entry.trajectory) : [];\n  }\n}\n</code></pre>",
+      "lines": [
+        912,
+        1007
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every agent execution produces a full audit entry: what went in, what came out, and the complete trajectory of tool calls and reasoning steps in between. You can query by agent, by session, or by individual run.</p>",
+      "lines": [
+        1009,
+        1009
+      ]
+    }
+  ]
+}

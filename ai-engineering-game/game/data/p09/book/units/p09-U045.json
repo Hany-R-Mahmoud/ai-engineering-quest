@@ -1,0 +1,161 @@
+{
+  "id": "p09-U045",
+  "heading": "The Concept",
+  "header": "<p>REINFORCE is noisy. Add a critic that learns <math><mrow><mover><mi>V</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, subtract it from the return, and you get an advantage that has the same expectation but far lower variance. That is actor-critic. A2C runs it synchronously; A3C runs it across threads. Both are the mental model for every modern deep-RL method.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 04 (TD Learning), Phase 9 · 06 (REINFORCE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-07/actor-critic.svg\" width=\"900\" height=\"460\" alt=\"Actor-critic: policy net plus value net, TD residual as advantage\" loading=\"lazy\"><figcaption>Actor-critic: policy net plus value net, TD residual as advantage</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p09-07/actor-critic.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Two networks, one shared loss:</strong></p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Actor</strong> <math><mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>: the policy. Sampled to act. Trained with policy gradient.</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Critic</strong> <math><mrow><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>: estimates expected return from state. Trained to minimize <math><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mtext>target</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></math>.</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The advantage.</strong> Two standard forms:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><em>MC advantage:</em> <math><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>=</mo><msub><mi>G</mi><mi>t</mi></msub><mo>−</mo><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Unbiased, higher variance.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><em>TD advantage:</em> <math><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Biased (uses <math><msub><mi>V</mi><mi>ϕ</mi></msub></math>), far lower variance. Also called the <em>TD residual</em> <math><msub><mi>δ</mi><mi>t</mi></msub></math>.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>n-step advantage.</strong> Interpolate between the two:</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msubsup><mi>A</mi><mi>t</mi><mrow class=\"tml-lrg-pad\"><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msubsup><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><mi>…</mi><mo>+</mo><msup><mi>γ</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mi>n</mi></mrow></msub><mo>+</mo><msup><mi>γ</mi><mi>n</mi></msup><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mi>n</mi></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        38,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math> is pure TD. <math><mrow><mi>n</mi><mo>=</mo><mi>∞</mi></mrow></math> is MC. Most implementations use <math><mrow><mi>n</mi><mo>=</mo><mn>5</mn></mrow></math> for Atari, <math><mrow><mi>n</mi><mo>=</mo><mn>2048</mn></mrow></math> for PPO on MuJoCo.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Generalized Advantage Estimation (GAE).</strong> Schulman et al. (2016) proposed an exponentially weighted average over all n-step advantages:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msubsup><mi>A</mi><mi>t</mi><mtext class=\"tml-lrg-pad\">GAE</mtext></msubsup><mo>=</mo><mrow><munderover><mo movablelimits=\"false\">∑</mo><mrow><mi>l</mi><mo>=</mo><mn>0</mn></mrow><mi>∞</mi></munderover></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>γ</mi><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>l</mi></msup><msub><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mi>l</mi></mrow></msub></mrow></math>",
+      "lines": [
+        46,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>with <math><mrow><mi>λ</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>. <math><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow></math> is TD (low variance, high bias). <math><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow></math> is MC (high variance, unbiased). <math><mrow><mi>λ</mi><mo>=</mo><mn>0.95</mn></mrow></math> is the 2026 default — tune until the bias/variance dial is where you want it.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>A2C: synchronous advantage actor-critic.</strong> Collect <math><mi>T</mi></math> steps across <math><mi>N</mi></math> parallel environments. Compute advantages for each step. Update actor and critic on the combined batch. Repeat. The simpler, more-scalable sibling of A3C.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>A3C: asynchronous advantage actor-critic.</strong> Mnih et al. (2016). Spawn <math><mi>N</mi></math> worker threads, each running an env. Each worker computes gradients locally on its own rollout, then asynchronously applies them to a shared parameter server. No replay buffer needed — workers decorrelate by running different trajectories. A3C proved you could train on CPUs at scale. In 2026, GPU-based A2C (batched parallel envs) dominates because GPUs want large batches.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The combined loss.</strong></p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo separator=\"true\">,</mo><mi>ϕ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msub><mi>A</mi><mi>t</mi></msub><mo>⋅</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>+</mo><msub><mi>c</mi><mi>v</mi></msub><mo>⋅</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>G</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><msub><mi>c</mi><mi>e</mi></msub><mo>⋅</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        58,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three terms: policy-gradient loss, value regression, entropy bonus. <code>c_v ~ 0.5</code>, <code>c_e ~ 0.01</code> are canonical starting points.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-07/actor-critic.svg\" width=\"900\" height=\"460\" alt=\"actor-critic\" loading=\"lazy\"><figcaption>actor-critic</figcaption></figure>",
+      "lines": [
+        64,
+        66
+      ],
+      "asset": "book/assets/p09-07/actor-critic.svg"
+    }
+  ]
+}

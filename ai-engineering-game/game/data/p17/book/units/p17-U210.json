@@ -1,0 +1,167 @@
+{
+  "id": "p17-U210",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Traditional FinOps breaks on LLM spend. Costs are token-transactions, not resource-uptime. Tags don't map — an API call is a transaction, not an asset. Engineering decisions (prompt design, context window, output length) are financial decisions. The 2026 playbook has three attribution dimensions to instrument on day one: per-user (<code>user_id</code>) for seat pricing and expansion, per-task (<code>task_id</code> + <code>route</code>) for product surface cost and prioritization, per-tenant (<code>tenant_id</code>) for unit economics and renewal. Four token layers — prompt, tool, memory, response — one bucket hides spend. Enforcement ladder for multi-tenant products: rate limits per tenant (2-3x expected peak, clear 429 + retry-after); daily spend cap (1.5-3x contracted ceiling; triggers rate tightening + alert); kill switches on spend z-score &gt; 4 (auto-pause + page on-call). Attribution patterns: tag-and-aggregate, telemetry-joiner (trace-ID → billing; highest accuracy), sampling-and-extrapolation, model-based allocation, event-sourced, real-time streaming. Unit metric: cost per resolved query, cost per generated artifact — not $/M tokens. Retroactive tagging always misses; instrument at request creation.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy cost-attribution simulator with kill switch)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 13 (Observability), Phase 17 · 14 (Caching)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three attribution dimensions</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Per-user</strong> (<code>user_id</code>): who is costing what. Drives seat pricing, expansion conversations, identifies power users.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Per-task</strong> (<code>task_id</code> + <code>route</code>): which product surface costs what. Drives feature prioritization, kill-expensive-features decisions.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Per-tenant</strong> (<code>tenant_id</code>): which customer is profitable. Drives unit economics, renewal pricing, tier thresholds.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instrument all three at call site on day one. Retroactive is always worse.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Four token layers</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Layer</th>\n<th>Example</th>\n<th>Typical % of total</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Prompt</td>\n<td>system + user input</td>\n<td>40-60%</td>\n</tr>\n<tr>\n<td>Tool</td>\n<td>tool-call results fed back</td>\n<td>20-40% (agent workloads)</td>\n</tr>\n<tr>\n<td>Memory</td>\n<td>prior conversation / retrieved docs</td>\n<td>10-30%</td>\n</tr>\n<tr>\n<td>Response</td>\n<td>model output</td>\n<td>10-30%</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        41,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bucketing all four together makes optimization blind. Break them out in your attribution schema.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Enforcement ladder</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Rate limit</strong> per tenant. 2-3x expected peak. Return 429 with <code>Retry-After</code>. Tenant sees friction; no surprise bill.</li></ol>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Daily spend cap</strong> per tenant. 1.5-3x contracted ceiling. Trigger: tighten rate limit + alert customer-success.</li></ol>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Kill switch</strong> on spend z-score &gt; 4 relative to tenant baseline. Auto-pause tenant; page on-call; escalate to ops + CS.</li></ol>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Attribution patterns</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tag-and-aggregate</strong>: stamp metadata headers; aggregate later. Simple; rough.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Telemetry joiner</strong>: join traces to billing via trace IDs. Highest accuracy. What mature teams do.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sampling + extrapolation</strong>: sample 5-10%, multiply. Cost-effective for rough spend; misses tails.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Model-based allocation</strong>: regression to infer cost driver. For legacy data without tags.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Event-sourced</strong>: cost as events in a stream (Kafka / Kinesis). Real-time.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Real-time streaming</strong>: dashboard updates sub-second.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "id": "p10-U029",
+  "heading": "Build It",
+  "header": "<p>GPT-2 Small has 124 million parameters. That's 12 transformer layers, 12 attention heads, and 768-dimensional embeddings. You can train it from scratch on a single GPU in a few hours. Most people never do this. They use pre-trained checkpoints. But if you don't train one yourself, you don't actually understand what's happening inside the model you're building products on.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-03 (Tokenizers, Building a Tokenizer, Data Pipelines)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-04/p10-U029--iso-machine--mini-gpt.webp\" width=\"1280\" height=\"800\" alt=\"mini gpt\" loading=\"lazy\"><figcaption>mini gpt</figcaption></figure>",
+      "lines": [
+        225,
+        227
+      ],
+      "asset": "book/assets/p10-04/p10-U029--iso-machine--mini-gpt.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Embedding Layer</h3>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Token embeddings map each of the 50,257 possible tokens to a 768-dimensional vector. Position embeddings add information about where each token sits in the sequence. The two are summed.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nclass Embedding:\n    def __init__(self, vocab_size, embed_dim, max_seq_len):\n        self.token_embed = np.random.randn(vocab_size, embed_dim) * 0.02\n        self.pos_embed = np.random.randn(max_seq_len, embed_dim) * 0.02\n\n    def forward(self, token_ids):\n        seq_len = token_ids.shape[-1]\n        tok_emb = self.token_embed[token_ids]\n        pos_emb = self.pos_embed[:seq_len]\n        return tok_emb + pos_emb\n</code></pre>",
+      "lines": [
+        233,
+        246
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 0.02 standard deviation for initialization comes from the GPT-2 paper. Too large and the initial forward passes produce extreme values that destabilize training. Too small and the initial outputs are nearly identical for all inputs, making early gradient signals useless.</p>",
+      "lines": [
+        248,
+        248
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Self-Attention with Causal Mask</h3>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Single-head attention first. The causal mask sets future positions to negative infinity before softmax, ensuring each position can only attend to itself and earlier positions.</p>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def attention(Q, K, V, mask=None):\n    d_k = Q.shape[-1]\n    scores = Q @ K.transpose(0, -1, -2 if Q.ndim == 4 else 1) / np.sqrt(d_k)\n    if mask is not None:\n        scores = scores + mask\n    weights = np.exp(scores - scores.max(axis=-1, keepdims=True))\n    weights = weights / weights.sum(axis=-1, keepdims=True)\n    return weights @ V\n</code></pre>",
+      "lines": [
+        254,
+        263
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The softmax implementation subtracts the maximum before exponentiating. Without this, exp(large_number) overflows to infinity. This is a numerical stability trick that does not change the output because <math><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for any constant <math><mi>c</mi></math>.</p>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Multi-Head Attention</h3>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split the 768-dimensional input into 12 heads of 64 dimensions each. Each head computes attention independently. Concatenate the results and project back to 768 dimensions.</p>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class MultiHeadAttention:\n    def __init__(self, embed_dim, num_heads):\n        self.num_heads = num_heads\n        self.head_dim = embed_dim // num_heads\n        self.W_q = np.random.randn(embed_dim, embed_dim) * 0.02\n        self.W_k = np.random.randn(embed_dim, embed_dim) * 0.02\n        self.W_v = np.random.randn(embed_dim, embed_dim) * 0.02\n        self.W_out = np.random.randn(embed_dim, embed_dim) * 0.02\n\n    def forward(self, x, mask=None):\n        batch, seq_len, d = x.shape\n        Q = (x @ self.W_q).reshape(batch, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)\n        K = (x @ self.W_k).reshape(batch, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)\n        V = (x @ self.W_v).reshape(batch, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)\n\n        scores = Q @ K.transpose(0, 1, 3, 2) / np.sqrt(self.head_dim)\n        if mask is not None:\n            scores = scores + mask\n        weights = np.exp(scores - scores.max(axis=-1, keepdims=True))\n        weights = weights / weights.sum(axis=-1, keepdims=True)\n        attn_out = weights @ V\n\n        attn_out = attn_out.transpose(0, 2, 1, 3).reshape(batch, seq_len, d)\n        return attn_out @ self.W_out\n</code></pre>",
+      "lines": [
+        271,
+        296
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reshape-transpose-reshape dance is the most confusing part of multi-head attention. Here is what happens: the (batch, seq_len, 768) tensor becomes (batch, seq_len, 12, 64), then (batch, 12, seq_len, 64). Now each of the 12 heads has its own (seq_len, 64) matrix to run attention on. After attention, we reverse the process: (batch, 12, seq_len, 64) becomes (batch, seq_len, 12, 64) becomes (batch, seq_len, 768).</p>",
+      "lines": [
+        298,
+        298
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Transformer Block</h3>",
+      "lines": [
+        300,
+        300
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One complete transformer block: LayerNorm, multi-head attention with residual, LayerNorm, feedforward with residual.</p>",
+      "lines": [
+        302,
+        302
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LayerNorm:\n    def __init__(self, dim, eps=1e-5):\n        self.gamma = np.ones(dim)\n        self.beta = np.zeros(dim)\n        self.eps = eps\n\n    def forward(self, x):\n        mean = x.mean(axis=-1, keepdims=True)\n        var = x.var(axis=-1, keepdims=True)\n        return self.gamma * (x - mean) / np.sqrt(var + self.eps) + self.beta\n\n\nclass FeedForward:\n    def __init__(self, embed_dim, ff_dim):\n        self.W1 = np.random.randn(embed_dim, ff_dim) * 0.02\n        self.b1 = np.zeros(ff_dim)\n        self.W2 = np.random.randn(ff_dim, embed_dim) * 0.02\n        self.b2 = np.zeros(embed_dim)\n\n    def forward(self, x):\n        h = x @ self.W1 + self.b1\n        h = np.maximum(0, h)  # GELU approximation: ReLU for simplicity\n        return h @ self.W2 + self.b2\n\n\nclass TransformerBlock:\n    def __init__(self, embed_dim, num_heads, ff_dim):\n        self.ln1 = LayerNorm(embed_dim)\n        self.attn = MultiHeadAttention(embed_dim, num_heads)\n        self.ln2 = LayerNorm(embed_dim)\n        self.ffn = FeedForward(embed_dim, ff_dim)\n\n    def forward(self, x, mask=None):\n        x = x + self.attn.forward(self.ln1.forward(x), mask)\n        x = x + self.ffn.forward(self.ln2.forward(x))\n        return x\n</code></pre>",
+      "lines": [
+        304,
+        341
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The feedforward network expands the 768-dimensional input to 3,072 dimensions (4x), applies a nonlinearity, then projects back to 768. This expansion-contraction pattern gives the model a &quot;wider&quot; internal representation to work with at each position. GPT-2 uses GELU activation, but we use ReLU here for simplicity -- the difference is minor for understanding the architecture.</p>",
+      "lines": [
+        343,
+        343
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Full GPT Model</h3>",
+      "lines": [
+        345,
+        345
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stack 12 transformer blocks. Add the embedding layer at the front and the output projection at the back.</p>",
+      "lines": [
+        347,
+        347
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class MiniGPT:\n    def __init__(self, vocab_size=50257, embed_dim=768, num_heads=12,\n                 num_layers=12, max_seq_len=1024, ff_dim=3072):\n        self.embedding = Embedding(vocab_size, embed_dim, max_seq_len)\n        self.blocks = [\n            TransformerBlock(embed_dim, num_heads, ff_dim)\n            for _ in range(num_layers)\n        ]\n        self.ln_f = LayerNorm(embed_dim)\n        self.vocab_size = vocab_size\n        self.embed_dim = embed_dim\n\n    def forward(self, token_ids):\n        seq_len = token_ids.shape[-1]\n        mask = np.triu(np.full((seq_len, seq_len), -1e9), k=1)\n\n        x = self.embedding.forward(token_ids)\n        for block in self.blocks:\n            x = block.forward(x, mask)\n        x = self.ln_f.forward(x)\n\n        logits = x @ self.embedding.token_embed.T\n        return logits\n\n    def count_parameters(self):\n        total = 0\n        total += self.embedding.token_embed.size\n        total += self.embedding.pos_embed.size\n        for block in self.blocks:\n            total += block.attn.W_q.size + block.attn.W_k.size\n            total += block.attn.W_v.size + block.attn.W_out.size\n            total += block.ffn.W1.size + block.ffn.b1.size\n            total += block.ffn.W2.size + block.ffn.b2.size\n            total += block.ln1.gamma.size + block.ln1.beta.size\n            total += block.ln2.gamma.size + block.ln2.beta.size\n        total += self.ln_f.gamma.size + self.ln_f.beta.size\n        return total\n</code></pre>",
+      "lines": [
+        349,
+        387
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Notice the weight tying: <code>logits = x @ self.embedding.token_embed.T</code>. The output projection reuses the token embedding matrix (transposed). This is not just a parameter-saving trick. It means the model uses the same vector space for understanding tokens (embeddings) and predicting them (output).</p>",
+      "lines": [
+        389,
+        389
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Training Loop</h3>",
+      "lines": [
+        391,
+        391
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a real training run on 124M parameters, you would need a GPU and PyTorch. This training loop demonstrates the mechanics on a small model that runs in pure numpy. We use a tiny model (4 layers, 4 heads, 128 dims) to make it tractable.</p>",
+      "lines": [
+        393,
+        393
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cross_entropy_loss(logits, targets):\n    batch, seq_len, vocab_size = logits.shape\n    logits_flat = logits.reshape(-1, vocab_size)\n    targets_flat = targets.reshape(-1)\n\n    max_logits = logits_flat.max(axis=-1, keepdims=True)\n    log_softmax = logits_flat - max_logits - np.log(\n        np.exp(logits_flat - max_logits).sum(axis=-1, keepdims=True)\n    )\n\n    loss = -log_softmax[np.arange(len(targets_flat)), targets_flat].mean()\n    return loss\n\n\ndef train_mini_gpt(text, vocab_size=256, embed_dim=128, num_heads=4,\n                   num_layers=4, seq_len=64, num_steps=200, lr=3e-4):\n    tokens = np.array(list(text.encode(&quot;utf-8&quot;)[:2048]))\n    model = MiniGPT(\n        vocab_size=vocab_size, embed_dim=embed_dim, num_heads=num_heads,\n        num_layers=num_layers, max_seq_len=seq_len, ff_dim=embed_dim * 4\n    )\n\n    print(f&quot;Model parameters: {model.count_parameters():,}&quot;)\n    print(f&quot;Training tokens: {len(tokens):,}&quot;)\n    print(f&quot;Config: {num_layers} layers, {num_heads} heads, {embed_dim} dims&quot;)\n    print()\n\n    for step in range(num_steps):\n        start_idx = np.random.randint(0, max(1, len(tokens) - seq_len - 1))\n        batch_tokens = tokens[start_idx:start_idx + seq_len + 1]\n\n        input_ids = batch_tokens[:-1].reshape(1, -1)\n        target_ids = batch_tokens[1:].reshape(1, -1)\n\n        logits = model.forward(input_ids)\n        loss = cross_entropy_loss(logits, target_ids)\n\n        if step % 20 == 0:\n            print(f&quot;Step {step:4d} | Loss: {loss:.4f}&quot;)\n\n    return model\n</code></pre>",
+      "lines": [
+        395,
+        437
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss starts near ln(vocab_size) -- for a 256-token byte-level vocabulary, that is ln(256) = 5.55. A random model assigns equal probability to every token. As training progresses, the loss drops because the model learns to predict common patterns: &quot;th&quot; after &quot;t&quot;, space after a period, and so on.</p>",
+      "lines": [
+        439,
+        439
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In production, you would use Adam optimizer with gradient accumulation, learning rate warmup, and gradient clipping. The forward-pass-loss-backward-update loop is identical. The optimizer is more sophisticated.</p>",
+      "lines": [
+        441,
+        441
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Text Generation</h3>",
+      "lines": [
+        443,
+        443
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generation uses the trained model to predict one token at a time. Each prediction is sampled from the output distribution (or taken greedily as the argmax).</p>",
+      "lines": [
+        445,
+        445
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):\n    tokens = list(prompt_tokens)\n    seq_len = model.embedding.pos_embed.shape[0]\n\n    for _ in range(max_new_tokens):\n        context = np.array(tokens[-seq_len:]).reshape(1, -1)\n        logits = model.forward(context)\n        next_logits = logits[0, -1, :]\n\n        next_logits = next_logits / temperature\n        probs = np.exp(next_logits - next_logits.max())\n        probs = probs / probs.sum()\n\n        next_token = np.random.choice(len(probs), p=probs)\n        tokens.append(next_token)\n\n    return tokens\n</code></pre>",
+      "lines": [
+        447,
+        465
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Temperature controls randomness. Temperature 1.0 uses the raw distribution. Temperature 0.5 sharpens it (more deterministic -- the model picks its top choices more often). Temperature 1.5 flattens it (more random -- low-probability tokens get a bigger chance). Temperature 0.0 is greedy decoding (always pick the highest probability token).</p>",
+      "lines": [
+        467,
+        467
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>tokens[-seq_len:]</code> window is necessary because the model has a maximum context length (1024 for GPT-2). Once you exceed it, you must drop the oldest tokens. This is the &quot;context window&quot; that everyone talks about.</p>",
+      "lines": [
+        469,
+        469
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-04/p10-U029--sampling-decoder.webp\" width=\"1280\" height=\"800\" alt=\"sampling-decoder\" loading=\"lazy\"><figcaption>sampling-decoder</figcaption></figure>",
+      "lines": [
+        471,
+        473
+      ],
+      "asset": "book/assets/p10-04/p10-U029--sampling-decoder.webp"
+    }
+  ]
+}

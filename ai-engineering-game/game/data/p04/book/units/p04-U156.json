@@ -1,0 +1,256 @@
+{
+  "id": "p04-U156",
+  "heading": "The Concept",
+  "header": "<p>A retrieval system ranks candidates by a distance in embedding space. Metric learning is the discipline of shaping that space so the distances mean what you want.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Retrieval at a glance</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    Q[&quot;Query image&lt;br/&gt;or text&quot;] --&gt; ENC[&quot;Encoder&quot;]\n    ENC --&gt; EMB[&quot;Query embedding&quot;]\n    EMB --&gt; IDX[&quot;FAISS index&quot;]\n    CAT[&quot;Catalogue images&quot;] --&gt; ENC2[&quot;Encoder (same)&quot;] --&gt; IDX_BUILD[&quot;Build index&quot;]\n    IDX_BUILD --&gt; IDX\n    IDX --&gt; RANK[&quot;Top-k nearest&lt;br/&gt;by cosine / L2&quot;]\n    RANK --&gt; OUT[&quot;Ranked results&quot;]\n\n    style ENC fill:#dbeafe,stroke:#2563eb\n    style IDX fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The four loss families</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Loss</th>\n<th>Requires</th>\n<th>Pros</th>\n<th>Cons</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Contrastive</strong></td>\n<td>(anchor, positive) + negatives</td>\n<td>Simple, works with any pair label</td>\n<td>Slow to converge without many negatives</td>\n</tr>\n<tr>\n<td><strong>Triplet</strong></td>\n<td>(anchor, positive, negative)</td>\n<td>Intuitive; direct margin control</td>\n<td>Hard-triplet mining is expensive</td>\n</tr>\n<tr>\n<td><strong>NT-Xent / InfoNCE</strong></td>\n<td>Pairs + batch-mined negatives</td>\n<td>Scales to large batches</td>\n<td>Needs big batch or momentum queue</td>\n</tr>\n<tr>\n<td><strong>Proxy-based (ProxyNCA)</strong></td>\n<td>Class labels only</td>\n<td>Fast, stable, no mining</td>\n<td>Can overfit to proxies on small datasets</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        46,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For most production use cases, start with a pretrained backbone and only add a metric-learning fine-tune if the off-the-shelf embeddings underperform on your test set.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Triplet loss formally</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>+</mo><mtext>margin</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        57,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pull anchor <code>a</code> close to positive <code>p</code>, push it away from negative <code>n</code>, with a <code>margin</code> that ensures a gap. The three-image structure generalises to any similarity ordering.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mining matters: easy triplets (<code>n</code> already far from <code>a</code>) contribute zero loss; only hard triplets teach the network. Semi-hard mining (<code>n</code> further than <code>p</code> but within margin) is the 2016 FaceNet recipe and still dominates.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cosine similarity vs L2</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two metrics, two conventions:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cosine</strong>: angle between vectors. Requires L2-normalised embeddings.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>L2</strong>: Euclidean distance. Works on raw or normalised embeddings, but is usually paired with L2-normalised + squared L2.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For most modern nets the two are equivalent: <code>||a - b||^2 = 2 - 2 cos(a, b)</code> when <code>||a|| = ||b|| = 1</code>. Pick the convention that matches your embedding training; mixing them silently changes what &quot;nearest&quot; means.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Recall@K</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The standard retrieval metric:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>recall@K = fraction of queries where at least one correct match is in the top K results\n</code></pre>",
+      "lines": [
+        78,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Report recall@1, @5, @10 side by side. A recall@10 above 0.95 with recall@1 below 0.5 means the embedding space has the right structure but the ranking is noisy — try longer fine-tunes or a re-ranking step.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For duplicate detection, precision@K matters more because every false positive is a user-visible mistake. For visual search, recall@K is the product signal.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>FAISS in one paragraph</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Facebook AI Similarity Search. The de-facto library for nearest-neighbour search. Three index choices:</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>IndexFlatIP</code> / <code>IndexFlatL2</code> — brute force, exact, no training. Use up to ~1M vectors.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>IndexIVFFlat</code> — partition into K cells, search only the closest few cells. Approximate, fast, needs training data.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>IndexHNSW</code> — graph-based, fastest for many queries, large index size.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For 100k vectors you probably want <code>IndexFlatIP</code> on cosine similarity. For 10M you want <code>IndexIVFFlat</code>. For 100M+ combined with product quantisation (<code>IndexIVFPQ</code>).</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Instance-level vs category-level retrieval</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two very different problems with the same name:</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Category-level</strong> — &quot;find cats in my catalogue.&quot; Class-conditional similarity; off-the-shelf CLIP / DINOv2 embeddings work well.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Instance-level</strong> — &quot;find <em>this exact product</em> in my catalogue.&quot; Needs fine-grained discrimination between visually similar objects of the same class; off-the-shelf embeddings under-perform; fine-tuning with metric learning matters.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always ask which one you are solving before picking a model.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-20/p04-U156--metric-embedding.webp\" width=\"1280\" height=\"800\" alt=\"metric-embedding\" loading=\"lazy\"><figcaption>metric-embedding</figcaption></figure>",
+      "lines": [
+        105,
+        107
+      ],
+      "asset": "book/assets/p04-20/p04-U156--metric-embedding.webp"
+    }
+  ]
+}

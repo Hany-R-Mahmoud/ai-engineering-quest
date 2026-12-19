@@ -1,0 +1,47 @@
+{
+  "id": "p08-U088",
+  "heading": "Production note: edit pipelines are latency-sensitive",
+  "header": "<p>Text-to-image makes new things. Inpainting fixes old ones. In production, 70% of billable image work is editing — swap a background, remove a logo, extend the canvas, regenerate a hand. Inpainting is where diffusion earns its keep.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 8 · 08 (ControlNet &amp; LoRA)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Users editing an image expect sub-5-second round trips. A 30-step SDXL-Inpaint at 1024² is 3-4 s on an L4, plus SAM mask generation (~200 ms) and VAE encode/decode (~500 ms combined). In production framing, this is TTFT-bound rather than throughput-bound — batch 1, low concurrency, minimize every stage:</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SAM-H is the slow one.</strong> SAM-H at 1024² is ~200 ms; SAM-ViT-B is ~40 ms with minor quality loss. SAM 2 (video) adds temporal overhead; do not use it for single-image edits.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Skip the encode when possible.</strong> <code>pipe.image_processor.preprocess(img)</code> encodes to latents. If you have the latents from the previous generation (typical in iterative-edit UIs), pass them directly via <code>latents=...</code> to skip one VAE encode.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mask dilation matters for throughput too.</strong> A small mask means most of the U-Net forward pass is wasted (the unmasked pixels are clamped anyway). <code>diffusers</code>' <code>StableDiffusionInpaintPipeline</code> runs the full U-Net regardless; only the 9-channel proper-inpaint variants exploit masked compute.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Flux-Kontext is the 2025 answer.</strong> Single forward pass over <code>(source_image, instruction)</code> — no separate mask, no SDEdit noise sweep. On an H100 it ships an edit in ~1.5 s. The architectural lesson: collapse the stages.</li></ul>",
+      "lines": [
+        150,
+        150
+      ]
+    }
+  ]
+}

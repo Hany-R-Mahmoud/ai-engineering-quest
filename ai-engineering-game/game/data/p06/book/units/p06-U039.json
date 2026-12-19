@@ -1,0 +1,103 @@
+{
+  "id": "p06-U039",
+  "heading": "Build It",
+  "header": "<p>ASR asks &quot;what did they say?&quot; Speaker recognition asks &quot;who said it?&quot; The math looks the same — embeddings plus cosine — but every production decision hinges on a single EER number.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 22 (Embedding Models)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: toy embedding from MFCC statistics</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def embed_mfcc_stats(signal, sr):\n    frames = featurize_mfcc(signal, sr, n_mfcc=13)\n    mean = [sum(f[i] for f in frames) / len(frames) for i in range(13)]\n    std = [\n        math.sqrt(sum((f[i] - mean[i]) ** 2 for f in frames) / len(frames))\n        for i in range(13)\n    ]\n    return mean + std  # 26-d\n</code></pre>",
+      "lines": [
+        60,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not SOTA by a mile — for teaching only. <code>code/main.py</code> uses this as a proof-of-concept on synthetic speaker data.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: cosine similarity + threshold</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    na = math.sqrt(sum(x * x for x in a))\n    nb = math.sqrt(sum(x * x for x in b))\n    return dot / (na * nb) if na and nb else 0.0\n\ndef verify(enroll, test, threshold=0.75):\n    return cosine(enroll, test) &gt;= threshold\n</code></pre>",
+      "lines": [
+        75,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: EER from similarity pairs</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def eer(same_scores, diff_scores):\n    thresholds = sorted(set(same_scores + diff_scores))\n    best = (1.0, 1.0, 0.0)  # (fa, fr, threshold)\n    for t in thresholds:\n        fr = sum(1 for s in same_scores if s &lt; t) / len(same_scores)\n        fa = sum(1 for s in diff_scores if s &gt;= t) / len(diff_scores)\n        if abs(fa - fr) &lt; abs(best[0] - best[1]):\n            best = (fa, fr, t)\n    return (best[0] + best[1]) / 2, best[2]\n</code></pre>",
+      "lines": [
+        88,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Returns (eer, threshold_at_eer). Report both.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: production with SpeechBrain</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from speechbrain.pretrained import EncoderClassifier\n\nclf = EncoderClassifier.from_hparams(source=&quot;speechbrain/spkrec-ecapa-voxceleb&quot;)\n\n# enroll: average the embeddings of 3-5 clean samples\nenroll = torch.stack([clf.encode_batch(load(x)) for x in enrollment_clips]).mean(0)\n# verify\nscore = clf.similarity(enroll, clf.encode_batch(load(&quot;test.wav&quot;))).item()\nverdict = score &gt; 0.25   # ECAPA typical threshold; tune on your data\n</code></pre>",
+      "lines": [
+        104,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: diarize with pyannote</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from pyannote.audio import Pipeline\n\npipe = Pipeline.from_pretrained(&quot;pyannote/speaker-diarization-3.1&quot;)\ndiarization = pipe(&quot;meeting.wav&quot;, num_speakers=None)\nfor turn, _, speaker in diarization.itertracks(yield_label=True):\n    print(f&quot;{turn.start:.1f}–{turn.end:.1f}  {speaker}&quot;)\n</code></pre>",
+      "lines": [
+        118,
+        125
+      ]
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "id": "p16-U114",
+  "heading": "Concept (continued)",
+  "header": "<p>The cheapest aggregation: sample N independent agents, majority-vote. Wang et al. 2022 self-consistency did this with one model sampled N times. Multi-agent extends it with <strong>heterogeneous</strong> agents to escape monoculture — different models, different prompts, different temperatures, different contexts. Beyond majority vote, debate topology matters: MultiAgentBench (arXiv:2503.01935, ACL 2025) evaluated star / chain / tree / graph coordination and found <strong>graph best for research</strong>, with a &quot;coordination tax&quot; past ~4 agents. AgentVerse (ICLR 2024) documents two emergent patterns — volunteer behaviors and conformity behaviors — and conformity is both a feature (finding consensus) and a risk (groupthink, Lesson 24). This lesson maps the topology space, builds each variant, and measures the coordination tax.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 14 (Consensus and BFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>AgentVerse emergent patterns</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AgentVerse (ICLR 2024, https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf) documents two behaviors that emerge from multi-agent debate even without explicit design:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Volunteer.</strong> An agent offers help (&quot;I can take the next step&quot;) unprompted. Useful: it allocates work to the most-capable agent for a subtask.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Conformity.</strong> An agent adjusts its stance to match a critic, even when the critic is wrong. This is the debate-equivalent of sycophancy (Lesson 14).</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Conformity is why debate-until-agreement rewards bullies. Bounded rounds with a separate judge mitigate.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Heterogeneity: the actual knob that moves accuracy</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 2024-2026 pattern in the practical literature: swapping one of your N agents for a different base model gives a bigger accuracy bump than increasing N by 1. The intuition is monoculture — each new independent-error source is worth more than an additional correlated sample.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In the limit, heterogeneity beats numerosity. Three different models beat five copies of one model on most tasks that have clean ground truth.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Jury methods</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Sibyl framework (cited in Minsky-LLM literature) formalizes a &quot;jury&quot; — a small set of specialized agents that refine answers by voting at each stage. Unlike plain majority vote, a jury has roles: one agent cross-examines, one supplies context, one scores plausibility. Jury methods are a midpoint between plain vote (cheap, monoculture-prone) and full MAD (expensive, conformity-prone).</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When vote-with-debate dominates</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The question has ground truth (fact, math, code behavior). Vote convergence is meaningful.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Agents can access different sources or tools (heterogeneity is available).</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Rounds are bounded (2-3 typical) and there is a separate judge or verifier.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Budget allows 3-5 agents. Beyond 5-7 on graph topology, coordination tax dominates.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When vote-with-debate hurts</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The question is opinion-shaped. Agents converge to whichever answer looks most confident, not most correct.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>All agents share a base model. Monoculture makes consensus meaningless.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Rounds are unbounded. Conformity wins every time.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The task is simple. A single agent with self-consistency at N=5 is cheaper and as accurate.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-15/topologies.svg\" width=\"960\" height=\"480\" alt=\"Voting, Self-Consistency, and Debate Topology\" loading=\"lazy\"><figcaption>Voting, Self-Consistency, and Debate Topology</figcaption></figure>",
+      "lines": [
+        100,
+        102
+      ],
+      "asset": "book/assets/p16-15/topologies.svg"
+    }
+  ]
+}

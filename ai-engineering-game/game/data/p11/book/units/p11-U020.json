@@ -1,0 +1,232 @@
+{
+  "id": "p11-U020",
+  "heading": "The Concept",
+  "header": "<p>Your LLM returns a string. Your application needs JSON. That gap has crashed more production systems than any model hallucination. Structured output is the bridge between natural language and typed data. Get it right and your LLM becomes a reliable API. Get it wrong and you're parsing free-text with regex at 3am.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-05 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Structured Output Spectrum</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are four levels of structured output control, each more reliable than the last.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Spectrum[&quot;Structured Output Spectrum&quot;]\n        direction LR\n        A[&quot;Prompt-based\\n'Return JSON'\\n~90% valid&quot;] --&gt; B[&quot;JSON Mode\\nGuaranteed valid JSON\\nNo schema guarantee&quot;]\n        B --&gt; C[&quot;Schema Mode\\nJSON + matches schema\\nGuaranteed compliance&quot;]\n        C --&gt; D[&quot;Constrained Decoding\\nToken-level enforcement\\n100% compliance&quot;]\n    end\n\n    style A fill:#1a1a2e,stroke:#ff6b6b,color:#fff\n    style B fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style C fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style D fill:#1a1a2e,stroke:#0f3460,color:#fff\n</code></pre>",
+      "lines": [
+        38,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Prompt-based</strong> (&quot;Respond in valid JSON&quot;): no enforcement. The model usually complies but sometimes does not. Reliability: ~90%. Failure mode: markdown fences, preamble text, truncated output, wrong structure.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>JSON mode</strong>: the API guarantees the output is valid JSON. OpenAI's <code>response_format: { type: &quot;json_object&quot; }</code> enables this. The output will parse without errors. But it may not match your expected schema -- extra keys, wrong types, missing fields.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Schema mode</strong>: the API takes a JSON Schema and guarantees the output matches it. In 2026 every major provider supports this natively: OpenAI's <code>response_format: { type: &quot;json_schema&quot;, json_schema: {...} }</code> (also as <code>tool_choice=&quot;required&quot;</code>), Anthropic's tool use with <code>input_schema</code>, and Gemini's <code>response_schema</code> + <code>response_mime_type: &quot;application/json&quot;</code>. The output has the exact keys, types, and constraints you specified.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Constrained decoding</strong>: at each token position during generation, the decoder masks out all tokens that would produce invalid output. If the schema requires a number and the model is about to emit a letter, that token is set to probability zero. The model can only produce tokens that lead to valid output. This is what OpenAI's structured output mode and libraries like Outlines and Guidance implement under the hood.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>JSON Schema: The Contract Language</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JSON Schema is how you tell the model (or validation layer) what shape the output must have. Every major structured output system uses it.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;type&quot;: &quot;object&quot;,\n  &quot;properties&quot;: {\n    &quot;product&quot;: { &quot;type&quot;: &quot;string&quot; },\n    &quot;price&quot;: { &quot;type&quot;: &quot;number&quot;, &quot;minimum&quot;: 0 },\n    &quot;in_stock&quot;: { &quot;type&quot;: &quot;boolean&quot; },\n    &quot;categories&quot;: {\n      &quot;type&quot;: &quot;array&quot;,\n      &quot;items&quot;: { &quot;type&quot;: &quot;string&quot; }\n    }\n  },\n  &quot;required&quot;: [&quot;product&quot;, &quot;price&quot;, &quot;in_stock&quot;]\n}\n</code></pre>",
+      "lines": [
+        65,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This schema says: the output must be an object with a string <code>product</code>, a non-negative number <code>price</code>, a boolean <code>in_stock</code>, and an optional array of string <code>categories</code>. Any output that does not match gets rejected.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Schemas handle the hard cases: nested objects, arrays with typed items, enums (constrain a string to specific values), pattern matching (regex on strings), and combinators (oneOf, anyOf, allOf for polymorphic outputs).</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Pydantic Pattern</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In Python, you do not write JSON Schema by hand. You define a Pydantic model and it generates the schema for you.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from pydantic import BaseModel\n\nclass Product(BaseModel):\n    product: str\n    price: float\n    in_stock: bool\n    categories: list[str] = []\n</code></pre>",
+      "lines": [
+        89,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This produces the same JSON Schema as above. The Instructor library (and OpenAI's SDK) accept Pydantic models directly: pass the model class, get back a validated instance. If the LLM output does not match, Instructor retries automatically.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Function Calling / Tool Use</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An alternative interface for the same problem. Instead of asking the model to produce JSON directly, you define &quot;tools&quot; (functions) with typed parameters. The model outputs a function call with structured arguments. OpenAI calls this &quot;function calling.&quot; Anthropic calls it &quot;tool use.&quot; The result is the same: structured data.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph ToolUse[&quot;Tool Use Flow&quot;]\n        U[&quot;User: Extract product info\\nfrom this review text&quot;] --&gt; M[&quot;Model processes input&quot;]\n        M --&gt; TC[&quot;Tool Call:\\nextract_product(\\n  product='Sony WH-1000XM5',\\n  price=348.00,\\n  in_stock=true\\n)&quot;]\n        TC --&gt; V[&quot;Validate against\\nfunction schema&quot;]\n        V --&gt; R[&quot;Structured Result:\\n{product, price, in_stock}&quot;]\n    end\n\n    style U fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style TC fill:#1a1a2e,stroke:#e94560,color:#fff\n    style V fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style R fill:#1a1a2e,stroke:#51cf66,color:#fff\n</code></pre>",
+      "lines": [
+        105,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tool use is preferred when the model needs to choose which function to call, not just fill in parameters. If you have 10 different extraction schemas and the model must pick the right one based on the input, tool use gives you both the schema selection and the structured output.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common Failure Modes</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Even with schema enforcement, structured outputs can fail in subtle ways.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Hallucinated values</strong>: the output matches the schema but contains invented data. The model produces <code>{&quot;price&quot;: 299.99}</code> when the text says $348. Schema validation cannot catch this -- the type is correct, the value is wrong.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Enum confusion</strong>: you constrain a field to <code>[&quot;in_stock&quot;, &quot;out_of_stock&quot;, &quot;preorder&quot;]</code>. The model outputs <code>&quot;available&quot;</code> -- semantically correct, but not in the allowed set. Good constrained decoding prevents this. Prompt-based approaches do not.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Nested object depth</strong>: deeply nested schemas (4+ levels) produce more errors. Each level of nesting is another place where the model can lose track of structure.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Array length</strong>: the model may produce too many or too few items in an array. Schemas support <code>minItems</code> and <code>maxItems</code> but not all providers enforce them at the decoding level.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Optional field omission</strong>: the model omits fields that are technically optional but semantically important for your use case. Set them as required in the schema even if the data is sometimes missing -- force the model to produce <code>null</code> explicitly.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-03/p11-U020--mx-schema-funnel.webp\" width=\"1280\" height=\"800\" alt=\"mx-schema-funnel\" loading=\"lazy\"><figcaption>mx-schema-funnel</figcaption></figure>",
+      "lines": [
+        136,
+        138
+      ],
+      "asset": "book/assets/p11-03/p11-U020--mx-schema-funnel.webp"
+    }
+  ]
+}

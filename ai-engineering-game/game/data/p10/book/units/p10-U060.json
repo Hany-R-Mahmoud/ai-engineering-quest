@@ -1,0 +1,384 @@
+{
+  "id": "p10-U060",
+  "heading": "The Concept",
+  "header": "<p>RLHF works. It also requires training three models (SFT, reward model, policy), managing PPO's instability, and tuning a KL penalty. DPO asks: what if you could skip all of that? DPO directly optimizes the language model on preference pairs. No reward model. No PPO. One training loop. Same results.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 07 (RLHF)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Key Insight</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RLHF optimizes this objective:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>maximize:</mtext><mspace width=\"1em\"></mspace><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>π</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><msub><mi>π</mi><mtext>ref</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        35,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mi>R</mi></math> is the reward model, <math><mi>π</mi></math> is the policy, <math><msub><mi>π</mi><mtext>ref</mtext></msub></math> is the reference model, and <math><mi>β</mi></math> is the KL coefficient.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The DPO paper showed that this objective has a closed-form optimal solution. For any reward function <math><mi>R</mi></math>, the optimal policy is:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>π</mi><mo form=\"prefix\" stretchy=\"false\">∗</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>β</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>Z</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        43,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mrow><mi>Z</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is a normalizing constant. Rearranging:</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>β</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><msup><mi>π</mi><mo form=\"prefix\" stretchy=\"false\">∗</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo>+</mo><mi>β</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>Z</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        49,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the breakthrough. The reward is expressed entirely in terms of the policy model's probabilities and the reference model's probabilities. You don't need to train a separate reward model. The reward is <em>implicit</em> in the probability ratio.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Substituting this into the Bradley-Terry preference model:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>w</mi></msub><mo>&gt;</mo><msub><mi>y</mi><mi>l</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><msub><mi>y</mi><mi>w</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><msub><mi>y</mi><mi>l</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>β</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>w</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>w</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>l</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>l</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        57,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><mrow><mi>Z</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> terms cancel because both responses condition on the same prompt <math><mi>x</mi></math>. What's left is a function of only the policy model's log-probabilities and the reference model's log-probabilities on the preferred and rejected responses.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The DPO Loss</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>L</mi><mtext>DPO</mtext></msub><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>β</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>w</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>w</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>l</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mi>l</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        68,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let's unpack each piece:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><math><msub><mi>y</mi><mi>w</mi></msub></math></strong> = preferred (winning) response</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><math><msub><mi>y</mi><mi>l</mi></msub></math></strong> = rejected (losing) response</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><math><mi>x</mi></math></strong> = prompt</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><math><mi>π</mi></math></strong> = current model (being trained)</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><math><msub><mi>π</mi><mtext>ref</mtext></msub></math></strong> = reference model (frozen SFT checkpoint)</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><math><mi>β</mi></math></strong> = temperature parameter controlling deviation from reference (typically 0.1 to 0.5)</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The ratio <code>log pi(y|x) / pi_ref(y|x)</code> is the log-probability ratio. When this ratio is positive, the current model assigns higher probability to response <math><mi>y</mi></math> than the reference does. When negative, the current model assigns lower probability.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The DPO loss pushes the model to increase the log-probability ratio for preferred responses and decrease it for rejected responses. The beta parameter controls how aggressively the model can deviate from the reference -- small beta means large deviations are allowed, large beta keeps the model close to the reference.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph DPO[&quot;DPO Training&quot;]\n        direction TB\n        D[&quot;Preference Dataset\\n(prompt, winner, loser)&quot;] --&gt; P1[&quot;Compute log P(winner)\\nunder current model&quot;]\n        D --&gt; P2[&quot;Compute log P(loser)\\nunder current model&quot;]\n        D --&gt; R1[&quot;Compute log P(winner)\\nunder reference model&quot;]\n        D --&gt; R2[&quot;Compute log P(loser)\\nunder reference model&quot;]\n\n        P1 --&gt; RATIO_W[&quot;Log ratio (winner)\\nlog pi/pi_ref&quot;]\n        R1 --&gt; RATIO_W\n        P2 --&gt; RATIO_L[&quot;Log ratio (loser)\\nlog pi/pi_ref&quot;]\n        R2 --&gt; RATIO_L\n\n        RATIO_W --&gt; DIFF[&quot;beta * (ratio_w - ratio_l)&quot;]\n        RATIO_L --&gt; DIFF\n\n        DIFF --&gt; LOSS[&quot;-log sigmoid(diff)&quot;]\n        LOSS --&gt; UPDATE[&quot;Gradient update\\non current model&quot;]\n    end\n\n    subgraph Models[&quot;Models&quot;]\n        PI[&quot;Current Model (pi)\\nupdated each step&quot;]\n        REF[&quot;Reference Model (pi_ref)\\nfrozen SFT checkpoint&quot;]\n    end\n\n    Models --&gt; DPO\n\n    style PI fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style REF fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style LOSS fill:#1a1a2e,stroke:#e94560,color:#fff\n    style DIFF fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        85,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why DPO is Simpler</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Aspect</th>\n<th>RLHF (PPO)</th>\n<th>DPO</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Models to train</td>\n<td>3 (SFT + reward + policy)</td>\n<td>1 (policy only)</td>\n</tr>\n<tr>\n<td>Training loops</td>\n<td>3 (SFT, RM training, PPO)</td>\n<td>2 (SFT, DPO)</td>\n</tr>\n<tr>\n<td>Hyperparameters</td>\n<td>lr, KL coeff, clip ratio, RM lr, epochs x3</td>\n<td>lr, beta, epochs</td>\n</tr>\n<tr>\n<td>Reward model</td>\n<td>Required (separate training)</td>\n<td>Implicit in model probabilities</td>\n</tr>\n<tr>\n<td>RL algorithm</td>\n<td>PPO (complex, unstable)</td>\n<td>Supervised learning (stable)</td>\n</tr>\n<tr>\n<td>GPU memory</td>\n<td>3-4 models in memory during PPO</td>\n<td>2 models (current + reference)</td>\n</tr>\n<tr>\n<td>Training stability</td>\n<td>Sensitive to hyperparameters</td>\n<td>Robust, similar to SFT</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        121,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DPO needs two models in memory during training -- the current model and the frozen reference. RLHF needs three or four: the policy, the reference, the reward model, and optionally a value function baseline. For a 70B model, each copy takes 140GB in FP16. The memory savings from eliminating the reward model are substantial.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When DPO Beats RLHF</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Small datasets.</strong> With 5,000-20,000 preference pairs, DPO often matches or exceeds RLHF. The reward model in RLHF needs enough data to generalize -- with limited data, it overfits and produces unreliable reward signals. DPO bypasses this problem by not needing a reward model at all.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Limited compute.</strong> DPO requires roughly one-third the compute of full RLHF (one training loop instead of three). For teams without large GPU clusters, this is the practical choice.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Rapid iteration.</strong> Want to try 10 different preference datasets to see which produces the best model? DPO lets you run each experiment in hours. RLHF requires retraining the reward model for each dataset.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When RLHF Beats DPO</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Large-scale training.</strong> At the scale of GPT-4 or Claude, RLHF's separate reward model can capture more nuanced preference signals. The reward model acts as a learned loss function that adapts to complex quality criteria.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Complex reward signals.</strong> When &quot;better&quot; involves multiple dimensions (helpfulness, harmlessness, honesty), a reward model can learn this multi-objective tradeoff. DPO treats each preference pair as a binary signal -- one is better, one is worse -- without modeling why.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Iterative alignment.</strong> RLHF pipelines can generate new responses with the current policy, have humans rate them, and retrain the reward model in an online loop. DPO works on a fixed dataset of preference pairs. Constitutional AI (Anthropic's approach) uses this iterative property of RLHF extensively.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Beyond DPO: KTO, ORPO, SimPO</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DPO inspired a family of simplified alignment methods.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>KTO (Kahneman-Tversky Optimization, 2024):</strong> You don't even need pairs. KTO works with unpaired feedback -- just label each response as &quot;good&quot; or &quot;bad&quot; without comparing it to an alternative. This dramatically simplifies data collection. Instead of showing annotators two responses and asking &quot;which is better?&quot;, you show one response and ask &quot;is this good?&quot; The loss function applies loss aversion from prospect theory: bad responses are penalized more than good responses are rewarded.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>ORPO (Odds Ratio Preference Optimization, 2024):</strong> Combines SFT and alignment in a single training step. Instead of first doing SFT then DPO, ORPO modifies the SFT loss to include a preference signal. The loss has two terms: a standard next-token prediction loss on preferred responses, plus an odds ratio term that increases the gap between preferred and rejected response probabilities. One training loop instead of two.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SimPO (Simple Preference Optimization, 2024):</strong> Eliminates the reference model entirely. Instead of computing log-probability ratios against a frozen reference, SimPO uses the average log-probability of the response (normalized by length) as the implicit reward. This saves memory (no reference model needed) and simplifies training. The length normalization prevents the model from favoring shorter responses.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Year</th>\n<th>Models in Memory</th>\n<th>Needs Pairs?</th>\n<th>Needs Reference?</th>\n<th>Training Loops</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>RLHF</td>\n<td>2022</td>\n<td>3-4</td>\n<td>Yes (for RM)</td>\n<td>Yes</td>\n<td>3</td>\n</tr>\n<tr>\n<td>DPO</td>\n<td>2023</td>\n<td>2</td>\n<td>Yes</td>\n<td>Yes</td>\n<td>2</td>\n</tr>\n<tr>\n<td>KTO</td>\n<td>2024</td>\n<td>2</td>\n<td>No (unpaired)</td>\n<td>Yes</td>\n<td>2</td>\n</tr>\n<tr>\n<td>ORPO</td>\n<td>2024</td>\n<td>1</td>\n<td>Yes</td>\n<td>No</td>\n<td>1</td>\n</tr>\n<tr>\n<td>SimPO</td>\n<td>2024</td>\n<td>1</td>\n<td>Yes</td>\n<td>No</td>\n<td>1</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        159,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trend is clear: each method eliminates one more piece of complexity. RLHF needed a reward model and PPO. DPO eliminated both. KTO eliminated paired data. ORPO eliminated the separate SFT stage. SimPO eliminated the reference model. The alignment tax -- the compute and complexity cost of going from a base model to an aligned model -- keeps dropping.</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Real DPO Deployments</h3>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Zephyr-7B (HuggingFace, October 2023):</strong> Mistral 7B base, SFT on UltraChat (200K examples), then DPO on UltraFeedback (60K preference pairs). Scored 6.47 on MT-Bench -- the highest 7B model at the time. For comparison, Llama 2 Chat 70B scored 6.86, meaning Zephyr got within 6% of a model 10x its size using only DPO alignment.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Llama 3 (Meta, April 2024):</strong> Used DPO after initial RLHF stages. The combination suggests that DPO and RLHF can be complementary -- RLHF for broad alignment, DPO for targeted refinement.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Neural Magic / nm-chat (2024):</strong> Applied DPO to multiple open-source models, consistently showing 5-15% improvement on alignment benchmarks over SFT-only baselines.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-08/p10-U060--dpo-loss.webp\" width=\"1280\" height=\"800\" alt=\"dpo-loss\" loading=\"lazy\"><figcaption>dpo-loss</figcaption></figure>",
+      "lines": [
+        177,
+        179
+      ],
+      "asset": "book/assets/p10-08/p10-U060--dpo-loss.webp"
+    }
+  ]
+}

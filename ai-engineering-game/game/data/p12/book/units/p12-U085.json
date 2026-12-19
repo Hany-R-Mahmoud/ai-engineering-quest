@@ -1,0 +1,55 @@
+{
+  "id": "p12-U085",
+  "heading": "Use It",
+  "header": "<p>Every VLM we have seen so far keeps images and text separate. Visual tokens come from a vision encoder, flow into a projector, then meet text inside the LLM. The vision and text vocabularies never overlap. Chameleon (Meta, May 2024) asked: what if they did? Train a VQ-VAE that turns an image into a sequence of discrete tokens from a shared vocabulary. Every multimodal document is now one sequence — text tokens and image tokens interleaved, a single autoregressive loss. Side effect: the model can generate mixed-modality outputs — alternating text and image tokens in a single inference call. This lesson reads the early-fusion thesis and builds a toy version end to end.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, VQ-VAE tokenizer + interleaved decoder)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05, Phase 8 (Generative AI)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> builds a toy end-to-end early-fusion model:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A tiny VQ-VAE-style quantizer that maps 8x8 patches to codebook indices (K=16).</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A shared vocabulary of (text ids 0..31) + (image ids 32..47) + (separators 48, 49).</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A toy autoregressive decoder (bigram table) trained on synthetic captions + image-token sequences.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sampling loop that emits alternating text + image tokens given a prompt.</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code intentionally keeps the transformer tiny (bigrams) so you can trace the signal flow end to end.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    }
+  ]
+}

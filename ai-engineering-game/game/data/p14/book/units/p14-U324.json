@@ -1,0 +1,96 @@
+{
+  "id": "p14-U324",
+  "heading": "The Concept",
+  "header": "<p>The agent does not get to mark its own work as done. A verification gate reads the scope contract, the feedback log, the rule report, and the diff, and answers a single question: is this task actually complete? If the gate says no, the task is not done, no matter what the chat says.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 33 (Rules), Phase 14 · 36 (Scope), Phase 14 · 37 (Feedback)</dd></div><div><dt>Time</dt><dd>~55 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n  Diff[Diff] --&gt; Gate[verify_agent.py]\n  Scope[scope_report.json] --&gt; Gate\n  Rules[rule_report.json] --&gt; Gate\n  Feedback[feedback_record.jsonl] --&gt; Gate\n  Gate --&gt; Verdict[verification_report.json]\n  Verdict --&gt; Pass{passed?}\n  Pass -- yes --&gt; Review[Reviewer Agent]\n  Pass -- no --&gt; Refuse[refuse done + surface to human]\n</code></pre>",
+      "lines": [
+        29,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What the gate checks</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Check</th>\n<th>Source artifact</th>\n<th>Severity</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>All acceptance commands ran</td>\n<td><code>feedback_record.jsonl</code></td>\n<td>block</td>\n</tr>\n<tr>\n<td>All acceptance commands exited zero</td>\n<td><code>feedback_record.jsonl</code></td>\n<td>block</td>\n</tr>\n<tr>\n<td>Scope check has no forbidden writes</td>\n<td><code>scope_report.json</code></td>\n<td>block</td>\n</tr>\n<tr>\n<td>Scope check has no off-scope writes</td>\n<td><code>scope_report.json</code></td>\n<td>block or warn</td>\n</tr>\n<tr>\n<td>All block-severity rules pass</td>\n<td><code>rule_report.json</code></td>\n<td>block</td>\n</tr>\n<tr>\n<td>No <code>null</code> exit codes in feedback</td>\n<td><code>feedback_record.jsonl</code></td>\n<td>block</td>\n</tr>\n<tr>\n<td>Touched files match <code>scope.allowed_files</code></td>\n<td>both</td>\n<td>warn</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        43,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A <code>warn</code> finding annotates the verdict; a <code>block</code> finding prevents <code>passed: true</code>.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Deterministic, not probabilistic</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gate must produce the same verdict for the same artifact set every time. No LLM judges. LLM judges belong on the reviewer side (Phase 14 · 39) where the goal is qualitative evaluation, not status.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>One report, one path</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gate emits one <code>verification_report.json</code> per task close-out, written under <code>outputs/verification/&lt;task_id&gt;.json</code>. CI consumes the same path. Multiple gates with different paths fork the source of truth.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Refuse without exception</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Block-severity findings cannot be overridden by the agent. They can only be overridden by a human, with a recorded <code>override_reason</code> and an <code>overridden_by</code> user id. The override is a signed change, not an agent decision.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-38/p14-U324--wb-gate-sequence.webp\" width=\"1280\" height=\"800\" alt=\"wb-gate-sequence\" loading=\"lazy\"><figcaption>wb-gate-sequence</figcaption></figure>",
+      "lines": [
+        67,
+        69
+      ],
+      "asset": "book/assets/p14-38/p14-U324--wb-gate-sequence.webp"
+    }
+  ]
+}

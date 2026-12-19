@@ -1,0 +1,184 @@
+{
+  "id": "p03-U004",
+  "heading": "The Concept",
+  "header": "<p>The perceptron is the atom of neural networks. Split it open and you find weights, a bias, and a decision.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Linear Algebra Intuition)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>One Neuron, One Decision</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A perceptron takes <math><mi>n</mi></math> inputs, multiplies each by a weight, sums them up, adds a bias, and passes the result through an activation function.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    x1[&quot;x1&quot;] -- &quot;w1&quot; --&gt; sum[&quot;Σ(wi*xi) + b&quot;]\n    x2[&quot;x2&quot;] -- &quot;w2&quot; --&gt; sum\n    x3[&quot;x3&quot;] -- &quot;w3&quot; --&gt; sum\n    bias[&quot;bias&quot;] --&gt; sum\n    sum --&gt; step[&quot;step(z)&quot;]\n    step --&gt; out[&quot;output (0 or 1)&quot;]\n</code></pre>",
+      "lines": [
+        31,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The step function is brutal: if the weighted sum plus bias is <math><mrow><mo>≥</mo><mn>0</mn></mrow></math>, output 1. Otherwise, output 0.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>step</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">{</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mn>1</mn></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>z</mi><mo>≥</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mn>0</mn></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>z</mi><mo>&lt;</mo><mn>0</mn></mrow></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\"></mo></mrow></mrow></math>",
+      "lines": [
+        43,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a linear classifier. The weights and bias define a line (or hyperplane in higher dimensions) that splits the input space into two regions.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Decision Boundary</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For two inputs, the perceptron draws a line through 2D space:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>  x2\n  ┤\n  │  Class 1        /\n  │    (0)          /\n  │                /\n  │               / w1·x1 + w2·x2 + b = 0\n  │              /\n  │             /     Class 2\n  │            /        (1)\n  ┼───────────/──────────── x1\n</code></pre>",
+      "lines": [
+        53,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everything on one side of the line outputs 0. Everything on the other side outputs 1. Training moves this line until it correctly separates the classes.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Learning Rule</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The perceptron learning rule is simple:</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>For each training example (x, y_true):\n    y_pred = predict(x)\n    error = y_true - y_pred\n\n    For each weight:\n        w_i = w_i + learning_rate * error * x_i\n    bias = bias + learning_rate * error\n</code></pre>",
+      "lines": [
+        72,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the prediction is correct, <math><mrow><mtext>error</mtext><mo>=</mo><mn>0</mn></mrow></math>, nothing changes. If it predicts 0 but should be 1, weights increase. If it predicts 1 but should be 0, weights decrease. The learning rate controls how big each adjustment is.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The XOR Problem</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here's where it breaks. Look at these logic gates:</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>AND gate:           OR gate:            XOR gate:\nx1  x2  out         x1  x2  out         x1  x2  out\n0   0   0           0   0   0           0   0   0\n0   1   0           0   1   1           0   1   1\n1   0   0           1   0   1           1   0   1\n1   1   1           1   1   1           1   1   0\n</code></pre>",
+      "lines": [
+        88,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AND and OR are linearly separable: you can draw a single line to separate the 0s from the 1s. XOR is not. No single line can separate [0,1] and [1,0] from [0,0] and [1,1].</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>AND (separable):        XOR (not separable):\n\n  x2                      x2\n  1 ┤  0     1            1 ┤  1     0\n    │     /                 │\n  0 ┤  0 / 0              0 ┤  0     1\n    ┼──/──────── x1         ┼──────────── x1\n       line works!          no single line works!\n</code></pre>",
+      "lines": [
+        99,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a fundamental limit. A single perceptron can only solve linearly separable problems. Minsky and Papert proved this in 1969 and it nearly killed neural network research for a decade.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix: stack perceptrons into layers. A multi-layer perceptron can solve XOR by combining two linear decisions into a nonlinear one.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-01/p03-U004--perceptron-boundary.webp\" width=\"1280\" height=\"800\" alt=\"perceptron-boundary\" loading=\"lazy\"><figcaption>perceptron-boundary</figcaption></figure>",
+      "lines": [
+        114,
+        116
+      ],
+      "asset": "book/assets/p03-01/p03-U004--perceptron-boundary.webp"
+    }
+  ]
+}

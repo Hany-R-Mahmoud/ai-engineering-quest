@@ -1,0 +1,185 @@
+{
+  "id": "p07-U053",
+  "heading": "The Concept",
+  "header": "<p>Encoders understand. Decoders generate. Put them back together and you get a model built for input → output tasks: translate, summarize, rewrite, transcribe.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-08/encoder-decoder.svg\" width=\"900\" height=\"520\" alt=\"Encoder-decoder with cross-attention\" loading=\"lazy\"><figcaption>Encoder-decoder with cross-attention</figcaption></figure>",
+      "lines": [
+        37,
+        37
+      ],
+      "asset": "book/assets/p07-08/encoder-decoder.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The forward loop</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>source tokens ─▶ encoder ─▶ (N_src, d_model)  ──┐\n                                                 │\ntarget tokens ─▶ decoder block                   │\n                 ├─▶ masked self-attention       │\n                 ├─▶ cross-attention ◀───────────┘\n                 └─▶ FFN\n                ↓\n              next-token logits\n</code></pre>",
+      "lines": [
+        41,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Crucially, the encoder runs once per input. The decoder runs autoregressively but cross-attends to the <em>same</em> encoder output at every step. Caching the encoder output is a free speedup for long inputs.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>T5 pretraining — span corruption</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick random spans of the input (average length 3 tokens, 15% total). Replace each span with a unique sentinel: <code>&lt;extra_id_0&gt;</code>, <code>&lt;extra_id_1&gt;</code>, etc. The decoder outputs only the corrupted spans with their sentinel prefix:</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>source: The quick &lt;extra_id_0&gt; fox jumps &lt;extra_id_1&gt; dog\ntarget: &lt;extra_id_0&gt; brown &lt;extra_id_1&gt; over the lazy\n</code></pre>",
+      "lines": [
+        58,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cheaper signal than predicting the whole sequence. Competitive with MLM (BERT) and prefix-LM (UniLM) in the T5 paper's ablation.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>BART pretraining — multi-noise denoising</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BART tries five noising functions:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Token masking.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Token deletion.</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Text infilling (mask a span, decoder inserts the right length).</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Sentence permutation.</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Document rotation.</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Combining text infilling + sentence permutation produced the best downstream numbers. The decoder always reconstructs the original. BART's output is the full sequence, not just the corrupted spans — so pretraining compute is higher than T5.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Inference</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same autoregressive generation as GPT. Greedy / beam / top-p sampling apply. Beam search (width 4–5) is standard for translation and summarization because the output distribution is narrower than chat.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to pick each variant in 2026</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Encoder-decoder?</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Translation</td>\n<td>Yes, usually</td>\n<td>Clear source sequence; fixed output distribution; beam search works</td>\n</tr>\n<tr>\n<td>Speech-to-text</td>\n<td>Yes (Whisper)</td>\n<td>Input modality differs from output; encoder shapes audio features</td>\n</tr>\n<tr>\n<td>Chat / reasoning</td>\n<td>No, decoder-only</td>\n<td>No persistent &quot;input&quot; — the conversation is the sequence</td>\n</tr>\n<tr>\n<td>Code completion</td>\n<td>Usually no</td>\n<td>Decoder-only with long context wins; code models like Qwen 2.5 Coder are decoder-only</td>\n</tr>\n<tr>\n<td>Summarization</td>\n<td>Either works</td>\n<td>BART, PEGASUS beat earlier decoder-only baselines; modern decoder-only LLMs match them</td>\n</tr>\n<tr>\n<td>Structured extraction</td>\n<td>Either</td>\n<td>T5 is clean because &quot;text → text&quot; absorbs any output format</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        83,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trend since ~2022: decoder-only takes over tasks that encoder-decoder used to own because (a) instruction-tuned decoder-only LLMs generalize to anything via prompting, (b) one architecture scales easier than two, (c) RLHF assumes a decoder. Encoder-decoder holds on where input modality differs (speech, images) or where beam search quality matters.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-08/encoder-decoder.svg\" width=\"900\" height=\"520\" alt=\"encoder-decoder\" loading=\"lazy\"><figcaption>encoder-decoder</figcaption></figure>",
+      "lines": [
+        94,
+        96
+      ],
+      "asset": "book/assets/p07-08/encoder-decoder.svg"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "p05-U208",
+  "heading": "Build It",
+  "header": "<p>Gemini 3 Pro advertises 10M tokens of context. At 1M tokens, 8-needle MRCR drops to 26.3%. Advertised ≠ usable. Long-context evaluation tells you the actual capacity of the model you are shipping on.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 13 (Question Answering), Phase 5 · 23 (Chunking Strategies)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a custom NIAH for your domain</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. The skeleton:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def build_haystack(filler_text, needle, depth_ratio, total_tokens):\n    if not (0.0 &lt;= depth_ratio &lt;= 1.0):\n        raise ValueError(f&quot;depth_ratio must be in [0, 1], got {depth_ratio}&quot;)\n    if total_tokens &lt;= 0:\n        raise ValueError(f&quot;total_tokens must be positive, got {total_tokens}&quot;)\n\n    filler_tokens = tokenize(filler_text)\n    needle_tokens = tokenize(needle)\n    if not filler_tokens:\n        raise ValueError(&quot;filler_text produced no tokens&quot;)\n\n    # Repeat filler until long enough to fill the haystack body.\n    body_len = max(total_tokens - len(needle_tokens), 0)\n    while len(filler_tokens) &lt; body_len:\n        filler_tokens = filler_tokens + filler_tokens\n    filler_tokens = filler_tokens[:body_len]\n\n    insert_at = min(int(body_len * depth_ratio), body_len)\n    haystack = filler_tokens[:insert_at] + needle_tokens + filler_tokens[insert_at:]\n    return &quot; &quot;.join(haystack)\n\n\ndef score_niah(model, haystack, question, expected):\n    answer = model.complete(f&quot;Context: {haystack}\\nQ: {question}\\nA:&quot;, max_tokens=50)\n    return 1 if expected.lower() in answer.lower() else 0\n</code></pre>",
+      "lines": [
+        59,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sweep <code>depth_ratio</code> ∈ {0, 0.25, 0.5, 0.75, 1.0} × <code>total_tokens</code> ∈ {1k, 4k, 16k, 64k}. Plot the heatmap. That is the NIAH card for your target model.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: a multi-needle variant</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def build_multi_needle(filler, needles, total_tokens):\n    depths = [0.1, 0.4, 0.7]\n    chunks = [filler[:int(total_tokens * 0.1)]]\n    for depth, needle in zip(depths, needles):\n        chunks.append(needle)\n        next_chunk = filler[int(total_tokens * depth): int(total_tokens * (depth + 0.3))]\n        chunks.append(next_chunk)\n    return &quot; &quot;.join(chunks)\n</code></pre>",
+      "lines": [
+        91,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Questions like &quot;What are the three magic words?&quot; require retrieving all three. Single-needle success does not predict multi-needle success.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: multi-hop variable tracing (RULER-style)</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>haystack = &quot;&quot;&quot;X1 = 42. ... (filler) ... X2 = X1 + 10. ... (filler) ... X3 = X2 * 2.&quot;&quot;&quot;\nquestion = &quot;What is X3?&quot;\n</code></pre>",
+      "lines": [
+        106,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The answer requires chaining three assignments. Frontier models at 128k often drop to 50-70% accuracy here.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: LongBench v2 on your stack</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from datasets import load_dataset\nlongbench = load_dataset(&quot;THUDM/LongBench-v2&quot;)\n\ndef eval_model_on_longbench(model, subset=&quot;single-doc-qa&quot;):\n    tasks = [x for x in longbench[&quot;test&quot;] if x[&quot;task&quot;] == subset]\n    correct = 0\n    for x in tasks:\n        answer = model.complete(x[&quot;context&quot;] + &quot;\\n\\nQ: &quot; + x[&quot;question&quot;], max_tokens=20)\n        if normalize(answer) == normalize(x[&quot;answer&quot;]):\n            correct += 1\n    return correct / len(tasks)\n</code></pre>",
+      "lines": [
+        115,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Report per-category accuracy. Aggregate scores hide big task-level differences.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    }
+  ]
+}

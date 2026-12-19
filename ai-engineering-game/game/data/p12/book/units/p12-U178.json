@@ -1,0 +1,207 @@
+{
+  "id": "p12-U178",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Traditional RAG parses PDFs into text, splits into chunks, embeds chunks, stores vectors. Every step loses signal: OCR drops chart data, chunking breaks table rows, text embeddings ignore figures. ColPali (Faysse et al., July 2024) asked the simpler question: why extract text at all? Embed the page image directly via PaliGemma, use ColBERT-style late interaction for retrieval, and keep all the layout, figures, fonts, and formatting signal the document carries. Published benchmarks: 20-40% better end-to-end accuracy than text-RAG on visually-rich documents. ColQwen2, ColSmol, and VisRAG extended the pattern. This lesson reads the vision-native RAG thesis and builds a tiny ColPali-like indexer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, multi-vector indexer + MaxSim scorer), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 (LLM Engineering — RAG basics), Phase 12 · 05 (LLaVA)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ColBERT (2020)</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColBERT (Khattab &amp; Zaharia, arXiv:2004.12832) is a text retrieval method. Instead of one vector per document, it produces one vector per token. At query time:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Query tokens get their own embeddings (<math><msub><mi>N</mi><mi>q</mi></msub></math> vectors).</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Document tokens get embeddings (<math><msub><mi>N</mi><mi>d</mi></msub></math> vectors, typically cached).</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Score = sum over query tokens of max over document tokens of cosine similarity: <math><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>max</mi><mi>j</mi></msub><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>d</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the MaxSim operation. Each query token &quot;picks&quot; its best-matching document token. The final score is the sum.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros: strong recall, handles term-level semantics. Cons: <math><msub><mi>N</mi><mi>d</mi></msub></math> vectors per document, storage expensive.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ColPali</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColPali (Faysse et al., arXiv:2407.01449) applies the ColBERT pattern to images.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Each page is encoded by PaliGemma (ViT + language) into patch embeddings: <math><msub><mi>N</mi><mi>p</mi></msub></math> vectors per page.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Each user query (text) is encoded into query-token embeddings: <math><msub><mi>N</mi><mi>q</mi></msub></math> vectors.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Score = <math><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>max</mi><mi>j</mi></msub><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>p</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, i.e., MaxSim over query-text-tokens and page-image-patches.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Retrieve top-k pages by total score.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At document-ingestion time: embed every page with PaliGemma, store all patch embeddings. At query time: embed the query tokens, compute MaxSim against all stored page embeddings, return top-k pages.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros: end-to-end beats text-RAG by 20-40% on visually rich documents. Each patch-vector captures local layout and content.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cons: <math><msub><mi>N</mi><mi>p</mi></msub></math> patches × 4-byte floats × <math><mi>D</mi></math>-dim vectors per page = storage grows fast. Mitigated by PQ / OPQ quantization.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ColQwen2 and ColSmol</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColQwen2 (illuin-tech, 2024-2025) swaps PaliGemma for Qwen2-VL. Better base encoder, better retrieval.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ColSmol is the smaller-scale variant for local / edge use. A ColSmol retriever at ~1B params runs on consumer GPU.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>VisRAG</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VisRAG (Yu et al., arXiv:2410.10594) is a different variant: instead of MaxSim on patches, pool each page into a single vector with a VLM then bi-encoder retrieve. Faster indexing + smaller storage, weaker recall.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The quality-vs-cost trade-off: ColPali for quality, VisRAG for scale.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>M3DocRAG</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>M3DocRAG (Cho et al., arXiv:2411.04952) extends multi-modal retrieval to multi-page multi-document reasoning. Retrieves pages across documents, composes a multi-page context for the VLM.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    }
+  ]
+}

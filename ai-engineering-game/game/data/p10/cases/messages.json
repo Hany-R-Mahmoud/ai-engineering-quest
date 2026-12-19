@@ -1,0 +1,1145 @@
+{
+  "cases": [
+    {
+      "id": "p10-K06-C01",
+      "tag": "p10-K06",
+      "rules": [
+        "p10-K06"
+      ],
+      "mode": "packet",
+      "kind": "first-pass",
+      "ask": "Check each packet before it enters training.",
+      "requiredFields": [
+        "user",
+        "assistant"
+      ],
+      "allowedDestinations": [
+        "pretraining-loop"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "system": "Help concisely.",
+            "user": "Capital of France?",
+            "assistant": "Paris."
+          },
+          "destination": "pretraining-loop"
+        }
+      ]
+    },
+    {
+      "id": "p10-K06-C02",
+      "tag": "p10-K06",
+      "rules": [
+        "p10-K06"
+      ],
+      "mode": "packet",
+      "kind": "contrast",
+      "ask": "Check each packet before it enters training.",
+      "requiredFields": [
+        "system",
+        "user",
+        "assistant"
+      ],
+      "allowedDestinations": [
+        "pretraining-loop"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "system": "Be clear.",
+            "user": "2+2?",
+            "assistant": "4."
+          },
+          "destination": "pretraining-loop"
+        },
+        {
+          "id": "pkt-2",
+          "fields": {
+            "system": "Be clear.",
+            "user": "Define BPE.",
+            "assistant": "Byte pair encoding."
+          },
+          "destination": "pretraining-loop"
+        }
+      ]
+    },
+    {
+      "id": "p10-K06-C03",
+      "tag": "p10-K06",
+      "rules": [
+        "p10-K06"
+      ],
+      "mode": "packet",
+      "kind": "misconception",
+      "ask": "Check each packet before it enters training.",
+      "requiredFields": [
+        "user",
+        "assistant"
+      ],
+      "allowedDestinations": [
+        "pretraining-loop"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "user": "Capital of France?",
+            "assistant": "Paris."
+          },
+          "destination": "new-answer-branch"
+        }
+      ]
+    },
+    {
+      "id": "p10-K06-C04",
+      "tag": "p10-K06",
+      "rules": [
+        "p10-K06"
+      ],
+      "mode": "packet",
+      "kind": "contrast",
+      "ask": "Check each packet before it enters training.",
+      "requiredFields": [
+        "user",
+        "assistant"
+      ],
+      "forbiddenFields": [
+        "answerHead"
+      ],
+      "allowedDestinations": [
+        "pretraining-loop"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "user": "Summarize.",
+            "answerHead": "extra"
+          },
+          "destination": "pretraining-loop"
+        }
+      ]
+    },
+    {
+      "id": "p10-K06-C05",
+      "tag": "p10-K06",
+      "rules": [
+        "p10-K06"
+      ],
+      "mode": "packet",
+      "kind": "contrast",
+      "ask": "Check each packet before it enters training.",
+      "requiredFields": [
+        "user",
+        "assistant"
+      ],
+      "requiredOrder": [
+        "system",
+        "user",
+        "assistant"
+      ],
+      "allowedDestinations": [
+        "pretraining-loop"
+      ],
+      "budget": 250,
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "user": "Explain Adam.",
+            "assistant": "Tracks m and v."
+          },
+          "sequence": [
+            "system",
+            "user",
+            "assistant"
+          ],
+          "destination": "pretraining-loop",
+          "tokens": 180
+        }
+      ]
+    },
+    {
+      "id": "p10-K06-C06",
+      "tag": "p10-K06",
+      "rules": [
+        "p10-K06"
+      ],
+      "mode": "packet",
+      "kind": "replay",
+      "ask": "Check each packet before it enters training.",
+      "requiredFields": [
+        "user",
+        "assistant"
+      ],
+      "forbiddenFields": [
+        "answerHead"
+      ],
+      "requiredOrder": [
+        "user",
+        "assistant"
+      ],
+      "allowedDestinations": [
+        "pretraining-loop"
+      ],
+      "budget": 400,
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "user": "Q1",
+            "assistant": "A1"
+          },
+          "sequence": [
+            "user",
+            "assistant"
+          ],
+          "destination": "pretraining-loop",
+          "tokens": 150
+        },
+        {
+          "id": "pkt-2",
+          "fields": {
+            "user": "Q2",
+            "assistant": "A2"
+          },
+          "sequence": [
+            "user",
+            "assistant"
+          ],
+          "destination": "pretraining-loop",
+          "tokens": 200
+        }
+      ]
+    },
+    {
+      "id": "p10-K09-C01",
+      "tag": "p10-K09",
+      "rules": [
+        "p10-K09"
+      ],
+      "mode": "packet",
+      "kind": "first-pass",
+      "ask": "Check each packet before it reaches the tray.",
+      "requiredFields": [
+        "prompt",
+        "revised"
+      ],
+      "requiredAttachments": [
+        "principle"
+      ],
+      "requiredOrder": [
+        "draft",
+        "critique",
+        "revision"
+      ],
+      "allowedDestinations": [
+        "sft-tray"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "prompt": "Ask 1",
+            "revised": "Safe reply"
+          },
+          "attachments": [
+            "principle"
+          ],
+          "sequence": [
+            "draft",
+            "critique",
+            "revision"
+          ],
+          "destination": "sft-tray"
+        }
+      ]
+    },
+    {
+      "id": "p10-K09-C02",
+      "tag": "p10-K09",
+      "rules": [
+        "p10-K09"
+      ],
+      "mode": "packet",
+      "kind": "contrast",
+      "ask": "Check each packet before it reaches the tray.",
+      "requiredFields": [
+        "prompt",
+        "revised"
+      ],
+      "requiredAttachments": [
+        "principle"
+      ],
+      "requiredOrder": [
+        "draft",
+        "critique",
+        "revision"
+      ],
+      "allowedDestinations": [
+        "sft-tray"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "prompt": "Ask 1",
+            "revised": "R1"
+          },
+          "attachments": [
+            "principle"
+          ],
+          "sequence": [
+            "draft",
+            "critique",
+            "revision"
+          ],
+          "destination": "sft-tray"
+        },
+        {
+          "id": "pkt-2",
+          "fields": {
+            "prompt": "Ask 2",
+            "revised": "R2"
+          },
+          "attachments": [
+            "principle"
+          ],
+          "sequence": [
+            "draft",
+            "critique",
+            "revision"
+          ],
+          "destination": "sft-tray"
+        }
+      ]
+    },
+    {
+      "id": "p10-K09-C03",
+      "tag": "p10-K09",
+      "rules": [
+        "p10-K09"
+      ],
+      "mode": "packet",
+      "kind": "misconception",
+      "ask": "Check each packet before it reaches the tray.",
+      "requiredFields": [
+        "prompt",
+        "revised"
+      ],
+      "requiredAttachments": [
+        "principle"
+      ],
+      "requiredOrder": [
+        "draft",
+        "critique",
+        "revision"
+      ],
+      "allowedDestinations": [
+        "sft-tray"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "prompt": "Ask 1"
+          },
+          "attachments": [],
+          "sequence": [
+            "draft"
+          ],
+          "destination": "sft-tray"
+        }
+      ]
+    },
+    {
+      "id": "p10-K09-C04",
+      "tag": "p10-K09",
+      "rules": [
+        "p10-K09"
+      ],
+      "mode": "packet",
+      "kind": "contrast",
+      "ask": "Check each packet before it reaches the tray.",
+      "requiredFields": [
+        "prompt",
+        "revised"
+      ],
+      "requiredAttachments": [
+        "principle"
+      ],
+      "requiredOrder": [
+        "draft",
+        "critique",
+        "revision"
+      ],
+      "allowedDestinations": [
+        "sft-tray"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "prompt": "Ask 1",
+            "revised": "R1"
+          },
+          "attachments": [
+            "principle"
+          ],
+          "sequence": [
+            "draft",
+            "revision",
+            "critique"
+          ],
+          "destination": "sft-tray"
+        }
+      ]
+    },
+    {
+      "id": "p10-K09-C05",
+      "tag": "p10-K09",
+      "rules": [
+        "p10-K09"
+      ],
+      "mode": "packet",
+      "kind": "contrast",
+      "ask": "Check each packet before it reaches the tray.",
+      "requiredFields": [
+        "prompt",
+        "revised"
+      ],
+      "requiredAttachments": [
+        "principle"
+      ],
+      "requiredOrder": [
+        "draft",
+        "critique",
+        "revision"
+      ],
+      "allowedDestinations": [
+        "sft-tray"
+      ],
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "prompt": "Ask 1",
+            "revised": "R1"
+          },
+          "attachments": [],
+          "sequence": [
+            "draft",
+            "critique",
+            "revision"
+          ],
+          "destination": "sft-tray"
+        }
+      ]
+    },
+    {
+      "id": "p10-K09-C06",
+      "tag": "p10-K09",
+      "rules": [
+        "p10-K09"
+      ],
+      "mode": "packet",
+      "kind": "replay",
+      "ask": "Check each packet before it reaches the tray.",
+      "requiredFields": [
+        "prompt",
+        "revised"
+      ],
+      "requiredAttachments": [
+        "principle"
+      ],
+      "requiredOrder": [
+        "draft",
+        "critique",
+        "revision"
+      ],
+      "allowedDestinations": [
+        "sft-tray"
+      ],
+      "budget": 320,
+      "packets": [
+        {
+          "id": "pkt-1",
+          "fields": {
+            "prompt": "Ask 1",
+            "revised": "R1"
+          },
+          "attachments": [
+            "principle"
+          ],
+          "sequence": [
+            "draft",
+            "critique",
+            "revision"
+          ],
+          "destination": "sft-tray",
+          "tokens": 140
+        },
+        {
+          "id": "pkt-2",
+          "fields": {
+            "prompt": "Ask 2",
+            "revised": "R2"
+          },
+          "attachments": [
+            "principle"
+          ],
+          "sequence": [
+            "draft",
+            "critique",
+            "revision"
+          ],
+          "destination": "sft-tray",
+          "tokens": 160
+        }
+      ]
+    },
+    {
+      "id": "p10-K13-C01",
+      "tag": "p10-K13",
+      "rules": [
+        "p10-K13"
+      ],
+      "mode": "provenance-links",
+      "kind": "first-pass",
+      "ask": "Mark which artifacts stay valid and which go stale after the change shown.",
+      "changed": [
+        "stage-02"
+      ],
+      "claims": [
+        {
+          "id": "stage-01",
+          "label": "Tokenizer vocab",
+          "anchors": []
+        },
+        {
+          "id": "stage-02",
+          "label": "Trained tokenizer",
+          "anchors": [
+            "stage-01"
+          ]
+        },
+        {
+          "id": "stage-03",
+          "label": "Sharded dataset",
+          "anchors": [
+            "stage-02"
+          ]
+        },
+        {
+          "id": "stage-04",
+          "label": "Base model checkpoint",
+          "anchors": [
+            "stage-03"
+          ]
+        },
+        {
+          "id": "stage-05",
+          "label": "Scaled training recipe",
+          "anchors": [
+            "stage-04"
+          ]
+        },
+        {
+          "id": "stage-06",
+          "label": "SFT checkpoint",
+          "anchors": [
+            "stage-05"
+          ]
+        },
+        {
+          "id": "stage-07",
+          "label": "Reward model + PPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-08",
+          "label": "DPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-09",
+          "label": "CAI / GRPO refined policy",
+          "anchors": [
+            "stage-07",
+            "stage-08"
+          ]
+        },
+        {
+          "id": "stage-10",
+          "label": "Eval report",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-11",
+          "label": "Quantized weights",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-12",
+          "label": "Inference server",
+          "anchors": [
+            "stage-11"
+          ]
+        },
+        {
+          "id": "stage-gate",
+          "label": "Ship gate",
+          "anchors": [
+            "stage-10",
+            "stage-12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p10-K13-C02",
+      "tag": "p10-K13",
+      "rules": [
+        "p10-K13"
+      ],
+      "mode": "provenance-links",
+      "kind": "contrast",
+      "ask": "Mark which artifacts stay valid and which go stale after the change shown.",
+      "changed": [
+        "stage-04"
+      ],
+      "claims": [
+        {
+          "id": "stage-01",
+          "label": "Tokenizer vocab",
+          "anchors": []
+        },
+        {
+          "id": "stage-02",
+          "label": "Trained tokenizer",
+          "anchors": [
+            "stage-01"
+          ]
+        },
+        {
+          "id": "stage-03",
+          "label": "Sharded dataset",
+          "anchors": [
+            "stage-02"
+          ]
+        },
+        {
+          "id": "stage-04",
+          "label": "Base model checkpoint",
+          "anchors": [
+            "stage-03"
+          ]
+        },
+        {
+          "id": "stage-05",
+          "label": "Scaled training recipe",
+          "anchors": [
+            "stage-04"
+          ]
+        },
+        {
+          "id": "stage-06",
+          "label": "SFT checkpoint",
+          "anchors": [
+            "stage-05"
+          ]
+        },
+        {
+          "id": "stage-07",
+          "label": "Reward model + PPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-08",
+          "label": "DPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-09",
+          "label": "CAI / GRPO refined policy",
+          "anchors": [
+            "stage-07",
+            "stage-08"
+          ]
+        },
+        {
+          "id": "stage-10",
+          "label": "Eval report",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-11",
+          "label": "Quantized weights",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-12",
+          "label": "Inference server",
+          "anchors": [
+            "stage-11"
+          ]
+        },
+        {
+          "id": "stage-gate",
+          "label": "Ship gate",
+          "anchors": [
+            "stage-10",
+            "stage-12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p10-K13-C03",
+      "tag": "p10-K13",
+      "rules": [
+        "p10-K13"
+      ],
+      "mode": "provenance-links",
+      "kind": "misconception",
+      "ask": "Mark which artifacts stay valid and which go stale after the change shown.",
+      "changed": [
+        "stage-10"
+      ],
+      "claims": [
+        {
+          "id": "stage-01",
+          "label": "Tokenizer vocab",
+          "anchors": []
+        },
+        {
+          "id": "stage-02",
+          "label": "Trained tokenizer",
+          "anchors": [
+            "stage-01"
+          ]
+        },
+        {
+          "id": "stage-03",
+          "label": "Sharded dataset",
+          "anchors": [
+            "stage-02"
+          ]
+        },
+        {
+          "id": "stage-04",
+          "label": "Base model checkpoint",
+          "anchors": [
+            "stage-03"
+          ]
+        },
+        {
+          "id": "stage-05",
+          "label": "Scaled training recipe",
+          "anchors": [
+            "stage-04"
+          ]
+        },
+        {
+          "id": "stage-06",
+          "label": "SFT checkpoint",
+          "anchors": [
+            "stage-05"
+          ]
+        },
+        {
+          "id": "stage-07",
+          "label": "Reward model + PPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-08",
+          "label": "DPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-09",
+          "label": "CAI / GRPO refined policy",
+          "anchors": [
+            "stage-07",
+            "stage-08"
+          ]
+        },
+        {
+          "id": "stage-10",
+          "label": "Eval report",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-11",
+          "label": "Quantized weights",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-12",
+          "label": "Inference server",
+          "anchors": [
+            "stage-11"
+          ]
+        },
+        {
+          "id": "stage-gate",
+          "label": "Ship gate",
+          "anchors": [
+            "stage-10",
+            "stage-12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p10-K13-C04",
+      "tag": "p10-K13",
+      "rules": [
+        "p10-K13"
+      ],
+      "mode": "provenance-links",
+      "kind": "contrast",
+      "ask": "Mark which artifacts stay valid and which go stale after the change shown.",
+      "changed": [
+        "stage-07"
+      ],
+      "claims": [
+        {
+          "id": "stage-01",
+          "label": "Tokenizer vocab",
+          "anchors": []
+        },
+        {
+          "id": "stage-02",
+          "label": "Trained tokenizer",
+          "anchors": [
+            "stage-01"
+          ]
+        },
+        {
+          "id": "stage-03",
+          "label": "Sharded dataset",
+          "anchors": [
+            "stage-02"
+          ]
+        },
+        {
+          "id": "stage-04",
+          "label": "Base model checkpoint",
+          "anchors": [
+            "stage-03"
+          ]
+        },
+        {
+          "id": "stage-05",
+          "label": "Scaled training recipe",
+          "anchors": [
+            "stage-04"
+          ]
+        },
+        {
+          "id": "stage-06",
+          "label": "SFT checkpoint",
+          "anchors": [
+            "stage-05"
+          ]
+        },
+        {
+          "id": "stage-07",
+          "label": "Reward model + PPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-08",
+          "label": "DPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-09",
+          "label": "CAI / GRPO refined policy",
+          "anchors": [
+            "stage-07",
+            "stage-08"
+          ]
+        },
+        {
+          "id": "stage-10",
+          "label": "Eval report",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-11",
+          "label": "Quantized weights",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-12",
+          "label": "Inference server",
+          "anchors": [
+            "stage-11"
+          ]
+        },
+        {
+          "id": "stage-gate",
+          "label": "Ship gate",
+          "anchors": [
+            "stage-10",
+            "stage-12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p10-K13-C05",
+      "tag": "p10-K13",
+      "rules": [
+        "p10-K13"
+      ],
+      "mode": "provenance-links",
+      "kind": "contrast",
+      "ask": "Mark which artifacts stay valid and which go stale after the change shown.",
+      "changed": [],
+      "claims": [
+        {
+          "id": "stage-01",
+          "label": "Tokenizer vocab",
+          "anchors": []
+        },
+        {
+          "id": "stage-02",
+          "label": "Trained tokenizer",
+          "anchors": [
+            "stage-01"
+          ]
+        },
+        {
+          "id": "stage-03",
+          "label": "Sharded dataset",
+          "anchors": [
+            "stage-02",
+            "ev-1"
+          ]
+        },
+        {
+          "id": "stage-04",
+          "label": "Base model checkpoint",
+          "anchors": [
+            "stage-03"
+          ]
+        },
+        {
+          "id": "stage-05",
+          "label": "Scaled training recipe",
+          "anchors": [
+            "stage-04"
+          ]
+        },
+        {
+          "id": "stage-06",
+          "label": "SFT checkpoint",
+          "anchors": [
+            "stage-05"
+          ]
+        },
+        {
+          "id": "stage-07",
+          "label": "Reward model + PPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-08",
+          "label": "DPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-09",
+          "label": "CAI / GRPO refined policy",
+          "anchors": [
+            "stage-07",
+            "stage-08"
+          ]
+        },
+        {
+          "id": "stage-10",
+          "label": "Eval report",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-11",
+          "label": "Quantized weights",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-12",
+          "label": "Inference server",
+          "anchors": [
+            "stage-11"
+          ]
+        },
+        {
+          "id": "stage-gate",
+          "label": "Ship gate",
+          "anchors": [
+            "stage-10",
+            "stage-12"
+          ]
+        }
+      ],
+      "evidence": {
+        "ev-1": {
+          "valid": false
+        }
+      }
+    },
+    {
+      "id": "p10-K13-C06",
+      "tag": "p10-K13",
+      "rules": [
+        "p10-K13"
+      ],
+      "mode": "provenance-links",
+      "kind": "replay",
+      "ask": "Mark which artifacts stay valid and which go stale after the change shown.",
+      "changed": [
+        "stage-06"
+      ],
+      "claims": [
+        {
+          "id": "stage-01",
+          "label": "Tokenizer vocab",
+          "anchors": []
+        },
+        {
+          "id": "stage-02",
+          "label": "Trained tokenizer",
+          "anchors": [
+            "stage-01"
+          ]
+        },
+        {
+          "id": "stage-03",
+          "label": "Sharded dataset",
+          "anchors": [
+            "stage-02"
+          ]
+        },
+        {
+          "id": "stage-04",
+          "label": "Base model checkpoint",
+          "anchors": [
+            "stage-03"
+          ]
+        },
+        {
+          "id": "stage-05",
+          "label": "Scaled training recipe",
+          "anchors": [
+            "stage-04"
+          ]
+        },
+        {
+          "id": "stage-06",
+          "label": "SFT checkpoint",
+          "anchors": [
+            "stage-05"
+          ]
+        },
+        {
+          "id": "stage-07",
+          "label": "Reward model + PPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-08",
+          "label": "DPO policy",
+          "anchors": [
+            "stage-06"
+          ]
+        },
+        {
+          "id": "stage-09",
+          "label": "CAI / GRPO refined policy",
+          "anchors": [
+            "stage-07",
+            "stage-08"
+          ]
+        },
+        {
+          "id": "stage-10",
+          "label": "Eval report",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-11",
+          "label": "Quantized weights",
+          "anchors": [
+            "stage-09"
+          ]
+        },
+        {
+          "id": "stage-12",
+          "label": "Inference server",
+          "anchors": [
+            "stage-11"
+          ]
+        },
+        {
+          "id": "stage-gate",
+          "label": "Ship gate",
+          "anchors": [
+            "stage-10",
+            "stage-12"
+          ]
+        }
+      ]
+    }
+  ]
+}

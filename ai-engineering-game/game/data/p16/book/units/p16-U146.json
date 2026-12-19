@@ -1,0 +1,224 @@
+{
+  "id": "p16-U146",
+  "heading": "Concept (continued)",
+  "header": "<p>Bio-inspired optimization is making an LLM comeback. <strong>LMPSO</strong> (arXiv:2504.09247) uses PSO where each particle's velocity is a prompt and the LLM generates the next candidate; works well on structured-sequence outputs (math expressions, programs). <strong>Model Swarms</strong> (arXiv:2410.11163) treats each LLM expert as a PSO particle on a model-weight manifold and reports <strong>13.3% average gain</strong> over 12 baselines on 9 datasets with just 200 instances. <strong>SwarmPrompt</strong> (ICAART 2025) hybridizes PSO + Grey Wolf for prompt optimization. <strong>AMRO-S</strong> (arXiv:2603.12933) is ACO-inspired pheromone specialists for multi-agent LLM routing — <strong>4.7x speedup</strong>, interpretable routing evidence, quality-gated asynchronous update that decouples inference from learning. This lesson implements PSO on prompt parameter space and ACO on agent routing, measures why these classical algorithms fit the LLM era, and when they do not.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 14 (Consensus and BFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>AMRO-S — ACO for agent routing</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>arXiv:2603.12933 uses ACO for multi-agent routing. Each task-type is a &quot;destination&quot;; each agent is a possible route. Pheromones strengthen routes that produce good outputs. Key contributions:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Interpretable routing evidence.</strong> Pheromone strength is a human-readable signal.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Quality-gated asynchronous update.</strong> Pheromones update only after quality checks pass, decoupling inference from learning.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>4.7x speedup</strong> on the multi-agent routing benchmark.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The quality gate matters: without it, fast-but-wrong agents accrue pheromone, and the system locks in on bad routes.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to use PSO / ACO for LLMs</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Use PSO when:</strong></p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Search space is continuous or maps to continuous parameters (prompt embeddings, LoRA weights, numeric generation parameters).</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fitness is cheap and automatic.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Population can be small (10-30).</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Use ACO when:</strong></p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You have a routing or path-selection problem.</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Decisions reinforce over time (the same task types come back).</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You need interpretable evidence for routing decisions.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Do not use either when:</strong></p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fitness requires human review (too expensive per iteration).</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The search space is discrete and combinatorial in a way that PSO does not cover (use genetic algorithms instead).</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Real-time decisions need strict latency (PSO/ACO converge slowly relative to single-pass heuristics).</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why bio-inspired still wins</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient-based methods need differentiable signals. LLM outputs and routing decisions are not trivially differentiable. Pseudo-gradient methods (reinforcement-learned routers, DPO-style prompt tuners) work but need expensive training.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PSO and ACO need only an <em>evaluator</em> function. If you can score a candidate output or a routing decision, you can optimize over the space. That makes the bar for applicability much lower.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Practical limits</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Population budget.</strong> N particles × T iterations × per-eval cost. For LLM evals at ~$0.02 / call, a 20-particle PSO running 50 iterations costs ~$20. Plan accordingly.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Exploration vs exploitation.</strong> Pheromone decay rate and PSO inertia trade off; too fast decay → forget solutions; too slow → stuck on early local optima.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Catastrophic drift.</strong> Both algorithms can converge and then diverge if fitness landscape shifts (new data distribution). Monitor best-fitness stability.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-19/swarm-opt.svg\" width=\"960\" height=\"500\" alt=\"Swarm Optimization for LLMs (PSO, ACO)\" loading=\"lazy\"><figcaption>Swarm Optimization for LLMs (PSO, ACO)</figcaption></figure>",
+      "lines": [
+        94,
+        96
+      ],
+      "asset": "book/assets/p16-19/swarm-opt.svg"
+    }
+  ]
+}

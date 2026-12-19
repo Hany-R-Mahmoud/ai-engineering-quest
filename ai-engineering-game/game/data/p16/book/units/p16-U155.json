@@ -1,0 +1,87 @@
+{
+  "id": "p16-U155",
+  "heading": "Build It",
+  "header": "<p>The reinforcement-learning heritage of multi-agent coordination, which still informs LLM-agent systems in 2026. <strong>MADDPG</strong> (Lowe et al., NeurIPS 2017, arXiv:1706.02275) introduced Centralized Training, Decentralized Execution (CTDE): each critic sees all agents' states and actions during training; at test time only local actors run. Works for cooperative, competitive, and mixed settings. <strong>QMIX</strong> (Rashid et al., ICML 2018, arXiv:1803.11485) is value-decomposition with a monotonic mixing network; per-agent Qs combine into joint Q so <code>argmax</code> distributes cleanly — dominant on StarCraft Multi-Agent Challenge (SMAC). <strong>MAPPO</strong> (Yu et al., NeurIPS 2022, arXiv:2103.01955) is PPO with a centralized value function; &quot;surprisingly effective&quot; on particle-world, SMAC, Google Research Football, Hanabi with minimal tuning. These underpin training policies for agent teams that must act decentrally. MAPPO is the <strong>default 2026 cooperative-MARL baseline</strong>. This lesson builds each from a small grid-world toy and lands the three ideas in muscle memory before touching LLM-agent training.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, small NumPy-free implementations), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 09 (Reinforcement Learning), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements three pattern demonstrations, all on a tiny 2-agent cooperative grid-world:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Environment: 2 agents on a 4x4 grid, one reward pellet. Reward = 1 if any agent reaches pellet; task finishes.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>IndependentAgents</code> — each agent treats others as environment. Baseline.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>MADDPGStyle</code> — centralized critic computes a joint value; actor policies update from it. Scripted policy improvement.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>QMIXStyle</code> — value decomposition with a monotone mixer.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>MAPPOStyle</code> — centralized value function; policies update against the shared baseline.</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All four run the same episodes and report average steps-to-goal. The CTDE variants converge to shorter paths than the independent baseline.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>python3 code/main.py\nnpx tsx code/main.ts\n</code></pre>",
+      "lines": [
+        118,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expected output: independent agents take ~6 steps on average; CTDE variants converge toward ~3.5 steps (optimal for the 4x4 grid is 3). The pattern difference shows up despite scripted policies.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    }
+  ]
+}

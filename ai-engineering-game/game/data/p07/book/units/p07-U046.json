@@ -1,0 +1,314 @@
+{
+  "id": "p07-U046",
+  "heading": "The Concept",
+  "header": "<p>BERT sees both sides. GPT sees only the past. The triangle mask is the most consequential single line of code in modern AI.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-07/causal-attention.svg\" width=\"900\" height=\"520\" alt=\"Causal mask creates a triangular attention matrix\" loading=\"lazy\"><figcaption>Causal mask creates a triangular attention matrix</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p07-07/causal-attention.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The mask</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a sequence of length <math><mi>N</mi></math>, build an <math><mrow><mi>N</mi><mo>×</mo><mi>N</mi></mrow></math> matrix:</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">{</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mn>0</mn></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>j</mi><mo>≤</mo><mi>i</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>∞</mi></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-left\"><mrow><mtext>if </mtext><mi>j</mi><mo>&gt;</mo><mi>i</mi></mrow></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\"></mo></mrow></mrow></math>",
+      "lines": [
+        28,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add <code>M</code> to the raw attention scores before softmax. <math><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>∞</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, so masked positions contribute zero weight. Each row of the attention matrix is a probability distribution over previous positions only.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implementation cost: one <code>torch.tril()</code> call. Time to compute: nanoseconds. Impact on the field: everything.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where the triangle comes from</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The mask is usually presented as a patch bolted onto attention. Run the derivation in the other direction and it stops being mysterious: attention is the third refinement of a prefix average, and the triangle is the loop bounds of that average, written as a matrix.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 1 — prefix average.</strong> The dumbest causal summary of a sequence: position <math><mi>i</mi></math> becomes the mean of positions <math><mrow><mn>0</mn><mi>…</mi><mi>i</mi></mrow></math>. As a loop, that is <code>out[i] = X[:i+1].mean(0)</code>. The same computation is one matrix multiply. Take a lower-triangular matrix of ones, divide each row by its count, multiply:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nA = np.tril(np.ones((n, n)))\nA = A / A.sum(axis=1, keepdims=True)\nout = A @ X\n</code></pre>",
+      "lines": [
+        42,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Row <math><mi>i</mi></math> of <math><mi>A</mi></math> is <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>1</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><mn>1</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math>. The zeros above the diagonal are the causality. Nothing about the future was masked out; the future was never in the sum.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 2 — learned weights.</strong> A uniform average treats every past token as equally relevant. Replace the ones with a learned score matrix <code>S</code>. Now rows no longer sum to one by construction, so normalize each row with softmax instead of dividing by the count. Softmax never outputs an exact zero, which breaks causality — unless the future scores go in as <code>-inf</code>, because <code>exp(-inf) = 0</code>:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def softmax(x, axis):\n    e = np.exp(x - np.max(x, axis=axis, keepdims=True))\n    return e / e.sum(axis=axis, keepdims=True)\n\nS = S + np.triu(np.full((n, n), -np.inf), k=1)\nA = softmax(S, axis=1)\nout = A @ X\n</code></pre>",
+      "lines": [
+        54,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same triangle, same row-stochastic matrix, same one matmul. The <code>-inf</code> mask is not new machinery. It is stage 1's zero entries, translated into softmax's input domain.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 3 — content-dependent weights.</strong> In stage 2, <code>S</code> is fixed after training: position 7 always weighs position 3 the same, whatever the tokens say. Let the scores depend on the tokens themselves: <code>S = Q @ K.T / sqrt(d_k)</code>. Nothing else changes. Mask, softmax, matmul — identical.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three stages, one invariant: a lower-triangular row-stochastic matrix times the sequence. Uniform average, learned static weights, content-dependent weights. The mask was never added to attention. It survived from the average.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-07/p07-U046--mask-derivation.webp\" width=\"1280\" height=\"800\" alt=\"mask-derivation\" loading=\"lazy\"><figcaption>mask-derivation</figcaption></figure>",
+      "lines": [
+        70,
+        72
+      ],
+      "asset": "book/assets/p07-07/p07-U046--mask-derivation.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parallel training, serial inference</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training: forward-pass the whole <code>(N, d_model)</code> sequence once, compute N cross-entropy losses (one per position), sum, backprop. Parallel along the sequence. This is why GPT training scales — you process 1M tokens in a batch in one GPU pass.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Inference: you generate token by token. Feed <code>[t1, t2, t3]</code>, get <code>t4</code>. Feed <code>[t1, t2, t3, t4]</code>, get <code>t5</code>. Feed <code>[t1, t2, t3, t4, t5]</code>, get <code>t6</code>. The KV cache (Lesson 12) saves the hidden states of <code>t1…tn</code> so you don't recompute them each step. But serial depth at inference = output length. That is the autoregressive tax and why decoding is the latency bottleneck of every LLM.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The loss — shift-by-one</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given tokens <code>[t1, t2, t3, t4]</code>:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Input: <code>[t1, t2, t3]</code></li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Targets: <code>[t2, t3, t4]</code></li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For every position <code>i</code>, compute <code>-log P(target_i | inputs[:i+1])</code>. Sum. This is the cross-entropy for the whole sequence.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every transformer LM you've heard of trains on this loss. Pre-training, fine-tuning, SFT — same loss, different data.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Decoding strategies</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After training, sampling choices matter more than people think.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>What it does</th>\n<th>When to use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Greedy</td>\n<td>Argmax every step</td>\n<td>Deterministic tasks, code completion</td>\n</tr>\n<tr>\n<td>Temperature</td>\n<td>Divide logits by T, sample</td>\n<td>Creative tasks, higher T = more diversity</td>\n</tr>\n<tr>\n<td>Top-k</td>\n<td>Sample from top-k tokens only</td>\n<td>Kills low-probability tails</td>\n</tr>\n<tr>\n<td>Top-p (nucleus)</td>\n<td>Sample from smallest set with cumulative prob ≥ p</td>\n<td>2020+ default; adapts to distribution shape</td>\n</tr>\n<tr>\n<td>Min-p</td>\n<td>Keep tokens with <code>p &gt; min_p * max_p</code></td>\n<td>2024+; better at rejecting long tails than top-p</td>\n</tr>\n<tr>\n<td>Speculative decoding</td>\n<td>Draft model proposes N tokens, big model verifies</td>\n<td>2–3× latency reduction at same quality</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        95,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2026, min-p + temperature 0.7 is a reasonable default for open-weights models. Speculative decoding is table stakes for any production inference stack.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What made the &quot;GPT recipe&quot; work</h3>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Decoder-only.</strong> No encoder overhead. One pass of attention + FFN per layer.</li></ol>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Scaling.</strong> 124M → 1.5B → 175B → trillions. Chinchilla scaling laws (Lesson 13) tell you how to spend compute.</li></ol>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>In-context learning.</strong> Emerged around 6B–13B. The model can follow few-shot examples without fine-tuning.</li></ol>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>RLHF.</strong> Post-training on human preferences converted raw pretrained text into chat assistants.</li></ol>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Pre-norm + RoPE + SwiGLU.</strong> Stable training at scale.</li></ol>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core architecture hasn't changed much since GPT-2. Everything interesting has happened in data, scale, and post-training.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-07/p07-U046--causal-mask.webp\" width=\"1280\" height=\"800\" alt=\"causal-mask\" loading=\"lazy\"><figcaption>causal-mask</figcaption></figure>",
+      "lines": [
+        116,
+        118
+      ],
+      "asset": "book/assets/p07-07/p07-U046--causal-mask.webp"
+    }
+  ]
+}

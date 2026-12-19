@@ -1,0 +1,47 @@
+{
+  "id": "p13-U026",
+  "heading": "Use It",
+  "header": "<p>&quot;Ask the model nicely to return JSON&quot; fails 5 to 15 percent of the time, even on frontier models. Structured outputs close that gap with constrained decoding: the model is literally prevented from emitting a token that would violate the schema. OpenAI's strict mode, Anthropic's schema-typed tool use, Gemini's <code>responseSchema</code>, Pydantic AI's <code>output_type</code>, and Zod's <code>.parse</code> are five surface forms of the same idea. This lesson builds the schema validator and the strict-mode contract learners will use for every production extraction pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, JSON Schema 2020-12 subset)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 02 (function calling deep dive)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> ships a minimal JSON Schema 2020-12 validator in stdlib (types, required, enum, min/max, pattern, items, additionalProperties). It wraps an <code>Invoice</code> schema and runs a fake LLM output through the validator, demonstrating parse error, schema violation, and refusal paths. Swap the fake output for any provider's real response in production.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>What to look at:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The validator returns a typed <code>[ValidationError]</code> list with path and message. That is the shape you want surfaced to the retry prompt.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The refusal branch does NOT retry. It logs and returns a typed refusal. Phase 14 · 09 uses refusals as a safety signal.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The <code>additionalProperties: false</code> check fires on the adversarial test input, showing why strict mode shuts the door on hallucinated fields.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    }
+  ]
+}

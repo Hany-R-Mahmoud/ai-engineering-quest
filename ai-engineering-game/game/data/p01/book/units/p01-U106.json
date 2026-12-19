@@ -1,0 +1,1128 @@
+{
+  "id": "p01-U106",
+  "heading": "The Concept",
+  "header": "<p>Your distance function defines what &quot;similar&quot; means. Choose wrong and everything downstream breaks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices &amp; Operations)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Norms: measuring vector magnitude</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A norm measures the &quot;size&quot; of a vector. Every distance function between two vectors can be written as the norm of their difference: <math><mrow><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo>−</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></mrow></math>. So understanding norms is understanding distances.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>L1 Norm (Manhattan distance)</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The L1 norm sums the absolute values of all components.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>1</mn></msub><mo>=</mo><mi>|</mi><msub><mi>x</mi><mn>1</mn></msub><mi>|</mi><mo>+</mo><mi>|</mi><msub><mi>x</mi><mn>2</mn></msub><mi>|</mi><mo>+</mo><mi>⋯</mi><mo>+</mo><mi>|</mi><msub><mi>x</mi><mi>n</mi></msub><mi>|</mi></mrow></math>",
+      "lines": [
+        37,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It is called Manhattan distance because it measures how far you walk on a city grid where you can only move along axes. No diagonals.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Point A = (1, 1)\nPoint B = (4, 5)\n\nL1 distance = |4-1| + |5-1| = 3 + 4 = 7\n\nOn a grid, you walk 3 blocks east and 4 blocks north.\n</code></pre>",
+      "lines": [
+        43,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use L1:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>High-dimensional sparse data (text features, one-hot encodings)</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When you want robustness to outliers (a single huge difference does not dominate)</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Feature selection problems (L1 regularization promotes sparsity)</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Connection to L1 regularization (Lasso): adding <math><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>1</mn></msub></math> to your loss function penalizes the sum of absolute weight values. This pushes small weights to exactly zero, performing automatic feature selection. The L1 penalty creates diamond-shaped constraint regions in weight space, and the corners of diamonds lie on the axes where some weights are zero.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Connection to loss functions: Mean Absolute Error (MAE) is the average L1 distance between predictions and targets. It penalizes all errors linearly, making it robust to outliers compared to MSE.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>L2 Norm (Euclidean distance)</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The L2 norm is the straight-line distance. Square root of the sum of squared components.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msub><mo>=</mo><msqrt><mrow><msubsup><mi>x</mi><mn>1</mn><mn class=\"tml-sml-pad\">2</mn></msubsup><mo>+</mo><msubsup><mi>x</mi><mn>2</mn><mn class=\"tml-sml-pad\">2</mn></msubsup><mo>+</mo><mi>⋯</mi><mo>+</mo><msubsup><mi>x</mi><mi>n</mi><mn class=\"tml-sml-pad\">2</mn></msubsup></mrow></msqrt></mrow></math>",
+      "lines": [
+        65,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the distance you learned in geometry class. Pythagoras in <math><mi>n</mi></math> dimensions.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Point A = (1, 1)\nPoint B = (4, 5)\n\nL2 distance = sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0\n\nThe straight line, cutting diagonally through the grid.\n</code></pre>",
+      "lines": [
+        71,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use L2:</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Low-to-medium dimensional continuous data</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When the feature scales are comparable</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Physical distances (spatial data, sensor readings)</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image similarity at the pixel level</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Connection to L2 regularization (Ridge): adding <math><msubsup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn><mn>2</mn></msubsup></math> to your loss function penalizes large weights. Unlike L1, it does not push weights to zero. It shrinks all weights toward zero proportionally. The L2 penalty creates circular constraint regions, so there are no corners on axes. Weights get small but rarely exactly zero.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Connection to loss functions: Mean Squared Error (MSE) is the average of L2 distances squared. Squaring penalizes large errors more heavily than small ones.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>MAE (L1 loss):</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>|</mi><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mi>|</mi></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Linear penalty. Robust to outliers.</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>MSE (L2 loss):</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Quadratic penalty. Sensitive to outliers.</mtext></mtd></mtr></mtable></math>",
+      "lines": [
+        90,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Lp Norms: the general family</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L1 and L2 are special cases of the Lp norm:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mi>p</mi></msub><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>|</mi><msub><mi>x</mi><mn>1</mn></msub><msup><mi>|</mi><mi>p</mi></msup><mo>+</mo><mi>|</mi><msub><mi>x</mi><mn>2</mn></msub><msup><mi>|</mi><mi>p</mi></msup><mo>+</mo><mi>⋯</mi><mo>+</mo><mi>|</mi><msub><mi>x</mi><mi>n</mi></msub><msup><mi>|</mi><mi>p</mi></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mi>p</mi></mrow></msup></mrow></math>",
+      "lines": [
+        101,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Different values of <math><mi>p</mi></math> produce different shaped &quot;unit balls&quot; (the set of all points at distance at most 1 from the origin; the shapes below are their boundaries):</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>p=1:    Diamond shape      (corners on axes)\np=2:    Circle/sphere      (the usual round ball)\np=3:    Superellipse       (rounded square)\np=inf:  Square/hypercube   (flat sides along axes)\n</code></pre>",
+      "lines": [
+        107,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>L-infinity Norm (Chebyshev distance)</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>As <math><mi>p</mi></math> approaches infinity, the Lp norm converges to the maximum absolute component.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mi>∞</mi></msub><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>|</mi><msub><mi>x</mi><mn>1</mn></msub><mi>|</mi><mo separator=\"true\">,</mo><mi>|</mi><msub><mi>x</mi><mn>2</mn></msub><mi>|</mi><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><mi>|</mi><msub><mi>x</mi><mi>n</mi></msub><mi>|</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        118,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The distance between two points is determined by the single dimension where they differ the most. All other dimensions are ignored.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Point </mtext><mi>A</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Point </mtext><mi>B</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>4</mn><mo separator=\"true\">,</mo><mn>5</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msub><mi>L</mi><mi>∞</mi></msub><mtext> distance</mtext></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>|</mi><mn>4</mn><mo>−</mo><mn>1</mn><mi>|</mi><mo separator=\"true\">,</mo><mi>|</mi><mn>5</mn><mo>−</mo><mn>1</mn><mi>|</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>3</mn><mo separator=\"true\">,</mo><mn>4</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>4</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        124,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use L-infinity:</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When the worst-case deviation in any single dimension matters</li></ul>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Game boards (a king in chess moves in L-infinity: one step in any direction costs 1)</li></ul>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Manufacturing tolerances (every dimension must be within spec)</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cosine Similarity and Cosine Distance</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cosine similarity measures the angle between two vectors, ignoring their magnitudes.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>cos_sim</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>a</mi><mo>⋅</mo><mi>b</mi></mrow><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msub><mspace width=\"0.1667em\"></mspace><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msub></mrow></mfrac></mrow></math>",
+      "lines": [
+        141,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It ranges from -1 (opposite directions) to +1 (same direction). Perpendicular vectors have cosine similarity 0.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cosine distance converts it to a distance: cosine_distance = 1 - cosine_similarity. This ranges from 0 (identical direction) to 2 (opposite direction).</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>a</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"2em\"></mspace><mi>b</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>cos_sim</mtext><mo>=</mo><mfrac><mrow><mn>1</mn><mo>⋅</mo><mn>1</mn><mo>+</mo><mn>0</mn><mo>⋅</mo><mn>1</mn></mrow><mrow><mn>1</mn><mo>⋅</mo><msqrt><mn>2</mn></msqrt></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac><mo>=</mo><mn>0.707</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>cos_dist</mtext><mo>=</mo><mn>1</mn><mo>−</mo><mn>0.707</mn><mo>=</mo><mn>0.293</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        149,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why cosine dominates NLP and embeddings: in text, document length should not affect similarity. A document about cats that is twice as long as another document about cats should still be &quot;similar.&quot; Cosine similarity ignores magnitude (length) and only cares about direction. Two documents with the same word distribution but different lengths point in the same direction and get cosine similarity 1.0.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use cosine similarity:</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text similarity (TF-IDF vectors, word embeddings, sentence embeddings)</li></ul>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any domain where magnitude is noise and direction is signal</li></ul>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Recommendation systems (user preference vectors)</li></ul>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Embedding search (vector databases almost always use cosine or dot product)</li></ul>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Dot Product Similarity vs Cosine Similarity</h3>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The dot product of two vectors is:</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>a</mi><mo>⋅</mo><mi>b</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>a</mi><mn>1</mn></msub><msub><mi>b</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><msub><mi>b</mi><mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>a</mi><mi>n</mi></msub><msub><mi>b</mi><mi>n</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mspace width=\"0.1667em\"></mspace><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>angle</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        169,
+        174
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cosine similarity is the dot product normalized by both magnitudes. When both vectors are already unit-normalized (magnitude = 1), dot product and cosine similarity are identical.</p>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>If </mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mo>=</mo><mn>1</mn><mtext> and </mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mo>=</mo><mn>1</mn><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><mspace width=\"1em\"></mspace><mi>a</mi><mo>⋅</mo><mi>b</mi><mo>=</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>angle between </mtext><mi>a</mi><mtext> and </mtext><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        178,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When they differ: dot product includes magnitude information. A vector with larger magnitude gets a higher dot product score. This matters in some retrieval systems where you want &quot;popular&quot; items to rank higher. The magnitude acts as an implicit quality or importance signal.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>a = (3, 0)    b = (1, 0)    c = (0, 1)\n\ndot(a, b) = 3     dot(a, c) = 0\ncos(a, b) = 1.0   cos(a, c) = 0.0\n\nBoth agree on direction, but dot product also reflects magnitude.\n</code></pre>",
+      "lines": [
+        184,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice:</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Use cosine similarity when you want pure directional similarity</li></ul>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Use dot product when magnitudes carry meaningful information</li></ul>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Many vector databases (Pinecone, Weaviate, Qdrant) let you choose between them</li></ul>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If your embeddings are L2-normalized, the choice does not matter</li></ul>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mahalanobis Distance</h3>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Euclidean distance treats all dimensions equally. But if your features are correlated or have different scales, L2 gives misleading results.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mahalanobis distance accounts for the covariance structure of the data.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>d</mi><mi>M</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msqrt><mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>T</mi></msup><msup><mi>S</mi><mrow class=\"tml-med-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></msqrt></mrow></math>",
+      "lines": [
+        205,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mi>S</mi></math> is the covariance matrix of the data.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Intuitively: Mahalanobis distance first decorrelates and normalizes the data (whitening), then computes L2 distance in that transformed space. If <math><mi>S</mi></math> is the identity matrix (uncorrelated, unit variance features), Mahalanobis distance reduces to Euclidean distance.</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Example: height and weight are correlated.\nSomeone 6'2&quot; and 180 lbs is not unusual.\nSomeone 5'0&quot; and 180 lbs is unusual.\n\nEuclidean distance might say they are equally far from the mean.\nMahalanobis distance correctly identifies the second as an outlier\nbecause it accounts for the height-weight correlation.\n</code></pre>",
+      "lines": [
+        213,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use Mahalanobis distance:</p>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Outlier detection (points with large Mahalanobis distance from the mean are outliers)</li></ul>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Classification when features have different scales and correlations</li></ul>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When you have enough data to estimate a reliable covariance matrix</li></ul>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Quality control in manufacturing (multivariate process monitoring)</li></ul>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Jaccard Similarity (for sets)</h3>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Jaccard similarity measures overlap between two sets.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>J</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>A</mi><mo separator=\"true\">,</mo><mi>B</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>|</mi><mi>A</mi><mo>∩</mo><mi>B</mi><mi>|</mi></mrow><mrow><mi>|</mi><mi>A</mi><mo>∪</mo><mi>B</mi><mi>|</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        233,
+        235
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It ranges from 0 (no overlap) to 1 (identical sets). Jaccard distance = 1 - Jaccard similarity.</p>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>A = {cat, dog, fish}\nB = {cat, bird, fish, snake}\n\nIntersection = {cat, fish}         size = 2\nUnion = {cat, dog, fish, bird, snake}  size = 5\n\nJaccard similarity = 2/5 = 0.4\nJaccard distance = 0.6\n</code></pre>",
+      "lines": [
+        239,
+        248
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use Jaccard:</p>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Comparing sets of tags, categories, or features</li></ul>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Document similarity based on word presence (not frequency)</li></ul>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Near-duplicate detection (MinHash approximation of Jaccard)</li></ul>",
+      "lines": [
+        253,
+        253
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Comparing binary feature vectors (presence/absence data)</li></ul>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Evaluating segmentation models (Intersection over Union = Jaccard)</li></ul>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Edit Distance (Levenshtein Distance)</h3>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Edit distance counts the minimum number of single-character operations needed to transform one string into another. The operations are: insert, delete, or substitute.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&quot;kitten&quot; -&gt; &quot;sitting&quot;\n\nkitten -&gt; sitten  (substitute k -&gt; s)\nsitten -&gt; sittin  (substitute e -&gt; i)\nsittin -&gt; sitting (insert g)\n\nEdit distance = 3\n</code></pre>",
+      "lines": [
+        261,
+        269
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Computed using dynamic programming. Fill a matrix where entry <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> is the edit distance between the first <math><mi>i</mi></math> characters of string A and the first <math><mi>j</mi></math> characters of string B.</p>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>        &quot;&quot;  s  i  t  t  i  n  g\n    &quot;&quot;   0  1  2  3  4  5  6  7\n    k    1  1  2  3  4  5  6  7\n    i    2  2  1  2  3  4  5  6\n    t    3  3  2  1  2  3  4  5\n    t    4  4  3  2  1  2  3  4\n    e    5  5  4  3  2  2  3  4\n    n    6  6  5  4  3  3  2  3\n</code></pre>",
+      "lines": [
+        273,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use edit distance:</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Spell checking and correction</li></ul>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DNA sequence alignment (with weighted operations)</li></ul>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fuzzy string matching</li></ul>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Deduplication of messy text data</li></ul>",
+      "lines": [
+        288,
+        288
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KL Divergence (not a distance, but used like one)</h3>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KL divergence measures how one probability distribution differs from another. Covered in Lesson 09, but it belongs in this discussion because people use it as a &quot;distance&quot; despite it not being one.</p>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        294,
+        296
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Critical property: KL divergence is NOT symmetric.</p>",
+      "lines": [
+        298,
+        298
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≠</mo><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Q</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mi>P</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        300,
+        302
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This means it fails the basic requirement of a distance metric. It also does not satisfy the triangle inequality. It is a divergence, not a distance.</p>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Forward KL <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mi>‖</mi><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> is &quot;mean-seeking&quot;: <math><mi>Q</mi></math> tries to cover all modes of <math><mi>P</mi></math>.\nReverse KL <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Q</mi><mi>‖</mi><mi>P</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> is &quot;mode-seeking&quot;: <math><mi>Q</mi></math> focuses on a single mode of <math><mi>P</mi></math>.</p>",
+      "lines": [
+        306,
+        307
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you see KL divergence:</p>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>VAEs (the KL term in the ELBO pushes the latent distribution toward a prior)</li></ul>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Knowledge distillation (student tries to match teacher's distribution)</li></ul>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>RLHF (the KL penalty keeps the fine-tuned model close to the base model)</li></ul>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Policy gradient methods (constraining policy updates)</li></ul>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Wasserstein Distance (Earth Mover's Distance)</h3>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wasserstein distance measures the minimum &quot;work&quot; needed to transform one probability distribution into another. Think of it as: if one distribution is a pile of dirt and the other is a hole, how much dirt do you have to move and how far?</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>W</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><munder><mi>inf</mi><mi>γ</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mspace width=\"1em\"></mspace><mtext>(over all transport plans </mtext><mi>γ</mi><mtext>)</mtext></mrow></math>",
+      "lines": [
+        319,
+        321
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For 1D distributions, it simplifies to the integral of the absolute difference of the cumulative distribution functions:</p>",
+      "lines": [
+        323,
+        323
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>W</mi><mn>1</mn></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo separator=\"true\">,</mo><mi>Q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo movablelimits=\"false\">∫</mo><mi>|</mi><msub><mtext>CDF</mtext><mi>P</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mtext>CDF</mtext><mi>Q</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>|</mi><mspace width=\"0.1667em\"></mspace><mi>d</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        325,
+        327
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why Wasserstein matters:</p>",
+      "lines": [
+        329,
+        329
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It is a true metric (symmetric, satisfies triangle inequality)</li></ul>",
+      "lines": [
+        330,
+        330
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It provides gradients even when distributions do not overlap (KL divergence goes to infinity)</li></ul>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>This property made it central to Wasserstein GANs (WGANs), which solved the training instability of original GANs</li></ul>",
+      "lines": [
+        332,
+        332
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Distributions with no overlap:\n\nP: [1, 0, 0, 0, 0]    Q: [0, 0, 0, 0, 1]\n\nKL divergence: infinity (log of zero)\nWasserstein: 4 (move all mass 4 bins)\n\nWasserstein gives a meaningful gradient. KL does not.\n</code></pre>",
+      "lines": [
+        334,
+        343
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use Wasserstein:</p>",
+      "lines": [
+        345,
+        345
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GAN training (WGAN, WGAN-GP)</li></ul>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Comparing distributions that may not overlap</li></ul>",
+      "lines": [
+        347,
+        347
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Optimal transport problems</li></ul>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image retrieval (comparing color histograms)</li></ul>",
+      "lines": [
+        349,
+        349
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why Different Tasks Need Different Distances</h3>",
+      "lines": [
+        351,
+        351
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Best distance</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Text similarity</td>\n<td>Cosine</td>\n<td>Magnitude is noise, direction is meaning</td>\n</tr>\n<tr>\n<td>Image pixel comparison</td>\n<td>L2</td>\n<td>Spatial relationships matter, features are comparable scale</td>\n</tr>\n<tr>\n<td>Sparse high-dim features</td>\n<td>L1</td>\n<td>Robust, does not amplify rare large differences</td>\n</tr>\n<tr>\n<td>Set overlap (tags, categories)</td>\n<td>Jaccard</td>\n<td>Data is naturally set-valued, not vectorial</td>\n</tr>\n<tr>\n<td>String matching</td>\n<td>Edit distance</td>\n<td>Operations map to human editing intuition</td>\n</tr>\n<tr>\n<td>Outlier detection</td>\n<td>Mahalanobis</td>\n<td>Accounts for feature correlations and scales</td>\n</tr>\n<tr>\n<td>Comparing distributions</td>\n<td>KL divergence</td>\n<td>Measures information lost by using <math><mi>Q</mi></math> instead of <math><mi>P</mi></math></td>\n</tr>\n<tr>\n<td>GAN training</td>\n<td>Wasserstein</td>\n<td>Provides gradients even when distributions do not overlap</td>\n</tr>\n<tr>\n<td>Embeddings (vector DB)</td>\n<td>Cosine or dot product</td>\n<td>Embeddings are trained to encode meaning in direction</td>\n</tr>\n<tr>\n<td>Recommendation</td>\n<td>Dot product</td>\n<td>Magnitude can encode popularity or confidence</td>\n</tr>\n<tr>\n<td>DNA sequences</td>\n<td>Weighted edit distance</td>\n<td>Substitution costs vary by nucleotide pair</td>\n</tr>\n<tr>\n<td>Manufacturing QC</td>\n<td>L-infinity</td>\n<td>Worst-case deviation in any dimension matters</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        353,
+        366
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Connection to Loss Functions</h3>",
+      "lines": [
+        368,
+        368
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Loss functions are distance functions applied to predictions vs targets.</p>",
+      "lines": [
+        370,
+        370
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Loss function       Distance it uses       Behavior\nMSE                 L2 squared             Penalizes large errors heavily\nMAE                 L1                     Penalizes all errors equally\nHuber loss          L1 for large errors,   Best of both: robust to outliers,\n                    L2 for small errors    smooth gradient near zero\nCross-entropy       KL divergence          Measures distribution mismatch\nHinge loss          max(0, margin - d)     Only penalizes below margin\nTriplet loss        L2 (typically)         Pulls positives close, pushes\n                                           negatives away\nContrastive loss    L2                     Similar pairs close, dissimilar\n                                           pairs beyond margin\n</code></pre>",
+      "lines": [
+        372,
+        384
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Connection to Regularization</h3>",
+      "lines": [
+        386,
+        386
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Regularization adds a norm penalty on the weights to the loss function.</p>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>L1 regularization (Lasso):   loss + lambda * ||w||_1\n  -&gt; Sparse weights. Some weights become exactly zero.\n  -&gt; Automatic feature selection.\n  -&gt; Solution has corners (non-differentiable at zero).\n\nL2 regularization (Ridge):   loss + lambda * ||w||_2^2\n  -&gt; Small weights. All weights shrink toward zero.\n  -&gt; No feature selection (nothing goes to exactly zero).\n  -&gt; Smooth solution everywhere.\n\nElastic Net:                  loss + lambda_1 * ||w||_1 + lambda_2 * ||w||_2^2\n  -&gt; Combines sparsity of L1 with stability of L2.\n  -&gt; Groups of correlated features are kept or dropped together.\n</code></pre>",
+      "lines": [
+        390,
+        404
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why L1 produces sparsity but L2 does not: picture the constraint region in 2D weight space. L1 is a diamond, L2 is a circle. The loss function's contours (ellipses) are most likely to touch the diamond at a corner, where one weight is zero. They touch the circle at a smooth point, where both weights are nonzero.</p>",
+      "lines": [
+        406,
+        406
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Nearest Neighbor Search</h3>",
+      "lines": [
+        408,
+        408
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every distance function implies a nearest neighbor search problem: given a query point, find the closest points in a dataset.</p>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Exact nearest neighbor search is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per query in a dataset of <math><mi>n</mi></math> points with <math><mi>d</mi></math> dimensions. For large datasets, this is too slow.</p>",
+      "lines": [
+        412,
+        412
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Approximate Nearest Neighbor (ANN) algorithms trade a small amount of accuracy for massive speed gains:</p>",
+      "lines": [
+        414,
+        414
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Algorithm         Approach                      Used by\nKD-trees          Axis-aligned space partition   scikit-learn (low-dim)\nBall trees        Nested hyperspheres            scikit-learn (medium-dim)\nLSH               Random hash projections        Near-duplicate detection\nHNSW              Hierarchical navigable         FAISS, Qdrant, Weaviate\n                  small-world graph\nIVF               Inverted file index with       FAISS (billion-scale)\n                  cluster-based search\nProduct quant.    Compress vectors, search       FAISS (memory-constrained)\n                  in compressed space\n</code></pre>",
+      "lines": [
+        416,
+        427
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>HNSW (Hierarchical Navigable Small World) is the dominant algorithm in modern vector databases. It builds a multi-layer graph where each node connects to its approximate nearest neighbors. Search starts at the top layer (sparse, long jumps) and descends to the bottom layer (dense, short jumps).</p>",
+      "lines": [
+        429,
+        429
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-14/p01-U106--norm-unit-balls.webp\" width=\"1280\" height=\"800\" alt=\"norm-unit-balls\" loading=\"lazy\"><figcaption>norm-unit-balls</figcaption></figure>",
+      "lines": [
+        431,
+        433
+      ],
+      "asset": "book/assets/p01-14/p01-U106--norm-unit-balls.webp"
+    }
+  ]
+}

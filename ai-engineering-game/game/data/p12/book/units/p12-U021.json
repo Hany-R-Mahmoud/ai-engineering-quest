@@ -1,0 +1,120 @@
+{
+  "id": "p12-U021",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>CLIP aligns image and text but cannot generate captions, answer questions, or hold a conversation. BLIP-2 (Salesforce, 2023) solved that with a small trainable bridge: 32 learnable query vectors attend over a frozen ViT's features via cross-attention, then slot directly into a frozen LLM's input stream. 188M parameters of bridge connected a ViT-g/14 to frozen LLMs as large as the 11B Flan-T5-XXL. Every adapter-based VLM through 2026 — MiniGPT-4, InstructBLIP, LLaVA's cousins — is a descendant. This lesson reads the Q-Former's architecture, explains its two-stage training, and builds a toy version that feeds visual tokens into a frozen text decoder.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, cross-attention + learnable-query demo)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 02 (CLIP), Phase 7 (Transformers)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>MiniGPT-4 and the projector-only approach</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MiniGPT-4 kept the Q-Former but trained only the output linear projection while freezing everything else. Cheap, but cost is quality — the queries were BLIP-2's, not yours. Good for rapid iteration, not the best architecture.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why LLaVA went simpler</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LLaVA (2023, Lesson 12.05) replaced the Q-Former with a plain 2-layer MLP that projects every ViT patch token into LLM space — 576 tokens per image for a 24x24 grid, all fed to the LLM. Worse compression but lets the LLM attend over raw patches. At the time this was controversial; by late 2023 it was dominant because visual instruction data (LLaVA-Instruct-150k) proved that the MLP could be trained to preserve enough signal. The tradeoff: LLaVA's context fills faster, but it scales naturally to multi-image and video.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>By 2026 the field split: Q-Former survives where token budget matters (long video, many images); MLP projector dominates where raw quality per token is the priority.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gated cross-attention: Flamingo, the ancestor</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flamingo (Lesson 12.04) predated BLIP-2 and used the same cross-attention idea but at every frozen LLM layer, not as a single bridge. BLIP-2 showed you can compress to the input layer only and still work. Gemini and Idefics combine both: interleaved input tokens plus optional gated cross-attention for in-context few-shot.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 descendants</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Q-Former: BLIP-2, InstructBLIP, MiniGPT-4, and most video-language models for token budget reasons.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Perceiver resampler: Flamingo's variant (Lesson 12.04); Idefics family, Eagle, OmniMAE.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MLP projector: LLaVA, LLaVA-NeXT, LLaVA-OneVision, Cambrian-1.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Attention pool: VILA, PaliGemma.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All four are valid. The deciding question is whether you are constrained on token budget or on quality-per-token.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-03/p12-U021--modality-projection.webp\" width=\"1280\" height=\"800\" alt=\"modality-projection\" loading=\"lazy\"><figcaption>modality-projection</figcaption></figure>",
+      "lines": [
+        90,
+        92
+      ],
+      "asset": "book/assets/p12-03/p12-U021--modality-projection.webp"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p16-U039",
+  "heading": "Ship It",
+  "header": "<p>One lead agent plans and delegates; specialized workers execute in parallel contexts and report back. This is the pattern behind Anthropic's Research system (Claude Opus 4 as lead, Sonnet 4 as subagents), measured at +90.2% over single-agent Opus 4 on internal research evals. Anthropic's engineering post reports that 80% of the variance on BrowseComp is explained by token usage alone — multi-agent wins largely because each subagent gets a fresh context window. This lesson builds the supervisor pattern from the primitives and covers the 2026 engineering lessons from production deployments.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Checklist before deploying a supervisor pattern:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Model pairing.</strong> Lead on a reasoning-tier model (Opus class, <code>o3</code> class). Workers on a faster, cheaper model (Sonnet, <code>o4-mini</code>).</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Worker timeout.</strong> Any worker that exceeds 2× median runtime gets killed; the lead either re-spawns with narrower scope or proceeds without it.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Token cap per worker.</strong> Hard limit (say 10× the expected synthesis input) prevents a runaway worker from blowing the budget.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Observability.</strong> Trace the lead's plan, each worker's tool calls, and the synthesis. This is the basis for any post-hoc debugging.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rainbow rollout.</strong> Stateful long-running agents need gradual version transition, not hot swap.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    }
+  ]
+}

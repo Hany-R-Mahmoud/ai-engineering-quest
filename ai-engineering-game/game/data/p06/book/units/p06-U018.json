@@ -1,0 +1,119 @@
+{
+  "id": "p06-U018",
+  "heading": "Build It",
+  "header": "<p>Everything from &quot;dog barking vs siren&quot; to &quot;which language is this&quot; is audio classification. The features are mels. The architecture moves each decade. The evaluation stays AUC, F1, and per-class recall.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 3 · 06 (CNNs), Phase 5 · 08 (CNNs &amp; RNNs for Text)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: featurize</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def featurize_mfcc(signal, sr, n_mfcc=13, n_mels=40, frame_len=400, hop=160):\n    mag = stft_magnitude(signal, frame_len, hop)\n    fb = mel_filterbank(n_mels, frame_len, sr)\n    mels = apply_filterbank(mag, fb)\n    log = log_transform(mels)\n    return [dct_ii(frame, n_mfcc) for frame in log]\n</code></pre>",
+      "lines": [
+        60,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: fixed-length summary</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def summarize(mfcc_frames):\n    n = len(mfcc_frames[0])\n    mean = [sum(f[i] for f in mfcc_frames) / len(mfcc_frames) for i in range(n)]\n    var = [\n        sum((f[i] - mean[i]) ** 2 for f in mfcc_frames) / len(mfcc_frames) for i in range(n)\n    ]\n    return mean + var\n</code></pre>",
+      "lines": [
+        71,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simple but strong: mean + variance across time gives a 26-dim fixed embedding for a 13-coef MFCC. Runs instantly. Beat state-of-the-art NN baselines on ESC-50 as recently as 2017.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: k-NN</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    na = math.sqrt(sum(x * x for x in a)) or 1e-12\n    nb = math.sqrt(sum(x * x for x in b)) or 1e-12\n    return dot / (na * nb)\n\ndef knn_classify(q, bank, labels, k=5):\n    sims = sorted(range(len(bank)), key=lambda i: -cosine(q, bank[i]))[:k]\n    votes = Counter(labels[i] for i in sims)\n    return votes.most_common(1)[0][0]\n</code></pre>",
+      "lines": [
+        85,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: upgrade to CNN on log-mels</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In PyTorch:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\n\nclass AudioCNN(nn.Module):\n    def __init__(self, n_mels=80, n_classes=50):\n        super().__init__()\n        self.body = nn.Sequential(\n            nn.Conv2d(1, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),\n            nn.Conv2d(32, 64, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),\n            nn.Conv2d(64, 128, 3, padding=1), nn.ReLU(),\n            nn.AdaptiveAvgPool2d(1),\n        )\n        self.head = nn.Linear(128, n_classes)\n\n    def forward(self, x):  # x: (B, 1, T, n_mels)\n        return self.head(self.body(x).flatten(1))\n</code></pre>",
+      "lines": [
+        102,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>3M parameters. Trains in ~10 min on ESC-50 with a single RTX 4090. 80%+ accuracy.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: fine-tune a pretrained audio transformer (AST shown)</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import ASTFeatureExtractor, ASTForAudioClassification\n\next = ASTFeatureExtractor.from_pretrained(&quot;MIT/ast-finetuned-audioset-10-10-0.4593&quot;)\nmodel = ASTForAudioClassification.from_pretrained(\n    &quot;MIT/ast-finetuned-audioset-10-10-0.4593&quot;,\n    num_labels=50,\n    ignore_mismatched_sizes=True,\n)\n\ninputs = ext(audio, sampling_rate=16000, return_tensors=&quot;pt&quot;)\nlogits = model(**inputs).logits\n</code></pre>",
+      "lines": [
+        124,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The example fine-tunes AST from the Hub. BEATs, the 2026 default, is not on the Hugging Face Hub: download a checkpoint from the <a href=\"https://github.com/microsoft/unilm/tree/master/beats\" target=\"_blank\" rel=\"noopener noreferrer\">BEATs release in microsoft/unilm</a> and load it with that repo's <code>BEATs</code> and <code>BEATsConfig</code> classes; the fine-tuning loop keeps the same shape.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    }
+  ]
+}

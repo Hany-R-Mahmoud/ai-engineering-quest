@@ -1,0 +1,15 @@
+{
+  "id": "p13-U279",
+  "heading": "Production Failure Modes",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Failure</th>\n<th>Observable symptom</th>\n<th>Correct response</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>HTTP client POSTs cancellation notification</td>\n<td>Server and client disagree about request lifetime</td>\n<td>Close the request's SSE response stream</td>\n</tr>\n<tr>\n<td>Server responds after accepted cancellation</td>\n<td>Client receives an unusable late result</td>\n<td>Stop work and suppress further messages when cancellation wins</td>\n</tr>\n<tr>\n<td>Progress resets every deadline</td>\n<td>Hung work survives forever</td>\n<td>Keep a separate absolute maximum timeout</td>\n</tr>\n<tr>\n<td>New RPC id treated as deduplication</td>\n<td>Charge, deployment, or deletion runs twice</td>\n<td>Add a durable application idempotency key</td>\n</tr>\n<tr>\n<td>Key check and effect are separate</td>\n<td>Concurrent workers both observe a missing key</td>\n<td>Commit key claim, effect record, and result atomically</td>\n</tr>\n<tr>\n<td>In-memory ledger used across replicas</td>\n<td>Restart or another worker forgets prior commits</td>\n<td>Use shared durable storage or upstream idempotency</td>\n</tr>\n<tr>\n<td>Stored mutable result returned directly</td>\n<td>Caller mutation corrupts later replays</td>\n<td>Serialize committed results and return defensive copies</td>\n</tr>\n<tr>\n<td>Key reused with changed arguments</td>\n<td>One key aliases two business intents</td>\n<td>Store and compare an argument fingerprint</td>\n</tr>\n<tr>\n<td>Unbounded progress queue</td>\n<td>Memory rises with a slow consumer</td>\n<td>Coalesce and drop replaceable progress within a bound</td>\n</tr>\n<tr>\n<td>Final response dropped under pressure</td>\n<td>Client cannot know the request outcome</td>\n<td>Reserve capacity or evict progress, never the final response</td>\n</tr>\n<tr>\n<td>Proxy buffers SSE</td>\n<td>Progress arrives in bursts or after timeout</td>\n<td>Disable buffering and configure compatible proxy timeouts</td>\n</tr>\n<tr>\n<td><code>Last-Event-ID</code> assumed</td>\n<td>Client resumes from state the server does not support</td>\n<td>Reconnect with a new request and refetch</td>\n</tr>\n<tr>\n<td>Every client reconnects immediately</td>\n<td>Recovery creates another outage</td>\n<td>Use capped exponential backoff with jitter</td>\n</tr>\n<tr>\n<td>Task ack treated as final cancellation</td>\n<td>Worker keeps running after UI says stopped</td>\n<td>Poll the Task until a terminal status</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        413,
+        428
+      ]
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "id": "p14-U344",
+  "heading": "The Concept",
+  "header": "<p>The session is going to end. The work is not. The handoff packet is the artifact that turns &quot;the agent worked for an hour&quot; into &quot;the next session is productive in the first minute.&quot; Build it on purpose, not as an afterthought.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 34 (Repo Memory), Phase 14 · 38 (Verification), Phase 14 · 39 (Reviewer)</dd></div><div><dt>Time</dt><dd>~50 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  State[agent_state.json] --&gt; Generator[generate_handoff.py]\n  Verdict[verification_report.json] --&gt; Generator\n  Review[review_report.json] --&gt; Generator\n  Feedback[feedback_record.jsonl] --&gt; Generator\n  Generator --&gt; Handoff[handoff.md + handoff.json]\n  Handoff --&gt; Next[Next Session]\n</code></pre>",
+      "lines": [
+        25,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Seven fields every handoff carries</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Field</th>\n<th>Question it answers</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>summary</code></td>\n<td>One paragraph of what was done</td>\n</tr>\n<tr>\n<td><code>changed_files</code></td>\n<td>The diff at a glance</td>\n</tr>\n<tr>\n<td><code>commands_run</code></td>\n<td>What was actually executed</td>\n</tr>\n<tr>\n<td><code>failed_attempts</code></td>\n<td>What was tried and why it did not work</td>\n</tr>\n<tr>\n<td><code>open_risks</code></td>\n<td>What could bite next session, with severity</td>\n</tr>\n<tr>\n<td><code>next_action</code></td>\n<td>The first concrete step next session takes</td>\n</tr>\n<tr>\n<td><code>verdict_pointer</code></td>\n<td>Path to the verification + review reports</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        37,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>next_action</code> field is the load-bearing one. A handoff with everything except <code>next_action</code> is a status report, not a handoff.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Handoffs are generated, not written</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A hand-written handoff is a handoff that gets skipped on a hard day. The generator reads the workbench artifacts and emits the packet. The agent's job is to leave the workbench in a state the generator can summarize, not to write the summary.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Two forms: human-readable and machine-readable</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>handoff.md</code> is what the human reads. <code>handoff.json</code> is what the next agent loads. Both come from the same source artifacts. If they diverge, the JSON wins.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Feedback log trimming</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The full <code>feedback_record.jsonl</code> may be hundreds of entries. The handoff carries only the last K plus every entry with a non-zero exit. The next session loads the full log if it needs to, but the packet stays small.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Leave a clean state</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A handoff describes the work. A clean state makes the work resumable. They are not the same thing. A perfect <code>handoff.md</code> is worthless if the next session opens to a half-applied diff, a temp file the agent forgot, a stray branch, and tests that error before they even run. The next agent then spends its first ten minutes cleaning up after the last one instead of building, and the cost compounds every session for the life of the task.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>So the session does not end when the feature works. It ends when the workbench is in a state the generator can summarize and the next session can trust. Cleanup is its own phase, run before the handoff, and it is a check, not a habit, because a habit is the thing that gets skipped on a hard day.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Check</th>\n<th>Clean means</th>\n<th>Dirty blocks because</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Working tree</td>\n<td>Every change committed or explicitly stashed with a note</td>\n<td>A half-applied diff looks like intentional work to the next agent</td>\n</tr>\n<tr>\n<td>Temp artifacts</td>\n<td>No <code>*.tmp</code>, scratch dirs, debug prints, or commented-out blocks left behind</td>\n<td>Stray files pollute the diff and the next agent's mental model</td>\n</tr>\n<tr>\n<td>Tests</td>\n<td>Green, or red with the failure named in <code>open_risks</code></td>\n<td>A silent red test is a trap the next session steps in</td>\n</tr>\n<tr>\n<td>Feature board</td>\n<td><code>feature_list.json</code> status reflects reality (Phase 14 · 36)</td>\n<td>A stale board sends the next session to work that is already done</td>\n</tr>\n<tr>\n<td>Branch</td>\n<td>On the expected branch, no detached HEAD, no orphan branches</td>\n<td>Wrong branch means the next session's first commit lands in the wrong place</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        67,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The cleanup phase emits a <code>clean_state.json</code> of blocking issues; an empty list is the precondition the handoff generator asserts before it writes a packet. A handoff built on a dirty tree is not a handoff, it is a forwarded mess. The two artifacts pair: cleanup proves the workbench is safe to leave, the handoff proves the next session knows where to start.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-40/p14-U344--wb-handoff-packet.webp\" width=\"1280\" height=\"800\" alt=\"wb-handoff-packet\" loading=\"lazy\"><figcaption>wb-handoff-packet</figcaption></figure>",
+      "lines": [
+        77,
+        79
+      ],
+      "asset": "book/assets/p14-40/p14-U344--wb-handoff-packet.webp"
+    }
+  ]
+}

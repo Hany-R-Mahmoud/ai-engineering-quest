@@ -1,0 +1,63 @@
+{
+  "id": "p07-U024",
+  "heading": "The Problem",
+  "header": "<p>Attention is permutation-invariant. &quot;The cat sat on the mat&quot; and &quot;mat the on sat cat the&quot; produce the same output without positional signal. Three algorithms fix it — each with a different bet on what &quot;position&quot; means.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Scaled dot-product attention is order-blind. The attention matrix <code>softmax(Q K^T / √d) V</code> is computed from pairwise similarities. Shuffle the rows of <code>X</code>, get the rows of the output shuffled the same way. Nothing inside attention cares about position.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is not a bug in a bag-of-words model. For language, code, audio, video — anything where order carries meaning — it is fatal.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix is to inject position into the embeddings somehow. Three eras of answers:</p>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Absolute sinusoidal</strong> (Vaswani 2017). Add <code>sin/cos</code> of position to the embedding. Simple, learnable-free, extrapolates poorly beyond trained lengths.</li></ol>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>RoPE — Rotary Position Embeddings</strong> (Su 2021). Rotate Q and K vectors by an angle proportional to position. Encodes <em>relative</em> position directly in the dot product. Dominant in 2026.</li></ol>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>ALiBi — Attention with Linear Biases</strong> (Press 2022). Skip embeddings entirely; add a per-head linear penalty to attention scores based on distance. Excellent length extrapolation.</li></ol>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>As of 2026, essentially every frontier open model uses RoPE: Llama 2/3/4, Qwen 2/3, Mistral, Mixtral, DeepSeek-V3, Kimi. A handful of long-context models use ALiBi or its modern variants. Absolute sinusoidal is historical.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "id": "p15-U097",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Every graph-state transition persists. When a worker crashes, its lease expires and another worker picks up at the latest checkpoint. Cloudflare Durable Objects hold state across hours or weeks. Propose-then-commit (Lesson 15) defines a rollback plan per action. Post-action verification closes the loop. EU AI Act Article 14 makes effective human oversight mandatory for high-risk systems — in practice this means checkpoints must be queryable, rollbacks must be rehearsed, and the audit trail must survive a deploy. The sharp failure mode: without idempotency keys and precondition checks, a retry after a transient failure can double-execute an already-approved action. Post-action verification is what catches it.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, checkpoint and rollback state machine), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 15 · 12 (Durable execution), Phase 15 · 15 (Propose-then-commit)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Rollback plans</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every consequential action in propose-then-commit (Lesson 15) carries a rollback plan. Types:</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>In-band rollback</strong>: reverse the side effect directly (<code>DELETE</code> after <code>INSERT</code>, <code>Send-correction-email</code> after send).</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Compensating transaction</strong>: a new action that neutralizes the original (standard SAGA pattern).</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Out-of-band rollback</strong>: alert a human, pause the workflow, leave the bad state for investigation.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No-op rollback (&quot;we cannot undo this&quot;) must be named in the proposal. Actions with no rollback require stronger HITL at commit time (Lesson 15 challenge-and-response).</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>EU AI Act Article 14 operational reading</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Article 14 requires &quot;effective human oversight&quot; for high-risk systems. In operational terms, implementers read it as:</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Checkpoints are queryable by an auditor.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Rollbacks are rehearsed (tested end-to-end at least once).</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The audit trail survives a deploy (checkpoint backend is not ephemeral).</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Failed verifications are alerted on, not silently logged.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A workflow that crashes mid-commit, resumes, and completes the side effect without a verify + rollback pathway does not survive the Article 14 test.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The sharp failure mode: the double-execute</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The most common production incident in this space:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Action approved, idempotency key k.</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Commit starts, executes, returns 200.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Workflow crashes before persisting the &quot;committed&quot; status.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Workflow resumes; sees &quot;approved but not committed&quot;; re-executes.</li></ol>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Side effect fires twice.</li></ol>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigation: persist an &quot;in-flight&quot; intent before execution, execute with an idempotency key, then mark &quot;committed&quot; only after post-action verification succeeds. If the action fires and the status write fails, you know to verify and (if necessary) re-fire. If the status write succeeds and the action fails, you verify and fire exactly once via the recovery path.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p15/book/assets/p15-16/p15-U097--checkpoint-replay.webp\" width=\"1280\" height=\"800\" alt=\"checkpoint-replay\" loading=\"lazy\"><figcaption>checkpoint-replay</figcaption></figure>",
+      "lines": [
+        85,
+        87
+      ],
+      "asset": "book/assets/p15-16/p15-U097--checkpoint-replay.webp"
+    }
+  ]
+}

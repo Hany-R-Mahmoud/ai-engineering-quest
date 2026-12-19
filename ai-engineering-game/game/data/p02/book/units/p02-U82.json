@@ -1,0 +1,79 @@
+{
+  "id": "p02-U82",
+  "heading": "Build It",
+  "header": "<p>A group of weak learners, combined correctly, becomes a strong learner. This is not a metaphor. It is a theorem.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 10 (Bias-Variance Tradeoff)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Decision Stump (Base Learner)</h3>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/ensembles.py</code> implements everything from scratch. We start with a decision stump: a tree with a single split.</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class DecisionStump:\n    def __init__(self):\n        self.feature_idx = None\n        self.threshold = None\n        self.polarity = 1\n        self.alpha = None\n\n    def fit(self, X, y, weights):\n        n_samples, n_features = X.shape\n        best_error = float(&quot;inf&quot;)\n\n        for f in range(n_features):\n            thresholds = np.unique(X[:, f])\n            for thresh in thresholds:\n                for polarity in [1, -1]:\n                    pred = np.ones(n_samples)\n                    pred[polarity * X[:, f] &lt; polarity * thresh] = -1\n                    error = np.sum(weights[pred != y])\n                    if error &lt; best_error:\n                        best_error = error\n                        self.feature_idx = f\n                        self.threshold = thresh\n                        self.polarity = polarity\n\n    def predict(self, X):\n        n = X.shape[0]\n        pred = np.ones(n)\n        idx = self.polarity * X[:, self.feature_idx] &lt; self.polarity * self.threshold\n        pred[idx] = -1\n        return pred\n</code></pre>",
+      "lines": [
+        194,
+        225
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: AdaBoost from Scratch</h3>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class AdaBoostScratch:\n    def __init__(self, n_estimators=50):\n        self.n_estimators = n_estimators\n        self.stumps = []\n        self.alphas = []\n\n    def fit(self, X, y):\n        n = X.shape[0]\n        weights = np.full(n, 1 / n)\n\n        for _ in range(self.n_estimators):\n            stump = DecisionStump()\n            stump.fit(X, y, weights)\n            pred = stump.predict(X)\n\n            err = np.sum(weights[pred != y])\n            err = np.clip(err, 1e-10, 1 - 1e-10)\n\n            alpha = 0.5 * np.log((1 - err) / err)\n            weights *= np.exp(-alpha * y * pred)\n            weights /= weights.sum()\n\n            stump.alpha = alpha\n            self.stumps.append(stump)\n            self.alphas.append(alpha)\n\n    def predict(self, X):\n        total = sum(a * s.predict(X) for a, s in zip(self.alphas, self.stumps))\n        return np.sign(total)\n</code></pre>",
+      "lines": [
+        229,
+        259
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Gradient Boosting from Scratch</h3>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class GradientBoostingScratch:\n    def __init__(self, n_estimators=100, learning_rate=0.1, max_depth=3):\n        self.n_estimators = n_estimators\n        self.lr = learning_rate\n        self.max_depth = max_depth\n        self.trees = []\n        self.initial_pred = None\n\n    def fit(self, X, y):\n        self.initial_pred = np.mean(y)\n        current_pred = np.full(len(y), self.initial_pred)\n\n        for _ in range(self.n_estimators):\n            residuals = y - current_pred\n            tree = SimpleRegressionTree(max_depth=self.max_depth)\n            tree.fit(X, residuals)\n            update = tree.predict(X)\n            current_pred += self.lr * update\n            self.trees.append(tree)\n\n    def predict(self, X):\n        pred = np.full(X.shape[0], self.initial_pred)\n        for tree in self.trees:\n            pred += self.lr * tree.predict(X)\n        return pred\n</code></pre>",
+      "lines": [
+        263,
+        289
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compare against sklearn</h3>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code verifies that our from-scratch implementations produce similar accuracy to sklearn's <code>AdaBoostClassifier</code> and <code>GradientBoostingClassifier</code>, and compares all methods side by side.</p>",
+      "lines": [
+        293,
+        293
+      ]
+    }
+  ]
+}

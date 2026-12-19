@@ -1,0 +1,135 @@
+{
+  "id": "p11-U125",
+  "heading": "Build It",
+  "header": "<p>A ReAct loop written by hand is a <code>while True</code>. The same loop written as an explicit graph is something you can checkpoint, interrupt, branch, and time-travel through. The agent hasn't changed. The harness around it has.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: state and nodes</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from typing import Annotated, TypedDict\nfrom langchain_core.messages import AnyMessage, HumanMessage, AIMessage\nfrom langgraph.graph import StateGraph, END\nfrom langgraph.graph.message import add_messages\nfrom langgraph.prebuilt import ToolNode\nfrom langgraph.checkpoint.memory import MemorySaver\n\nclass State(TypedDict):\n    messages: Annotated[list[AnyMessage], add_messages]\n\ndef agent_node(state: State) -&gt; dict:\n    response = llm.invoke(state[&quot;messages&quot;])\n    return {&quot;messages&quot;: [response]}\n\ndef should_continue(state: State) -&gt; str:\n    last = state[&quot;messages&quot;][-1]\n    return &quot;tools&quot; if getattr(last, &quot;tool_calls&quot;, None) else END\n\ntool_node = ToolNode(tools=[search_web, read_file])\n\ngraph = StateGraph(State)\ngraph.add_node(&quot;agent&quot;, agent_node)\ngraph.add_node(&quot;tools&quot;, tool_node)\ngraph.set_entry_point(&quot;agent&quot;)\ngraph.add_conditional_edges(&quot;agent&quot;, should_continue, {&quot;tools&quot;: &quot;tools&quot;, END: END})\ngraph.add_edge(&quot;tools&quot;, &quot;agent&quot;)\n\napp = graph.compile(checkpointer=MemorySaver())\n</code></pre>",
+      "lines": [
+        71,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>add_messages</code> is the reducer that makes the message list accumulate instead of overwrite. Forgetting it is the most common LangGraph bug.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: run with a thread</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>config = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;user-42&quot;}}\nfor event in app.stream(\n    {&quot;messages&quot;: [HumanMessage(&quot;find the Anthropic headquarters address&quot;)]},\n    config,\n    stream_mode=&quot;updates&quot;,\n):\n    print(event)\n</code></pre>",
+      "lines": [
+        106,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every update is a dict <code>{node_name: state_delta}</code>. Your frontend can stream these to the UI so users see &quot;agent is thinking… calling search_web… got result… answering.&quot;</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: add a human-in-the-loop interrupt</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mark a node so execution pauses before it runs.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>app = graph.compile(\n    checkpointer=MemorySaver(),\n    interrupt_before=[&quot;tools&quot;],  # pause before every tool call\n)\n\nstate = app.invoke({&quot;messages&quot;: [HumanMessage(&quot;delete the production database&quot;)]}, config)\n# state[&quot;__interrupt__&quot;] is set. Inspect proposed tool calls.\n# If approved:\nfrom langgraph.types import Command\napp.invoke(Command(resume=True), config)\n# If denied: write a rejection message and resume\napp.update_state(config, {&quot;messages&quot;: [AIMessage(&quot;Blocked by human reviewer.&quot;)]})\n</code></pre>",
+      "lines": [
+        122,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The state, the checkpoint, and the thread all persist across the interrupt. Nothing is in memory except during execution.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: time-travel for debugging</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>history = list(app.get_state_history(config))\nfor snapshot in history:\n    print(snapshot.values[&quot;messages&quot;][-1].content[:80], snapshot.config)\n\n# Fork from a prior checkpoint\ntarget = history[3].config  # three steps back\nfor event in app.stream(None, target, stream_mode=&quot;values&quot;):\n    pass  # replay from that point forward\n</code></pre>",
+      "lines": [
+        141,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Passing <code>None</code> as the input replays from the given checkpoint; passing a value appends it as an update to that checkpoint's state before resuming. This is how you reproduce a bad agent run without re-running the whole conversation.</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: swap the checkpointer for production</h3>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from langgraph.checkpoint.postgres import PostgresSaver\n\nwith PostgresSaver.from_conn_string(&quot;postgresql://...&quot;) as checkpointer:\n    checkpointer.setup()\n    app = graph.compile(checkpointer=checkpointer)\n</code></pre>",
+      "lines": [
+        156,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SQLite, Redis, and Postgres are shipped. <code>MemorySaver</code> is for tests. Anything that persists across restarts wants a real store.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "p10-U101",
+  "heading": "Build It",
+  "header": "<p>Everything from Lessons 01 to 12 is one stage of one pipeline. This lesson is the scaffold that turns those stages into a single end-to-end run: tokenize, pre-train, scale, SFT, align, evaluate, quantize, serve. You will not train a 70B model on a laptop. You will produce the orchestration layer, the manifest, the eval gate, and the rollback plan that a 2026 frontier team uses to decide what gets shipped. This is the capstone.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>All Phase 10 lessons 01-12</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The lesson's code is an orchestrator and a manifest checker, not twelve training scripts. Each stage is simulated with a placeholder that produces an output artifact with the correct shape and hash. Running the orchestrator end-to-end proves the pipeline's plumbing works before you burn GPU money on the real stages.</p>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for the full implementation. The key pieces:</p>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Manifest</code> dataclass: pipeline version, seed, git commit, stages, gates.</li></ul>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Stage</code> dataclass: name, type, inputs (hashes), output (hash), wall clock, cost.</li></ul>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Orchestrator.run()</code>: resolves DAG, dispatches stages, verifies hashes, updates manifest.</li></ul>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>EvalGate.check()</code>: reads thresholds, compares against latest eval report, returns pass/fail.</li></ul>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>ArtifactStore</code> (in-memory stub): put/get by hash, simulates S3.</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>CostTracker</code>: per-stage and cumulative, halts when cap exceeded.</li></ul>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pipeline in <code>main.py</code> runs twelve placeholder stages, produces a manifest, and exercises a failing eval gate to show what a held run looks like. Swap each placeholder for the real training script from the corresponding lesson and you have the skeleton a real frontier pipeline uses.</p>",
+      "lines": [
+        213,
+        213
+      ]
+    }
+  ]
+}

@@ -1,0 +1,368 @@
+{
+  "id": "p03-U044",
+  "heading": "The Concept",
+  "header": "<p>Gradient descent tells you which direction to move. It says nothing about how far or how fast. SGD is a compass. Adam is GPS with traffic data.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.05 (Loss Functions)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Stochastic Gradient Descent (SGD)</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest optimizer. Compute the gradient on a mini-batch and step in the opposite direction.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>gradient</mtext></mrow></math>",
+      "lines": [
+        37,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;stochastic&quot; means you use a random subset (mini-batch) of data to estimate the gradient, rather than the full dataset. This noise is actually useful -- it helps escape sharp local minima. But the noise also causes oscillation.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Learning rate is the only knob. Too high: the loss diverges. Too low: training takes forever. The optimal value depends on the architecture, the data, the batch size, and the current stage of training. For vanilla SGD on modern networks, typical values range from 0.01 to 0.1. But even within a single training run, the ideal learning rate changes.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Momentum</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The ball-rolling-downhill analogy is overused but accurate. Instead of stepping by the gradient alone, you maintain a velocity that accumulates past gradients.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>m</mi><mi>t</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>β</mi><mspace width=\"0.1667em\"></mspace><msub><mi>m</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mtext>gradient</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><msub><mi>m</mi><mi>t</mi></msub></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        49,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Beta (typically 0.9) controls how much history to keep. With <math><mrow><mi>β</mi><mo>=</mo><mn>0.9</mn></mrow></math>, the momentum is roughly the average of the last 10 gradients (<math><mrow><mn>1</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mn>0.9</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>10</mn></mrow></math>).</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this fixes oscillation: gradients that point in the same direction accumulate. Gradients that flip direction cancel out. In that narrow valley, the &quot;across&quot; component flips sign each step and gets dampened. The &quot;along&quot; component stays consistent and gets amplified. The result is smooth acceleration in the useful direction.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real numbers: SGD alone on a badly conditioned loss landscape might take 10,000 steps. SGD with momentum (<math><mrow><mi>β</mi><mo>=</mo><mn>0.9</mn></mrow></math>) typically takes 3,000-5,000 steps on the same problem. The speedup is not marginal.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>RMSProp</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first per-parameter adaptive learning rate method that actually worked. Proposed by Hinton in a Coursera lecture (never formally published).</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>s</mi><mi>t</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>β</mi><mspace width=\"0.1667em\"></mspace><msub><mi>s</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>β</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msup><mtext>gradient</mtext><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><mfrac><mtext>gradient</mtext><mrow><msqrt><msub><mi>s</mi><mi>t</mi></msub></msqrt><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        66,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><msub><mi>s</mi><mi>t</mi></msub></math> tracks the running average of squared gradients. Parameters with consistently large gradients get divided by a large number (smaller effective learning rate). Parameters with small gradients get divided by a small number (larger effective learning rate).</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This solves the &quot;one learning rate for all parameters&quot; problem. A weight that's already been getting large updates is probably near its target -- slow it down. A weight that's been getting tiny updates might be undertrained -- speed it up.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Epsilon (typically 1e-8) prevents division by zero when a parameter hasn't been updated.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Adam: Momentum + RMSProp</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Adam combines both ideas. It maintains two exponential moving averages per parameter:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>m</mi><mi>t</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>m</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>gradient</mtext></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(first moment: mean)</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>v</mi><mi>t</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>β</mi><mn>2</mn></msub><msub><mi>v</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msup><mtext>gradient</mtext><mn>2</mn></msup></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(second moment: variance)</mtext></mtd></mtr></mtable></math>",
+      "lines": [
+        83,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bias correction</strong> is the key detail most explanations skip. At step 1, <math><mrow><msub><mi>m</mi><mn>1</mn></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>gradient</mtext></mrow></math>. With <math><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>=</mo><mn>0.9</mn></mrow></math>, that's <math><mrow><mn>0.1</mn><mo>⋅</mo><mtext>gradient</mtext></mrow></math> -- ten times too small. The moving average hasn't warmed up yet. Bias correction compensates:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mover><mi>m</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><msub><mi>m</mi><mi>t</mi></msub><mrow><mn>1</mn><mo>−</mo><msubsup><mi>β</mi><mn>1</mn><mi>t</mi></msubsup></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mover><mi>v</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><msub><mi>v</mi><mi>t</mi></msub><mrow><mn>1</mn><mo>−</mo><msubsup><mi>β</mi><mn>2</mn><mi>t</mi></msubsup></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        92,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At step 1 with <math><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>=</mo><mn>0.9</mn></mrow></math>: <math><mrow><mover><mi>m</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>=</mo><msub><mi>m</mi><mn>1</mn></msub><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mn>0.9</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>m</mi><mn>1</mn></msub><mi>/</mi><mn>0.1</mn><mo>=</mo></mrow></math> the actual gradient. At step 100: <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msup><mn>0.9</mn><mn>100</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> is approximately 1.0, so the correction vanishes. Bias correction matters for the first ~10 steps and is irrelevant after ~50.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The update:</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><mfrac><mover><mi>m</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><msqrt><mover><mi>v</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></msqrt><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        103,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Adam defaults: <math><mrow><mtext>lr</mtext><mo>=</mo><mn>0.001</mn></mrow></math>, <math><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>=</mo><mn>0.9</mn></mrow></math>, <math><mrow><msub><mi>β</mi><mn>2</mn></msub><mo>=</mo><mn>0.999</mn></mrow></math>, <math><mrow><mi>ϵ</mi><mo>=</mo><msup><mn>10</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>8</mn></mrow></msup></mrow></math>. These defaults work for 80% of problems. When they don't, change lr first. Then <math><msub><mi>β</mi><mn>2</mn></msub></math>. Almost never change <math><msub><mi>β</mi><mn>1</mn></msub></math> or <math><mi>ϵ</mi></math>.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AdamW: Weight Decay Done Right</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L2 regularization adds <math><mrow><mi>λ</mi><msup><mi>w</mi><mn class=\"tml-med-pad\">2</mn></msup></mrow></math> to the loss. In vanilla SGD, this is equivalent to weight decay (subtracting <math><mrow><mi>λ</mi><mi>w</mi></mrow></math> from the weight at each step). In Adam, this equivalence breaks.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Loshchilov &amp; Hutter insight: when you add L2 to the loss and then Adam processes the gradient, the adaptive learning rate scales the regularization term too. Parameters with large gradient variance get less regularization. Parameters with small variance get more. This is not what you want -- you want uniform regularization regardless of the gradient statistics.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AdamW fixes this by applying weight decay directly to the weights, after the Adam update:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>=</mo><mi>w</mi><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><mfrac><mover><mi>m</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><msqrt><mover><mi>v</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></msqrt><mo>+</mo><mi>ϵ</mi></mrow></mfrac><mo>−</mo><mtext>lr</mtext><mo>⋅</mo><mi>λ</mi><mi>w</mi></mrow></math>",
+      "lines": [
+        117,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The weight decay term (<math><mrow><mtext>lr</mtext><mo>⋅</mo><mi>λ</mi><mi>w</mi></mrow></math>) is not scaled by Adam's adaptive factor. Every parameter gets the same proportional shrinkage.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This seems like a minor detail. It's not. AdamW converges to better solutions than Adam + L2 regularization on virtually every task. It's the default optimizer in PyTorch for training transformers, diffusion models, and most modern architectures. BERT, GPT, LLaMA, Stable Diffusion -- all trained with AdamW.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning Rate: The Most Important Hyperparameter</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    LR[&quot;Learning Rate&quot;] --&gt; TooHigh[&quot;Too high (lr &gt; 0.01)&quot;]\n    LR --&gt; JustRight[&quot;Just right&quot;]\n    LR --&gt; TooLow[&quot;Too low (lr &lt; 0.00001)&quot;]\n\n    TooHigh --&gt; Diverge[&quot;Loss explodes&lt;br/&gt;NaN weights&lt;br/&gt;Training crashes&quot;]\n    JustRight --&gt; Converge[&quot;Loss decreases steadily&lt;br/&gt;Reaches good minimum&lt;br/&gt;Generalizes well&quot;]\n    TooLow --&gt; Stall[&quot;Loss decreases slowly&lt;br/&gt;Gets stuck in suboptimal minimum&lt;br/&gt;Wastes compute&quot;]\n\n    JustRight --&gt; Schedule[&quot;Usually needs scheduling&quot;]\n    Schedule --&gt; Warmup[&quot;Warmup: ramp from 0 to max&lt;br/&gt;First 1-10% of training&quot;]\n    Schedule --&gt; Decay[&quot;Decay: reduce over time&lt;br/&gt;Cosine or linear&quot;]\n</code></pre>",
+      "lines": [
+        127,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you tune one hyperparameter, tune the learning rate. A 10x change in learning rate matters more than any architectural decision you'll make. Common defaults:</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SGD: lr = 0.01 to 0.1</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Adam/AdamW: lr = 1e-4 to 3e-4</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fine-tuning pretrained models: lr = 1e-5 to 5e-5</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Learning rate warmup: linear ramp over first 1-10% of steps</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Optimizer Comparison</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph &quot;Optimization Path&quot;\n        SGD_P[&quot;SGD&lt;br/&gt;Oscillates across valley&lt;br/&gt;Slow but finds flat minima&quot;]\n        Mom_P[&quot;SGD + Momentum&lt;br/&gt;Smoother path&lt;br/&gt;3x faster than SGD&quot;]\n        Adam_P[&quot;Adam&lt;br/&gt;Adapts per-parameter&lt;br/&gt;Fast convergence&quot;]\n        AdamW_P[&quot;AdamW&lt;br/&gt;Adam + proper decay&lt;br/&gt;Best generalization&quot;]\n    end\n    SGD_P --&gt; Mom_P --&gt; Adam_P --&gt; AdamW_P\n</code></pre>",
+      "lines": [
+        151,
+        160
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When Each Optimizer Wins</h3>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    Task[&quot;What are you training?&quot;] --&gt; Type{&quot;Model type?&quot;}\n\n    Type --&gt;|&quot;Transformer / LLM&quot;| AdamW[&quot;AdamW&lt;br/&gt;lr=1e-4, wd=0.01-0.1&quot;]\n    Type --&gt;|&quot;CNN / ResNet&quot;| SGD_M[&quot;SGD + Momentum&lt;br/&gt;lr=0.1, momentum=0.9&quot;]\n    Type --&gt;|&quot;GAN&quot;| Adam2[&quot;Adam&lt;br/&gt;lr=2e-4, beta1=0.5&quot;]\n    Type --&gt;|&quot;Fine-tuning&quot;| AdamW2[&quot;AdamW&lt;br/&gt;lr=2e-5, wd=0.01&quot;]\n    Type --&gt;|&quot;Don't know yet&quot;| Default[&quot;Start with AdamW&lt;br/&gt;lr=3e-4, wd=0.01&quot;]\n</code></pre>",
+      "lines": [
+        164,
+        173
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-06/p03-U044--optimizer-trajectory.webp\" width=\"1280\" height=\"800\" alt=\"optimizer-trajectory\" loading=\"lazy\"><figcaption>optimizer-trajectory</figcaption></figure>",
+      "lines": [
+        175,
+        177
+      ],
+      "asset": "book/assets/p03-06/p03-U044--optimizer-trajectory.webp"
+    }
+  ]
+}

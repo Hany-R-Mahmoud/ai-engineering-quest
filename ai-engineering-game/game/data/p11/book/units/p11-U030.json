@@ -1,0 +1,87 @@
+{
+  "id": "p11-U030",
+  "heading": "Use It",
+  "header": "<p>Text is discrete. Math is continuous. Every time you ask an LLM to find &quot;similar&quot; documents, compare meanings, or search beyond keywords, you're relying on a bridge between these two worlds. That bridge is an embedding. If you don't understand embeddings, you don't understand modern AI. You just use it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11, Lesson 01 (Prompt Engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With a production embedding API, the architecture stays identical. Only the embedder changes:</p>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from openai import OpenAI\n\nclient = OpenAI()\n\ndef openai_embed(texts, model=&quot;text-embedding-3-small&quot;, dimensions=None):\n    kwargs = {&quot;model&quot;: model, &quot;input&quot;: texts}\n    if dimensions:\n        kwargs[&quot;dimensions&quot;] = dimensions\n    response = client.embeddings.create(**kwargs)\n    return [item.embedding for item in response.data]\n</code></pre>",
+      "lines": [
+        421,
+        432
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matryoshka truncation with OpenAI -- same model, fewer dimensions, lower storage:</p>",
+      "lines": [
+        434,
+        434
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>full = openai_embed([&quot;semantic search query&quot;], dimensions=1536)\ncompact = openai_embed([&quot;semantic search query&quot;], dimensions=256)\n</code></pre>",
+      "lines": [
+        436,
+        439
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 256-d vector uses 6x less storage. For 10 million documents, that is 10 GB vs 61 GB. The accuracy loss is roughly 3-5% on standard benchmarks.</p>",
+      "lines": [
+        441,
+        441
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For reranking with Cohere:</p>",
+      "lines": [
+        443,
+        443
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import cohere\n\nco = cohere.ClientV2()\n\nresults = co.rerank(\n    model=&quot;rerank-v3.5&quot;,\n    query=&quot;What is the refund policy?&quot;,\n    documents=[&quot;Full refund within 30 days...&quot;, &quot;No refunds after 90 days...&quot;],\n    top_n=3\n)\n</code></pre>",
+      "lines": [
+        445,
+        456
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For local embeddings with no API dependency:</p>",
+      "lines": [
+        458,
+        458
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer(&quot;BAAI/bge-small-en-v1.5&quot;)\nembeddings = model.encode([&quot;semantic search query&quot;, &quot;another document&quot;])\n</code></pre>",
+      "lines": [
+        460,
+        465
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The VectorIndex class from our build works with any of these. Swap the embedding function, keep the search logic.</p>",
+      "lines": [
+        467,
+        467
+      ]
+    }
+  ]
+}

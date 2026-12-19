@@ -1,0 +1,199 @@
+{
+  "id": "p17-U020",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Three layers, not one. Karpenter provisions nodes dynamically (under one minute, 40% faster than Cluster Autoscaler). KAI Scheduler handles gang scheduling, topology awareness, and hierarchical queues — it prevents the 7-of-8 partial allocation trap where seven nodes wait and burn on one missing GPU. Application-level autoscalers (NVIDIA Dynamo Planner, llm-d Workload Variant Autoscaler) scale on inference-specific signals — queue depth, KV cache utilization — not CPU/DCGM duty cycle. The classic HPA trap is that <code>DCGM_FI_DEV_GPU_UTIL</code> is a duty-cycle measurement: 100% could be 10 requests or 100. vLLM pre-allocates KV cache memory, so memory never triggers scale-down. This lesson teaches you to compose the three layers and avoid the default Karpenter <code>WhenEmptyOrUnderutilized</code> policy that terminates running GPU jobs mid-inference.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy queue-depth autoscaler simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 02 (Inference Platform Economics), Phase 17 · 04 (Serving Engine Internals)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Layer 1 — node provisioning (Karpenter)</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Karpenter watches pending pods and provisions nodes within ~45-60 seconds (Cluster Autoscaler typically takes 90-120 seconds for GPU nodes). It picks instance types dynamically per the <code>NodePool</code> constraint — if your pod needs 8 H100s and the cluster has no matching node, Karpenter provisions one directly instead of scaling an existing group.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The consolidation trap</strong>: Karpenter's default <code>consolidationPolicy: WhenEmptyOrUnderutilized</code> is dangerous for GPU pools. It will terminate a running GPU node to migrate pods to a cheaper right-sized instance. For inference workloads that means evicting running requests and reloading a 70B model on the new node. Loss is minutes of capacity plus request failures.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Safe setting for GPU pools:</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">yaml</span><pre><code>disruption:\n  consolidationPolicy: WhenEmpty\n  consolidateAfter: 1h\n</code></pre>",
+      "lines": [
+        37,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lets Karpenter consolidate truly empty nodes after an hour but never evict a running job.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Layer 2 — gang scheduling (KAI Scheduler)</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KAI Scheduler (project &quot;Karp&quot; then renamed) handles what default kube-scheduler does not:</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gang scheduling</strong> — schedule all-or-nothing. A distributed inference pod requiring 8 GPUs either all 8 start together or none do. Without this, you get the partial-allocation trap: 7 of 8 pods start, wait indefinitely, burn money.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Topology awareness</strong> — know which GPUs share NVLink, which sit on the same rack, which have InfiniBand between them. Place pods accordingly. A DeepSeek-V3 67B tensor-parallel workload must stay on one NVLink domain; KAI Scheduler respects that.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Hierarchical queues</strong> — multiple teams compete for the same GPU pool with priority and quota. Team A's production pinch gets preempted by Team B's training job only if priority rules allow.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KAI is deployed alongside kube-scheduler as a secondary scheduler; you annotate workloads to use it. Ray and vLLM production-stack both integrate.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Layer 3 — application-level signals</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The HPA trap</strong>: <code>DCGM_FI_DEV_GPU_UTIL</code> is a duty-cycle metric — it measures whether the GPU was doing work at each sampling interval. 100% utilization could mean 10 concurrent requests or 100; the GPU was busy either way. Scaling on duty cycle is scaling blindly.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Worse, vLLM and similar engines pre-allocate KV cache memory (up to <code>--gpu-memory-utilization</code>). Memory usage stays near 90% even at one request. Memory-based HPA never scales down.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>2026 replacement signals</strong>:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Queue depth (number of requests waiting for prefill).</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>KV cache utilization (what fraction of blocks are allocated to active sequences).</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Per-replica P99 TTFT (your SLA signal).</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Goodput (requests meeting all SLOs per second).</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NVIDIA Dynamo Planner and llm-d Workload Variant Autoscaler consume these signals and scale replicas. They replace HPA entirely for LLM serving.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to use what</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scale decision</th>\n<th>Tool</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Add/remove nodes</td>\n<td>Karpenter</td>\n</tr>\n<tr>\n<td>Schedule multi-GPU jobs</td>\n<td>KAI Scheduler</td>\n</tr>\n<tr>\n<td>Add/remove replicas</td>\n<td>Dynamo Planner / llm-d WVA (or custom HPA on queue depth)</td>\n</tr>\n<tr>\n<td>Choose GPU type</td>\n<td>Karpenter NodePool</td>\n</tr>\n<tr>\n<td>Preempt low-priority</td>\n<td>KAI Scheduler queues</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        74,
+        80
+      ]
+    }
+  ]
+}

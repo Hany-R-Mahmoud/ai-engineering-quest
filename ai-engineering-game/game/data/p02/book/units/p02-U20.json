@@ -1,0 +1,504 @@
+{
+  "id": "p02-U20",
+  "heading": "The Concept",
+  "header": "<p>Logistic regression bends a straight line into an S-curve to answer yes-or-no questions with probabilities.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 2 Lesson 1-2 (What Is ML, Linear Regression)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why Linear Regression Fails for Classification</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Imagine predicting pass/fail (1/0) based on study hours. Linear regression fits a line through the data:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>hours:  1   2   3   4   5   6   7   8   9   10\nactual: 0   0   0   0   1   1   1   1   1   1\n</code></pre>",
+      "lines": [
+        31,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A linear fit might produce predictions like -0.2 at hour 1 and 1.3 at hour 10. These values are not probabilities. They go below 0 and above 1. Worse, a single outlier (someone who studied 50 hours) would drag the entire line, changing predictions for everyone.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Classification needs a function that:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Outputs values between 0 and 1 (probabilities)</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Creates a sharp transition (a decision boundary)</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Is not distorted by outliers far from the boundary</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Sigmoid Function</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The sigmoid function does exactly this:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>z</mi></mrow></msup></mrow></mfrac></mrow></math>",
+      "lines": [
+        47,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Properties:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mi>z</mi></math> is large and positive, <math><mrow><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> approaches 1</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mi>z</mi></math> is large and negative, <math><mrow><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> approaches 0</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mrow><mi>z</mi><mo>=</mo><mn>0</mn></mrow></math>, <math><mrow><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.5</mn></mrow></math></li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The output is always between 0 and 1</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The function is smooth and differentiable everywhere</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The derivative has a convenient form: <math><mrow><msup><mi>σ</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. This makes gradient computation efficient.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Logistic Regression = Linear Model + Sigmoid</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model computes <math><mrow><mi>z</mi><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math> (same as linear regression), then applies sigmoid:</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    X[Input features x] --&gt; L[&quot;Linear: z = wx + b&quot;]\n    L --&gt; S[&quot;Sigmoid: p = 1/(1+e^-z)&quot;]\n    S --&gt; D{&quot;p &gt;= 0.5?&quot;}\n    D --&gt;|Yes| P[Predict 1]\n    D --&gt;|No| N[Predict 0]\n</code></pre>",
+      "lines": [
+        64,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The output <math><mi>p</mi></math> is interpreted as <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo>=</mo><mn>1</mn><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, the probability that the input belongs to class 1. The decision boundary is where <math><mrow><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo>=</mo><mn>0</mn></mrow></math>, which makes sigmoid output exactly 0.5.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Binary Cross-Entropy Loss</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You cannot use MSE for logistic regression. MSE with a sigmoid creates a non-convex cost surface with many local minima. Instead, use binary cross-entropy (log loss):</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Loss</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>y</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        79,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this works:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mrow><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math> and <math><mi>p</mi></math> is close to 1: <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, so loss is near 0 (correct, low cost)</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mrow><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math> and <math><mi>p</mi></math> is close to 0: <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> approaches negative infinity, so loss is huge (wrong, high cost)</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow></math> and <math><mi>p</mi></math> is close to 0: <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>, so loss is near 0 (correct, low cost)</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>When <math><mrow><mi>y</mi><mo>=</mo><mn>0</mn></mrow></math> and <math><mi>p</mi></math> is close to 1: <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> approaches negative infinity, so loss is huge (wrong, high cost)</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This loss function is convex for logistic regression, so every local minimum is a global minimum and gradient descent cannot get stuck in a bad one. On perfectly separable data the loss keeps falling as the weights grow, so no finite minimum exists; L2 regularization fixes that and makes the minimum unique.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient Descent for Logistic Regression</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradients for binary cross-entropy with sigmoid have a clean form:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>x</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>b</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        95,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These look identical to the linear regression gradients. The difference is that <math><mrow><mi>p</mi><mo>=</mo><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> instead of <math><mrow><mi>p</mi><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math>. The sigmoid introduces the nonlinearity, but the gradient update rule stays the same.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Initialize w=0, b=0] --&gt; B[Forward pass: z = wx+b, p = sigmoid z]\n    B --&gt; C[Compute loss: binary cross-entropy]\n    C --&gt; D[&quot;Compute gradients: dw = (1/n) * sum((p-y)*x)&quot;]\n    D --&gt; E[Update: w = w - lr*dw, b = b - lr*db]\n    E --&gt; F{Converged?}\n    F --&gt;|No| B\n    F --&gt;|Yes| G[Model trained]\n</code></pre>",
+      "lines": [
+        104,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Decision Boundary</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 2D input (two features), the decision boundary is the line where:</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>w</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mi>b</mi><mo>=</mo><mn>0</mn></mrow></math>",
+      "lines": [
+        119,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Points on one side get classified as 1, points on the other side as 0. Logistic regression always produces a linear decision boundary. If you need a curved boundary, you either add polynomial features or use a nonlinear model.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multi-Class Classification with Softmax</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Binary logistic regression handles two classes. For <math><mi>k</mi></math> classes, use the softmax function:</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>softmax</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><msup><mi>e</mi><msub class=\"tml-sml-pad\"><mi>z</mi><mi>i</mi></msub></msup><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>j</mi></msub><msup><mi>e</mi><msub class=\"tml-sml-pad\"><mi>z</mi><mi>j</mi></msub></msup></mrow></mfrac></mrow></math>",
+      "lines": [
+        129,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each class has its own weight vector. The model computes a score <math><msub><mi>z</mi><mi>i</mi></msub></math> for each class, then softmax converts scores to probabilities that sum to 1. The predicted class is the one with the highest probability.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss function becomes categorical cross-entropy:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Loss</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>k</mi></munder></mrow><msub><mi>y</mi><mi>k</mi></msub><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        137,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><msub><mi>y</mi><mi>k</mi></msub></math> is 1 for the true class and 0 for all others (one-hot encoding).</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation Metrics</h3>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Accuracy alone is not enough. For a dataset with 95% negative and 5% positive, a model that always predicts negative gets 95% accuracy but is useless.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Confusion Matrix</strong>:</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th></th>\n<th>Predicted Positive</th>\n<th>Predicted Negative</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Actually Positive</td>\n<td>True Positive (TP)</td>\n<td>False Negative (FN)</td>\n</tr>\n<tr>\n<td>Actually Negative</td>\n<td>False Positive (FP)</td>\n<td>True Negative (TN)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        149,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Precision</strong>: Of all predicted positives, how many are actually positive?</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Precision</mtext><mo>=</mo><mfrac><mrow><mi>T</mi><mi>P</mi></mrow><mrow><mi>T</mi><mi>P</mi><mo>+</mo><mi>F</mi><mi>P</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        155,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recall</strong> (Sensitivity): Of all actual positives, how many did we catch?</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Recall</mtext><mo>=</mo><mfrac><mrow><mi>T</mi><mi>P</mi></mrow><mrow><mi>T</mi><mi>P</mi><mo>+</mo><mi>F</mi><mi>N</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        160,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>F1 Score</strong>: Harmonic mean of precision and recall. Balances both metrics.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><mn>2</mn><mo>⋅</mo><mfrac><mrow><mtext>Precision</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>Recall</mtext></mrow><mrow><mtext>Precision</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>Recall</mtext></mrow></mfrac></mrow></math>",
+      "lines": [
+        165,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to prioritize:</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Precision</strong>: when false positives are costly (spam filter, you do not want to block legitimate email)</li></ul>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Recall</strong>: when false negatives are costly (cancer screening, you do not want to miss a tumor)</li></ul>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>F1</strong>: when you need a single balanced metric</li></ul>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-03/p02-U20--logistic-sigmoid.webp\" width=\"1280\" height=\"800\" alt=\"logistic-sigmoid\" loading=\"lazy\"><figcaption>logistic-sigmoid</figcaption></figure>",
+      "lines": [
+        174,
+        176
+      ],
+      "asset": "book/assets/p02-03/p02-U20--logistic-sigmoid.webp"
+    }
+  ]
+}

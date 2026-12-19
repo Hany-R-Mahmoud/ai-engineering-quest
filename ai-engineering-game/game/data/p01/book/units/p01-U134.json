@@ -1,0 +1,111 @@
+{
+  "id": "p01-U134",
+  "heading": "Build It",
+  "header": "<p>Convex problems have one valley. Neural networks have millions. Knowing the difference matters.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 04 (Calculus for ML), 08 (Optimization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Convexity checker</h3>",
+      "lines": [
+        399,
+        399
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a function that tests convexity empirically by sampling points and checking the definition.</p>",
+      "lines": [
+        401,
+        401
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\nimport math\n\ndef check_convexity(f, dim, bounds=(-5, 5), samples=1000):\n    violations = 0\n    for _ in range(samples):\n        x = [random.uniform(*bounds) for _ in range(dim)]\n        y = [random.uniform(*bounds) for _ in range(dim)]\n        t = random.uniform(0, 1)\n        mid = [t * xi + (1 - t) * yi for xi, yi in zip(x, y)]\n        lhs = f(mid)\n        rhs = t * f(x) + (1 - t) * f(y)\n        if lhs &gt; rhs + 1e-10:\n            violations += 1\n    return violations == 0, violations\n</code></pre>",
+      "lines": [
+        403,
+        419
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Newton's method for 2D</h3>",
+      "lines": [
+        421,
+        421
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement Newton's method using an explicit Hessian. Compare convergence speed against gradient descent.</p>",
+      "lines": [
+        423,
+        423
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):\n    x = list(x0)\n    history = [x[:]]\n    for _ in range(steps):\n        g = grad_f(x)\n        H = hessian_f(x)\n        det = H[0][0] * H[1][1] - H[0][1] * H[1][0]\n        if abs(det) &lt; 1e-15:\n            break\n        H_inv = [\n            [H[1][1] / det, -H[0][1] / det],\n            [-H[1][0] / det, H[0][0] / det],\n        ]\n        dx = [\n            H_inv[0][0] * g[0] + H_inv[0][1] * g[1],\n            H_inv[1][0] * g[0] + H_inv[1][1] * g[1],\n        ]\n        x = [x[0] - dx[0], x[1] - dx[1]]\n        history.append(x[:])\n        if sum(gi ** 2 for gi in g) &lt; tol:\n            break\n    return history\n</code></pre>",
+      "lines": [
+        425,
+        448
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Lagrange multiplier solver</h3>",
+      "lines": [
+        450,
+        450
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Solve constrained optimization using gradient descent on the Lagrangian.</p>",
+      "lines": [
+        452,
+        452
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,\n                   lr_lambda=0.01, steps=5000):\n    x = list(x0)\n    lam = 0.0\n    history = []\n    for _ in range(steps):\n        fg = f_grad(x)\n        gv = g_val(x)\n        gg = g_grad(x)\n        x = [\n            xi - lr * (fgi + lam * ggi)\n            for xi, fgi, ggi in zip(x, fg, gg)\n        ]\n        lam = lam + lr_lambda * gv\n        history.append((x[:], lam, gv))\n    return history\n</code></pre>",
+      "lines": [
+        454,
+        471
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compare first-order vs second-order</h3>",
+      "lines": [
+        473,
+        473
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run gradient descent and Newton's method on the same quadratic function. Count the steps to convergence.</p>",
+      "lines": [
+        475,
+        475
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def quadratic(x):\n    return 5 * x[0] ** 2 + x[1] ** 2\n\ndef quadratic_grad(x):\n    return [10 * x[0], 2 * x[1]]\n\ndef quadratic_hessian(x):\n    return [[10, 0], [0, 2]]\n</code></pre>",
+      "lines": [
+        477,
+        486
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Newton's method will converge in 1 step (it is exact for quadratics). Gradient descent will take hundreds of steps because the eigenvalues of the Hessian differ by a factor of 5, creating an elongated valley.</p>",
+      "lines": [
+        488,
+        488
+      ]
+    }
+  ]
+}

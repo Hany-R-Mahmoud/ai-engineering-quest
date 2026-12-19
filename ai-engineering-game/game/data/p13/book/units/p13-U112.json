@@ -1,0 +1,103 @@
+{
+  "id": "p13-U112",
+  "heading": "The Task Shape",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Every task carries:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>taskId</code>: stable server-generated identifier;</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>status</code>: <code>working</code>, <code>input_required</code>, <code>completed</code>, <code>cancelled</code>, or <code>failed</code>;</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>createdAt</code> and <code>lastUpdatedAt</code>: ISO 8601 timestamps;</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>ttlMs</code>: expiry duration from creation, or <code>null</code> for no advertised limit;</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>optional <code>pollIntervalMs</code>: the server's current minimum suggested polling cadence;</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>optional <code>statusMessage</code>: user-facing or model-facing context.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Status-specific fields appear only when relevant:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>input_required</code> includes <code>inputRequests</code>.</li></ul>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>completed</code> includes the original request's <code>result</code> shape.</li></ul>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>failed</code> includes a JSON-RPC <code>error</code> object.</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The client should honor <code>pollIntervalMs</code>. A server may rate-limit more aggressive polling and may change the interval over the task lifetime.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    }
+  ]
+}

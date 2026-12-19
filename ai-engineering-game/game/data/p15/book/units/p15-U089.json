@@ -1,0 +1,143 @@
+{
+  "id": "p15-U089",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>The 2026 consensus on HITL is specific. It is not &quot;the agent asks, the user clicks Approve.&quot; It is propose-then-commit: the proposed action is persisted to a durable store with an idempotency key; surfaced to a reviewer with intent, data lineage, permissions touched, blast radius, and a rollback plan; committed only after positive acknowledgement; verified after execution to confirm the side effect actually happened. LangGraph's <code>interrupt()</code> plus PostgreSQL checkpointing, Microsoft Agent Framework's <code>RequestInfoEvent</code>, and Cloudflare's <code>waitForApproval()</code> all implement the same shape. The canonical failure mode is the rubber-stamp approval: &quot;Approve?&quot; is clicked without review. The documented mitigation is challenge-and-response with an explicit checklist.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, propose-then-commit state machine with idempotency), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 15 · 12 (Durable execution), Phase 15 · 14 (Tripwires)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The propose-then-commit state machine</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Propose.</strong> Agent produces a proposed action. Persisted to a durable store (PostgreSQL, Redis, Durable Object). Includes:</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>intent (why is the agent doing this)</li></ul>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>data lineage (what source led to this proposal)</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>permissions touched (which scopes / files / endpoints)</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>blast radius (what is the worst case)</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>rollback plan (if committed, how do we undo it)</li></ul>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>idempotency key (unique per proposal; resubmission returns the same record)</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Surface.</strong> Reviewer sees the proposal with all metadata. The reviewer is a person (not the agent reviewing itself).</li></ol>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Commit.</strong> Positive acknowledgement. The action executes.</li></ol>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Verify.</strong> After execution, the side effect is read back and confirmed. If the verify step fails, the system is in a known bad state and alerting engages.</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The idempotency key</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without an idempotency key, a retry after a transient failure can double-execute an approved action. Concrete example: user approves &quot;transfer $100 from A to B.&quot; Network blips. Workflow retries. The user has approved once but the transfer executes twice. The idempotency key ties the approval to a single, unique side effect; the second execution is a no-op.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the same idempotency pattern Stripe and AWS APIs use. Reusing it for agent approvals is explicit in the Microsoft Agent Framework docs.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Durability: why approvals outlast processes</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The approval waiting room is a piece of state the agent does not own. The workflow is paused (Lesson 12). When the approval arrives, the workflow resumes from exactly that point. This is why LangGraph pairs <code>interrupt()</code> with PostgreSQL checkpointing and not just in-memory state — an approval two days later still finds the workflow intact.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    }
+  ]
+}

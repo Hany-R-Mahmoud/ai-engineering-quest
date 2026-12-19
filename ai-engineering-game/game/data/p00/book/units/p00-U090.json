@@ -1,0 +1,647 @@
+{
+  "id": "p00-U090",
+  "heading": "Build It",
+  "header": "<p>The worst AI bugs don't crash. They train silently on garbage and report a beautiful loss curve.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 1 (Dev Environment), basic PyTorch familiarity</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Part 1: Print Debugging (Yes, It Works)</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print debugging gets dismissed. It shouldn't. For tensor code, a targeted print statement beats stepping through a debugger because you need to see shapes, dtypes, and value ranges all at once.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def debug_print(name, tensor):\n    print(f&quot;{name}: shape={tensor.shape}, dtype={tensor.dtype}, &quot;\n          f&quot;device={tensor.device}, &quot;\n          f&quot;min={tensor.min().item():.4f}, max={tensor.max().item():.4f}, &quot;\n          f&quot;mean={tensor.mean().item():.4f}, &quot;\n          f&quot;has_nan={tensor.isnan().any().item()}&quot;)\n</code></pre>",
+      "lines": [
+        46,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Call this after every suspicious operation. When the bug is found, remove the prints. Simple.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 2: Python Debugger (pdb and breakpoint)</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The built-in debugger is underrated for AI work. Drop <code>breakpoint()</code> into your training loop and inspect tensors interactively.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def training_step(model, batch, criterion, optimizer):\n    inputs, labels = batch\n    outputs = model(inputs)\n    loss = criterion(outputs, labels)\n\n    if loss.item() &gt; 100 or torch.isnan(loss):\n        breakpoint()\n\n    loss.backward()\n    optimizer.step()\n</code></pre>",
+      "lines": [
+        61,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the debugger drops you in, useful commands:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>p outputs.shape</code> to check shapes</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>p loss.item()</code> to see the loss value</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>p torch.isnan(outputs).sum()</code> to count NaNs</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>p model.fc1.weight.grad</code> to check gradients</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>c</code> to continue, <code>q</code> to quit</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is conditional debugging. You only stop when something looks wrong. For a 10,000-step training run, that matters.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 3: Python Logging</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace print statements with logging when your debugging goes beyond a quick check.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import logging\n\nlogging.basicConfig(\n    level=logging.INFO,\n    format=&quot;%(asctime)s [%(levelname)s] %(message)s&quot;,\n    handlers=[\n        logging.FileHandler(&quot;training.log&quot;),\n        logging.StreamHandler()\n    ]\n)\nlogger = logging.getLogger(__name__)\n\nlogger.info(&quot;Starting training: lr=%.4f, batch_size=%d&quot;, lr, batch_size)\nlogger.warning(&quot;Loss spike detected: %.4f at step %d&quot;, loss.item(), step)\nlogger.error(&quot;NaN loss at step %d, stopping&quot;, step)\n</code></pre>",
+      "lines": [
+        88,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Logging gives you timestamps, severity levels, and file output. When a training run fails at 3 AM, you want a log file, not terminal output that scrolled off screen.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 4: Timing Code Sections</h3>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Knowing where time goes is the first step to optimization.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import time\n\nclass Timer:\n    def __init__(self, name=&quot;&quot;):\n        self.name = name\n\n    def __enter__(self):\n        self.start = time.perf_counter()\n        return self\n\n    def __exit__(self, *args):\n        elapsed = time.perf_counter() - self.start\n        print(f&quot;[{self.name}] {elapsed:.4f}s&quot;)\n\nwith Timer(&quot;data loading&quot;):\n    batch = next(dataloader_iter)\n\nwith Timer(&quot;forward pass&quot;):\n    outputs = model(batch)\n\nwith Timer(&quot;backward pass&quot;):\n    loss.backward()\n</code></pre>",
+      "lines": [
+        112,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common finding: data loading takes 60% of training time. The fix is <code>num_workers &gt; 0</code> in your DataLoader, not a faster GPU.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 5: cProfile and line_profiler</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you need more than manual timers:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python -m cProfile -s cumtime train.py\n</code></pre>",
+      "lines": [
+        143,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This shows every function call sorted by cumulative time. For line-by-line profiling:</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install line_profiler\n</code></pre>",
+      "lines": [
+        149,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@profile\ndef train_step(model, data, target):\n    output = model(data)\n    loss = F.cross_entropy(output, target)\n    loss.backward()\n    return loss\n\n# Run with: kernprof -l -v train.py\n</code></pre>",
+      "lines": [
+        153,
+        162
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 6: Memory Profiling</h3>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>CPU Memory with tracemalloc</h4>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import tracemalloc\n\ntracemalloc.start()\n\n# your code here\nmodel = build_model()\ndata = load_dataset()\n\nsnapshot = tracemalloc.take_snapshot()\ntop_stats = snapshot.statistics(&quot;lineno&quot;)\nfor stat in top_stats[:10]:\n    print(stat)\n</code></pre>",
+      "lines": [
+        168,
+        181
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>CPU Memory with memory_profiler</h4>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install memory_profiler\n</code></pre>",
+      "lines": [
+        185,
+        187
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from memory_profiler import profile\n\n@profile\ndef load_data():\n    raw = read_csv(&quot;data.csv&quot;)       # watch memory jump here\n    processed = preprocess(raw)       # and here\n    return processed\n</code></pre>",
+      "lines": [
+        189,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run with <code>python -m memory_profiler your_script.py</code> to see line-by-line memory usage.</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>GPU Memory with PyTorch</h4>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\n\nif torch.cuda.is_available():\n    print(torch.cuda.memory_summary())\n\n    print(f&quot;Allocated: {torch.cuda.memory_allocated() / 1e9:.2f} GB&quot;)\n    print(f&quot;Cached: {torch.cuda.memory_reserved() / 1e9:.2f} GB&quot;)\n</code></pre>",
+      "lines": [
+        203,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you hit OOM (Out of Memory):</p>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Reduce batch size (first thing to try, always)</li></ol>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Use <code>torch.cuda.empty_cache()</code> to free cached memory</li></ol>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Use <code>del tensor</code> followed by <code>torch.cuda.empty_cache()</code> for large intermediates</li></ol>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Use mixed precision (<code>torch.cuda.amp</code>) to halve memory usage</li></ol>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Use gradient checkpointing for very deep models</li></ol>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 7: Common AI Bugs and How to Catch Them</h3>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Shape Mismatch</h4>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The most frequent bug. A tensor has shape <code>[batch, features]</code> when the model expects <code>[batch, channels, height, width]</code>.</p>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def check_shapes(model, sample_input):\n    print(f&quot;Input: {sample_input.shape}&quot;)\n    hooks = []\n\n    def make_hook(name):\n        def hook(module, inp, out):\n            in_shape = inp[0].shape if isinstance(inp, tuple) else inp.shape\n            out_shape = out.shape if hasattr(out, &quot;shape&quot;) else type(out)\n            print(f&quot;  {name}: {in_shape} -&gt; {out_shape}&quot;)\n        return hook\n\n    for name, module in model.named_modules():\n        hooks.append(module.register_forward_hook(make_hook(name)))\n\n    with torch.no_grad():\n        model(sample_input)\n\n    for h in hooks:\n        h.remove()\n</code></pre>",
+      "lines": [
+        227,
+        247
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run this once with a sample batch. It maps every shape transformation in your model.</p>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>NaN Loss</h4>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NaN loss means something exploded. Common causes:</p>",
+      "lines": [
+        253,
+        253
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Learning rate too high</li></ul>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Division by zero in custom loss</li></ul>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Log of zero or negative number</li></ul>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Exploding gradients in RNNs</li></ul>",
+      "lines": [
+        258,
+        258
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def detect_nan(model, loss, step):\n    if torch.isnan(loss):\n        print(f&quot;NaN loss at step {step}&quot;)\n        for name, param in model.named_parameters():\n            if param.grad is not None:\n                if torch.isnan(param.grad).any():\n                    print(f&quot;  NaN gradient in {name}&quot;)\n                if torch.isinf(param.grad).any():\n                    print(f&quot;  Inf gradient in {name}&quot;)\n        return True\n    return False\n</code></pre>",
+      "lines": [
+        260,
+        272
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Data Leakage</h4>",
+      "lines": [
+        274,
+        274
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Your model gets 99% accuracy on the test set. Sounds great. It's a bug.</p>",
+      "lines": [
+        276,
+        276
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def check_data_leakage(train_set, test_set, id_column=&quot;id&quot;):\n    train_ids = set(train_set[id_column].tolist())\n    test_ids = set(test_set[id_column].tolist())\n    overlap = train_ids &amp; test_ids\n    if overlap:\n        print(f&quot;DATA LEAKAGE: {len(overlap)} samples in both train and test&quot;)\n        return True\n    return False\n</code></pre>",
+      "lines": [
+        278,
+        287
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Also check for temporal leakage: using future data to predict the past. Sort by timestamp before splitting.</p>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Wrong Device</h4>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tensors on different devices (CPU vs GPU) cause runtime errors. But sometimes a tensor silently stays on CPU while everything else is on GPU, and training just runs slowly.</p>",
+      "lines": [
+        293,
+        293
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def check_devices(model, *tensors):\n    model_device = next(model.parameters()).device\n    print(f&quot;Model device: {model_device}&quot;)\n    for i, t in enumerate(tensors):\n        if t.device != model_device:\n            print(f&quot;  WARNING: tensor {i} on {t.device}, model on {model_device}&quot;)\n</code></pre>",
+      "lines": [
+        295,
+        302
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 8: TensorBoard Basics</h3>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>TensorBoard shows you what's happening inside training over time.</p>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install tensorboard\n</code></pre>",
+      "lines": [
+        308,
+        310
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.utils.tensorboard import SummaryWriter\n\nwriter = SummaryWriter(&quot;runs/experiment_1&quot;)\n\nfor step in range(num_steps):\n    loss = train_step(model, batch)\n\n    writer.add_scalar(&quot;loss/train&quot;, loss.item(), step)\n    writer.add_scalar(&quot;lr&quot;, optimizer.param_groups[0][&quot;lr&quot;], step)\n\n    if step % 100 == 0:\n        for name, param in model.named_parameters():\n            writer.add_histogram(f&quot;weights/{name}&quot;, param, step)\n            if param.grad is not None:\n                writer.add_histogram(f&quot;grads/{name}&quot;, param.grad, step)\n\nwriter.close()\n</code></pre>",
+      "lines": [
+        312,
+        330
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Launch it:</p>",
+      "lines": [
+        332,
+        332
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>tensorboard --logdir=runs\n</code></pre>",
+      "lines": [
+        334,
+        336
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>What to look for:</p>",
+      "lines": [
+        338,
+        338
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Loss not decreasing</strong>: Learning rate too low, or model architecture issue</li></ul>",
+      "lines": [
+        340,
+        340
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Loss oscillating wildly</strong>: Learning rate too high</li></ul>",
+      "lines": [
+        341,
+        341
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Loss goes to NaN</strong>: Numerical instability (see NaN section above)</li></ul>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Train loss decreasing, val loss increasing</strong>: Overfitting</li></ul>",
+      "lines": [
+        343,
+        343
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Weight histograms collapsing to zero</strong>: Vanishing gradients</li></ul>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gradient histograms exploding</strong>: Need gradient clipping</li></ul>",
+      "lines": [
+        345,
+        345
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Part 9: VS Code Debugger</h3>",
+      "lines": [
+        347,
+        347
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For interactive debugging, configure VS Code with a <code>launch.json</code>:</p>",
+      "lines": [
+        349,
+        349
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n    &quot;version&quot;: &quot;0.2.0&quot;,\n    &quot;configurations&quot;: [\n        {\n            &quot;name&quot;: &quot;Debug Training&quot;,\n            &quot;type&quot;: &quot;debugpy&quot;,\n            &quot;request&quot;: &quot;launch&quot;,\n            &quot;program&quot;: &quot;${file}&quot;,\n            &quot;console&quot;: &quot;integratedTerminal&quot;,\n            &quot;justMyCode&quot;: false\n        }\n    ]\n}\n</code></pre>",
+      "lines": [
+        351,
+        365
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Set breakpoints by clicking the gutter. Use the Variables pane to inspect tensor properties. The Debug Console lets you run arbitrary Python expressions mid-execution.</p>",
+      "lines": [
+        367,
+        367
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Useful for stepping through data preprocessing pipelines where you want to see each transformation.</p>",
+      "lines": [
+        369,
+        369
+      ]
+    }
+  ]
+}

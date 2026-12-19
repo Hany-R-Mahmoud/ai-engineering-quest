@@ -1,0 +1,31 @@
+{
+  "id": "p07-U062",
+  "heading": "Use It",
+  "header": "<p>An image is a grid of patches. A sentence is a grid of tokens. The same transformer eats both.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 4 · 03 (CNNs), Phase 4 · 14 (Vision Transformers intro)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import ViTImageProcessor, ViTModel\nimport torch\nfrom PIL import Image\n\nprocessor = ViTImageProcessor.from_pretrained(&quot;google/vit-base-patch16-224-in21k&quot;)\nmodel = ViTModel.from_pretrained(&quot;google/vit-base-patch16-224-in21k&quot;)\n\nimg = Image.open(&quot;cat.jpg&quot;)\ninputs = processor(img, return_tensors=&quot;pt&quot;)\nout = model(**inputs).last_hidden_state   # (1, 197, 768): [CLS] + 196 patches\ncls_emb = out[:, 0]                       # image representation\n</code></pre>",
+      "lines": [
+        109,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>DINOv2 embeddings are the 2026 default for image features.</strong> Freeze the backbone, train a tiny head. Works for classification, retrieval, detection, captioning. Meta's DINOv2 checkpoints outperform CLIP on every non-text vision task.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Patch-size picking.</strong> Small models use 16×16 (ViT-B/16). Dense prediction (segmentation) uses 8×8 or 14×14 (SAM, DINOv2). Very large models use 14×14.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    }
+  ]
+}

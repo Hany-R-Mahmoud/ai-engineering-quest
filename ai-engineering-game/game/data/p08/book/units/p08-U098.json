@@ -1,0 +1,47 @@
+{
+  "id": "p08-U098",
+  "heading": "Production note: video latents are a memory-bandwidth problem",
+  "header": "<p>An image is a 2-D tensor. A video is a 3-D one. The theory is the same; the compute is 10-100x harder. OpenAI's Sora (Feb 2024) proved it was possible. By 2026 Veo 2, Kling 1.5, Runway Gen-3, Pika 2.0, and WAN 2.2 ship production video from text at 1080p — and the open-weights stack (CogVideoX, HunyuanVideo, Mochi-1, WAN 2.2) is 12 months behind.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 7 · 09 (ViT), Phase 8 · 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A 10-second 1080p clip at 24 fps is 240 frames × 1920 × 1080 × 3 ≈ 1.5 GB of raw pixels. After a 4× video VAE compression (<code>2 × spatial × 2 × temporal</code>) the latent is ~100 MB per request. Run this through a spatiotemporal DiT for 30 steps at batch 1 and you are moving ~3 GB/step through HBM — memory bandwidth, not FLOPs, is the bottleneck.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three production knobs, all straight from production-inference literature inference chapter:</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TP across the DiT.</strong> Text-to-video models are routinely ≥10B params. TP=4 across 4 H100s is standard; PP=2 × TP=2 for 405B-class models. Latency per step drops roughly linearly with TP up to the all-reduce wall.</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Frame batching = continuous batching.</strong> At generation time, video is conceptually a batch of frames linked by attention. Continuous batching (in-flight scheduling) applies: start rendering frame <code>t+1</code> while frame <code>t-1</code> is being returned, if the model architecture allows sliding-window generation.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Clip-level prefill cache.</strong> For image-to-video, the first-frame conditioning is analogous to an LLM's prompt prefill: compute it once, reuse across the temporal decoder passes. This is effectively a KV-cache for video.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    }
+  ]
+}

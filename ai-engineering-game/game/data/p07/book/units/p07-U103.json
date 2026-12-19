@@ -1,0 +1,127 @@
+{
+  "id": "p07-U103",
+  "heading": "Build It",
+  "header": "<p>Full attention is a circle. Every token sees every token, and memory pays the price. Three variants bend the shape of the circle and recover half the cost.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>, or its Rust port <code>code/main.rs</code>. To run the Rust version: <code>rustc --edition 2021 -O code/main.rs -o /tmp/lesson &amp;&amp; /tmp/lesson</code>. We implement a causal mask comparator that shows full, SWA, local+strided, and differential attention side by side on a toy sequence.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: full causal mask (baseline)</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def causal_mask(n):\n    return [[0.0 if j &lt;= i else float(&quot;-inf&quot;) for j in range(n)] for i in range(n)]\n</code></pre>",
+      "lines": [
+        97,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Baseline from Lesson 07. Lower triangular; zero weight above the diagonal.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: sliding window causal mask</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def swa_mask(n, window):\n    M = [[float(&quot;-inf&quot;)] * n for _ in range(n)]\n    for i in range(n):\n        lo = max(0, i - window + 1)\n        for j in range(lo, i + 1):\n            M[i][j] = 0.0\n    return M\n</code></pre>",
+      "lines": [
+        106,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One parameter — <code>window</code>. For <code>window &gt;= n</code>, you recover full causal attention. For <code>window = 1</code>, each token attends only to itself.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: local + strided sparse mask</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def strided_mask(n, window, stride):\n    M = [[float(&quot;-inf&quot;)] * n for _ in range(n)]\n    for i in range(n):\n        lo = max(0, i - window + 1)\n        for j in range(lo, i + 1):\n            M[i][j] = 0.0\n        for j in range(0, i + 1, stride):\n            M[i][j] = 0.0\n    return M\n</code></pre>",
+      "lines": [
+        120,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dense local window plus every <code>stride</code>-th token back to the start of the sequence. Receptive field grows in log steps with additional layers.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: differential attention</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def diff_attention(Q1, K1, Q2, K2, V, lam):\n    A1 = softmax_causal(Q1 @ K1.T / sqrt_d)\n    A2 = softmax_causal(Q2 @ K2.T / sqrt_d)\n    return (A1 - lam * A2) @ V\n</code></pre>",
+      "lines": [
+        136,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two attention passes, subtract with a learned mixing coefficient. In the code we compare the attention-sink heatmap of single vs differential and watch the sink collapse.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: KV cache sizes</h3>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print the cache size per layer at <math><mrow><mi>N</mi><mo>=</mo><mn>131072</mn></mrow></math> for each variant. SWA and sparse variants drop by 10–100×. Differential doubles. Pay your memory bill consciously.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    }
+  ]
+}

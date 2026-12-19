@@ -1,0 +1,87 @@
+{
+  "id": "p13-U113",
+  "heading": "Poll with `tasks/get`",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The client asks for a current snapshot:</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>POST /mcp HTTP/1.1\nContent-Type: application/json\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: tasks/get\nMcp-Name: tsk_786512e29e0d\n</code></pre>",
+      "lines": [
+        162,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 2,\n  &quot;method&quot;: &quot;tasks/get&quot;,\n  &quot;params&quot;: {\n    &quot;taskId&quot;: &quot;tsk_786512e29e0d&quot;,\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {\n        &quot;extensions&quot;: {\n          &quot;io.modelcontextprotocol/tasks&quot;: {}\n        }\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        170,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>tasks/get</code> itself completed, so its result always has <code>resultType: &quot;complete&quot;</code>. The nested task can still have <code>status: &quot;working&quot;</code> or <code>status: &quot;input_required&quot;</code>.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This distinction prevents a common parser bug:</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>result.resultType = complete    means the tasks/get RPC finished\nresult.status = working        means the represented job is still running\n</code></pre>",
+      "lines": [
+        193,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There is no <code>tasks/result</code> call. When the task completes, the next <code>tasks/get</code> response inlines the original <code>CallToolResult</code> under <code>result</code>:</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;resultType&quot;: &quot;complete&quot;,\n  &quot;taskId&quot;: &quot;tsk_786512e29e0d&quot;,\n  &quot;status&quot;: &quot;completed&quot;,\n  &quot;createdAt&quot;: &quot;2026-08-21T10:30:00Z&quot;,\n  &quot;lastUpdatedAt&quot;: &quot;2026-08-21T10:34:12Z&quot;,\n  &quot;ttlMs&quot;: 900000,\n  &quot;result&quot;: {\n    &quot;resultType&quot;: &quot;complete&quot;,\n    &quot;content&quot;: [\n      {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;Generated large report with approved outline.&quot;}\n    ],\n    &quot;structuredContent&quot;: {&quot;size&quot;: &quot;large&quot;, &quot;approved&quot;: true},\n    &quot;isError&quot;: false,\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/serverInfo&quot;: {\n        &quot;name&quot;: &quot;tasks-demo&quot;,\n        &quot;version&quot;: &quot;1.0.0&quot;\n      }\n    }\n  },\n  &quot;_meta&quot;: {\n    &quot;io.modelcontextprotocol/serverInfo&quot;: {\n      &quot;name&quot;: &quot;tasks-demo&quot;,\n      &quot;version&quot;: &quot;1.0.0&quot;\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        200,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The outer <code>resultType</code> says the <code>tasks/get</code> RPC completed. The nested <code>result.resultType</code> says the original tool call completed. That nested discriminator is required. The nested <code>CallToolResult</code> SHOULD also carry its own <code>io.modelcontextprotocol/serverInfo</code>; this lesson includes it instead of storing an untyped payload.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There is no <code>tasks/list</code>. Sessionless servers cannot safely infer which tasks belong in a connection-scoped list. Applications that need history should expose an authorized domain tool with explicit filters and ownership rules.</p>",
+      "lines": [
+        233,
+        233
+      ]
+    }
+  ]
+}

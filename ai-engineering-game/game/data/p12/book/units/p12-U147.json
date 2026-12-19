@@ -1,0 +1,232 @@
+{
+  "id": "p12-U147",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Whisper (Radford et al., December 2022) settled speech recognition — 680k hours of weakly-supervised multilingual speech, a simple encoder-decoder transformer, a benchmark that made every subsequent ASR release cite it. But recognition is not reasoning. Asking &quot;what instruments are in this recording&quot; or &quot;what emotion is the speaker expressing&quot; or &quot;what happened at minute 3&quot; requires audio understanding, not transcription. Qwen-Audio, SALMONN, LTU, and NVIDIA's Audio Flamingo 3 (AF3, July 2025) progressively built that stack: keep Whisper-class encoders, bolt on Q-formers, train on audio-text instruction data, add chain-of-thought reasoning. This lesson walks the arc.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, log-Mel spectrogram + audio Q-former skeleton), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 (Speech and Audio), Phase 12 · 03 (Q-Former)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The arc — SALMONN, Qwen-Audio, AF3</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SALMONN (Tang et al., 2023): Whisper + BEATs + Q-former + LLaMA. The first open audio-LLM with serious reasoning ability. Benchmarks on MMAU show ~0.55 composite.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Qwen-Audio (Chu et al., 2023): similar architecture, trained on a richer dataset, tuned for multi-turn dialogue. MMAU ~0.60.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LTU — Listen, Think, Understand (Gong et al., 2023): explicit reasoning data, focus on chain-of-thought over audio clips. Smaller but more focused.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Audio Flamingo 3 (Goel et al., July 2025): the current open SOTA. 7B LLM backbone (Qwen2.5-7B), an AF-Whisper audio encoder built from Whisper-large-v3, small adaptor layers into the LLM, training on 1M+ audio-text instruction pairs. MMAU 0.72, matches proprietary frontier on some sub-tasks.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AF3 also introduces on-demand chain-of-thought for audio: the model can optionally emit thinking tokens (&quot;let me identify the instruments first: ...&quot;) before the final answer. Accuracy on complex reasoning tasks lifts 3-5 points when thinking is enabled.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cascaded vs end-to-end</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cascaded pipeline:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Whisper transcribes audio → text.</li></ol>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>LLM reasons over text.</li></ol>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Works perfectly for &quot;summarize this podcast.&quot; Fails for:</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;What's the mood of this song?&quot; — mood is in the sound, not words.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;Who is speaking, Alice or Bob?&quot; — requires speaker identification.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;At what second does the explosion happen?&quot; — temporal grounding lost in text.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;Is this real or generated audio?&quot; — deepfake detection needs acoustic features.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>End-to-end preserves acoustic signal. Qwen-Audio and AF3 handle music, environment, and emotion natively.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 production recipe</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a new audio-understanding product:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cascaded if: transcription is the goal, no music, no emotion inference.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>AF3 / Qwen-Audio-family if: music, emotion, multi-speaker, or complex audio reasoning.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cascaded is cheaper and simpler. End-to-end is more capable.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MMAU — the audio reasoning benchmark</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MMAU (Massive Multimodal Audio Understanding) is the 2024-2025 audio reasoning benchmark:</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>10,000 audio-text QA pairs across speech, music, environmental sounds.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Covers classification, temporal reasoning, causal reasoning, open-ended QA.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tests what cascaded pipelines systematically miss.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Open SOTA (AF3) at 0.72; proprietary frontier ~0.78 (Gemini 2.5 Pro, Claude Opus 4.7). The gap is smaller than VideoMME's open-vs-closed delta, indicating audio-LLMs are maturing.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-19/p12-U147--audio-text-ctc.webp\" width=\"1280\" height=\"800\" alt=\"audio-text-ctc\" loading=\"lazy\"><figcaption>audio-text-ctc</figcaption></figure>",
+      "lines": [
+        111,
+        113
+      ],
+      "asset": "book/assets/p12-19/p12-U147--audio-text-ctc.webp"
+    }
+  ]
+}

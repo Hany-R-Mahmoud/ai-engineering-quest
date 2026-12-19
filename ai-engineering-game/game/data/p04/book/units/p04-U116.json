@@ -1,0 +1,304 @@
+{
+  "id": "p04-U116",
+  "heading": "The Concept",
+  "header": "<p>Edge inference is the discipline of getting a 90%-accurate model to run at 30 fps on a device with 2 GB of RAM. Every percentage point of accuracy is traded against milliseconds of latency.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 04 (Image Classification), Phase 10 Lesson 11 (Quantization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The three budgets</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    M[&quot;Model&quot;] --&gt; LAT[&quot;Latency&lt;br/&gt;ms per image&quot;]\n    M --&gt; MEM[&quot;Memory&lt;br/&gt;peak MB&quot;]\n    M --&gt; PWR[&quot;Power&lt;br/&gt;mJ per inference&quot;]\n\n    LAT --&gt; SHIP[&quot;Ship / no-ship&lt;br/&gt;decision&quot;]\n    MEM --&gt; SHIP\n    PWR --&gt; SHIP\n\n    style LAT fill:#fecaca,stroke:#dc2626\n    style MEM fill:#fef3c7,stroke:#d97706\n    style PWR fill:#dbeafe,stroke:#2563eb\n</code></pre>",
+      "lines": [
+        29,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Latency</strong>: p50, p95, p99. Reporting only p50 (or the mean) hides tail behaviour that matters for real-time systems.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Peak memory</strong>: the maximum the device ever sees, not the steady-state average. Matters because OOMs are fatal on embedded targets.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Power / energy</strong>: millijoules per inference on a battery-powered device. Often proxied by CPU/GPU utilisation * time.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A table of (model, latency, memory, accuracy) is what an edge decision is made from. Every cell is measured on the target device, not the workstation.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Measurement discipline</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three rules that every edge profile should follow:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Warm up</strong> the model with 5-10 dummy forward passes before measuring. Cold caches and JIT compilation produce unrepresentative first numbers.</li></ol>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Synchronise</strong> GPU workloads with <code>torch.cuda.synchronize()</code> before and after the timed block. Without this you measure kernel dispatch, not kernel execution.</li></ol>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Fix input sizes</strong> to the production resolution. Latency on 224x224 is not latency on 512x512.</li></ol>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>FLOPs as a proxy</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FLOPs (floating-point operations per inference) is a cheap, device-independent proxy for latency. Useful for architecture comparison, misleading as absolute wall-clock. A model with 10% more FLOPs can be 2x faster in practice because it uses hardware-friendly ops (depthwise convs compile well, large 7x7 convs do not).</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule: use FLOPs for architecture search, use on-device latency for deployment decisions.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Quantisation in one paragraph</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace FP32 weights and activations with INT8. Model size drops 4x, memory bandwidth drops 4x, compute drops 2-4x on hardware that has INT8 kernels (every modern mobile SoC, every NVIDIA GPU with Tensor Cores). Accuracy loss on vision tasks is typically 0.1-1 percentage points with post-training static quantisation.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Types:</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dynamic</strong> — quantise weights to INT8, activations computed in FP. Easy, small speedup.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Static (post-training)</strong> — quantise weights + calibrate activation ranges on a small calibration set. Much faster than dynamic.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Quantisation-aware training (QAT)</strong> — simulate quantisation during training so the model learns around it. Best accuracy, needs labelled data.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For vision, post-training static quantisation gives 95% of the benefit with 5% of the effort. Use QAT only when accuracy loss from PTQ is unacceptable.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Pruning and distillation</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pruning</strong> — remove unimportant weights (magnitude-based) or channels (structured). Works well on overparameterised models; less useful on already-compact architectures.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Distillation</strong> — train a small student to mimic a large teacher's logits. Often recovers most of the accuracy lost by shrinking the model. Standard for production edge models.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The inference runtimes</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>PyTorch eager</strong> — slow, not for deployment. Use for development only.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TorchScript</strong> — legacy. Superseded by <code>torch.compile</code> and ONNX export.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ONNX Runtime</strong> — the neutral runtime. CPU, CUDA, CoreML, TensorRT, OpenVINO all have ONNX providers. Start here.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TensorRT</strong> — NVIDIA's compiler. Best latency on NVIDIA GPUs (workstation and Jetson). Integrates with ONNX Runtime or standalone.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Core ML</strong> — Apple's runtime for iOS/macOS. Needs <code>.mlmodel</code> or <code>.mlpackage</code>.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TFLite</strong> — Google's runtime for Android/ARM. Needs <code>.tflite</code>.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenVINO</strong> — Intel's runtime for CPU/VPU. Needs <code>.xml</code> + <code>.bin</code>.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice: export PyTorch -&gt; ONNX -&gt; pick the runtime for the target. ONNX is the lingua franca.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Edge architecture picker</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Budget</th>\n<th>Model</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>&lt; 3M params</td>\n<td>MobileNetV3-Small</td>\n<td>Compiles everywhere, good baseline</td>\n</tr>\n<tr>\n<td>3-10M</td>\n<td>EfficientNet-Lite-B0</td>\n<td>Best accuracy per param on TFLite</td>\n</tr>\n<tr>\n<td>10-20M</td>\n<td>ConvNeXt-Tiny</td>\n<td>Best accuracy-per-param, CPU-friendly</td>\n</tr>\n<tr>\n<td>20-30M</td>\n<td>MobileViT-S or EfficientViT</td>\n<td>Transformer with ImageNet accuracy</td>\n</tr>\n<tr>\n<td>30-80M</td>\n<td>Swin-V2-Tiny</td>\n<td>If stack supports window attention</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        95,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Quantise all of these to INT8 unless you have a specific reason not to.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-15/p04-U116--cnn-param-count.webp\" width=\"1280\" height=\"800\" alt=\"cnn-param-count\" loading=\"lazy\"><figcaption>cnn-param-count</figcaption></figure>",
+      "lines": [
+        105,
+        107
+      ],
+      "asset": "book/assets/p04-15/p04-U116--cnn-param-count.webp"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "p07-U018",
+  "heading": "The Concept",
+  "header": "<p>One attention head learns one relation at a time. Eight heads learn eight. Heads are free. Take more of them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-03/multi-head-attention.svg\" width=\"900\" height=\"520\" alt=\"Multi-head attention splits, attends, concatenates\" loading=\"lazy\"><figcaption>Multi-head attention splits, attends, concatenates</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p07-03/multi-head-attention.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Split.</strong> Take <code>X</code> of shape <code>(N, d_model)</code>. Project to Q, K, V each of shape <code>(N, d_model)</code>. Reshape to <code>(N, n_heads, d_head)</code> where <math><mrow><msub><mi>d</mi><mtext>head</mtext></msub><mo>=</mo><msub><mi>d</mi><mtext>model</mtext></msub><mi>/</mi><msub><mi>n</mi><mtext>heads</mtext></msub></mrow></math>. Transpose to <code>(n_heads, N, d_head)</code>.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Attend in parallel.</strong> Run scaled dot-product attention inside each head. Each head produces <code>(N, d_head)</code>. The heads operate on different subspaces of the embedding and never talk during the attention computation itself.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Concatenate and project.</strong> Stack heads back to <code>(N, d_model)</code> and multiply by a learned output matrix <code>W_o</code> of shape <code>(d_model, d_model)</code>. <code>W_o</code> is where heads get to mix.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it works.</strong> Each head can specialize without competing with the others for representational budget. Probing studies from 2019–2024 show distinct head roles: positional heads, head that attends to the previous token, copy heads, named-entity heads, induction heads (which underlie in-context learning).</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The 2026 lineage of variations:</strong></p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Q heads</th>\n<th>K/V heads</th>\n<th>Used by</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Multi-head (MHA)</td>\n<td>N</td>\n<td>N</td>\n<td>GPT-2, BERT, T5</td>\n</tr>\n<tr>\n<td>Multi-query (MQA)</td>\n<td>N</td>\n<td>1</td>\n<td>PaLM, Falcon</td>\n</tr>\n<tr>\n<td>Grouped-query (GQA)</td>\n<td>N</td>\n<td>G (e.g. N/8)</td>\n<td>Llama 2 70B, Llama 3+, Qwen 2+, Mistral</td>\n</tr>\n<tr>\n<td>Multi-head latent (MLA)</td>\n<td>N</td>\n<td>compressed to low-rank</td>\n<td>DeepSeek-V2, V3</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        32,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GQA is the modern default because it cuts KV-cache memory by a factor of <math><mrow><mi>N</mi><mi>/</mi><mi>G</mi></mrow></math> while keeping nearly full quality. MLA goes further by compressing K/V into a latent space, then projecting back at compute time — costs FLOPs, saves a lot more memory.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-03/multi-head-attention.svg\" width=\"900\" height=\"520\" alt=\"Multi-head attention splits, attends, concatenates\" loading=\"lazy\"><figcaption>Multi-head attention splits, attends, concatenates</figcaption></figure>",
+      "lines": [
+        41,
+        43
+      ],
+      "asset": "book/assets/p07-03/multi-head-attention.svg"
+    }
+  ]
+}

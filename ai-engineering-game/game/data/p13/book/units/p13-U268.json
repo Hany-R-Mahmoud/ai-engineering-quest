@@ -1,0 +1,79 @@
+{
+  "id": "p13-U268",
+  "heading": "Timeouts Need Two Clocks",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A single inactivity timer is not enough.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use two limits:</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Idle timeout.</strong> How long the request may produce no useful activity.</li></ol>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Maximum timeout.</strong> The absolute wall-clock budget from request start.</li></ol>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Progress may reset the idle clock. It must never remove the maximum deadline.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>start: 0 ms\nprogress: 400 ms\nprogress: 800 ms\nprogress: 1200 ms\nidle timeout: 500 ms\nmaximum timeout: 2000 ms\n</code></pre>",
+      "lines": [
+        121,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At 1500 ms, the request is still active because the latest progress is only 300 ms old. At 2000 ms, the maximum deadline cancels it even if another progress event arrived at 1999 ms.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Progress is optional. A server can accept a progress token and emit no updates. Never turn the presence of a token into an infinite timeout.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCP progress values must increase. Notifications stop after completion or cancellation. Rate-limit progress so a fast worker cannot flood the transport.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    }
+  ]
+}

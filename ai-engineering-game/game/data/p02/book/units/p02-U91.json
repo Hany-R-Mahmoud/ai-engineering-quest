@@ -1,0 +1,191 @@
+{
+  "id": "p02-U91",
+  "heading": "Use It",
+  "header": "<p>Hyperparameters are the knobs you turn before training starts. Turning them well is the difference between a mediocre model and a great one.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 11 (Ensemble Methods)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Optuna in Practice</h3>",
+      "lines": [
+        423,
+        423
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Optuna is the recommended library for serious hyperparameter tuning. It supports pruning, distributed search, and visualization out of the box.</p>",
+      "lines": [
+        425,
+        425
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import optuna\n\ndef objective(trial):\n    lr = trial.suggest_float(&quot;learning_rate&quot;, 1e-4, 1e-1, log=True)\n    n_est = trial.suggest_int(&quot;n_estimators&quot;, 50, 500)\n    max_depth = trial.suggest_int(&quot;max_depth&quot;, 2, 10)\n\n    model = GradientBoostingRegressor(\n        learning_rate=lr,\n        n_estimators=n_est,\n        max_depth=max_depth,\n    )\n    model.fit(X_train, y_train)\n    return mean_squared_error(y_val, model.predict(X_val))\n\nstudy = optuna.create_study(direction=&quot;minimize&quot;)\nstudy.optimize(objective, n_trials=100)\n\nprint(f&quot;Best params: {study.best_params}&quot;)\nprint(f&quot;Best MSE: {study.best_value:.4f}&quot;)\n</code></pre>",
+      "lines": [
+        427,
+        448
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key Optuna features:</p>",
+      "lines": [
+        450,
+        450
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>suggest_float(..., log=True)</code> for parameters best searched on log scale (learning rate, regularization)</li></ul>",
+      "lines": [
+        451,
+        451
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>suggest_int</code> for integer parameters</li></ul>",
+      "lines": [
+        452,
+        452
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>suggest_categorical</code> for discrete choices</li></ul>",
+      "lines": [
+        453,
+        453
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Built-in MedianPruner for early stopping of bad trials</li></ul>",
+      "lines": [
+        454,
+        454
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>study.trials_dataframe()</code> for analysis</li></ul>",
+      "lines": [
+        455,
+        455
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Optuna with Pruning</h3>",
+      "lines": [
+        457,
+        457
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pruning stops unpromising trials early, saving massive compute. Here is the pattern:</p>",
+      "lines": [
+        459,
+        459
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import optuna\nfrom sklearn.model_selection import cross_val_score\n\ndef objective(trial):\n    params = {\n        &quot;learning_rate&quot;: trial.suggest_float(&quot;lr&quot;, 1e-4, 0.5, log=True),\n        &quot;max_depth&quot;: trial.suggest_int(&quot;max_depth&quot;, 2, 10),\n        &quot;n_estimators&quot;: trial.suggest_int(&quot;n_estimators&quot;, 50, 500),\n        &quot;subsample&quot;: trial.suggest_float(&quot;subsample&quot;, 0.5, 1.0),\n    }\n\n    model = GradientBoostingRegressor(**params)\n    scores = cross_val_score(model, X_train, y_train, cv=3,\n                             scoring=&quot;neg_mean_squared_error&quot;)\n    mean_score = -scores.mean()\n\n    trial.report(mean_score, step=0)\n    if trial.should_prune():\n        raise optuna.TrialPruned()\n\n    return mean_score\n\npruner = optuna.pruners.MedianPruner(n_startup_trials=10, n_warmup_steps=5)\nstudy = optuna.create_study(direction=&quot;minimize&quot;, pruner=pruner)\nstudy.optimize(objective, n_trials=200)\n</code></pre>",
+      "lines": [
+        461,
+        487
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>MedianPruner</code> stops a trial if its intermediate value is worse than the median of all completed trials at the same step. Pruning requires calling <code>trial.report()</code> to report intermediate metrics and <code>trial.should_prune()</code> to check whether the trial should be stopped. The <code>n_startup_trials=10</code> ensures at least 10 trials complete fully before pruning kicks in. This typically saves 40-60% of total compute.</p>",
+      "lines": [
+        489,
+        489
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>sklearn's Built-in Tuners</h3>",
+      "lines": [
+        491,
+        491
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For quick experiments, sklearn provides <code>GridSearchCV</code>, <code>RandomizedSearchCV</code>, and <code>HalvingRandomSearchCV</code>:</p>",
+      "lines": [
+        493,
+        493
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import RandomizedSearchCV\nfrom scipy.stats import loguniform, randint\n\nparam_dist = {\n    &quot;learning_rate&quot;: loguniform(1e-4, 0.5),\n    &quot;max_depth&quot;: randint(2, 10),\n    &quot;n_estimators&quot;: randint(50, 500),\n}\n\nsearch = RandomizedSearchCV(\n    GradientBoostingRegressor(),\n    param_dist,\n    n_iter=100,\n    cv=5,\n    scoring=&quot;neg_mean_squared_error&quot;,\n    random_state=42,\n    n_jobs=-1,\n)\nsearch.fit(X_train, y_train)\nprint(f&quot;Best params: {search.best_params_}&quot;)\nprint(f&quot;Best CV MSE: {-search.best_score_:.4f}&quot;)\n</code></pre>",
+      "lines": [
+        495,
+        517
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use <code>loguniform</code> from scipy for learning rate and regularization. Use <code>randint</code> for integer hyperparameters. The <code>n_jobs=-1</code> flag parallelizes across all CPU cores.</p>",
+      "lines": [
+        519,
+        519
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common Mistakes in Hyperparameter Tuning</h3>",
+      "lines": [
+        521,
+        521
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Data leakage through preprocessing.</strong> If you fit a scaler on the full dataset before cross-validation, information from the validation fold leaks into training. Always put preprocessing inside a <code>Pipeline</code> so it is fit only on the training fold.</p>",
+      "lines": [
+        523,
+        523
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Overfitting to the validation set.</strong> Running thousands of trials effectively trains on the validation set. Use nested cross-validation for final performance estimates, or hold out a separate test set that you never touch during tuning.</p>",
+      "lines": [
+        525,
+        525
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Searching too narrow a range.</strong> If your best value is at the boundary of your search space, you have not searched widely enough. The optimal value might be outside your range. Always check if the best parameters are at the edges.</p>",
+      "lines": [
+        527,
+        527
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Ignoring interaction effects.</strong> Learning rate and number of estimators interact strongly in boosting. A low learning rate needs more estimators. Tuning them independently gives worse results than tuning them together.</p>",
+      "lines": [
+        529,
+        529
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Not using early stopping for iterative models.</strong> For gradient boosting and neural networks, set n_estimators or epochs to a high value and use early stopping. This is strictly better than tuning the number of iterations as a hyperparameter.</p>",
+      "lines": [
+        531,
+        531
+      ]
+    }
+  ]
+}

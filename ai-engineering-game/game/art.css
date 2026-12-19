@@ -1,0 +1,70 @@
+/* spec8-art: the area and part opening card (room-open.js). The picture keeps its 4:3 file ratio and is fitted by CSS only; the card scrolls rather than hide its text or Continue on a short screen. */
+.sheet.opening { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.openart { background: var(--muted); }
+@media (max-width: 600px) and (min-height: 561px) {
+  .sheet.opening.area-placeholder .opentext { padding-top: 32px; padding-bottom: 20px; }
+}
+@media (max-height: 560px) { .openart { max-height: 36dvh; } }
+
+/* The Clerk's portrait is still. Rulings swap the pose, tint and symbol. */
+.cwin .clerk { transform-origin: 50% 100%; }
+.cwin.mood-wrong { background: var(--pink-tint); }
+.cwin.mood-win { background: var(--mint-tint); }
+.cwin.mood-wrong .clerk, .clerkrule.mood-wrong .clerk { transform: translateX(-4px) rotate(-4deg); }
+.cwin.mood-win .clerk, .clerkrule.mood-win .clerk { transform: scale(1.03); }
+.cwin.mood-wrong::after, .cwin.mood-win::after, .clerkrule::after { content: "!"; content: "!" / ""; position: absolute; z-index: 2; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; border: var(--bw) solid var(--fg); border-radius: 50%; background: var(--pink); color: var(--fg); box-shadow: var(--shadow-sm); font: 500 var(--fs-lg)/1 var(--font-head); }
+.cwin.mood-win::after, .clerkrule.mood-win::after { content: "\2605"; content: "\2605" / ""; background: var(--amber); }
+.clerkrule { position: relative; width: 128px; height: 150px; margin: 0 0 14px; overflow: hidden; background: var(--white); border: var(--bw) solid var(--fg); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-pop); }
+.clerkrule.mood-wrong { background: var(--pink-tint); }
+.clerkrule.mood-win { background: var(--mint-tint); }
+.clerkrule .clerk { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 112px; height: 148px; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; }
+.clerkrule::after { top: 6px; right: 6px; width: 38px; height: 38px; font-size: var(--fs-md); }
+.sheet.ruling .page { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; align-content: start; }
+.sheet.ruling .page > * { grid-column: 1 / -1; }
+.sheet.ruling .page > h2 { grid-column: 1; align-self: center; }
+.sheet.ruling .page > .clerkrule { grid-column: 2; grid-row: 1; margin: 0; }
+@keyframes ruletext { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .title .go { animation: target-pulse 1s ease-in-out infinite; } /* box-shadow only (style.css), so the click target never moves */
+  .sheet.ruling .page > :not(.clerkrule) { animation: ruletext .25s ease .25s both; } /* the Clerk answers first, then the words */
+}
+/* lab: the Clerk's note and the tube fill the band beside the portrait */
+@media (max-width: 600px) {
+  .cwin.mood-wrong::after, .cwin.mood-win::after { width: 34px; height: 34px; font-size: var(--fs-md); }
+  .clerkrule { width: 84px; height: 104px; margin: 0 0 8px; }
+  .clerkrule .clerk { width: 76px; height: 100px; }
+  .clerkrule::after { width: 30px; height: 30px; font-size: var(--fs-base); }
+}
+
+/* gentle motion: a panel eases in over .3 s; nothing loops (the lamp glow is in stage.js) */
+@keyframes sheetrise { from { opacity: 0; } } /* fade only: a slide would push bottom-pinned sheets past the viewport */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet:not(.ruling):not(.opening) { animation: sheetrise .3s ease both; }
+}
+
+/* The Clerk mascot (mascot.js): two 3x3 sheets, a square head-and-shoulders crop; a press gives a 420 ms squash */
+:is(.cwin, .clerkrule) .clerk.mascot { display: block; height: auto; aspect-ratio: 1; cursor: pointer; }
+/* the sheet cells keep a margin round the bust: fill the window's width and sink the faded shoulders under the sill */
+.cwin .clerk.mascot { left: 50%; right: auto; margin: 0; translate: -50% 0; width: auto; height: 108%; bottom: -15.5%; } /* sized by the window height so the bun keeps headroom in the wide desktop window; the faded shoulders sink under the sill */
+.clerkrule .clerk.mascot { width: 104%; bottom: -13%; }
+/* the sheets end in a hard cut 14.4% above their bottom edge: seat it on the frame's bottom edge; a tilt sinks it a little further so no corner lifts off */
+.cwin.mood-wrong .clerk.mascot, .clerkrule.mood-wrong .clerk.mascot { margin-bottom: -5px; }
+@media (max-width: 600px) {
+  /* a small badge in the corner so it never sits on her face */
+  .cwin.mood-wrong::after, .cwin.mood-win::after, .clerkrule::after { top: 3px; right: 3px; width: 22px; height: 22px; font-size: var(--fs-sm); }
+  .cwin .clerk.mascot { width: 100%; height: auto; bottom: -14.4%; }
+}
+.mascot-squash { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 78%; }
+.mascot-layer { position: absolute; inset: 0; background-size: 300% 300%; background-repeat: no-repeat; }
+.mascot-dir { background-image: url(art/clerk-directions.webp); }
+.mascot[data-pose="up-left"] .mascot-dir { scale: -1 1; }
+.mascot-rx { background-image: url(art/clerk-reactions.webp); }
+@keyframes mascotsquash-a { 0% { transform: scale(1, 1); animation-timing-function: ease-in; } 18% { transform: scale(1.10, .86); animation-timing-function: ease-out; } 45% { transform: scale(.95, 1.08); animation-timing-function: ease-in-out; } 72% { transform: scale(1.03, .97); animation-timing-function: ease-in-out; } 100% { transform: scale(1, 1); } }
+@keyframes mascotsquash-b { 0% { transform: scale(1, 1); animation-timing-function: ease-in; } 18% { transform: scale(1.10, .86); animation-timing-function: ease-out; } 45% { transform: scale(.95, 1.08); animation-timing-function: ease-in-out; } 72% { transform: scale(1.03, .97); animation-timing-function: ease-in-out; } 100% { transform: scale(1, 1); } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-nod="a"] .mascot-squash { animation: mascotsquash-a .42s linear; }
+  [data-nod="b"] .mascot-squash { animation: mascotsquash-b .42s linear; }
+}
+
+/* the step rail is a row of opaque tabs over the room art, not a strip across it (world coverage) */
+.rail { background: transparent; border-top: 0; }

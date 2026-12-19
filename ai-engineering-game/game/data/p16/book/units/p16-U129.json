@@ -1,0 +1,223 @@
+{
+  "id": "p16-U129",
+  "heading": "Concept",
+  "header": "<p>Park et al. 2023 (UIST '23, arXiv:2304.03442) populated <strong>Smallville</strong>, a sandbox of 25 agents, with a three-part architecture: <strong>memory stream</strong> (natural-language log), <strong>reflection</strong> (higher-level syntheses the agent generates about its own stream), and <strong>plan</strong> (day-level behavior, then sub-plans). The landmark result was the Valentine's Day party emergence: one agent seeded with &quot;wants to throw a Valentine's Day party,&quot; without further scripting, produced invitations spread through the population, coordinated dates, and the party happened — from 24 agents who started with no knowledge of it. Ablations show all three components are required for believability. The documented failures are spatial-norm errors (entering closed stores, sharing single-person bathrooms). This is the reference architecture for agent simulations and multi-agent social evaluation in 2026.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model), Phase 16 · 13 (Shared Memory)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The three components</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Memory stream.</strong> An append-only log of observations, actions, reflections, and plans. Each entry has a timestamp, a type, a description (natural language), and derived metadata: <strong>recency</strong>, <strong>importance</strong> (self-rated 1-10 by the agent), and <strong>relevance</strong> (cosine similarity to current query).</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[2026-02-14 09:12:03] observation: Isabella Rodriguez asked me if I like jazz\n[2026-02-14 09:14:22] reflection:   I enjoy long conversations about music\n[2026-02-14 10:05:00] plan:         Attend Isabella's Valentine's Day party tonight\n</code></pre>",
+      "lines": [
+        22,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Memory retrieval combines the three scores: <code>score = w_recency * e^(-decay * age) + w_importance * importance + w_relevance * cos_sim</code>. Top-k entries enter the current prompt.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Reflection.</strong> Periodically (every N memories or on important events), the agent generates higher-order syntheses from recent memories. Reflection entries go back into the stream and are retrievable like any other memory. This is how agents build &quot;understandings&quot; — the architecture's equivalent of long-term beliefs.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Plan.</strong> Top-down decomposition. First, a day-level plan in broad strokes (&quot;go to work, have dinner with Klaus&quot;). Then hour-level plans. Then action-level plans. Plans are revisable: when an observation contradicts a plan, the agent replans the affected segment.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why all three matter (ablation)</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Park et al. ran ablations dropping each of observation, reflection, and plan. Each ablation hurts believability:</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Without <strong>observation</strong> the agent misses context and acts on stale beliefs.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Without <strong>reflection</strong> the agent cannot form higher-order beliefs; interactions stay shallow.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Without <strong>plan</strong> behavior becomes reactive noise; goals dissipate.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Believability scores from human raters are highest with all three; dropping any one produces a measurable regression.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Valentine's Day emergence</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One agent, Isabella Rodriguez, is seeded with the goal &quot;wants to throw a Valentine's Day party at Hobbs Cafe on Feb 14 at 5pm.&quot; The 24 other agents receive no such seed. Over simulated days:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Isabella's plan includes inviting people.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Each invitation becomes an observation in a neighbor's memory stream.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>That neighbor's reflection generates beliefs: &quot;Isabella is throwing a party.&quot;</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>The neighbor's plan incorporates &quot;attend party on Feb 14.&quot;</li></ol>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Neighbors tell other neighbors. The invitation spreads without central coordination.</li></ol>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>At 5pm on Feb 14, several agents converge at Hobbs Cafe.</li></ol>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is emergence in the technical sense: system-level behavior (a party) arose from local interactions (bilateral invitations + individual planning) without a central orchestrator.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The documented failure modes</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Park et al. explicitly document:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Spatial norm errors.</strong> Agents walk into closed stores. Agents try to use the same single-person bathroom. Agents eat in rooms not intended for eating. The model does not infer social-physical norms from the environment alone.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Memory overflow.</strong> Deep simulation runs cause memory-retrieval cost to grow. Practical remedy: periodic memory compaction (summarize-and-prune) and decay on low-importance entries.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Reflection hallucination.</strong> Reflections can invent relationships that do not exist in the memory stream. Mitigation: include source memory ids in reflection prompts and verify at retrieval time.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are production-relevant failure modes: any 2026 agent simulation inherits them.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    }
+  ]
+}

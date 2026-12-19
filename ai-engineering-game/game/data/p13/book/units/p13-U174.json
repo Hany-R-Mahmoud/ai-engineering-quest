@@ -1,0 +1,392 @@
+{
+  "id": "p13-U174",
+  "heading": "The Concept",
+  "header": "<p>An agent calls five tools, three MCP servers, and two sub-agents. You need one trace across all of it. The OpenTelemetry GenAI semantic conventions (stable attributes in v1.37 and up) are the 2026 standard, natively supported by Datadog, Langfuse, Arize Phoenix, OpenLLMetry, and AgentOps. This lesson names the required attributes, walks the span hierarchy (agent → LLM → tool), and ships a stdlib span emitter you can plug into any OTel exporter.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, OTel span emitter), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 07 (MCP server), Phase 13 · 08 (MCP client)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Span hierarchy</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>agent.invoke_agent  (top, INTERNAL span)\n ├── llm.chat       (CLIENT span)\n ├── tool.execute   (INTERNAL)\n │    └── mcp.call  (CLIENT span)\n ├── llm.chat       (CLIENT span)\n └── subagent.invoke (INTERNAL)\n</code></pre>",
+      "lines": [
+        29,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The whole thing nests under one trace id. Span ids link the parent-child relationships.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Required attributes</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per the 2025-2026 semconv:</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.operation.name</code> — <code>&quot;chat&quot;</code>, <code>&quot;text_completion&quot;</code>, <code>&quot;embeddings&quot;</code>, <code>&quot;execute_tool&quot;</code>, <code>&quot;invoke_agent&quot;</code>.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.provider.name</code> — <code>&quot;openai&quot;</code>, <code>&quot;anthropic&quot;</code>, <code>&quot;google&quot;</code>, <code>&quot;azure_openai&quot;</code>.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.request.model</code> — requested model string (e.g. <code>&quot;gpt-4o-2024-08-06&quot;</code>).</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.response.model</code> — the model actually served.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.usage.input_tokens</code> / <code>gen_ai.usage.output_tokens</code>.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.response.id</code> — provider response id for correlation.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For tool spans:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.tool.name</code> — tool identifier.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.tool.call.id</code> — the specific call id.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.tool.description</code> — tool description (optional).</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For agent spans:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.agent.name</code> / <code>gen_ai.agent.id</code> / <code>gen_ai.agent.description</code>.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Span kinds</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>SpanKind.CLIENT</code> for calls crossing a process boundary (LLM provider, MCP server).</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>SpanKind.INTERNAL</code> for the agent's own loop steps and tool execution.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Opt-in content capture</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>By default, spans carry metrics and timing — not prompts or completions. Large payloads and PII are off by default. Set <code>OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental</code> and specific content-capture env vars to include content. Review carefully before enabling in prod.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Events on spans</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Token-level events can be added as span events:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.content.prompt</code> — input messages.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.content.completion</code> — output messages.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.content.tool_call</code> — tool call as recorded.</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Events time-order within a span for detailed replay.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Exporters</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OTel spans export to:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Jaeger / Tempo.</strong> OSS, on-prem.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Langfuse.</strong> LLM-observability-specific; visualizes token usage.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Arize Phoenix.</strong> Evals + tracing combined.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Datadog.</strong> Commercial; natively parses <code>gen_ai.*</code> attributes.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Honeycomb.</strong> Column-oriented; query-friendly.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All speak OTLP, the wire format. Your code does not care.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Propagation across MCP</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When an MCP client calls a server, inject the W3C traceparent header into the request. Streamable HTTP supports standard headers. Stdio does not carry HTTP headers natively; the spec's 2026 roadmap discusses adding a <code>_meta.traceparent</code> field on JSON-RPC calls.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Until that ships: include the traceparent in the <code>_meta</code> of every request manually. Server logs the trace id.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Metrics</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Alongside spans, the GenAI semconv defines metrics:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.client.token.usage</code> — histogram.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.client.operation.duration</code> — histogram.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.tool.execution.duration</code> — histogram.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use these for dashboards that do not need per-call detail.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AgentOps layer</h3>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AgentOps (founded 2024) specializes in GenAI observability. It wraps popular frameworks (LangGraph, Pydantic AI, CrewAI) to emit OTel spans automatically. Useful if your stack uses a supported framework; use manual instrumentation otherwise.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-20/otel-spans.svg\" width=\"960\" height=\"540\" alt=\"t3 span waterfall\" loading=\"lazy\"><figcaption>t3 span waterfall</figcaption></figure>",
+      "lines": [
+        112,
+        114
+      ],
+      "asset": "book/assets/p13-20/otel-spans.svg"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "p11-U021",
+  "heading": "Build It",
+  "header": "<p>Your LLM returns a string. Your application needs JSON. That gap has crashed more production systems than any model hallucination. Structured output is the bridge between natural language and typed data. Get it right and your LLM becomes a reliable API. Get it wrong and you're parsing free-text with regex at 3am.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-05 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: JSON Schema Validator</h3>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a validator from scratch that checks whether a Python object matches a JSON Schema. This is what runs on the output side to verify compliance.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import json\n\ndef validate_schema(data, schema):\n    errors = []\n    _validate(data, schema, &quot;&quot;, errors)\n    return errors\n\ndef _validate(data, schema, path, errors):\n    schema_type = schema.get(&quot;type&quot;)\n\n    if schema_type == &quot;object&quot;:\n        if not isinstance(data, dict):\n            errors.append(f&quot;{path}: expected object, got {type(data).__name__}&quot;)\n            return\n        for key in schema.get(&quot;required&quot;, []):\n            if key not in data:\n                errors.append(f&quot;{path}.{key}: required field missing&quot;)\n        properties = schema.get(&quot;properties&quot;, {})\n        for key, value in data.items():\n            if key in properties:\n                _validate(value, properties[key], f&quot;{path}.{key}&quot;, errors)\n\n    elif schema_type == &quot;array&quot;:\n        if not isinstance(data, list):\n            errors.append(f&quot;{path}: expected array, got {type(data).__name__}&quot;)\n            return\n        min_items = schema.get(&quot;minItems&quot;, 0)\n        max_items = schema.get(&quot;maxItems&quot;, float(&quot;inf&quot;))\n        if len(data) &lt; min_items:\n            errors.append(f&quot;{path}: array has {len(data)} items, minimum is {min_items}&quot;)\n        if len(data) &gt; max_items:\n            errors.append(f&quot;{path}: array has {len(data)} items, maximum is {max_items}&quot;)\n        items_schema = schema.get(&quot;items&quot;, {})\n        for i, item in enumerate(data):\n            _validate(item, items_schema, f&quot;{path}[{i}]&quot;, errors)\n\n    elif schema_type == &quot;string&quot;:\n        if not isinstance(data, str):\n            errors.append(f&quot;{path}: expected string, got {type(data).__name__}&quot;)\n            return\n        enum_values = schema.get(&quot;enum&quot;)\n        if enum_values and data not in enum_values:\n            errors.append(f&quot;{path}: '{data}' not in allowed values {enum_values}&quot;)\n\n    elif schema_type == &quot;number&quot;:\n        if not isinstance(data, (int, float)):\n            errors.append(f&quot;{path}: expected number, got {type(data).__name__}&quot;)\n            return\n        minimum = schema.get(&quot;minimum&quot;)\n        maximum = schema.get(&quot;maximum&quot;)\n        if minimum is not None and data &lt; minimum:\n            errors.append(f&quot;{path}: {data} is less than minimum {minimum}&quot;)\n        if maximum is not None and data &gt; maximum:\n            errors.append(f&quot;{path}: {data} is greater than maximum {maximum}&quot;)\n\n    elif schema_type == &quot;boolean&quot;:\n        if not isinstance(data, bool):\n            errors.append(f&quot;{path}: expected boolean, got {type(data).__name__}&quot;)\n\n    elif schema_type == &quot;integer&quot;:\n        if not isinstance(data, int) or isinstance(data, bool):\n            errors.append(f&quot;{path}: expected integer, got {type(data).__name__}&quot;)\n</code></pre>",
+      "lines": [
+        146,
+        209
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Pydantic-Style Model to Schema</h3>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a minimal class-to-schema converter. Define a Python class and generate its JSON Schema automatically.</p>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SchemaField:\n    def __init__(self, field_type, required=True, default=None, enum=None, minimum=None, maximum=None):\n        self.field_type = field_type\n        self.required = required\n        self.default = default\n        self.enum = enum\n        self.minimum = minimum\n        self.maximum = maximum\n\ndef python_type_to_schema(field):\n    type_map = {\n        str: &quot;string&quot;,\n        int: &quot;integer&quot;,\n        float: &quot;number&quot;,\n        bool: &quot;boolean&quot;,\n    }\n\n    schema = {}\n\n    if field.field_type in type_map:\n        schema[&quot;type&quot;] = type_map[field.field_type]\n    elif field.field_type == list:\n        schema[&quot;type&quot;] = &quot;array&quot;\n        schema[&quot;items&quot;] = {&quot;type&quot;: &quot;string&quot;}\n    elif isinstance(field.field_type, dict):\n        schema = field.field_type\n\n    if field.enum:\n        schema[&quot;enum&quot;] = field.enum\n    if field.minimum is not None:\n        schema[&quot;minimum&quot;] = field.minimum\n    if field.maximum is not None:\n        schema[&quot;maximum&quot;] = field.maximum\n\n    return schema\n\ndef model_to_schema(name, fields):\n    properties = {}\n    required = []\n\n    for field_name, field in fields.items():\n        properties[field_name] = python_type_to_schema(field)\n        if field.required:\n            required.append(field_name)\n\n    return {\n        &quot;type&quot;: &quot;object&quot;,\n        &quot;properties&quot;: properties,\n        &quot;required&quot;: required,\n    }\n</code></pre>",
+      "lines": [
+        215,
+        266
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Constrained Token Filter</h3>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simulate constrained decoding. Given a partial JSON string and a schema, determine which token categories are valid at the current position.</p>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def next_valid_tokens(partial_json, schema):\n    stripped = partial_json.strip()\n\n    if not stripped:\n        return [&quot;{&quot;]\n\n    try:\n        json.loads(stripped)\n        return [&quot;&lt;EOS&gt;&quot;]\n    except json.JSONDecodeError:\n        pass\n\n    last_char = stripped[-1] if stripped else &quot;&quot;\n\n    if last_char == &quot;{&quot;:\n        return ['&quot;', &quot;}&quot;]\n    elif last_char == '&quot;':\n        if stripped.endswith('&quot;:'):\n            return ['&quot;', &quot;0-9&quot;, &quot;true&quot;, &quot;false&quot;, &quot;null&quot;, &quot;[&quot;, &quot;{&quot;]\n        return [&quot;a-z&quot;, '&quot;']\n    elif last_char == &quot;:&quot;:\n        return [&quot; &quot;, '&quot;', &quot;0-9&quot;, &quot;true&quot;, &quot;false&quot;, &quot;null&quot;, &quot;[&quot;, &quot;{&quot;]\n    elif last_char == &quot;,&quot;:\n        return [&quot; &quot;, '&quot;', &quot;{&quot;, &quot;[&quot;]\n    elif last_char in &quot;0123456789&quot;:\n        return [&quot;0-9&quot;, &quot;.&quot;, &quot;,&quot;, &quot;}&quot;, &quot;]&quot;]\n    elif last_char == &quot;}&quot;:\n        return [&quot;,&quot;, &quot;}&quot;, &quot;]&quot;, &quot;&lt;EOS&gt;&quot;]\n    elif last_char == &quot;]&quot;:\n        return [&quot;,&quot;, &quot;}&quot;, &quot;&lt;EOS&gt;&quot;]\n    elif last_char == &quot;[&quot;:\n        return ['&quot;', &quot;0-9&quot;, &quot;true&quot;, &quot;false&quot;, &quot;null&quot;, &quot;{&quot;, &quot;[&quot;, &quot;]&quot;]\n    else:\n        return [&quot;any&quot;]\n\ndef demonstrate_constrained_decoding():\n    partial_states = [\n        '',\n        '{',\n        '{&quot;product&quot;',\n        '{&quot;product&quot;:',\n        '{&quot;product&quot;: &quot;Sony&quot;',\n        '{&quot;product&quot;: &quot;Sony&quot;,',\n        '{&quot;product&quot;: &quot;Sony&quot;, &quot;price&quot;:',\n        '{&quot;product&quot;: &quot;Sony&quot;, &quot;price&quot;: 348',\n        '{&quot;product&quot;: &quot;Sony&quot;, &quot;price&quot;: 348}',\n    ]\n\n    print(f&quot;{'Partial JSON':&lt;45} {'Valid Next Tokens'}&quot;)\n    print(&quot;-&quot; * 80)\n    for state in partial_states:\n        valid = next_valid_tokens(state, {})\n        display = state if state else &quot;(empty)&quot;\n        print(f&quot;{display:&lt;45} {valid}&quot;)\n</code></pre>",
+      "lines": [
+        272,
+        327
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Extraction Pipeline</h3>",
+      "lines": [
+        329,
+        329
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Combine everything into an extraction pipeline: define a schema, simulate an LLM producing structured output, validate the output, and handle retries.</p>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulate_llm_extraction(text, schema, attempt=0):\n    if &quot;headphones&quot; in text.lower() or &quot;sony&quot; in text.lower():\n        if attempt == 0:\n            return '{&quot;product&quot;: &quot;Sony WH-1000XM5&quot;, &quot;price&quot;: 348.00, &quot;in_stock&quot;: true, &quot;categories&quot;: [&quot;audio&quot;, &quot;headphones&quot;]}'\n        return '{&quot;product&quot;: &quot;Sony WH-1000XM5&quot;, &quot;price&quot;: 348.00, &quot;in_stock&quot;: true}'\n\n    if &quot;laptop&quot; in text.lower():\n        return '{&quot;product&quot;: &quot;MacBook Pro 16&quot;, &quot;price&quot;: 2499.00, &quot;in_stock&quot;: false, &quot;categories&quot;: [&quot;computers&quot;]}'\n\n    return '{&quot;product&quot;: &quot;Unknown&quot;, &quot;price&quot;: 0, &quot;in_stock&quot;: false}'\n\ndef extract_with_retry(text, schema, max_retries=3):\n    for attempt in range(max_retries):\n        raw = simulate_llm_extraction(text, schema, attempt)\n\n        try:\n            data = json.loads(raw)\n        except json.JSONDecodeError as e:\n            print(f&quot;  Attempt {attempt + 1}: JSON parse error -- {e}&quot;)\n            continue\n\n        errors = validate_schema(data, schema)\n        if not errors:\n            return data\n\n        print(f&quot;  Attempt {attempt + 1}: Schema validation errors -- {errors}&quot;)\n\n    return None\n\nproduct_schema = {\n    &quot;type&quot;: &quot;object&quot;,\n    &quot;properties&quot;: {\n        &quot;product&quot;: {&quot;type&quot;: &quot;string&quot;},\n        &quot;price&quot;: {&quot;type&quot;: &quot;number&quot;, &quot;minimum&quot;: 0},\n        &quot;in_stock&quot;: {&quot;type&quot;: &quot;boolean&quot;},\n        &quot;categories&quot;: {&quot;type&quot;: &quot;array&quot;, &quot;items&quot;: {&quot;type&quot;: &quot;string&quot;}},\n    },\n    &quot;required&quot;: [&quot;product&quot;, &quot;price&quot;, &quot;in_stock&quot;],\n}\n</code></pre>",
+      "lines": [
+        333,
+        373
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Run the Full Pipeline</h3>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def run_demo():\n    print(&quot;=&quot; * 60)\n    print(&quot;  Structured Output Pipeline Demo&quot;)\n    print(&quot;=&quot; * 60)\n\n    print(&quot;\\n--- Schema Definition ---&quot;)\n    product_fields = {\n        &quot;product&quot;: SchemaField(str),\n        &quot;price&quot;: SchemaField(float, minimum=0),\n        &quot;in_stock&quot;: SchemaField(bool),\n        &quot;categories&quot;: SchemaField(list, required=False),\n    }\n    generated_schema = model_to_schema(&quot;Product&quot;, product_fields)\n    print(json.dumps(generated_schema, indent=2))\n\n    print(&quot;\\n--- Schema Validation ---&quot;)\n    test_cases = [\n        ({&quot;product&quot;: &quot;Test&quot;, &quot;price&quot;: 10.0, &quot;in_stock&quot;: True}, &quot;Valid object&quot;),\n        ({&quot;product&quot;: &quot;Test&quot;, &quot;price&quot;: -5.0, &quot;in_stock&quot;: True}, &quot;Negative price&quot;),\n        ({&quot;product&quot;: &quot;Test&quot;, &quot;in_stock&quot;: True}, &quot;Missing price&quot;),\n        ({&quot;product&quot;: &quot;Test&quot;, &quot;price&quot;: &quot;ten&quot;, &quot;in_stock&quot;: True}, &quot;String as price&quot;),\n        (&quot;not an object&quot;, &quot;String instead of object&quot;),\n    ]\n\n    for data, label in test_cases:\n        errors = validate_schema(data, product_schema)\n        status = &quot;PASS&quot; if not errors else f&quot;FAIL: {errors}&quot;\n        print(f&quot;  {label}: {status}&quot;)\n\n    print(&quot;\\n--- Constrained Decoding Simulation ---&quot;)\n    demonstrate_constrained_decoding()\n\n    print(&quot;\\n--- Extraction Pipeline ---&quot;)\n    texts = [\n        &quot;The Sony WH-1000XM5 headphones are priced at $348 and currently available.&quot;,\n        &quot;The new MacBook Pro 16-inch laptop costs $2499 but is sold out.&quot;,\n        &quot;This is a random sentence with no product info.&quot;,\n    ]\n\n    for text in texts:\n        print(f&quot;\\n  Input: {text[:60]}...&quot;)\n        result = extract_with_retry(text, product_schema)\n        if result:\n            print(f&quot;  Output: {json.dumps(result)}&quot;)\n        else:\n            print(f&quot;  Output: FAILED after retries&quot;)\n</code></pre>",
+      "lines": [
+        377,
+        424
+      ]
+    }
+  ]
+}

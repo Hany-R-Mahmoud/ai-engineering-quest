@@ -1,0 +1,31 @@
+{
+  "id": "p07-U013",
+  "heading": "Use It",
+  "header": "<p>Self-attention lets every token in a sequence look at every other token and decide how much each one matters: every word asks &quot;who matters to me?&quot; and learns the answer. In this lesson you build scaled dot-product and multi-head self-attention from scratch in NumPy, with query, key, and value projections and a causal mask.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 (Deep Learning Core), Phase 5 Lesson 10 (Sequence-to-Sequence)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch's <code>nn.MultiheadAttention</code> does exactly what we built, plus multi-head splitting and output projection:</p>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nd_model = 8\nn_heads = 2\nseq_len = 6\n\nmha = nn.MultiheadAttention(embed_dim=d_model, num_heads=n_heads, batch_first=True)\n\nX_torch = torch.randn(1, seq_len, d_model)\n\noutput, attn_weights = mha(X_torch, X_torch, X_torch)\n\nprint(f&quot;Input shape:            {X_torch.shape}&quot;)\nprint(f&quot;Output shape:           {output.shape}&quot;)\nprint(f&quot;Attention weight shape: {attn_weights.shape}&quot;)\nprint(f&quot;\\nAttn weights (averaged over heads):&quot;)\nprint(attn_weights[0].detach().numpy().round(3))\n</code></pre>",
+      "lines": [
+        288,
+        307
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key difference: multi-head attention runs multiple attention functions in parallel, each with its own Q, K, V projections of size <math><mrow><msub><mi>d</mi><mi>k</mi></msub><mo>=</mo><msub><mi>d</mi><mtext>model</mtext></msub><mi>/</mi><msub><mi>n</mi><mtext>heads</mtext></msub></mrow></math>, then concatenates results. This lets the model attend to different relationship types simultaneously.</p>",
+      "lines": [
+        309,
+        309
+      ]
+    }
+  ]
+}

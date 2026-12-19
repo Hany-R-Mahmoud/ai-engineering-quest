@@ -1,0 +1,39 @@
+{
+  "id": "p08-U055",
+  "heading": "Time conditioning",
+  "header": "<p>Ho, Jain, Abbeel (2020) gave the field a recipe it could not quit. Destroy the data with noise over a thousand small steps. Train one neural net to predict the noise. Reverse the process at inference. Today every mainstream image, video, 3D, and music model runs on this loop, possibly with flow matching or consistency tricks on top.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The net needs to know which timestep it is denoising. Two standard options:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sinusoidal embedding.</strong> Like Transformer positional encoding. <math><mrow><mtext>embed</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mi>/</mi><msub><mi>ω</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mi>/</mi><msub><mi>ω</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mi>/</mi><msub><mi>ω</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mi>…</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>. Pass through an MLP, broadcast into the net.</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Film / group-norm conditioning.</strong> Project embedding to per-channel scale/bias (FiLM) at each block.</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Our toy code uses sinusoidal → concat. Production U-Nets use FiLM.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    }
+  ]
+}

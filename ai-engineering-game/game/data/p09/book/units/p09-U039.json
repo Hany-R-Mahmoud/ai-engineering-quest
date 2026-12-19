@@ -1,0 +1,103 @@
+{
+  "id": "p09-U039",
+  "heading": "Build It",
+  "header": "<p>Stop estimating value. Parameterize the policy directly, compute the gradient of expected return, step uphill. Williams (1992) wrote it in one theorem. It is why PPO, GRPO, and every LLM RL loop exist.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 03 (Backpropagation), Phase 9 · 03 (Monte Carlo), Phase 9 · 04 (TD Learning)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: softmax policy network</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def policy_logits(theta, state_features):\n    return [dot(theta[a], state_features) for a in range(N_ACTIONS)]\n\ndef softmax(logits):\n    m = max(logits)\n    exps = [exp(l - m) for l in logits]\n    Z = sum(exps)\n    return [e / Z for e in exps]\n</code></pre>",
+      "lines": [
+        71,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use a linear policy (one weight vector per action) for a tabular env. For Atari, swap in a CNN and keep the softmax head.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: sampling and log-probability</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sample_action(probs, rng):\n    x = rng.random()\n    cum = 0\n    for a, p in enumerate(probs):\n        cum += p\n        if x &lt;= cum:\n            return a\n    return len(probs) - 1\n\ndef log_prob(probs, a):\n    return log(probs[a] + 1e-12)\n</code></pre>",
+      "lines": [
+        86,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: rollout with log-probs captured</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rollout(theta, env, rng, gamma):\n    trajectory = []\n    s = env.reset()\n    while not done:\n        logits = policy_logits(theta, s)\n        probs = softmax(logits)\n        a = sample_action(probs, rng)\n        s_next, r, done = env.step(s, a)\n        trajectory.append((s, a, r, probs))\n        s = s_next\n    return trajectory\n</code></pre>",
+      "lines": [
+        102,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: REINFORCE update</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def reinforce_step(theta, trajectory, gamma, lr, baseline=0.0):\n    returns = compute_returns(trajectory, gamma)\n    for (s, a, _, probs), G in zip(trajectory, returns):\n        advantage = G - baseline\n        grad_log_pi_a = [-p for p in probs]\n        grad_log_pi_a[a] += 1.0\n        for i in range(N_ACTIONS):\n            for j in range(len(s)):\n                theta[i][j] += lr * advantage * grad_log_pi_a[i] * s[j]\n</code></pre>",
+      "lines": [
+        118,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient <math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>e</mi><mi>a</mi></msub><mo>−</mo><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> (onehot of <math><mi>a</mi></math> minus probabilities) is the heart of softmax policy gradients. Burn it into muscle memory.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: baselines</h3>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A running mean of <math><mi>G</mi></math> over recent episodes is enough variance reduction to get a 4×4 GridWorld running; it takes ~500 episodes to converge. Upgrade the baseline to a learned <math><mrow><mover><mi>V</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and you get actor-critic.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    }
+  ]
+}

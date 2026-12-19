@@ -1,0 +1,191 @@
+{
+  "id": "p04-U053",
+  "heading": "Build It",
+  "header": "<p>Segmentation is classification at every pixel. U-Net makes it work by pairing a downsampling encoder with an upsampling decoder and wiring skip connections between them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Encoder block</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two 3x3 convs with batch norm and ReLU. The first conv changes channel count; the second keeps it.</p>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\nclass DoubleConv(nn.Module):\n    def __init__(self, in_c, out_c):\n        super().__init__()\n        self.net = nn.Sequential(\n            nn.Conv2d(in_c, out_c, kernel_size=3, padding=1, bias=False),\n            nn.BatchNorm2d(out_c),\n            nn.ReLU(inplace=True),\n            nn.Conv2d(out_c, out_c, kernel_size=3, padding=1, bias=False),\n            nn.BatchNorm2d(out_c),\n            nn.ReLU(inplace=True),\n        )\n\n    def forward(self, x):\n        return self.net(x)\n</code></pre>",
+      "lines": [
+        150,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This block is reused throughout. <code>bias=False</code> because BN's beta handles the bias.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Down and up blocks</h3>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Down(nn.Module):\n    def __init__(self, in_c, out_c):\n        super().__init__()\n        self.net = nn.Sequential(\n            nn.MaxPool2d(2),\n            DoubleConv(in_c, out_c),\n        )\n\n    def forward(self, x):\n        return self.net(x)\n\n\nclass Up(nn.Module):\n    def __init__(self, in_c, out_c):\n        super().__init__()\n        self.up = nn.Upsample(scale_factor=2, mode=&quot;bilinear&quot;, align_corners=False)\n        self.conv = DoubleConv(in_c, out_c)\n\n    def forward(self, x, skip):\n        x = self.up(x)\n        if x.shape[-2:] != skip.shape[-2:]:\n            x = F.interpolate(x, size=skip.shape[-2:], mode=&quot;bilinear&quot;, align_corners=False)\n        x = torch.cat([skip, x], dim=1)\n        return self.conv(x)\n</code></pre>",
+      "lines": [
+        175,
+        200
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The spatial-only shape check (<code>shape[-2:]</code>) handles inputs whose dimensions are not divisible by 16; a safe <code>F.interpolate</code> aligns the tensor before the concat. Comparing the full shape would also trigger on channel-count differences, which should be a loud error, not a silent interpolate.</p>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: The U-Net</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class UNet(nn.Module):\n    def __init__(self, in_channels=3, num_classes=2, base=64):\n        super().__init__()\n        self.inc = DoubleConv(in_channels, base)\n        self.d1 = Down(base, base * 2)\n        self.d2 = Down(base * 2, base * 4)\n        self.d3 = Down(base * 4, base * 8)\n        self.d4 = Down(base * 8, base * 16)\n        self.u1 = Up(base * 16 + base * 8, base * 8)\n        self.u2 = Up(base * 8 + base * 4, base * 4)\n        self.u3 = Up(base * 4 + base * 2, base * 2)\n        self.u4 = Up(base * 2 + base, base)\n        self.outc = nn.Conv2d(base, num_classes, kernel_size=1)\n\n    def forward(self, x):\n        x1 = self.inc(x)\n        x2 = self.d1(x1)\n        x3 = self.d2(x2)\n        x4 = self.d3(x3)\n        x5 = self.d4(x4)\n        x = self.u1(x5, x4)\n        x = self.u2(x, x3)\n        x = self.u3(x, x2)\n        x = self.u4(x, x1)\n        return self.outc(x)\n\nnet = UNet(in_channels=3, num_classes=2, base=32)\nx = torch.randn(1, 3, 256, 256)\nprint(f&quot;output: {net(x).shape}&quot;)\nprint(f&quot;params: {sum(p.numel() for p in net.parameters()):,}&quot;)\n</code></pre>",
+      "lines": [
+        206,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output shape <code>(1, 2, 256, 256)</code> — same spatial size as the input, <code>num_classes</code> channels. About 7.7M parameters at <code>base=32</code>.</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Losses</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dice_loss(logits, targets, num_classes, eps=1e-6):\n    probs = F.softmax(logits, dim=1)\n    targets_one_hot = F.one_hot(targets, num_classes).permute(0, 3, 1, 2).float()\n    dims = (0, 2, 3)\n    intersection = (probs * targets_one_hot).sum(dim=dims)\n    denom = probs.sum(dim=dims) + targets_one_hot.sum(dim=dims)\n    dice = (2 * intersection + eps) / (denom + eps)\n    return 1 - dice.mean()\n\n\ndef combined_loss(logits, targets, num_classes, lam=1.0):\n    ce = F.cross_entropy(logits, targets)\n    dc = dice_loss(logits, targets, num_classes)\n    return ce + lam * dc, {&quot;ce&quot;: ce.item(), &quot;dice&quot;: dc.item()}\n</code></pre>",
+      "lines": [
+        243,
+        258
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dice is computed per class then averaged (macro Dice). The <code>eps</code> prevents division by zero on classes absent from the batch.</p>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: IoU metric</h3>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@torch.no_grad()\ndef iou_per_class(logits, targets, num_classes):\n    preds = logits.argmax(dim=1)\n    ious = torch.zeros(num_classes)\n    for c in range(num_classes):\n        pred_c = (preds == c)\n        true_c = (targets == c)\n        inter = (pred_c &amp; true_c).sum().float()\n        union = (pred_c | true_c).sum().float()\n        ious[c] = (inter / union) if union &gt; 0 else torch.tensor(float(&quot;nan&quot;))\n    return ious\n</code></pre>",
+      "lines": [
+        264,
+        276
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Returns a vector of length C. <code>nan</code> marks classes absent from the batch — do not average over those when computing mIoU.</p>",
+      "lines": [
+        278,
+        278
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Synthetic dataset for end-to-end verification</h3>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generate shapes on coloured backgrounds so the network has to learn shape, not pixel colour.</p>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\nfrom torch.utils.data import Dataset, DataLoader\n\ndef synthetic_segmentation(num_samples=200, size=64, seed=0):\n    rng = np.random.default_rng(seed)\n    images = np.zeros((num_samples, size, size, 3), dtype=np.float32)\n    masks = np.zeros((num_samples, size, size), dtype=np.int64)\n    for i in range(num_samples):\n        bg = rng.uniform(0, 1, (3,))\n        images[i] = bg\n        masks[i] = 0\n        num_shapes = rng.integers(1, 4)\n        for _ in range(num_shapes):\n            cls = int(rng.integers(1, 3))\n            color = rng.uniform(0, 1, (3,))\n            cx, cy = rng.integers(10, size - 10, size=2)\n            r = int(rng.integers(4, 12))\n            yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing=&quot;ij&quot;)\n            if cls == 1:\n                mask = (xx - cx) ** 2 + (yy - cy) ** 2 &lt; r ** 2\n            else:\n                mask = (np.abs(xx - cx) &lt; r) &amp; (np.abs(yy - cy) &lt; r)\n            images[i][mask] = color\n            masks[i][mask] = cls\n        images[i] += rng.normal(0, 0.02, images[i].shape)\n        images[i] = np.clip(images[i], 0, 1)\n    return images, masks\n\n\nclass SegDataset(Dataset):\n    def __init__(self, images, masks):\n        self.images = images\n        self.masks = masks\n\n    def __len__(self):\n        return len(self.images)\n\n    def __getitem__(self, i):\n        img = torch.from_numpy(self.images[i]).permute(2, 0, 1).float()\n        mask = torch.from_numpy(self.masks[i]).long()\n        return img, mask\n</code></pre>",
+      "lines": [
+        284,
+        326
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three classes: background (0), circles (1), squares (2). The network must learn to distinguish shape.</p>",
+      "lines": [
+        328,
+        328
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Training loop</h3>",
+      "lines": [
+        330,
+        330
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_one_epoch(model, loader, optimizer, device, num_classes):\n    model.train()\n    loss_sum, total = 0.0, 0\n    iou_sum = torch.zeros(num_classes)\n    for x, y in loader:\n        x, y = x.to(device), y.to(device)\n        logits = model(x)\n        loss, _ = combined_loss(logits, y, num_classes)\n        optimizer.zero_grad()\n        loss.backward()\n        optimizer.step()\n        loss_sum += loss.item() * x.size(0)\n        total += x.size(0)\n        iou_sum += iou_per_class(logits, y, num_classes).nan_to_num(0)\n    return loss_sum / total, iou_sum / len(loader)\n</code></pre>",
+      "lines": [
+        332,
+        348
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run this for 10-30 epochs on the synthetic dataset and watch mIoU climb past 0.9 for the shape classes. Note the <code>nan_to_num(0)</code> treats classes absent from a batch as zero; for accurate per-class IoU, mask by presence and use <code>torch.nanmean</code> across batches at evaluation time rather than averaging here.</p>",
+      "lines": [
+        350,
+        350
+      ]
+    }
+  ]
+}

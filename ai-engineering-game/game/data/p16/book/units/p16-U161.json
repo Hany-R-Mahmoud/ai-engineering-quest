@@ -1,0 +1,175 @@
+{
+  "id": "p16-U161",
+  "heading": "Concept",
+  "header": "<p>Long-horizon autonomous agents (METR's 1-hour to 8-hour work-curve) need economic agency. The emerging <strong>5-layer stack</strong> is: <strong>DePIN</strong> (physical compute) → <strong>Identity</strong> (W3C DIDs + reputation capital) → <strong>Cognition</strong> (RAG + MCP) → <strong>Settlement</strong> (account abstraction) → <strong>Governance</strong> (Agentic DAOs). Production agent-incentive networks include <strong>Bittensor</strong> (TAO subnets reward task-specific models), <strong>Fetch.ai / ASI Alliance</strong> (ASI-1 Mini LLM + FET token), and <strong>Gonka</strong> (transformer-based PoW that reallocates compute to productive AI tasks). Academic work: AAMAS 2025's decentralized LaMAS uses <strong>Shapley-value credit attribution</strong> to fairly reward contributing agents; Google Research &quot;Mechanism design for large language models&quot; proposes <strong>token auctions</strong> with second-price payment under monotone aggregation. This lesson builds a minimal agent marketplace, applies Shapley-value credit attribution to a multi-agent pipeline, and runs a second-price token auction so the game-theory machinery lands concretely.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 16 (Negotiation and Bargaining), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The 5-layer agent-economy stack</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>DePIN (physical compute).</strong> Decentralized infrastructure that rents GPU, storage, bandwidth. Bittensor subnets, Render Network, Akash. Not agent-specific; agents use it.</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Identity.</strong> W3C Decentralized Identifiers (DIDs) give each agent a durable ID independent of any platform. Reputation accrues to the DID. The Agent Network Protocol (ANP) uses DID as the discovery layer.</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Cognition.</strong> The agent's reasoning loop: LLM + RAG + MCP. This is what the other phases build.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Settlement.</strong> Account abstraction (ERC-4337) lets agents pay gas from their own balances without holding ETH. Agents can pay for services, each other, or compute.</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Governance.</strong> Agentic DAOs: governance structures where humans <em>and</em> agents vote on protocol changes, with voting power tied to reputation.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not every production system uses all five. Bittensor uses 1, 2, partially 3, partially 4, none of 5. OpenAI agents use none except 3. The stack is a reference map, not a requirement.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bittensor, Fetch.ai, Gonka — what runs</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bittensor (TAO).</strong> Subnets are specialized tasks (language modeling, image generation, forecasting). Miners submit model outputs. Validators rank them; stake-weighted scoring distributes the TAO rewards. Each subnet has its own evaluation. The economic lesson: pay for task-specific output quality, not compute used.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Fetch.ai / ASI Alliance.</strong> ASI-1 Mini LLM runs on Fetch.ai's network; users pay FET tokens for inference. The agents-as-peers narrative is stronger here: an agent on Fetch can call another for a task and pay in FET.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gonka.</strong> Transformer proof-of-work: the &quot;work&quot; is forward passes of a transformer. Miners earn by running inference tasks that have known correct outputs (from training data). Resource-productive PoW instead of hash-based PoW.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All three are production-grade as of April 2026. Payoff distribution differs. Bittensor rewards quality relative to subnet validators; Fetch rewards utility measured by paying users; Gonka rewards verifiable inference work.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Shapley-value credit attribution</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three agents collaborate on a task. The output scores 0.8. Who contributed what?</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Shapley value: the unique credit allocation satisfying four axioms (efficiency, symmetry, linearity, null). For agent <code>i</code>:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>shapley(i) = (1/N!) * sum over all orderings O of (v(S_i_O ∪ {i}) - v(S_i_O))\n</code></pre>",
+      "lines": [
+        46,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <code>S_i_O</code> is the set of agents before <code>i</code> in ordering <code>O</code>. In practice: enumerate all permutations, record marginal contribution of each agent in each permutation, average.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For N=3 agents, there are 6 permutations. For N=10, 3.6M — so in practice you sample orderings rather than enumerate.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Second-price auction for aggregation</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Google Research (&quot;Mechanism design for large language models&quot;) proposes second-price token auctions for aggregating LLM outputs. Setup: N agents each propose a completion; each has a private value for being selected. The auctioneer picks the highest-value proposal and pays the <em>second-highest</em> value. Under monotone aggregation (value depends on which proposal is chosen, not how many were bid), this is truthful — agents bid their true value.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this matters for LLM systems: you can outsource completion tasks to multiple agents with different pricing; the auction picks the best + pays fairly, and agents have no incentive to misreport.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    }
+  ]
+}

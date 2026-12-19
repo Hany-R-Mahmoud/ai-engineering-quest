@@ -1,0 +1,208 @@
+{
+  "id": "p16-U036",
+  "heading": "Concept",
+  "header": "<p>One lead agent plans and delegates; specialized workers execute in parallel contexts and report back. This is the pattern behind Anthropic's Research system (Claude Opus 4 as lead, Sonnet 4 as subagents), measured at +90.2% over single-agent Opus 4 on internal research evals. Anthropic's engineering post reports that 80% of the variance on BrowseComp is explained by token usage alone — multi-agent wins largely because each subagent gets a fresh context window. This lesson builds the supervisor pattern from the primitives and covers the 2026 engineering lessons from production deployments.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The pattern</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>                 ┌──────────────┐\n                 │   Lead       │  plans, decomposes,\n                 │  (Opus 4)    │  synthesizes\n                 └──┬────┬───┬──┘\n                    │    │   │\n            ┌───────┘    │   └───────┐\n            ▼            ▼           ▼\n      ┌─────────┐  ┌─────────┐  ┌─────────┐\n      │ Worker1 │  │ Worker2 │  │ Worker3 │\n      │(Sonnet) │  │(Sonnet) │  │(Sonnet) │\n      └─────────┘  └─────────┘  └─────────┘\n         fresh       fresh        fresh\n         context     context      context\n</code></pre>",
+      "lines": [
+        22,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lead never reads the raw materials. The workers never see each other's work until the lead synthesizes. Each arrow is a handoff with a narrow artifact.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why it wins</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three mechanisms:</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Fresh context per subagent.</strong> A worker exploring &quot;FIPA-ACL heritage&quot; does not carry the 40k tokens the lead spent planning. It gets a 200k window for one question.</li></ol>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Specialization via prompt.</strong> The lead's prompt is &quot;decompose and synthesize,&quot; not &quot;research.&quot; Each worker's prompt is narrow: &quot;find what changed in X.&quot; Focused prompts produce focused outputs.</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Parallelism.</strong> Workers run concurrently. Wall-clock time is roughly <code>max(worker_times) + plan + synthesis</code>, not <code>sum(worker_times)</code>.</li></ol>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Engineering lessons (Anthropic 2025)</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Anthropic post lists several production lessons that are still 2026-relevant:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Scale effort to query complexity.</strong> Simple queries: one agent, 3-10 tool calls. Complex queries: 10+ agents. The lead must estimate this, not the caller.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Broad then narrow.</strong> Decompose into broad sub-questions first, then spawn more workers per sub-question if the answer warrants depth.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rainbow deployments.</strong> Agents are long-running and stateful. Traditional blue-green does not work. Anthropic uses rainbow: gradual rollout of new versions while old ones drain.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Token usage dominates.</strong> Multi-agent is ~15× the tokens of single-agent. Only run it when the task value justifies the cost.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The graph-native turn</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LangGraph originally shipped a <code>langgraph-supervisor</code> library with a high-level <code>create_supervisor</code> helper. In 2025 LangChain moved the recommendation to implementing the supervisor pattern via tool-calling directly, because tool calls give more control over <em>what the supervisor sees</em> (context engineering). The library still works; the docs now recommend the tool-calling form.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The failure modes</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Lead hallucinates the plan.</strong> If the lead generates sub-questions that do not decompose the real question, workers do precise research on the wrong target.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Workers over-explore.</strong> Without explicit scope boundaries, workers drift beyond their assigned sub-question and pollute the synthesis step.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Synthesis conflicts.</strong> Two workers return contradictory facts. The lead must either re-ask (add a round) or note the disagreement explicitly. Silent picking of one side is the worst failure: the user never knows disagreement happened.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When supervisor is wrong</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sequential tasks.</strong> If step 2 literally needs step 1's output, parallelism buys nothing. Use a pipeline (CrewAI Sequential, LangGraph linear graph).</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Simple queries.</strong> Single-agent handles them faster and cheaper. Use the lead's &quot;scale effort&quot; check before spawning workers.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Strict determinism.</strong> Supervisor uses LLM-selected delegation. Static graphs are better when audit/replay matter more than adaptability.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-05/supervisor.svg\" width=\"900\" height=\"520\" alt=\"Supervisor / Orchestrator-Worker Pattern\" loading=\"lazy\"><figcaption>Supervisor / Orchestrator-Worker Pattern</figcaption></figure>",
+      "lines": [
+        73,
+        75
+      ],
+      "asset": "book/assets/p16-05/supervisor.svg"
+    }
+  ]
+}

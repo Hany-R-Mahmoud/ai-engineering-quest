@@ -1,0 +1,95 @@
+{
+  "id": "p16-U099",
+  "heading": "Build It",
+  "header": "<p>Two approaches coexist in 2026 multi-agent systems: the <strong>message pool</strong> (everyone sees everyone's messages, as in AutoGen GroupChat or MetaGPT) and the <strong>blackboard with subscription</strong> (agents subscribe to relevant events, as in Context-Aware MCP or the Matrix framework). Both are the only stateful part of a multi-agent system — which means both are where the interesting bugs live. The reference failure mode is <strong>memory poisoning</strong>: one agent hallucinates a &quot;fact,&quot; other agents treat it as verified, and accuracy decays gradually in a way that is much harder to debug than an immediate crash. This lesson builds both structures from stdlib, injects a poisoning attack, and shows the three mitigations that actually work in production.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>threading</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements both topologies in stdlib Python plus a toy poisoning attack and the three mitigations.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>MessagePool</code> — thread-safe append-only log with full read-out.</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Blackboard</code> — topic-keyed pub/sub with per-agent subscriptions.</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>ProvenanceEntry</code> — every write records (writer, timestamp, prompt_hash, source_uri).</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>PoisoningScenario</code> — runs a three-agent research task where agent A hallucinates a decimal. Prints final report.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Verifier</code> — a read-only agent that re-fetches sources and flags inconsistencies. Runs the same scenario with the verifier present.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run:</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>python3 code/main.py\nnpx tsx code/main.ts\n</code></pre>",
+      "lines": [
+        120,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expected output:</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Run 1 (no verifier): the hallucinated 42% propagates to the final report.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Run 2 (with verifier): the verifier flags the inconsistency, the pool is labeled &quot;flagged&quot;, the final report includes a retraction.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "id": "p06-U080",
+  "heading": "The Concept",
+  "header": "<p>Everything from lessons 01-11, stitched together. Build a voice assistant that listens, reasons, and talks back. In 2026 that is a solved engineering problem, not a research problem — but the integration details decide whether it ships.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04, 05, 06, 07, 11; Phase 11 · 09 (Function Calling); Phase 14 · 01 (Agent Loop)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-12/voice-assistant.svg\" width=\"880\" height=\"480\" alt=\"Voice assistant pipeline: mic → VAD → STT → LLM+tools → TTS → speaker\" loading=\"lazy\"><figcaption>Voice assistant pipeline: mic → VAD → STT → LLM+tools → TTS → speaker</figcaption></figure>",
+      "lines": [
+        26,
+        26
+      ],
+      "asset": "book/assets/p06-12/voice-assistant.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The seven components</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Audio capture.</strong> Mic → 16 kHz mono → 20 ms chunks. Usually <code>sounddevice</code> in Python or native AudioUnit/ALSA/WASAPI in production.</li></ol>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>VAD (Lesson 11).</strong> Silero VAD @ threshold 0.5, min speech 250 ms, silence hang-over 500 ms. Signals &quot;start&quot; and &quot;end.&quot;</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Streaming STT (Lesson 4-5).</strong> Whisper-streaming, Parakeet-TDT, or Deepgram Nova-3 (API). Partial + final transcripts.</li></ol>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>LLM with tool calling.</strong> GPT-4o / Claude 3.5 / Gemini 2.5 Flash. JSON schema for tools. Stream tokens.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Streaming TTS (Lesson 7).</strong> Kokoro-82M (fastest open) or Cartesia Sonic (commercial). Start TTS after 20 LLM tokens.</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Playback.</strong> Speaker out; opus-encode for low-bandwidth networks.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Interruption handler.</strong> If VAD fires during TTS playback, stop playback, cancel LLM, restart STT.</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three failure modes you will hit</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>First-word clip.</strong> VAD starts a beat too late. User's &quot;hey&quot; is missing. Start threshold at 0.3, not 0.5.</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Mid-response interrupt confusion.</strong> LLM keeps generating after user interrupts; assistant talks over user. Wire VAD → cancel-LLM.</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Silence hallucination.</strong> Whisper outputs &quot;Thanks for watching&quot; on the silent warm-up frames. Always VAD-gate.</li></ol>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 production reference stacks</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Stack</th>\n<th>Latency</th>\n<th>License</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>LiveKit + Deepgram + GPT-4o + Cartesia</td>\n<td>350-500 ms</td>\n<td>commercial API</td>\n<td>Industry default 2026</td>\n</tr>\n<tr>\n<td>Pipecat + Whisper-streaming + GPT-4o + Kokoro</td>\n<td>500-800 ms</td>\n<td>mostly open</td>\n<td>DIY-friendly</td>\n</tr>\n<tr>\n<td>Moshi (full-duplex)</td>\n<td>200-300 ms</td>\n<td>CC-BY 4.0</td>\n<td>Single-model; different architecture, lesson 15</td>\n</tr>\n<tr>\n<td>Vapi / Retell (managed)</td>\n<td>300-500 ms</td>\n<td>commercial</td>\n<td>Fastest to launch; limited customization</td>\n</tr>\n<tr>\n<td>Whisper.cpp + llama.cpp + Kokoro-ONNX</td>\n<td>offline</td>\n<td>open</td>\n<td>Privacy / edge</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        46,
+        52
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-12/voice-assistant.svg\" width=\"880\" height=\"480\" alt=\"Voice assistant pipeline: mic → VAD → STT → LLM+tools → TTS → speaker\" loading=\"lazy\"><figcaption>Voice assistant pipeline: mic → VAD → STT → LLM+tools → TTS → speaker</figcaption></figure>",
+      "lines": [
+        54,
+        56
+      ],
+      "asset": "book/assets/p06-12/voice-assistant.svg"
+    }
+  ]
+}

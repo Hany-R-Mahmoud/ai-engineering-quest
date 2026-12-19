@@ -1,0 +1,1040 @@
+{
+  "id": "p01-U133",
+  "heading": "The Concept",
+  "header": "<p>Convex problems have one valley. Neural networks have millions. Knowing the difference matters.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 04 (Calculus for ML), 08 (Optimization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Convex sets</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A set <math><mi>S</mi></math> is convex if for any two points in <math><mi>S</mi></math>, the line segment between them also lies entirely in <math><mi>S</mi></math>.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Convex sets</th>\n<th>Not convex</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Rectangle</strong>: any two points inside can be connected by a line segment that stays inside</td>\n<td><strong>Star/crescent shape</strong>: a line between two interior points can pass outside the set</td>\n</tr>\n<tr>\n<td><strong>Triangle</strong>: same property holds for all interior points</td>\n<td><strong>Donut/annulus</strong>: the hole means some line segments leave the set</td>\n</tr>\n<tr>\n<td>The line segment between any two points stays within the set</td>\n<td>The line segment between some pairs of points exits the set</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        31,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Formal test: for any points <math><mrow><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi></mrow></math> in <math><mi>S</mi></math> and any <math><mrow><mi>t</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>, the point <math><mrow><mi>t</mi><mi>x</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>y</mi></mrow></math> is also in <math><mi>S</mi></math>.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Examples of convex sets:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A line, a plane, all of <math><msup><mi>ℝ</mi><mi>n</mi></msup></math></li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A ball (circle, sphere, hypersphere)</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A halfspace: <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">{</mo><mi>x</mi><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><msup><mi>a</mi><mi>T</mi></msup><mi>x</mi><mo>≤</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">}</mo></mrow></math></li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The intersection of any number of convex sets</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Examples of non-convex sets:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A donut (annulus)</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The union of two disjoint circles</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any set with a &quot;dent&quot; or &quot;hole&quot;</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Convex functions</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A function <math><mi>f</mi></math> is convex if its domain is a convex set and for any two points <math><mrow><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi></mrow></math> in its domain and any <math><mrow><mi>t</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mi>x</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mi>t</mi><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        54,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Geometrically: the line segment between any two points on the graph lies above or on the graph.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Property</th>\n<th>Convex function</th>\n<th>Non-convex function</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Line segment test</strong></td>\n<td>The line between any two points on the graph lies <strong>above or on</strong> the curve</td>\n<td>The line between some points on the graph dips <strong>below</strong> the curve</td>\n</tr>\n<tr>\n<td><strong>Shape</strong></td>\n<td>Single bowl/valley curving upward</td>\n<td>Multiple peaks and valleys with mixed curvature</td>\n</tr>\n<tr>\n<td><strong>Local minima</strong></td>\n<td>Every local minimum is the global minimum</td>\n<td>Multiple local minima may exist at different heights</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        60,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common convex functions:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math> (parabola)</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow></mrow></math> (absolute value)</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>e</mi><mi class=\"tml-sml-pad\">x</mi></msup></mrow></math> (exponential)</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> (ReLU, though piecewise linear)</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for <math><mrow><mi>x</mi><mo>&gt;</mo><mn>0</mn></mrow></math> (negative log)</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any linear function <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>a</mi><mi>T</mi></msup><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math> (both convex and concave)</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Testing for convexity</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three practical tests, from easiest to most rigorous.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Test 1: Second derivative test (1D).</strong> If <math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>0</mn></mrow></math> for all <math><mi>x</mi></math>, then <math><mi>f</mi></math> is convex.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math>: <math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>2</mn><mo>≥</mo><mn>0</mn></mrow></math>. Convex.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">3</mn></msup></mrow></math>: <math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>6</mn><mi>x</mi></mrow></math>. Negative for <math><mrow><mi>x</mi><mo>&lt;</mo><mn>0</mn></mrow></math>. Not convex.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>e</mi><mi class=\"tml-sml-pad\">x</mi></msup></mrow></math>: <math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>e</mi><mi class=\"tml-sml-pad\">x</mi></msup><mo>&gt;</mo><mn>0</mn></mrow></math>. Convex.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Test 2: Hessian test (multivariate).</strong> If the Hessian matrix <math><mrow><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is positive semidefinite for all <math><mi>x</mi></math>, then <math><mi>f</mi></math> is convex. The Hessian is the matrix of second partial derivatives.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Test 3: Definition test.</strong> Check the inequality <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>t</mi><mi>x</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mi>t</mi><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> directly. Useful for functions where derivatives are hard to compute.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why convexity matters</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The central theorem of convex optimization:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>For a convex function, every local minimum is a global minimum.</strong></p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This means gradient descent cannot get trapped in a bad local minimum. Every minimum it can reach has the same loss. For a smooth convex function that has a minimum, gradient descent with a suitable step size is guaranteed to converge to the optimal value.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Convex: ONE answer&quot;\n        direction TB\n        C1[&quot;Loss surface has no false valleys&quot;] --&gt; C2[&quot;Gradient descent with a suitable step converges to the global minimum&quot;]\n    end\n    subgraph &quot;Non-convex: MANY traps&quot;\n        direction TB\n        N1[&quot;Loss surface has multiple valleys and peaks&quot;] --&gt; N2[&quot;Gradient descent may get stuck in a local minimum&quot;]\n        N2 --&gt; N3[&quot;Global minimum might be missed&quot;]\n    end\n</code></pre>",
+      "lines": [
+        96,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Consequences:</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No need for random restarts</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No need for sophisticated learning rate schedules</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Convergence proofs are possible (rate depends on function properties)</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The solution is unique (up to flat regions)</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Convex vs non-convex in ML</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Problem</th>\n<th>Convex?</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Linear regression (MSE)</td>\n<td>Yes</td>\n<td>Loss is quadratic in weights</td>\n</tr>\n<tr>\n<td>Logistic regression</td>\n<td>Yes</td>\n<td>Log-loss is convex in weights</td>\n</tr>\n<tr>\n<td>SVM (hinge loss)</td>\n<td>Yes</td>\n<td>Maximum of linear functions</td>\n</tr>\n<tr>\n<td>LASSO (L1 regression)</td>\n<td>Yes</td>\n<td>Sum of convex functions is convex</td>\n</tr>\n<tr>\n<td>Ridge regression (L2)</td>\n<td>Yes</td>\n<td>Quadratic + quadratic = convex</td>\n</tr>\n<tr>\n<td>Neural network (any loss)</td>\n<td>No</td>\n<td>Nonlinear activations create non-convex landscape</td>\n</tr>\n<tr>\n<td>k-means clustering</td>\n<td>No</td>\n<td>Discrete assignment step</td>\n</tr>\n<tr>\n<td>Matrix factorization</td>\n<td>No</td>\n<td>Product of unknowns</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        117,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Linear models with convex losses are convex. The moment you add hidden layers with nonlinear activations, convexity breaks.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Hessian matrix</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Hessian <math><mi>H</mi></math> of a function <math><mrow><mi>f</mi><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><msup><mi>ℝ</mi><mi>n</mi></msup><mo>→</mo><mi>ℝ</mi></mrow></math> is the <math><mrow><mi>n</mi><mo>×</mo><mi>n</mi></mrow></math> matrix of second partial derivatives.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>H</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mi>i</mi></msub><mspace width=\"0.1667em\"></mspace><mi>∂</mi><msub><mi>x</mi><mi>j</mi></msub></mrow></mfrac></mrow></math>",
+      "lines": [
+        134,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi><mi>y</mi><mo>+</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math>:</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>3</mn><mi>y</mi></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi><mspace width=\"0.1667em\"></mspace><mi>∂</mi><mi>y</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>3</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>y</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>2</mn><mi>y</mi></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><mi>y</mi><mspace width=\"0.1667em\"></mspace><mi>∂</mi><mi>x</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>3</mn></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn></mrow></mtd></mtr></mtable></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none\"><mrow><mi>H</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>2</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>3</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>3</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>2</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        140,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Hessian tells you about curvature:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Eigenvalues all positive: the function curves upward in every direction (convex at that point)</li></ul>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Eigenvalues all negative: curves downward in every direction (concave, a local max)</li></ul>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mixed signs: saddle point (curves up in some directions, down in others)</li></ul>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Zero eigenvalue: flat in that direction (degenerate)</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For convexity, the Hessian must be positive semidefinite (all eigenvalues <math><mrow><mo>≥</mo><mn>0</mn></mrow></math>) everywhere, not just at one point.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Newton's method</h3>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient descent uses first-order information (the gradient). Newton's method uses second-order information (the Hessian). It fits a quadratic approximation at the current point and jumps directly to the minimum of that quadratic.</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Update rule:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>x</mi><mtext>new</mtext></msub><mo>=</mo><mi>x</mi><mo>−</mo><msup><mi>H</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><mo>⋅</mo><mtext>gradient</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Compare to gradient descent:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>x</mi><mtext>new</mtext></msub><mo>=</mo><mi>x</mi><mo>−</mo><mtext>lr</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>gradient</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        162,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Newton's method replaces the scalar learning rate with the inverse Hessian. This automatically adjusts the step size and direction based on local curvature.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Gradient Descent&quot;\n        GD1[&quot;Start&quot;] --&gt; GD2[&quot;Step 1&quot;]\n        GD2 --&gt; GD3[&quot;Step 2&quot;]\n        GD3 --&gt; GD4[&quot;...&quot;]\n        GD4 --&gt; GD5[&quot;Step ~500: Converged&quot;]\n        GD_note[&quot;Follows gradient blindly — many small steps&quot;]\n    end\n    subgraph &quot;Newton's Method&quot;\n        NM1[&quot;Start&quot;] --&gt; NM2[&quot;Step 1&quot;]\n        NM2 --&gt; NM3[&quot;...&quot;]\n        NM3 --&gt; NM4[&quot;Step ~5: Converged&quot;]\n        NM_note[&quot;Uses curvature for optimal steps&quot;]\n    end\n</code></pre>",
+      "lines": [
+        171,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages:</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Quadratic convergence near the minimum (error squares each step)</li></ul>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No learning rate to tune</li></ul>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Scale-invariant (works regardless of how you parameterize the problem)</li></ul>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Disadvantages:</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Computing the Hessian costs <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> memory and <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to invert</li></ul>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>For a neural network with 1 million weights, that is <math><msup><mn>10</mn><mn>12</mn></msup></math> entries and <math><msup><mn>10</mn><mn>18</mn></msup></math> operations</li></ul>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Not practical for deep learning</li></ul>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Constrained optimization</h3>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Unconstrained optimization: minimize <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> over all <math><mi>x</mi></math>.\nConstrained optimization: minimize <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> subject to constraints.</p>",
+      "lines": [
+        200,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real problems have constraints. You want to minimize cost but your budget is limited. You want to minimize error but your model complexity is bounded.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Unconstrained&quot;\n        U1[&quot;Loss function&quot;] --&gt; U2[&quot;Free minimum: lowest point of the loss surface&quot;]\n    end\n    subgraph &quot;Constrained&quot;\n        C1[&quot;Loss function&quot;] --&gt; C2[&quot;Constrained minimum: lowest point within the feasible region&quot;]\n        C3[&quot;Constraint boundary limits the search space&quot;]\n    end\n</code></pre>",
+      "lines": [
+        205,
+        214
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Lagrange multipliers</h3>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The method of Lagrange multipliers converts a constrained problem into an unconstrained one.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Problem: minimize <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> subject to <math><mrow><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Solution: introduce a new variable (the Lagrange multiplier <math><mi>λ</mi></math>) and solve the unconstrained problem:</p>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>λ</mi><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        224,
+        226
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At the solution, the gradient of <math><mi>L</mi></math> is zero:</p>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>λ</mi><mfrac><mrow><mi>∂</mi><mi>g</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>λ</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        230,
+        235
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Geometric intuition: at the constrained minimum, the gradient of <math><mi>f</mi></math> must be parallel to the gradient of the constraint <math><mi>g</mi></math>. If they were not parallel, you could move along the constraint surface and reduce <math><mi>f</mi></math> further.</p>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[&quot;Contours of f(x,y): concentric ellipses&quot;] --- S[&quot;Solution point&quot;]\n    B[&quot;Constraint curve g(x,y) = 0&quot;] --- S\n    S --- C[&quot;At the solution, gradient of f is parallel to gradient of g&quot;]\n</code></pre>",
+      "lines": [
+        239,
+        244
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Example: minimize <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math> subject to <math><mrow><mi>x</mi><mo>+</mo><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math>.</p>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>L</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><mi>λ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn><mi>x</mi><mo>+</mo><mi>λ</mi><mo>=</mo><mn>0</mn><mspace width=\"0.2778em\"></mspace><mo stretchy=\"false\">⟹</mo><mspace width=\"0.2778em\"></mspace><mi>x</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>λ</mi><mi>/</mi><mn>2</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>y</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn><mi>y</mi><mo>+</mo><mi>λ</mi><mo>=</mo><mn>0</mn><mspace width=\"0.2778em\"></mspace><mo stretchy=\"false\">⟹</mo><mspace width=\"0.2778em\"></mspace><mi>y</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>λ</mi><mi>/</mi><mn>2</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><mi>λ</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>From first two: </mtext><mi>x</mi><mo>=</mo><mi>y</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Substituting: </mtext><mn>2</mn><mi>x</mi><mo>=</mo><mn>1</mn><mo separator=\"true\">,</mo><mtext> so </mtext><mi>x</mi><mo>=</mo><mi>y</mi><mo>=</mo><mn>0.5</mn><mo separator=\"true\">,</mo><mtext> </mtext><mi>λ</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>1</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        248,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The closest point on the line <math><mrow><mi>x</mi><mo>+</mo><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math> to the origin is <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.5</mn><mo separator=\"true\">,</mo><mn>0.5</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KKT conditions</h3>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Karush-Kuhn-Tucker conditions extend Lagrange multipliers to inequality constraints.</p>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Problem: minimize <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> subject to <math><mrow><msub><mi>g</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mn>0</mn></mrow></math> for <math><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><mi>m</mi></mrow></math>.</p>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The KKT conditions (necessary for optimality):</p>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>1. Stationarity:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>λ</mi><mi>i</mi></msub><mfrac><mrow><mi>∂</mi><msub><mi>g</mi><mi>i</mi></msub></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>2. Primal feasibility:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>g</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mn>0</mn><mspace width=\"1em\"></mspace><mtext>for all </mtext><mi>i</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>3. Dual feasibility:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>λ</mi><mi>i</mi></msub><mo>≥</mo><mn>0</mn><mspace width=\"1em\"></mspace><mtext>for all </mtext><mi>i</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>4. Complementary slackness:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>λ</mi><mi>i</mi></msub><mspace width=\"0.1667em\"></mspace><msub><mi>g</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn><mspace width=\"1em\"></mspace><mtext>for all </mtext><mi>i</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        269,
+        276
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Complementary slackness is the key insight: either the constraint is active (<math><mrow><msub><mi>g</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mrow></math>, the solution sits on the boundary) or the multiplier is zero (the constraint does not matter). A constraint that does not affect the solution has <math><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow></math>.</p>",
+      "lines": [
+        278,
+        278
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KKT conditions are central to SVMs. The support vectors are the data points where the constraint is active (<math><mrow><mi>λ</mi><mo>&gt;</mo><mn>0</mn></mrow></math>). All other data points have <math><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow></math> and do not affect the decision boundary.</p>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Regularization as constrained optimization</h3>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L1 and L2 regularization are not arbitrary tricks. They are constrained optimization problems in disguise.</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>L2 regularization (Ridge):</strong></p>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>minimize </mtext><mtext>Loss</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext> subject to </mtext><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>≤</mo><mi>t</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Equivalent unconstrained form:</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>minimize </mtext><mtext>Loss</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>λ</mi><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        288,
+        294
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The constraint <math><mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>≤</mo><mi>t</mi></mrow></math> defines a ball (circle in 2D, sphere in 3D). The solution is where the loss contours first touch this ball.</p>",
+      "lines": [
+        296,
+        296
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>L1 regularization (LASSO):</strong></p>",
+      "lines": [
+        298,
+        298
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>minimize </mtext><mtext>Loss</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext> subject to </mtext><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>1</mn></msub><mo>≤</mo><mi>t</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Equivalent unconstrained form:</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>minimize </mtext><mtext>Loss</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>λ</mi><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>1</mn></msub></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        300,
+        306
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The constraint <math><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>1</mn></msub><mo>≤</mo><mi>t</mi></mrow></math> defines a diamond (rotated square in 2D).</p>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Property</th>\n<th>L2 constraint (circle)</th>\n<th>L1 constraint (diamond)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Constraint shape</strong></td>\n<td>Circle (sphere in higher dims)</td>\n<td>Diamond (rotated square in 2D)</td>\n</tr>\n<tr>\n<td><strong>Where loss contour touches</strong></td>\n<td>Smooth boundary — any point on the circle</td>\n<td>Corner — aligned with an axis</td>\n</tr>\n<tr>\n<td><strong>Solution behavior</strong></td>\n<td>Weights are small but nonzero</td>\n<td>Some weights are exactly zero (sparse)</td>\n</tr>\n<tr>\n<td><strong>Result</strong></td>\n<td>Weight shrinkage</td>\n<td>Feature selection</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        310,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This explains why L1 produces sparse models (feature selection) while L2 only shrinks weights. The diamond has corners aligned with axes. Loss contours are more likely to touch a corner, setting one or more weights exactly to zero.</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Duality</h3>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every constrained optimization problem (the primal) has a companion problem (the dual). For convex problems, the primal and dual have the same optimal value. This is strong duality.</p>",
+      "lines": [
+        321,
+        321
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Lagrangian dual function:</p>",
+      "lines": [
+        323,
+        323
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Primal:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>minimize </mtext><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext> subject to </mtext><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≤</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Lagrangian:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>λ</mi><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Dual function:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><munder><mi>min</mi><mi>x</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>Dual problem:</mtext></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>maximize </mtext><mi>d</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>λ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext> subject to </mtext><mi>λ</mi><mo>≥</mo><mn>0</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        325,
+        332
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why duality matters:</p>",
+      "lines": [
+        334,
+        334
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The dual problem is sometimes easier to solve than the primal</li></ul>",
+      "lines": [
+        335,
+        335
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SVMs are solved in their dual form, where the problem depends on dot products between data points (enabling the kernel trick)</li></ul>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The dual provides a lower bound on the primal optimum, useful for checking solution quality</li></ul>",
+      "lines": [
+        337,
+        337
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For SVMs specifically:</p>",
+      "lines": [
+        339,
+        339
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Primal: find w, b that maximize the margin 2/||w|| subject to\n        y_i(w^T x_i + b) &gt;= 1 for all i\n\nDual:   maximize sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)\n        subject to alpha_i &gt;= 0 and sum(alpha_i * y_i) = 0\n\nThe dual only involves dot products x_i^T x_j.\nReplace x_i^T x_j with K(x_i, x_j) to get the kernel trick.\n</code></pre>",
+      "lines": [
+        341,
+        350
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why deep learning works despite non-convexity</h3>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Neural network loss functions are wildly non-convex. By every classical measure, optimizing them should fail. Yet stochastic gradient descent finds good solutions reliably. Several factors explain this.</p>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Most local minima are good enough.</strong> In high-dimensional spaces, random critical points (where the gradient is zero) are overwhelmingly saddle points, not local minima. The few local minima that exist tend to have loss values close to the global minimum. Getting trapped in a terrible local minimum is extremely unlikely when the parameter space has millions of dimensions.</p>",
+      "lines": [
+        356,
+        356
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Saddle points, not local minima, are the real obstacle.</strong> In a function with <math><mi>n</mi></math> parameters, a saddle point has a mix of positive and negative curvature directions. For a random critical point in high dimensions, the probability of all <math><mi>n</mi></math> eigenvalues being positive (local minimum) is roughly <math><msup><mn>2</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>n</mi></mrow></msup></math>. Almost all critical points are saddle points. SGD's noise helps escape them.</p>",
+      "lines": [
+        358,
+        358
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Overparameterization smooths the landscape.</strong> Networks with more parameters than training examples have smoother, more connected loss surfaces. Wider networks have fewer bad local minima. This is counterintuitive but empirically consistent.</p>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loss landscape structure:</strong></p>",
+      "lines": [
+        362,
+        362
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Property</th>\n<th>Low-dimensional space</th>\n<th>High-dimensional space</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Landscape</strong></td>\n<td>Many isolated peaks and valleys</td>\n<td>Smoothly connected valleys</td>\n</tr>\n<tr>\n<td><strong>Minima</strong></td>\n<td>Many isolated local minima</td>\n<td>Few bad local minima; most are near-optimal</td>\n</tr>\n<tr>\n<td><strong>Navigation</strong></td>\n<td>Hard to find global minimum</td>\n<td>Many paths lead to good solutions</td>\n</tr>\n<tr>\n<td><strong>Critical points</strong></td>\n<td>Mix of local minima and saddle points</td>\n<td>Overwhelmingly saddle points, not local minima</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        364,
+        369
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stochastic noise acts as implicit regularization.</strong> Mini-batch SGD adds noise that prevents settling into sharp minima. Sharp minima overfit; flat minima generalize. The noise biases optimization toward flat regions of the loss landscape.</p>",
+      "lines": [
+        371,
+        371
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Second-order methods in practice</h3>",
+      "lines": [
+        373,
+        373
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pure Newton's method is impractical for large models. Several approximations make second-order information usable.</p>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>L-BFGS (Limited-memory BFGS):</strong> Approximates the inverse Hessian using the last <math><mi>m</mi></math> gradient differences. Requires <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> memory instead of <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Works well for problems with up to ~10,000 parameters. Used in classical ML (logistic regression, CRFs) but not deep learning.</p>",
+      "lines": [
+        377,
+        377
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Natural gradient:</strong> Uses the Fisher information matrix (expected Hessian of the log-likelihood) instead of the standard Hessian. This accounts for the geometry of probability distributions. K-FAC (Kronecker-Factored Approximate Curvature) approximates the Fisher matrix as a Kronecker product, making it practical for neural networks.</p>",
+      "lines": [
+        379,
+        379
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Hessian-free optimization:</strong> Uses conjugate gradient to solve <math><mrow><mi>H</mi><mi>x</mi><mo>=</mo><mi>g</mi></mrow></math> without ever forming <math><mi>H</mi></math>. Only requires Hessian-vector products, which can be computed in <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> time via automatic differentiation.</p>",
+      "lines": [
+        381,
+        381
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Diagonal approximations:</strong> Adam's second moment is a diagonal approximation of the Hessian's diagonal. AdaHessian extends this by using actual Hessian diagonal elements via Hutchinson's estimator.</p>",
+      "lines": [
+        383,
+        383
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Memory</th>\n<th>Per-step cost</th>\n<th>When to use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Gradient descent</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Baseline, large models</td>\n</tr>\n<tr>\n<td>Newton's method</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Small convex problems</td>\n</tr>\n<tr>\n<td>L-BFGS</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Medium convex problems</td>\n</tr>\n<tr>\n<td>Adam</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Deep learning default</td>\n</tr>\n<tr>\n<td>K-FAC</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per layer</td>\n<td>Research, large-batch training</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        385,
+        391
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-18/p01-U133--convex-vs-nonconvex.webp\" width=\"1280\" height=\"800\" alt=\"convex-vs-nonconvex\" loading=\"lazy\"><figcaption>convex-vs-nonconvex</figcaption></figure>",
+      "lines": [
+        393,
+        395
+      ],
+      "asset": "book/assets/p01-18/p01-U133--convex-vs-nonconvex.webp"
+    }
+  ]
+}

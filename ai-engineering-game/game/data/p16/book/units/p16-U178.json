@@ -1,0 +1,200 @@
+{
+  "id": "p16-U178",
+  "heading": "Concept (continued)",
+  "header": "<p>The reference taxonomy for 2026 is <strong>MAST</strong> (Cemri et al., NeurIPS 2025, arXiv:2503.13657), derived from 1642 execution traces across 7 state-of-the-art open-source MAS showing <strong>41–86.7% failure rate</strong>. Three root categories: <strong>Specification Problems</strong> (41.77%) — role ambiguity, unclear task definitions; <strong>Coordination Failures</strong> (36.94%) — communication breakdowns, state desync; <strong>Verification Gaps</strong> (21.30%) — missing validation, absent quality checks. The <strong>Groupthink</strong> family (arXiv:2508.05687) adds: monoculture collapse (same base model → correlated failures), conformity bias (agents reinforce each other's errors), deficient theory of mind, mixed-motive dynamics, cascading reliability failures. Cascading example: retry storms where a payment failure triggers order retries, which trigger inventory retries, which overwhelm inventory service (10x load in seconds — needs circuit breakers). Memory poisoning: one agent's hallucination enters shared memory, downstream agents treat it as fact; accuracy decays gradually, making root-cause diagnosis painful. <strong>STRATUS</strong> (NeurIPS 2025) reports 1.5x mitigation-success improvement via specialized detection / diagnosis / validation agents. This lesson treats failure modes as first-class engineering targets.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 13 (Shared Memory), Phase 16 · 14 (Consensus and BFT), Phase 16 · 15 (Voting and Debate Topology)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>STRATUS — specialized agents for failure detection</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>STRATUS (NeurIPS 2025) reports 1.5x mitigation-success improvement when you deploy:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Detection agent.</strong> Watches for symptom patterns (high disagreement, retry spikes, accuracy drift).</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Diagnosis agent.</strong> Given symptoms, infers likely root cause from the MAST taxonomy.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Validation agent.</strong> After a mitigation is applied, checks that symptoms clear.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is SRE-style incident response, applied to agent systems. The three roles can all be LLM agents with specialized prompts.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The failure-mode audit</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 2026 best practice is a quarterly (and per-major-release) failure-mode audit:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Trace sample.</strong> Collect ~1000 real execution traces.</li></ol>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Categorize.</strong> For each trace's failures, map to MAST + Groupthink categories.</li></ol>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Compute failure-by-category rate.</strong> Which categories dominate your system?</li></ol>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Rank mitigations.</strong> Which fix would eliminate the most failures?</li></ol>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Pick 2-3 mitigations.</strong> Implement; re-audit next quarter.</li></ol>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The discipline is more important than the specific choices. Without audits, failures blend into noise and never get systematically addressed.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When systems fail silently</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The most dangerous failure category is silent correctness failure. A system that fails loudly (crash, exception, alert) can be monitored. A system that produces plausible-but-wrong outputs cannot be detected by exception logs. This is why verification gaps are the most expensive category per-failure even though they are only 21.30% by count.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Invest in:</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sample-based human review.</li></ul>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Golden-dataset regression tests.</li></ul>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cross-agent cross-checking on important outputs.</li></ul>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Failure vs slow failure</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Some failures are immediate; some are slow. Immediate failures (timeout, schema mismatch, auth error) are cheap to detect. Slow failures (memory poisoning, monoculture drift, role ambiguity) are expensive to detect and prevent.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2026 engineering move: instrument slow-failure proxies so you can catch drift before it becomes a visible error. Agreement rate, retry rate, output-length distribution, and edit-distance between consecutive agent versions are all useful proxies.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-23/mast.svg\" width=\"960\" height=\"520\" alt=\"Failure Modes — MAST, Groupthink, Monoculture, Cascading Errors\" loading=\"lazy\"><figcaption>Failure Modes — MAST, Groupthink, Monoculture, Cascading Errors</figcaption></figure>",
+      "lines": [
+        140,
+        142
+      ],
+      "asset": "book/assets/p16-23/mast.svg"
+    }
+  ]
+}

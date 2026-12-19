@@ -1,0 +1,95 @@
+{
+  "id": "p10-U118",
+  "heading": "Use It",
+  "header": "<p>Phase 7 · Lesson 16 proved the math: the Leviathan rejection rule preserves the verifier's distribution exactly. This lesson is the training-stack view of 2026 production speculative decoding. EAGLE-3 turned the draft model from a cheap approximation into a purpose-built tiny network trained on the verifier's own hidden states, then added a training-time test loop that aligns its train and inference distributions. Result: 3× to 6.5× end-to-end speedup, accepted per-token rates above 0.9 on chat, no distributional tradeoff. Every production inference stack in 2026 ships it by default.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Production-level <code>vllm serve</code> with EAGLE-3:</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>vllm serve meta-llama/Llama-3.3-70B-Instruct \\\n  --speculative-config '{\n    &quot;model&quot;: &quot;yuhuili/EAGLE3-LLaMA3.3-Instruct-70B&quot;,\n    &quot;num_speculative_tokens&quot;: 5,\n    &quot;method&quot;: &quot;eagle3&quot;\n  }'\n</code></pre>",
+      "lines": [
+        126,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SGLang with EAGLE-3 at batch 64 on H100: roughly 1.38× more throughput than batch-64 vanilla decoding, per the EAGLE-3 paper.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to reach for speculative decoding:</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any interactive chat workload where p50 latency matters more than peak throughput.</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Code generation and structured output (JSON, SQL). <code>α</code> is above 0.9 because the target distribution is highly predictable.</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Long-form generation (thousands of tokens). The amortized speedup keeps paying.</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When not to:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Very small models (&lt; 3B). The draft is not that much cheaper than the verifier.</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tiny batch-1 CPU deployments. Memory overhead of the draft model may not be worth it.</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Very-high-temperature creative sampling where <code>α</code> collapses.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    }
+  ]
+}

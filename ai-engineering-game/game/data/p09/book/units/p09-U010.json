@@ -1,0 +1,105 @@
+{
+  "id": "p09-U010",
+  "heading": "The Concept",
+  "header": "<p>Dynamic programming is RL with cheating. You already know the transition and reward functions; you just iterate the Bellman equation until <math><mi>V</mi></math> or <math><mi>π</mi></math> stops moving. It is the benchmark every sampling-based method tries to approach.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 01 (MDPs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-02/dp.svg\" width=\"900\" height=\"460\" alt=\"Policy iteration and value iteration, side by side\" loading=\"lazy\"><figcaption>Policy iteration and value iteration, side by side</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p09-02/dp.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Two algorithms, both fixed-point iteration on Bellman.</strong></p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Policy iteration.</strong> Alternates two steps until the policy stops changing.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><em>Evaluation:</em> given policy <math><mi>π</mi></math>, compute <math><msup><mi>V</mi><mi>π</mi></msup></math> by repeatedly applying <math><mrow><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo stretchy=\"false\">←</mo><msub><mo movablelimits=\"false\">∑</mo><mi>a</mi></msub><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msub><mo movablelimits=\"false\">∑</mo><mrow><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi></mrow></msub><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo>+</mo><mi>γ</mi><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> until it converges.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><em>Improvement:</em> given <math><msup><mi>V</mi><mi>π</mi></msup></math>, make <math><mi>π</mi></math> greedy w.r.t. <math><msup><mi>V</mi><mi>π</mi></msup></math>: <math><mrow><mi>π</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo stretchy=\"false\">←</mo><mrow><mi>arg</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>max</mi><mi>a</mi></msub><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><msub><mo movablelimits=\"false\">∑</mo><mrow><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi></mrow></msub><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo>+</mo><mi>γ</mi><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Convergence is guaranteed because (a) each improvement step either keeps <math><mi>π</mi></math> the same or strictly increases <math><msup><mi>V</mi><mi>π</mi></msup></math> for some state, (b) the space of deterministic policies is finite. Usually converges in ~5–20 outer iterations even for large state spaces.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Value iteration.</strong> Collapses evaluation and improvement into one sweep. Apply the Bellman <em>optimality</em> equation:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo stretchy=\"false\">←</mo><munder><mi>max</mi><mi>a</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi></mrow></munder></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mi>r</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>r</mi><mo>+</mo><mi>γ</mi><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        33,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Repeat until <math><mrow><msub><mi>max</mi><mi>s</mi></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mi>V</mi><mtext>new</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mo>&lt;</mo><mi>ϵ</mi></mrow></math>. Extract the policy at the end by taking the greedy action. Strictly faster per iteration — no inner evaluation loop — but typically needs more iterations to converge.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Generalized policy iteration (GPI).</strong> The unifying framing. Value function and policy are locked in a two-way improvement loop; any method that drives both toward mutual consistency (async value iteration, modified policy iteration, Q-learning, actor-critic, PPO) is an instance of GPI.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why <math><mrow><mi>γ</mi><mo>&lt;</mo><mn>1</mn></mrow></math> matters.</strong> The Bellman operator is a <math><mi>γ</mi></math>-contraction in the sup-norm: <math><mrow><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>T</mi><mi>V</mi><mo>−</mo><mi>T</mi><msup><mi>V</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mi>∞</mi></msub><mo>≤</mo><mi>γ</mi><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>V</mi><mo>−</mo><msup><mi>V</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mi>∞</mi></msub></mrow></math>. Contraction implies unique fixed point and geometric convergence. Drop <math><mrow><mi>γ</mi><mo>&lt;</mo><mn>1</mn></mrow></math> and you lose the guarantee — you need a finite horizon or an absorbing terminal state.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-02/dp.svg\" width=\"900\" height=\"460\" alt=\"Policy iteration and value iteration, side by side\" loading=\"lazy\"><figcaption>Policy iteration and value iteration, side by side</figcaption></figure>",
+      "lines": [
+        43,
+        45
+      ],
+      "asset": "book/assets/p09-02/dp.svg"
+    }
+  ]
+}

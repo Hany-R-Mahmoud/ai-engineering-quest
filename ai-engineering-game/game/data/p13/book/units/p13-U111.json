@@ -1,0 +1,63 @@
+{
+  "id": "p13-U111",
+  "heading": "Server-Directed Task Creation",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The old client flag <code>params._meta.task.required</code> is gone. The client declares extension support, then the server decides whether a particular <code>tools/call</code> becomes a task.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Request:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;method&quot;: &quot;tools/call&quot;,\n  &quot;params&quot;: {\n    &quot;name&quot;: &quot;generate_report&quot;,\n    &quot;arguments&quot;: {&quot;size&quot;: &quot;large&quot;},\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {\n        &quot;extensions&quot;: {\n          &quot;io.modelcontextprotocol/tasks&quot;: {}\n        }\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        96,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Response:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;result&quot;: {\n    &quot;resultType&quot;: &quot;task&quot;,\n    &quot;taskId&quot;: &quot;tsk_786512e29e0d&quot;,\n    &quot;status&quot;: &quot;working&quot;,\n    &quot;statusMessage&quot;: &quot;Preparing report outline.&quot;,\n    &quot;createdAt&quot;: &quot;2026-08-21T10:30:00Z&quot;,\n    &quot;lastUpdatedAt&quot;: &quot;2026-08-21T10:30:00Z&quot;,\n    &quot;ttlMs&quot;: 900000,\n    &quot;pollIntervalMs&quot;: 1000\n  }\n}\n</code></pre>",
+      "lines": [
+        118,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server must not return this handle until a <code>tasks/get</code> for the id can resolve. In an eventually consistent store, wait for read visibility before answering. Otherwise a client can receive a valid-looking id and immediately get &quot;not found.&quot;</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A task response is unsolicited in the sense that the client does not request task mode. It is not unnegotiated: the current request still must advertise the extension.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    }
+  ]
+}

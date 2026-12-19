@@ -1,0 +1,161 @@
+{
+  "id": "p06-U045",
+  "heading": "The Concept",
+  "header": "<p>ASR inverts speech to text; TTS inverts text to speech. The 2026 stack is three parts: text → tokens, tokens → mel, mel → waveform. Each part has a default model that fits in a laptop.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 09 (Seq2Seq), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-07/tts.svg\" width=\"880\" height=\"480\" alt=\"Tacotron, FastSpeech, VITS, F5/Kokoro side-by-side\" loading=\"lazy\"><figcaption>Tacotron, FastSpeech, VITS, F5/Kokoro side-by-side</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p06-07/tts.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Tacotron 2 (2017).</strong> Seq2seq: char-embedding → BiLSTM encoder → location-sensitive attention → autoregressive LSTM decoder emits mel frames. Slow (AR), wobbly on long text. Still cited as a baseline.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>FastSpeech 2 (2020).</strong> Non-autoregressive. Duration predictor outputs how many mel frames each phoneme gets. 1-pass, 10× faster than Tacotron. Loses some naturalness (monotonic alignment) but ships everywhere.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>VITS (2021).</strong> Jointly trains encoder + flow-based duration + HiFi-GAN vocoder end-to-end with variational inference. High quality, single model. Dominant open-source TTS 2022–2024. Variants: YourTTS (multi-speaker zero-shot), XTTS v2 (2024, Coqui).</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>F5-TTS (2024).</strong> Diffusion transformer over flow matching. Natural prosody, zero-shot voice cloning with 5 seconds of reference audio. Top of the 2026 open-source TTS leaderboards. 335M params.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Kokoro (2024).</strong> Small (82M), CPU-runnable, best-in-class English TTS for real-time use. Closed-vocabulary English-only, apache-2.0.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>OpenAI TTS-1-HD, ElevenLabs v2.5, Google Chirp-3.</strong> Commercial state of the art. ElevenLabs v2.5 emotion tags (&quot;[whispered]&quot;, &quot;[laughing]&quot;) and character voices dominate audiobook production in 2026.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Vocoder evolution</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Era</th>\n<th>Vocoder</th>\n<th>Latency</th>\n<th>Quality</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>2016</td>\n<td>WaveNet</td>\n<td>offline only</td>\n<td>SOTA at release</td>\n</tr>\n<tr>\n<td>2018</td>\n<td>WaveRNN</td>\n<td>~realtime</td>\n<td>good</td>\n</tr>\n<tr>\n<td>2020</td>\n<td>HiFi-GAN</td>\n<td>100× realtime</td>\n<td>near-human</td>\n</tr>\n<tr>\n<td>2022</td>\n<td>BigVGAN</td>\n<td>50× realtime</td>\n<td>generalizes across speakers/langs</td>\n</tr>\n<tr>\n<td>2024</td>\n<td>SNAC, DAC (neural codecs)</td>\n<td>integrated with AR models</td>\n<td>discrete tokens, bit-efficient</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        40,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>By 2026 most &quot;TTS&quot; models are end-to-end from text to waveform; the mel spectrogram is an internal representation.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MOS (Mean Opinion Score).</strong> 1–5 scale, crowd-sourced. Still the gold standard; painfully slow.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CMOS (Comparative MOS).</strong> A-vs-B preference. Tighter confidence intervals per annotation.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>UTMOS, DNSMOS.</strong> Reference-free neural MOS predictors. Used for leaderboards.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CER (Character Error Rate) via ASR.</strong> Run TTS output through Whisper, compute CER against the input text. Proxy for intelligibility.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SECS (Speaker Embedding Cosine Similarity).</strong> Voice-cloning quality.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>2026 numbers on LibriTTS test-clean:</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>UTMOS</th>\n<th>CER (via Whisper)</th>\n<th>Size</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Ground truth</td>\n<td>4.08</td>\n<td>1.2%</td>\n<td>—</td>\n</tr>\n<tr>\n<td>F5-TTS</td>\n<td>3.95</td>\n<td>2.1%</td>\n<td>335M</td>\n</tr>\n<tr>\n<td>XTTS v2</td>\n<td>3.81</td>\n<td>3.5%</td>\n<td>470M</td>\n</tr>\n<tr>\n<td>VITS</td>\n<td>3.62</td>\n<td>3.1%</td>\n<td>25M</td>\n</tr>\n<tr>\n<td>Kokoro v0.19</td>\n<td>3.87</td>\n<td>1.8%</td>\n<td>82M</td>\n</tr>\n<tr>\n<td>Parler-TTS Large</td>\n<td>3.76</td>\n<td>2.8%</td>\n<td>2.3B</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        60,
+        67
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-07/tts.svg\" width=\"880\" height=\"480\" alt=\"Tacotron, FastSpeech, VITS, F5/Kokoro side-by-side\" loading=\"lazy\"><figcaption>Tacotron, FastSpeech, VITS, F5/Kokoro side-by-side</figcaption></figure>",
+      "lines": [
+        69,
+        71
+      ],
+      "asset": "book/assets/p06-07/tts.svg"
+    }
+  ]
+}

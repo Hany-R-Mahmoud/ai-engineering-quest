@@ -1,0 +1,296 @@
+{
+  "id": "p04-U100",
+  "heading": "The Concept",
+  "header": "<p>3D vision comes in two flavours. Point clouds are the sensor's raw output. NeRFs are the learned volumetric field. Both answer &quot;what is where in space.&quot;</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 1 Lesson 12 (Tensor Operations)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Point clouds</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A point cloud is an unordered set of <math><mi>N</mi></math> points in <math><msup><mi>ℝ</mi><mn>3</mn></msup></math>, optionally each with features (colour, intensity, normal).</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>cloud = [\n  (x1, y1, z1, r1, g1, b1),\n  (x2, y2, z2, r2, g2, b2),\n  ...\n  (xN, yN, zN, rN, gN, bN),\n]\n</code></pre>",
+      "lines": [
+        31,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No grid, no connectivity. Two properties make this hard for neural networks:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Permutation invariance</strong> — the output must not depend on point order.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Variable N</strong> — a single model must handle clouds of different sizes.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PointNet (Qi et al., 2017) solved both with one idea: apply a shared MLP to every point, then aggregate with a symmetric function (max pool). The result is a fixed-size vector that does not depend on order.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>P</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><munder><mi>max</mi><mrow><mi>p</mi><mo>∈</mo><mi>P</mi></mrow></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>MLP</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        47,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the entire core of PointNet. Deeper variants (PointNet++, Point Transformer) add hierarchical sampling and local aggregation but the symmetric-function trick is unchanged.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The PointNet architecture</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    PTS[&quot;N points&lt;br/&gt;(x, y, z)&quot;] --&gt; MLP1[&quot;shared MLP&lt;br/&gt;(64, 64)&quot;]\n    MLP1 --&gt; MLP2[&quot;shared MLP&lt;br/&gt;(64, 128, 1024)&quot;]\n    MLP2 --&gt; MAX[&quot;max pool&lt;br/&gt;(symmetric)&quot;]\n    MAX --&gt; FEAT[&quot;global feature&lt;br/&gt;(1024,)&quot;]\n    FEAT --&gt; FC[&quot;MLP classifier&quot;]\n    FC --&gt; CLS[&quot;class logits&quot;]\n\n    style MLP1 fill:#dbeafe,stroke:#2563eb\n    style MAX fill:#fef3c7,stroke:#d97706\n    style CLS fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        55,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Shared MLP&quot; means the same MLP runs on every point independently. Implemented as a 1x1 conv over the point dimension for efficiency.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Neural Radiance Fields (NeRFs)</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NeRFs (Mildenhall et al., 2020) took the question &quot;can we reconstruct a 3D scene from N photos?&quot; and answered with a neural network that is the scene. The network maps <code>(x, y, z, viewing_direction)</code> to <code>(density, colour)</code>. Rendering a new view is a ray-casting loop over this network.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>NeRF MLP:  (x, y, z, theta, phi) -&gt; (sigma, r, g, b)\n\nTo render a pixel (u, v) of a new view:\n  1. Cast a ray from the camera through pixel (u, v)\n  2. Sample points along the ray at distances t_1, t_2, ..., t_N\n  3. Query the MLP at each point\n  4. Composite the colours weighted by (1 - exp(-sigma * dt))\n  5. The sum is the rendered pixel colour\n</code></pre>",
+      "lines": [
+        75,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A loss compares the rendered pixel to the ground-truth pixel in the training photos. Backprop through the rendering step updates the MLP. No 3D ground truth, no explicit geometry — the scene is stored in the MLP weights.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Positional encoding in NeRF</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A vanilla MLP on <code>(x, y, z)</code> cannot represent high-frequency details because MLPs are spectrally biased toward low frequencies. NeRF fixes this by encoding each coordinate into a Fourier feature vector before the MLP:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>γ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mn>2</mn><mn>0</mn></msup><mi>π</mi><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mn>2</mn><mn>0</mn></msup><mi>π</mi><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mn>2</mn><mn>1</mn></msup><mi>π</mi><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mn>2</mn><mn>1</mn></msup><mi>π</mi><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mi>…</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        92,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Up to <math><mrow><mi>L</mi><mo>=</mo><mn>10</mn></mrow></math> frequency levels. This is the same trick transformers use for positions, and it appears again in diffusion time conditioning (Lesson 10). Without it, NeRFs look blurry.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Volumetric rendering</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>C</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>r</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>T</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>1</mn><mo>−</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>σ</mi><mi>i</mi></msub><msub><mi>δ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><msub><mi>c</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>T</mi><mi>i</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><mi>j</mi><mo>&lt;</mo><mi>i</mi></mrow></munder></mrow><msub><mi>σ</mi><mi>j</mi></msub><msub><mi>δ</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>δ</mi><mi>i</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>t</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>t</mi><mi>i</mi></msub></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        100,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>T_i</code> is transmittance — how much light survives to point <math><mi>i</mi></math>. <code>(1 - exp(-sigma_i * delta_i))</code> is the opacity at point <math><mi>i</mi></math>. <code>c_i</code> is the colour. The final pixel is a weighted sum along the ray.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What replaced NeRFs</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pure NeRFs are slow to train (hours) and slow to render (seconds per image). The lineage since:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Instant-NGP</strong> (2022) — hash-grid encoding replaces the MLP's position input; trains in seconds.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mip-NeRF 360</strong> — handles unbounded scenes and anti-aliasing.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>3D Gaussian Splatting</strong> (2023) — replaces the volumetric field with millions of 3D Gaussians; trains in minutes, renders in real time. The current production default.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Almost every real NeRF product in 2026 is actually 3D Gaussian splatting. The mental model is still NeRF.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Datasets and benchmarks</h3>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ShapeNet</strong> — classification and segmentation of 3D CAD models as point clouds.</li></ul>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ScanNet</strong> — real indoor scans for segmentation.</li></ul>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>KITTI</strong> — outdoor LIDAR point clouds for autonomous driving.</li></ul>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>NeRF Synthetic</strong> / <strong>Blended MVS</strong> — posed-image datasets for view synthesis.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mip-NeRF 360</strong> dataset — unbounded real scenes.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-13/p04-U100--nerf-rays.webp\" width=\"1280\" height=\"800\" alt=\"nerf-rays\" loading=\"lazy\"><figcaption>nerf-rays</figcaption></figure>",
+      "lines": [
+        128,
+        130
+      ],
+      "asset": "book/assets/p04-13/p04-U100--nerf-rays.webp"
+    }
+  ]
+}

@@ -1,0 +1,400 @@
+{
+  "id": "p10-U176",
+  "heading": "The Concept",
+  "header": "<p>A frontier LLM generating one token requires a full forward pass over billions of parameters. That forward pass is massively over-provisioned: most of the time a much smaller model can guess the next 3-5 tokens correctly, and the big model only needs to <em>verify</em> the guess. When the guess is right you got 5 tokens for the price of one. Speculative decoding (Leviathan et al. 2023) made this exact, and EAGLE-3 (2025) pushed acceptance rates to ~4.5 tokens per verify — a 4-5x speedup at matched output distribution.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 Lesson 12 (Inference Optimization), Phase 10 Lesson 04 (Pre-training Mini-GPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Two-Model Setup</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Target model</strong> <code>M_p</code>: the big, slow, high-quality model you actually want samples from. Distribution: <code>p(x)</code>.</li></ul>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Draft model</strong> <code>M_q</code>: a small, fast, lower-quality model. Distribution: <code>q(x)</code>. 5-30× smaller.</li></ul>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per step:</p>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Draft model proposes <code>K</code> tokens autoregressively: <code>x_1, x_2, ..., x_K ~ q</code>.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Target model runs ONE forward pass over all <code>K+1</code> positions in parallel, producing <code>p(x_k)</code> for each proposed token.</li></ol>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Accept/reject each token left-to-right via the modified rejection-sampling rule below. Accept the longest matching prefix.</li></ol>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>If any token is rejected, sample the replacement from the corrected distribution and stop. Otherwise sample one bonus token from <code>p(· | x_1...x_K)</code>.</li></ol>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the draft matches the target perfectly, you get K+1 tokens per target-forward. If the draft is wrong at position 1, you get only 1 token.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Exactness Rule</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Speculative decoding is <strong>provably equivalent in distribution to sampling from p</strong>. The rejection rule:</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>For each drafted token x_t:\n    r ~ Uniform(0, 1)\n    if r &lt; p(x_t) / q(x_t):\n        accept x_t\n    else:\n        sample replacement from residual: (p - q)+ / ||(p - q)+||_1\n        stop\n</code></pre>",
+      "lines": [
+        38,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <code>(p - q)+</code> denotes the positive part of the pointwise difference. When the draft and target agree (<code>p ≈ q</code>) acceptance is nearly 1. When they disagree, the residual distribution is constructed so that the overall sample is still exactly <code>p</code>.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Greedy case.</strong> For temperature=0 sampling just check <code>argmax(p) == x_t</code>. If yes, accept; if no, output <code>argmax(p)</code> and stop.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Expected Speedup</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the draft model's token-level acceptance rate is <code>α</code>, the expected tokens produced per target-forward pass is:</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mtext>tokens</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>K</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></mfrac><mspace width=\"2em\"></mspace><mi>K</mi><mo>=</mo><mtext>draft length</mtext><mo separator=\"true\">,</mo><mtext> </mtext><mi>α</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        56,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At <code>α = 0.8, K = 4</code>: <code>(1 - 0.8^5)/(1 - 0.8) = 3.36</code> tokens per forward. A single target forward costs roughly <code>cost_q * K + cost_p</code> (K draft steps plus one target verify). If <code>cost_p &gt;&gt; cost_q * K</code> the speedup ratio is <code>3.36× / 1 = 3.36×</code> on throughput.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The only real parameter is <code>α</code>, which depends entirely on the draft-target alignment. A good draft is everything.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Training the Draft: Distillation</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A random small model makes a poor draft. The standard recipe is to distill from the target:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Pick a small architecture (~1B for a 70B target, ~500M for a 7B target).</li></ol>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Run the target model on a large text corpus; store its next-token distributions.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Train the draft with KL divergence against the target's distribution (not against ground-truth tokens).</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The result: <code>α</code> typically 0.6-0.8 on coding, 0.7-0.85 on natural-language chat. Speedups 2-3× in production.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>EAGLE: Tree Drafting + Feature Reuse</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Li, Wei, Zhang, Zhang (2024, &quot;EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty&quot;) observed two inefficiencies in standard speculative decoding:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>The draft does K serial steps, each full-stack. But the draft could reuse the target's features (hidden states) from the most recent verify — the target already computed rich representations that the draft is re-deriving from scratch.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>The draft outputs a linear chain. If the draft could output a <em>tree</em> of candidates (each node multiple guesses), the target's single forward pass could verify multiple candidate paths in parallel via a tree attention mask, and pick the longest accepted branch.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EAGLE-1 changes:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Draft input = target's final hidden state at position t, not raw tokens.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Draft architecture = 1 transformer decoder layer (not a separate small model).</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Output = tree of K = 4-8 candidates per depth, depth 4-6.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EAGLE-2 (2024) adds dynamic tree topology: the tree grows wider where the draft is uncertain and stays narrow where it is confident. Raises <code>α_effective</code> without increasing verify cost.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EAGLE-3 (Li et al. 2025, &quot;EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test&quot;) removes the fixed top-layer feature dependency and trains the draft with a new &quot;test-time simulation&quot; loss — the draft is trained on outputs that match the target's test-time distribution rather than teacher-forced training distribution. Acceptance rate rises from 0.75 (EAGLE-2) to 0.82 (EAGLE-3), and mean tokens/verify from 3.0 to 4.5. These figures come from one reference setup. Acceptance depends on the model pair, the draft tree and the traffic: Phase 10 · 15 quotes 0.88 to 0.92 per accepted-path token on chat benchmarks, and Phase 17 · 05 plans with 0.6 to 0.8 on production general chat.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tree Attention Verification</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the draft outputs a tree, the target model verifies it in a single forward pass using a <strong>tree attention mask</strong> — a causal mask that encodes the tree topology rather than a pure line. Each token attends only to its ancestors in the tree. The verify pass is still one forward, one matmul; the topological mask costs only a few extra KV entries.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>        root\n       /    \\\n      a      b\n     / \\    / \\\n    c  d   e   f\n</code></pre>",
+      "lines": [
+        94,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <code>a, b</code> are competing first-token candidates and <code>c, d, e, f</code> are second-token candidates, all six positions are verified in one forward pass. The output is the longest prefix along any accepted path.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When It Wins, When It Doesn't</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Wins:</strong></p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Chat / completion with predictable text (code, common English, structured output). <code>α</code> is high.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Settings with unused GPU compute during decode (memory-bound phase). Tree drafting uses the available FLOPs.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loses / no win:</strong></p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Highly stochastic outputs (creative writing at high temperature). <code>α</code> drops toward <code>1/|vocab|</code>.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Batch serving with very high concurrency — batching already fills the FLOPs, little room for tree verification.</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Very small target models where the draft isn't much smaller.</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production shops typically report 2-3× wall-clock speedup on chat, 3-5× on code generation, and near-zero on creative writing.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-25/p10-U176--speculative-decoding.webp\" width=\"1280\" height=\"800\" alt=\"speculative-decoding\" loading=\"lazy\"><figcaption>speculative-decoding</figcaption></figure>",
+      "lines": [
+        117,
+        119
+      ],
+      "asset": "book/assets/p10-25/p10-U176--speculative-decoding.webp"
+    }
+  ]
+}

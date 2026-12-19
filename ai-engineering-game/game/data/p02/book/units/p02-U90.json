@@ -1,0 +1,111 @@
+{
+  "id": "p02-U90",
+  "heading": "Build It",
+  "header": "<p>Hyperparameters are the knobs you turn before training starts. Turning them well is the difference between a mediocre model and a great one.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 11 (Ensemble Methods)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Grid Search from Scratch</h3>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/tuning.py</code> implements grid search, random search, and a simple Bayesian optimizer from scratch.</p>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):\n    keys = list(param_grid.keys())\n    values = list(param_grid.values())\n    best_score = -float(&quot;inf&quot;)\n    best_params = None\n    n_evals = 0\n\n    for combo in itertools.product(*values):\n        params = dict(zip(keys, combo))\n        model = model_fn(**params)\n        model.fit(X_train, y_train)\n        score = evaluate(model, X_val, y_val)\n        n_evals += 1\n\n        if score &gt; best_score:\n            best_score = score\n            best_params = params\n\n    return best_params, best_score, n_evals\n</code></pre>",
+      "lines": [
+        258,
+        278
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Random Search from Scratch</h3>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def random_search(model_fn, param_distributions, X_train, y_train,\n                  X_val, y_val, n_iter=50, seed=42):\n    rng = np.random.RandomState(seed)\n    best_score = -float(&quot;inf&quot;)\n    best_params = None\n\n    for _ in range(n_iter):\n        params = {k: sample(v, rng) for k, v in param_distributions.items()}\n        model = model_fn(**params)\n        model.fit(X_train, y_train)\n        score = evaluate(model, X_val, y_val)\n\n        if score &gt; best_score:\n            best_score = score\n            best_params = params\n\n    return best_params, best_score, n_iter\n</code></pre>",
+      "lines": [
+        282,
+        300
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Bayesian Optimization (Simplified)</h3>",
+      "lines": [
+        302,
+        302
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core idea: fit a Gaussian process to observed (hyperparameter, score) pairs, then use an acquisition function to decide where to look next.</p>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SimpleBayesianOptimizer:\n    def __init__(self, search_space, n_initial=5):\n        self.search_space = search_space\n        self.n_initial = n_initial\n        self.X_observed = []\n        self.y_observed = []\n\n    def _kernel(self, x1, x2, length_scale=1.0):\n        dists = np.sum((x1[:, None, :] - x2[None, :, :]) ** 2, axis=2)\n        return np.exp(-0.5 * dists / length_scale ** 2)\n\n    def _fit_gp(self, X_new):\n        X_obs = np.array(self.X_observed)\n        y_obs = np.array(self.y_observed)\n        y_mean = y_obs.mean()\n        y_centered = y_obs - y_mean\n\n        K = self._kernel(X_obs, X_obs) + 1e-4 * np.eye(len(X_obs))\n        K_star = self._kernel(X_new, X_obs)\n\n        L = np.linalg.cholesky(K)\n        alpha = np.linalg.solve(L.T, np.linalg.solve(L, y_centered))\n        mu = K_star @ alpha + y_mean\n\n        v = np.linalg.solve(L, K_star.T)\n        var = 1.0 - np.sum(v ** 2, axis=0)\n        var = np.maximum(var, 1e-6)\n\n        return mu, var\n\n    def _expected_improvement(self, mu, var, best_y):\n        sigma = np.sqrt(var)\n        z = (mu - best_y) / (sigma + 1e-10)\n        ei = sigma * (z * norm_cdf(z) + norm_pdf(z))\n        return ei\n\n    def suggest(self):\n        if len(self.X_observed) &lt; self.n_initial:\n            return sample_random(self.search_space)\n\n        candidates = [sample_random(self.search_space) for _ in range(500)]\n        X_cand = np.array([to_vector(c) for c in candidates])\n        mu, var = self._fit_gp(X_cand)\n        ei = self._expected_improvement(mu, var, max(self.y_observed))\n        return candidates[np.argmax(ei)]\n\n    def observe(self, params, score):\n        self.X_observed.append(to_vector(params))\n        self.y_observed.append(score)\n</code></pre>",
+      "lines": [
+        306,
+        356
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The GP surrogate gives two things at each candidate point: a predicted score (mu) and an uncertainty (var). Expected Improvement balances these: it favors points where the model predicts high scores OR where uncertainty is high. Early on, most points have high uncertainty so the optimizer explores. Later, it focuses on the most promising region.</p>",
+      "lines": [
+        358,
+        358
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compare All Methods</h3>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run all three methods on the same synthetic objective and compare. This comparison uses a simplified wrapper that calls each optimizer with a direct objective function (no model training), so the API differs from the model-based implementations above:</p>",
+      "lines": [
+        362,
+        362
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def synthetic_objective(params):\n    lr = params[&quot;learning_rate&quot;]\n    depth = params[&quot;max_depth&quot;]\n    return -(np.log10(lr) + 2) ** 2 - (depth - 4) ** 2 + 10\n\nparam_grid = {\n    &quot;learning_rate&quot;: [0.001, 0.01, 0.1, 1.0],\n    &quot;max_depth&quot;: [2, 3, 4, 5, 6, 7, 8],\n}\n\ngrid_best = None\ngrid_score = -float(&quot;inf&quot;)\ngrid_history = []\nfor combo in itertools.product(*param_grid.values()):\n    params = dict(zip(param_grid.keys(), combo))\n    score = synthetic_objective(params)\n    grid_history.append((params, score))\n    if score &gt; grid_score:\n        grid_score = score\n        grid_best = params\n\nparam_dist = {\n    &quot;learning_rate&quot;: (&quot;log_float&quot;, 0.001, 1.0),\n    &quot;max_depth&quot;: (&quot;int&quot;, 2, 8),\n}\n\nrand_best = None\nrand_score = -float(&quot;inf&quot;)\nrand_history = []\nrng = np.random.RandomState(42)\nfor _ in range(28):\n    params = {k: sample(v, rng) for k, v in param_dist.items()}\n    score = synthetic_objective(params)\n    rand_history.append((params, score))\n    if score &gt; rand_score:\n        rand_score = score\n        rand_best = params\n\noptimizer = SimpleBayesianOptimizer(param_dist, n_initial=5)\nbayes_history = []\nfor _ in range(28):\n    params = optimizer.suggest()\n    score = synthetic_objective(params)\n    optimizer.observe(params, score)\n    bayes_history.append((params, score))\nbayes_score = max(s for _, s in bayes_history)\n\nprint(f&quot;{'Method':&lt;20} {'Best Score':&gt;12} {'Evaluations':&gt;12}&quot;)\nprint(&quot;-&quot; * 50)\nprint(f&quot;{'Grid Search':&lt;20} {grid_score:&gt;12.4f} {len(grid_history):&gt;12}&quot;)\nprint(f&quot;{'Random Search':&lt;20} {rand_score:&gt;12.4f} {len(rand_history):&gt;12}&quot;)\nprint(f&quot;{'Bayesian Opt':&lt;20} {bayes_score:&gt;12.4f} {len(bayes_history):&gt;12}&quot;)\n</code></pre>",
+      "lines": [
+        364,
+        417
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With the same budget, Bayesian optimization usually finds the best score fastest because it does not waste evaluations in clearly bad regions. Random search covers more ground than grid search. Grid search only wins when you have very few hyperparameters and can afford to be exhaustive.</p>",
+      "lines": [
+        419,
+        419
+      ]
+    }
+  ]
+}

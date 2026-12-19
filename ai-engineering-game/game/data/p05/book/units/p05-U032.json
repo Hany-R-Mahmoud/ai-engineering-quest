@@ -1,0 +1,207 @@
+{
+  "id": "p05-U032",
+  "heading": "Build It",
+  "header": "<p>The canonical NLP task. Most of what you need to know about classical text classification shows up here.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 2 · 14 (Naive Bayes)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a real mini-dataset</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>POSITIVE = [\n    &quot;absolutely loved this movie&quot;,\n    &quot;beautiful cinematography and a great story&quot;,\n    &quot;one of the best films of the year&quot;,\n    &quot;brilliant acting from the lead&quot;,\n    &quot;heartwarming and funny&quot;,\n]\n\nNEGATIVE = [\n    &quot;boring and far too long&quot;,\n    &quot;not worth your time&quot;,\n    &quot;the plot made no sense&quot;,\n    &quot;terrible acting, awful script&quot;,\n    &quot;i want my two hours back&quot;,\n]\n</code></pre>",
+      "lines": [
+        37,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Small on purpose. Real work uses tens of thousands of examples (IMDb, SST-2, Yelp polarity). The math is identical.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: multinomial Naive Bayes from scratch</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nfrom collections import Counter\n\n\ndef train_nb(docs_by_class, vocab, alpha=1.0):\n    class_priors = {}\n    class_word_probs = {}\n    total_docs = sum(len(d) for d in docs_by_class.values())\n\n    for cls, docs in docs_by_class.items():\n        class_priors[cls] = len(docs) / total_docs\n        counts = Counter()\n        for doc in docs:\n            for token in doc:\n                counts[token] += 1\n        total = sum(counts.values()) + alpha * len(vocab)\n        class_word_probs[cls] = {\n            w: (counts[w] + alpha) / total for w in vocab\n        }\n    return class_priors, class_word_probs\n\n\ndef predict_nb(doc, class_priors, class_word_probs):\n    scores = {}\n    for cls in class_priors:\n        s = math.log(class_priors[cls])\n        for token in doc:\n            if token in class_word_probs[cls]:\n                s += math.log(class_word_probs[cls][token])\n        scores[cls] = s\n    return max(scores, key=scores.get)\n</code></pre>",
+      "lines": [
+        59,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Additive smoothing (alpha=1.0) is Laplace smoothing. Without it, a word unseen in a class has probability zero and the log explodes. <code>alpha=0.01</code> is common in practice. <code>alpha=1.0</code> is the teaching default.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: logistic regression from scratch</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\n\ndef sigmoid(x):\n    return 1.0 / (1.0 + np.exp(-np.clip(x, -20, 20)))\n\n\ndef train_lr(X, y, epochs=500, lr=0.05, l2=0.01):\n    n_features = X.shape[1]\n    w = np.zeros(n_features)\n    b = 0.0\n    for _ in range(epochs):\n        logits = X @ w + b\n        preds = sigmoid(logits)\n        err = preds - y\n        grad_w = X.T @ err / len(y) + l2 * w\n        grad_b = err.mean()\n        w -= lr * grad_w\n        b -= lr * grad_b\n    return w, b\n\n\ndef predict_lr(X, w, b):\n    return (sigmoid(X @ w + b) &gt;= 0.5).astype(int)\n</code></pre>",
+      "lines": [
+        97,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L2 regularization matters here. Text features are sparse; without L2 the model memorizes training examples. Start at <code>0.01</code> and tune.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: handling negation (the failure mode)</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Consider &quot;not good&quot; and &quot;not bad&quot;. A BoW classifier sees <code>{not, good}</code> and <code>{not, bad}</code> and learns from whichever showed up more in training. A bigram classifier sees <code>not_good</code> and <code>not_bad</code> and learns them as distinct features. That is usually enough.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A cruder fix that works when you do not have bigrams: <strong>negation scoping</strong>. Prefix tokens following a negation word with <code>NOT_</code> up to the next punctuation.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>NEGATION_WORDS = {&quot;not&quot;, &quot;no&quot;, &quot;never&quot;, &quot;nor&quot;, &quot;none&quot;, &quot;nothing&quot;, &quot;neither&quot;}\nNEGATION_TERMINATORS = {&quot;.&quot;, &quot;!&quot;, &quot;?&quot;, &quot;,&quot;, &quot;;&quot;}\n\n\ndef apply_negation(tokens):\n    out = []\n    negate = False\n    for token in tokens:\n        if token in NEGATION_TERMINATORS:\n            negate = False\n            out.append(token)\n            continue\n        if token in NEGATION_WORDS:\n            negate = True\n            out.append(token)\n            continue\n        out.append(f&quot;NOT_{token}&quot; if negate else token)\n    return out\n</code></pre>",
+      "lines": [
+        132,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; apply_negation([&quot;not&quot;, &quot;good&quot;, &quot;at&quot;, &quot;all&quot;, &quot;.&quot;, &quot;but&quot;, &quot;funny&quot;])\n['not', 'NOT_good', 'NOT_at', 'NOT_all', '.', 'but', 'funny']\n</code></pre>",
+      "lines": [
+        153,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now <code>good</code> and <code>NOT_good</code> are different features. The classifier can weight them opposite. Three lines of preprocessing, measurable accuracy jump on sentiment benchmarks.</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: evaluation metrics that matter</h3>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Accuracy alone is misleading if classes are imbalanced. Real sentiment corpora are usually 70-80% positive or 70-80% negative; a constant-majority classifier gets 80% accuracy and is worthless. Report every one of the following:</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Per-class precision and recall.</strong> One pair per class. Macro-average them to get a single number that respects class balance.</li></ul>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Macro-F1 (primary metric for imbalanced data).</strong> Mean of per-class F1 scores, equally weighted. Use this instead of accuracy when classes are imbalanced.</li></ul>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Weighted-F1 (alternative).</strong> Same as macro but weighted by class frequency. Report alongside macro-F1 when the imbalance itself has business meaning.</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Confusion matrix.</strong> Raw counts. Always inspect before trusting any scalar metric; it reveals which pair of classes the model confuses.</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Per-class error samples.</strong> Pull 5 wrong predictions per class. Read them. Nothing replaces reading the actual errors.</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For severely imbalanced data (&gt; 95-5 ratio), report <strong>AUROC</strong> and <strong>AUPRC</strong> instead of accuracy. AUPRC is more sensitive to the minority class, which is what you usually care about (spam, fraud, rare sentiment).</p>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Common bug to avoid.</strong> Reporting micro-F1 instead of macro-F1 on imbalanced data gives a number that looks high because it is dominated by the majority class. Macro-F1 forces you to see the minority-class performance.</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def evaluate(y_true, y_pred):\n    tp = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 1)\n    fp = sum(1 for t, p in zip(y_true, y_pred) if t == 0 and p == 1)\n    fn = sum(1 for t, p in zip(y_true, y_pred) if t == 1 and p == 0)\n    tn = sum(1 for t, p in zip(y_true, y_pred) if t == 0 and p == 0)\n    precision = tp / (tp + fp) if tp + fp else 0\n    recall = tp / (tp + fn) if tp + fn else 0\n    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0\n    return {&quot;tp&quot;: tp, &quot;fp&quot;: fp, &quot;tn&quot;: tn, &quot;fn&quot;: fn, &quot;precision&quot;: precision, &quot;recall&quot;: recall, &quot;f1&quot;: f1}\n</code></pre>",
+      "lines": [
+        174,
+        184
+      ]
+    }
+  ]
+}

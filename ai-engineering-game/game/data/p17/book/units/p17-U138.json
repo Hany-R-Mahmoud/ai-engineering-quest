@@ -1,0 +1,175 @@
+{
+  "id": "p17-U138",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>A production serving stack wires router, engines, and observability into one Kubernetes deployment — and treats KV cache as a resource that can leave the GPU. KV offloading extracts KV cache out of GPU memory and reuses it across queries and engines (CPU DRAM, then disk/Ceph). vLLM's production-stack is the reference deployment; LMCache is the offloading layer. The vLLM 0.11.0 KV Offloading Connector (January 2026) makes this asynchronous and pluggable via the Connector API (v0.9.0+). The offload path is usually hidden from the request path, though cache misses and promotions can add end-to-end latency. LMCache is valuable even without shared prefixes — when a GPU runs out of KV slots, preempted requests can be restored from CPU instead of recomputing prefill. Published benchmarks on 16x H100 (80GB HBM) across 4 a3-highgpu-4g: when KV cache exceeds HBM, both native CPU offload and LMCache substantially improve throughput; at low KV footprint, all configs match baseline with small overhead.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy KV-spill simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 17 · 06 (SGLang/RadixAttention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>vLLM production-stack</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>github.com/vllm-project/production-stack</code> is the reference Kubernetes deployment:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Router</strong> — cache-aware (Phase 17 · 11). Consumes KV events.</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Engines</strong> — vLLM workers. One per GPU or per TP/PP group.</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>KV cache offload</strong> — LMCache deployment or native connector.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Observability</strong> — Prometheus scrape, Grafana dashboards, OTel traces.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Control plane</strong> — service discovery, config, rolling updates.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Shipped as Helm chart + operator.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The KV Offloading Connector API (v0.9.0+)</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>vLLM 0.9.0 introduced a Connector API for pluggable KV cache backends. Your engine offloads blocks to the connector; connector stores them (RAM, disk, object storage, LMCache). Request needs a block, connector loads it back.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>vLLM 0.11.0 (January 2026) adds an asynchronous offload path — offload can happen in the background so the engine does not block on it in the common case. End-to-end latency and throughput still depend on workload shape, KV cache hit rate, and system pressure; vLLM's own notes call out that custom-kernel offload can degrade throughput at low hit rates and that async scheduling has known interaction issues with speculative decoding.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Native CPU offload vs LMCache</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Native vLLM CPU offload</strong>: engine-local. Stores KV blocks in host RAM. Fast to implement, zero network hop. Does not cross engines.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>LMCache connector</strong>: cluster-scale. Stores blocks in a shared LMCache server (CPU DRAM + Ceph/S3 tier). Blocks are accessible to any engine. 16x H100 benchmarks published.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick native when a single engine has HBM pressure. Pick LMCache when multiple engines share prefixes (RAG with common system prompts, multi-tenant with shared templates).</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Benchmark behavior</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 16x H100 (80 GB HBM) spread across 4 a3-highgpu-4g test:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Low KV footprint (short prompts, low concurrency): all configs match baseline, LMCache adds ~3-5% overhead.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Moderate footprint: LMCache starts to help on prefix reuse across engines.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>KV exceeds HBM: native CPU offload and LMCache both improve throughput substantially; LMCache larger gain because cross-engine sharing.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    }
+  ]
+}

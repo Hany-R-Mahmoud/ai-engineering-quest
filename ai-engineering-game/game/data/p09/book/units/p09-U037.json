@@ -1,0 +1,39 @@
+{
+  "id": "p09-U037",
+  "heading": "The Problem",
+  "header": "<p>Stop estimating value. Parameterize the policy directly, compute the gradient of expected return, step uphill. Williams (1992) wrote it in one theorem. It is why PPO, GRPO, and every LLM RL loop exist.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 03 (Backpropagation), Phase 9 · 03 (Monte Carlo), Phase 9 · 04 (TD Learning)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Q-learning and DQN parameterize the <em>value</em> function. You pick actions by <code>argmax Q</code>. That is fine for discrete actions and discrete states. It breaks when actions are continuous (which <code>argmax</code> over a 10-dimensional torque?) or when you want a stochastic policy (<code>argmax</code> is deterministic by construction).</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Policy gradients parameterize the <em>policy</em> instead. <math><mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is a neural net that outputs a distribution over actions. Sample from it to act. Compute the gradient of expected return with respect to <math><mi>θ</mi></math>. Step uphill. No <code>argmax</code>. No Bellman recursion. Just gradient ascent on <math><mrow><mi>J</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>𝔼</mi><msub><mi>π</mi><mi>θ</mi></msub></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>G</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The REINFORCE theorem (Williams 1992) tells you this gradient is computable: <math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>J</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>𝔼</mi><mi>π</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>G</mi><mo>⋅</mo><msub><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>θ</mi></msub><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>. Run an episode. Compute the return. Multiply by <math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> at every step. Average. Gradient-ascent. Done.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every LLM-RL algorithm in 2026 — PPO, DPO, GRPO — is a refinement of REINFORCE. Understanding it in your fingers is the prerequisite for the rest of this phase, and for Phase 10 · 07 (RLHF implementation) and Phase 10 · 08 (DPO).</p>",
+      "lines": [
+        18,
+        18
+      ]
+    }
+  ]
+}

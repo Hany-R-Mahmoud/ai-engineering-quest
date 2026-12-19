@@ -1,0 +1,376 @@
+{
+  "p07-K01": {
+    "id": "p07-K01",
+    "catalogueId": "p07-01-r1",
+    "lesson": "p07-01",
+    "scope": "Why Transformers — The Problems with RNNs",
+    "statement": "Full attention memory grows quadratically with context length, so long sequences can exceed a budget that fits shorter sequences.",
+    "source": "source/phases/07-transformers-deep-dive/01-why-transformers/docs/en.md",
+    "lines": [
+      30,
+      34
+    ],
+    "move": "Resize input strips and tile the full attention matrix while tracking the memory ceiling.",
+    "family": "parameter-tuning",
+    "mode": null,
+    "misconception": "Double context and reserve only twice as much matrix memory.",
+    "ranges": [
+      [
+        30,
+        34
+      ]
+    ]
+  },
+  "p07-K02": {
+    "id": "p07-K02",
+    "catalogueId": "p07-02-r1",
+    "lesson": "p07-02",
+    "scope": "Self-Attention from Scratch",
+    "statement": "Large query-key dimensions can make unscaled dot products saturate softmax, so divide by the square root of key dimension.",
+    "source": "source/phases/07-transformers-deep-dive/02-self-attention-from-scratch/docs/en.md",
+    "lines": [
+      112,
+      118
+    ],
+    "move": "Insert the dimension-dependent scale before softmax and observe whether the attention gradients remain useful.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Scale by one regardless of key dimensions.",
+    "ranges": [
+      [
+        112,
+        118
+      ]
+    ]
+  },
+  "p07-K03": {
+    "id": "p07-K03",
+    "catalogueId": "p07-03-r1",
+    "lesson": "p07-03",
+    "scope": "Multi-Head Attention",
+    "statement": "Grouped-query attention reduces cache memory by letting several query heads share key-value groups.",
+    "source": "source/phases/07-transformers-deep-dive/03-multi-head-attention/docs/en.md",
+    "lines": [
+      34,
+      39
+    ],
+    "move": "Connect multiple query-head lanes to shared key-value shelves and satisfy a cache capacity target.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "misconception": "Allocate a separate K/V shelf for every head and expect grouped-query savings.",
+    "ranges": [
+      [
+        34,
+        39
+      ]
+    ]
+  },
+  "p07-K04": {
+    "id": "p07-K04",
+    "catalogueId": "p07-04-r1",
+    "lesson": "p07-04",
+    "scope": "Positional Encoding — Sinusoidal, RoPE, ALiBi",
+    "statement": "When RoPE rotates queries and keys by position, their positional contribution to the score depends on their relative displacement.",
+    "source": "source/phases/07-transformers-deep-dive/04-positional-encoding/docs/en.md",
+    "lines": [
+      43,
+      50
+    ],
+    "move": "Shift the query and key markers together without changing their gap and compare the score gauge.",
+    "family": "spatial-fit",
+    "mode": null,
+    "misconception": "Move both markers together and expect the positional score to change solely from absolute position.",
+    "ranges": [
+      [
+        43,
+        50
+      ]
+    ]
+  },
+  "p07-K05": {
+    "id": "p07-K05",
+    "catalogueId": "p07-05-r1",
+    "lesson": "p07-05",
+    "scope": "The Full Transformer — Encoder + Decoder",
+    "statement": "Cross-attention pairs queries from the decoder with keys and values from the encoder.",
+    "source": "source/phases/07-transformers-deep-dive/05-full-transformer/docs/en.md",
+    "lines": [
+      24,
+      29
+    ],
+    "move": "Wire decoder query cables to the attention inputs opposite the two encoder feeds.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "misconception": "Connect all three inputs to the decoder and expect it to read encoder features.",
+    "ranges": [
+      [
+        24,
+        29
+      ]
+    ]
+  },
+  "p07-K06": {
+    "id": "p07-K06",
+    "catalogueId": "p07-06-r1",
+    "lesson": "p07-06",
+    "scope": "BERT — Masked Language Modeling",
+    "statement": "Replacing every chosen BERT training position with a mask creates a mismatch because the mask token is absent at inference.",
+    "source": "source/phases/07-transformers-deep-dive/06-bert-masked-language-modeling/docs/en.md",
+    "lines": [
+      39,
+      45
+    ],
+    "move": "Set up masked, random and unchanged portions on a replacement rail and replay the pretraining and fine-tuning feeds.",
+    "family": "parameter-tuning",
+    "mode": null,
+    "misconception": "Replace every chosen token with the literal mask.",
+    "ranges": [
+      [
+        39,
+        45
+      ]
+    ]
+  },
+  "p07-K07": {
+    "id": "p07-K07",
+    "catalogueId": "p07-07-r1",
+    "lesson": "p07-07",
+    "scope": "GPT — Causal Language Modeling",
+    "statement": "Causal attention keeps future positions at exactly zero by masking future scores to negative infinity before softmax.",
+    "source": "source/phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/docs/en.md",
+    "lines": [
+      29,
+      64
+    ],
+    "move": "Lay shutters over future tokens for several query positions and run the row to see that only the prefix contributes.",
+    "family": "attention",
+    "mode": "mask",
+    "misconception": "Leave future scores finite and expect softmax to zero them.",
+    "ranges": [
+      [
+        29,
+        64
+      ]
+    ]
+  },
+  "p07-K08": {
+    "id": "p07-K08",
+    "catalogueId": "p07-08-r1",
+    "lesson": "p07-08",
+    "scope": "T5, BART — Encoder-Decoder Models",
+    "statement": "T5 replaces each corrupted span with a distinct sentinel and generates just the removed spans, each preceded by its sentinel.",
+    "source": "source/phases/07-transformers-deep-dive/08-t5-bart-encoder-decoder/docs/en.md",
+    "lines": [
+      54,
+      63
+    ],
+    "move": "Wire the sample through two transforms to build the encoder input and decoder target.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Copy the whole original input onto the target rail.",
+    "ranges": [
+      [
+        54,
+        63
+      ]
+    ]
+  },
+  "p07-K09": {
+    "id": "p07-K09",
+    "catalogueId": "p07-09-r1",
+    "lesson": "p07-09",
+    "scope": "Vision Transformers (ViT)",
+    "statement": "Smaller vision patches increase token count and detail, with quadratic attention cost. Larger patches are coarser and cheaper.",
+    "source": "source/phases/07-transformers-deep-dive/09-vision-transformers/docs/en.md",
+    "lines": [
+      26,
+      32
+    ],
+    "move": "Resize the image tiling while keeping fine details visible under the attention budget.",
+    "family": "parameter-tuning",
+    "mode": null,
+    "misconception": "Shrink every patch without allowing for the larger attention matrix.",
+    "ranges": [
+      [
+        26,
+        32
+      ]
+    ]
+  },
+  "p07-K10": {
+    "id": "p07-K10",
+    "catalogueId": "p07-10-r1",
+    "lesson": "p07-10",
+    "scope": "Audio Transformers — Whisper Architecture",
+    "statement": "Whisper needs external chunking for audio beyond 30 seconds.",
+    "source": "source/phases/07-transformers-deep-dive/10-audio-transformers-whisper/docs/en.md",
+    "lines": [
+      76,
+      80
+    ],
+    "move": "Cut a recording along silence gaps into windows of at most thirty seconds and inspect which words each window retains.",
+    "family": "spatial-fit",
+    "mode": null,
+    "misconception": "Send a full long recording to one native encoder window.",
+    "ranges": [
+      [
+        76,
+        80
+      ]
+    ]
+  },
+  "p07-K11": {
+    "id": "p07-K11",
+    "catalogueId": "p07-11-r1",
+    "lesson": "p07-11",
+    "scope": "Mixture of Experts (MoE)",
+    "statement": "Loss-free MoE balancing adds load bias for expert selection but uses the raw scores when weighting the selected experts.",
+    "source": "source/phases/07-transformers-deep-dive/11-mixture-of-experts/docs/en.md",
+    "lines": [
+      46,
+      52
+    ],
+    "move": "Patch bias into the routing comparator while retaining the raw-score lead on the mixer.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Use the biased scores to weight experts as well as to select them.",
+    "ranges": [
+      [
+        46,
+        52
+      ]
+    ]
+  },
+  "p07-K12": {
+    "id": "p07-K12",
+    "catalogueId": "p07-12-r1",
+    "lesson": "p07-12",
+    "scope": "KV Cache, Flash Attention & Inference Optimization",
+    "statement": "A fixed batch wastes capacity when completed short sequences must wait for the longest sequence before the next batch starts.",
+    "source": "source/phases/07-transformers-deep-dive/12-kv-cache-flash-attention/docs/en.md",
+    "lines": [
+      113,
+      117
+    ],
+    "move": "Release completed sequence slots on a batch rail and refill them while a long sequence is still running.",
+    "family": "schedule-board",
+    "mode": null,
+    "misconception": "Hold every finished slot until the longest one ends.",
+    "ranges": [
+      [
+        113,
+        117
+      ]
+    ]
+  },
+  "p07-K13": {
+    "id": "p07-K13",
+    "catalogueId": "p07-13-r1",
+    "lesson": "p07-13",
+    "scope": "Scaling Laws",
+    "statement": "At a fixed compute budget, the scaling optimum trades model parameters against training tokens, with the ratio drifting across budgets.",
+    "source": "source/phases/07-transformers-deep-dive/13-scaling-laws/docs/en.md",
+    "lines": [
+      34,
+      43
+    ],
+    "move": "Move model and data allocations on a shared compute budget and compare predicted loss across nearby allocations.",
+    "family": "parameter-tuning",
+    "mode": null,
+    "misconception": "Spend the whole increase on parameters and assume that balance is always best.",
+    "ranges": [
+      [
+        34,
+        43
+      ]
+    ]
+  },
+  "p07-K14": {
+    "id": "p07-K14",
+    "catalogueId": "p07-14-r1",
+    "lesson": "p07-14",
+    "scope": "Build a Transformer from Scratch — The Capstone",
+    "statement": "Capping global gradient norm can prevent unstable training spikes.",
+    "source": "source/phases/07-transformers-deep-dive/14-build-a-transformer-capstone/docs/en.md",
+    "lines": [
+      118,
+      171
+    ],
+    "move": "Patch a norm limiter between backward and the weight update and compare spike behavior at the next update.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Pass an extreme gradient through unchanged.",
+    "ranges": [
+      [
+        118,
+        171
+      ]
+    ]
+  },
+  "p07-K15": {
+    "id": "p07-K15",
+    "catalogueId": "p07-15-r1",
+    "lesson": "p07-15",
+    "scope": "Attention Variants — Sliding Window, Sparse, Differential",
+    "statement": "All-sliding-window attention can struggle with long-range retrieval, while interleaving full-attention layers helps transfer distant information.",
+    "source": "source/phases/07-transformers-deep-dive/15-attention-variants/docs/en.md",
+    "lines": [
+      44,
+      46
+    ],
+    "move": "Place sparse and full-attention layers in a stack under a memory budget and run a distant cue through the links.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Fill every layer with a local window and assume it preserves unrestricted long-range access.",
+    "ranges": [
+      [
+        44,
+        46
+      ]
+    ]
+  },
+  "p07-K16": {
+    "id": "p07-K16",
+    "catalogueId": "p07-15-r2",
+    "lesson": "p07-15",
+    "scope": "Attention Variants — Sliding Window, Sparse, Differential",
+    "statement": "Rows must sum to one, so some attention patterns send unused weight to the first few tokens, creating an attention sink.",
+    "source": "source/phases/07-transformers-deep-dive/15-attention-variants/docs/en.md",
+    "lines": [
+      60,
+      60
+    ],
+    "move": "Place a gauge at the mean first-token weight of a matrix and observe where unused attention collects.",
+    "family": "attention",
+    "mode": "matrix",
+    "misconception": "Assume every large first-token weight signifies relevant content.",
+    "ranges": [
+      [
+        60,
+        60
+      ]
+    ]
+  },
+  "p07-K17": {
+    "id": "p07-K17",
+    "catalogueId": "p07-16-r1",
+    "lesson": "p07-16",
+    "scope": "Speculative Decoding — Draft, Verify, Repeat",
+    "statement": "If the verifier rejects proposed tokens, roll its cache back to the length of the accepted prefix.",
+    "source": "source/phases/07-transformers-deep-dive/16-speculative-decoding/docs/en.md",
+    "lines": [
+      35,
+      81
+    ],
+    "move": "Pull a cache trim marker back to the last accepted draft position before the next generation pass.",
+    "family": "prefix-cache",
+    "mode": "rollback",
+    "misconception": "Keep cache entries for rejected tokens.",
+    "ranges": [
+      [
+        35,
+        81
+      ]
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "id": "p06-U024",
+  "heading": "The Concept",
+  "header": "<p>Speech recognition is audio classification at every timestep, glued together by a sequence model that knows English and silence. CTC, RNN-T, and attention are the three ways to do it. Pick one and understand why.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 08 (CNNs &amp; RNNs for Text), Phase 5 · 10 (Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-04/asr-formulations.svg\" width=\"880\" height=\"460\" alt=\"Three ASR formulations: CTC, RNN-T, attention-encoder-decoder\" loading=\"lazy\"><figcaption>Three ASR formulations: CTC, RNN-T, attention-encoder-decoder</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p06-04/asr-formulations.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>CTC intuition.</strong> Let the encoder output <code>T</code> frame-level distributions over <code>V+1</code> tokens (V chars + blank). For a target string <code>y</code> of length <code>U &lt; T</code>, any frame alignment that collapses to <code>y</code> counts. CTC loss sums over all such alignments. Inference: per-frame argmax, collapse repeats, remove blanks.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages: non-autoregressive, streamable, zero lookahead. Drawback: <em>conditional independence assumption</em> — each frame prediction is independent of the others, so there is no internal language model. Fix with an external LM via beam search or shallow fusion.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>RNN-T intuition.</strong> Adds a <em>predictor</em> network that embeds the token history and a <em>joiner</em> that combines predictor state with encoder frame into a joint distribution over <code>V+1</code> (the <code>+1</code> is a null / no-emit). Explicitly models the conditional dependence CTC ignored. Streamable because each step conditions only on past frames and past tokens.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages: streamable + internal LM. Drawback: training is more complex and memory-hungry (3D loss lattice); RNN-T loss kernels are a whole library category on their own.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Attention encoder-decoder.</strong> Encoder (6-32 transformer layers) over log-mel frames. Decoder (6-32 transformer layers) cross-attends to encoder outputs to generate tokens autoregressively. No alignment constraint — attention can look anywhere in the audio. Non-streamable unless you restrict attention (chunked Whisper-Streaming, 2024).</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages: highest quality on offline ASR, easy to train with standard seq2seq tooling. Drawback: autoregressive latency is proportional to output length; cannot stream without engineering.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>WER: the one number</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Word Error Rate</strong> = <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo>+</mo><mi>D</mi><mo>+</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>N</mi></mrow></math>, where <math><mi>S</mi></math>=substitutions, <math><mi>D</mi></math>=deletions, <math><mi>I</mi></math>=insertions, <math><mi>N</mi></math>=reference word count. Matches Levenshtein edit distance at the word level. Lower is better. A WER above 20% is generally unusable; below 5% is human-parity for read speech. 2026 numbers on standard benchmarks:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>LibriSpeech test-clean</th>\n<th>LibriSpeech test-other</th>\n<th>Size</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Parakeet-TDT-1.1B</td>\n<td>1.40%</td>\n<td>2.78%</td>\n<td>1.1B params</td>\n</tr>\n<tr>\n<td>Whisper-Large-v3-turbo</td>\n<td>1.58%</td>\n<td>3.03%</td>\n<td>809M</td>\n</tr>\n<tr>\n<td>Canary-1B Flash</td>\n<td>1.48%</td>\n<td>2.87%</td>\n<td>1B</td>\n</tr>\n<tr>\n<td>Seamless M4T v2</td>\n<td>1.7%</td>\n<td>3.5%</td>\n<td>2.3B</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        42,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All these are encoder-decoder or RNN-T based. Pure CTC systems (wav2vec 2.0) sit around 1.8–2.1% on test-clean.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-04/asr-formulations.svg\" width=\"880\" height=\"460\" alt=\"Three ASR formulations: CTC, RNN-T, attention-encoder-decoder\" loading=\"lazy\"><figcaption>Three ASR formulations: CTC, RNN-T, attention-encoder-decoder</figcaption></figure>",
+      "lines": [
+        51,
+        53
+      ],
+      "asset": "book/assets/p06-04/asr-formulations.svg"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p07-U101",
+  "heading": "The Problem",
+  "header": "<p>Full attention is a circle. Every token sees every token, and memory pays the price. Three variants bend the shape of the circle and recover half the cost.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Full attention costs <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> memory and <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> compute in sequence length. For a 128K-context Llama 3 70B that is 16 billion attention entries per layer, times 80 layers. Flash Attention (Lesson 12) hides the <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> activation memory but does not change the arithmetic cost — every token still attends to every other token.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three classes of variants change the topology of the attention matrix itself:</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Sliding window attention (SWA).</strong> Each token attends to a fixed window of neighbors, not the full prefix. Memory and compute drop to <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo>⋅</mo><mi>W</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> where <math><mi>W</mi></math> is the window. Gemma 2/3, Mistral 7B's first layers, Phi-3-Long.</li></ol>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Sparse / block attention.</strong> Only selected pairs <code>(i, j)</code> get scored; the rest are forced to zero weight. Longformer, BigBird, OpenAI sparse transformer.</li></ol>",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Differential attention.</strong> Compute two attention maps with separate Q/K projections, subtract one from the other. Kills the &quot;attention sink&quot; that bleeds weight into the first few tokens. Microsoft's DIFF Transformer (2024).</li></ol>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These coexist. A 2026 frontier model often mixes them: most layers are SWA-1024, every fifth is global full attention, and a handful are differential heads that clean up retrieval. Gemma 3's 5:1 SWA-to-global ratio is the current textbook default.</p>",
+      "lines": [
+        20,
+        20
+      ]
+    }
+  ]
+}

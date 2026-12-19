@@ -1,0 +1,79 @@
+{
+  "id": "p01-U022",
+  "heading": "Build It",
+  "header": "<p>A matrix is a machine that reshapes space. Learn what it does to every point, and you understand the whole transformation.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-02 (Linear Algebra Intuition, Vectors &amp; Matrices Operations)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Transformation matrices from scratch (Python)</h3>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef rotation_2d(theta):\n    c, s = math.cos(theta), math.sin(theta)\n    return [[c, -s], [s, c]]\n\ndef scaling_2d(sx, sy):\n    return [[sx, 0], [0, sy]]\n\ndef shearing_2d(kx, ky):\n    return [[1, kx], [ky, 1]]\n\ndef reflection_x():\n    return [[1, 0], [0, -1]]\n\ndef reflection_y():\n    return [[-1, 0], [0, 1]]\n\ndef mat_vec_mul(matrix, vector):\n    return [\n        sum(matrix[i][j] * vector[j] for j in range(len(vector)))\n        for i in range(len(matrix))\n    ]\n\ndef mat_mul(a, b):\n    rows_a, cols_b = len(a), len(b[0])\n    cols_a = len(a[0])\n    return [\n        [sum(a[i][k] * b[k][j] for k in range(cols_a)) for j in range(cols_b)]\n        for i in range(rows_a)\n    ]\n\npoint = [1.0, 0.0]\nangle = math.pi / 4\n\nrotated = mat_vec_mul(rotation_2d(angle), point)\nprint(f&quot;Rotate (1,0) by 45 deg: ({rotated[0]:.4f}, {rotated[1]:.4f})&quot;)\n\nscaled = mat_vec_mul(scaling_2d(2, 3), [1.0, 1.0])\nprint(f&quot;Scale (1,1) by (2,3): ({scaled[0]:.1f}, {scaled[1]:.1f})&quot;)\n\nsheared = mat_vec_mul(shearing_2d(1, 0), [1.0, 1.0])\nprint(f&quot;Shear (1,1) kx=1: ({sheared[0]:.1f}, {sheared[1]:.1f})&quot;)\n\nreflected = mat_vec_mul(reflection_y(), [2.0, 1.0])\nprint(f&quot;Reflect (2,1) across y: ({reflected[0]:.1f}, {reflected[1]:.1f})&quot;)\n</code></pre>",
+      "lines": [
+        237,
+        284
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Composition of transformations</h3>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>R = rotation_2d(math.pi / 2)\nS = scaling_2d(2, 0.5)\n\nrotate_then_scale = mat_mul(S, R)\nscale_then_rotate = mat_mul(R, S)\n\npoint = [1.0, 0.0]\nresult1 = mat_vec_mul(rotate_then_scale, point)\nresult2 = mat_vec_mul(scale_then_rotate, point)\n\nprint(f&quot;Rotate 90 then scale: ({result1[0]:.2f}, {result1[1]:.2f})&quot;)\nprint(f&quot;Scale then rotate 90: ({result2[0]:.2f}, {result2[1]:.2f})&quot;)\nprint(f&quot;Same? {result1 == result2}&quot;)\n</code></pre>",
+      "lines": [
+        288,
+        302
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Eigenvalues from scratch (2x2)</h3>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 2x2 matrix <code>[[a, b], [c, d]]</code>, eigenvalues solve the characteristic equation: <math><mrow><msup><mi>λ</mi><mn>2</mn></msup><mo>−</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>λ</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mi>d</mi><mo>−</mo><mi>b</mi><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>.</p>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def eigenvalues_2x2(matrix):\n    a, b = matrix[0]\n    c, d = matrix[1]\n    trace = a + d\n    det = a * d - b * c\n    discriminant = trace ** 2 - 4 * det\n    if discriminant &lt; 0:\n        real = trace / 2\n        imag = (-discriminant) ** 0.5 / 2\n        return (complex(real, imag), complex(real, -imag))\n    sqrt_disc = discriminant ** 0.5\n    return ((trace + sqrt_disc) / 2, (trace - sqrt_disc) / 2)\n\ndef eigenvector_2x2(matrix, eigenvalue):\n    a, b = matrix[0]\n    c, d = matrix[1]\n    if abs(b) &gt; 1e-10:\n        v = [b, eigenvalue - a]\n    elif abs(c) &gt; 1e-10:\n        v = [eigenvalue - d, c]\n    else:\n        if abs(a - eigenvalue) &lt; 1e-10:\n            v = [1, 0]\n        else:\n            v = [0, 1]\n    mag = (v[0] ** 2 + v[1] ** 2) ** 0.5\n    return [v[0] / mag, v[1] / mag]\n\nA = [[2, 1], [1, 2]]\nvals = eigenvalues_2x2(A)\nprint(f&quot;Matrix: {A}&quot;)\nprint(f&quot;Eigenvalues: {vals[0]:.4f}, {vals[1]:.4f}&quot;)\n\nfor val in vals:\n    vec = eigenvector_2x2(A, val)\n    result = mat_vec_mul(A, vec)\n    scaled = [val * vec[0], val * vec[1]]\n    print(f&quot;  lambda={val:.1f}, v={[round(x,4) for x in vec]}&quot;)\n    print(f&quot;    A@v = {[round(x,4) for x in result]}&quot;)\n    print(f&quot;    l*v = {[round(x,4) for x in scaled]}&quot;)\n</code></pre>",
+      "lines": [
+        308,
+        349
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Determinant as volume scaling factor</h3>",
+      "lines": [
+        351,
+        351
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def det_2x2(matrix):\n    return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0]\n\nprint(f&quot;det(rotation 45) = {det_2x2(rotation_2d(math.pi/4)):.4f}&quot;)\nprint(f&quot;det(scale 2,3)   = {det_2x2(scaling_2d(2, 3)):.1f}&quot;)\nprint(f&quot;det(shear kx=1)  = {det_2x2(shearing_2d(1, 0)):.1f}&quot;)\nprint(f&quot;det(reflect y)   = {det_2x2(reflection_y()):.1f}&quot;)\n\nsingular = [[1, 2], [2, 4]]\nprint(f&quot;det(singular)     = {det_2x2(singular):.1f}&quot;)\nprint(&quot;Singular: columns are proportional, space collapses to a line.&quot;)\n</code></pre>",
+      "lines": [
+        353,
+        365
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p17-U030",
+  "heading": "Use It",
+  "header": "<p>Modern serving-engine throughput rests on three compounding defaults, not a single trick. PagedAttention is always on. Continuous batching injects new requests into the active batch between decode iterations. Chunked prefill slices long prompts so decode tokens never starve. Turn all three on and a Llama 3.3 70B FP8 on one H100 SXM5 pushes 2,200-2,400 tok/s at 128 concurrent — roughly 25% above vLLM's own default and 3-4x a naive PyTorch loop. This lesson reads the scheduler and attention kernel of vLLM — the reference engine for all three techniques — at a level you can diagram, and ends with a toy continuous batcher in <code>code/main.py</code> that schedules prefill and decode the way vLLM does.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy continuous batching scheduler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> simulates a vLLM-style scheduler with toggleable features. Run it to see:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>NAIVE</code> mode: one request at a time, no batching.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>STATIC</code> mode: pad and wait, classic batching.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>CONTINUOUS</code> mode: iteration-level admission and release.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>CONTINUOUS + CHUNKED</code> mode: prefill slices interleaved with decode.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The output shows total throughput (tokens per virtual second), TTFT mean, and P99 ITL. The <code>CONTINUOUS + CHUNKED</code> row should dominate on mixed traffic.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    }
+  ]
+}

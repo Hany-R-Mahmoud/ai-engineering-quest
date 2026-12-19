@@ -1,0 +1,111 @@
+{
+  "id": "p04-U157",
+  "heading": "Build It",
+  "header": "<p>A retrieval system ranks candidates by a distance in embedding space. Metric learning is the discipline of shaping that space so the distances mean what you want.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Triplet loss</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn.functional as F\n\ndef triplet_loss(anchor, positive, negative, margin=0.2):\n    d_ap = F.pairwise_distance(anchor, positive, p=2)\n    d_an = F.pairwise_distance(anchor, negative, p=2)\n    return F.relu(d_ap - d_an + margin).mean()\n</code></pre>",
+      "lines": [
+        113,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One line. Works on L2-normalised or raw embeddings.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Semi-hard mining</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a batch of embeddings and labels, find the hardest semi-hard negative for each anchor.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def semi_hard_negatives(emb, labels, margin=0.2):\n    dist = torch.cdist(emb, emb)\n    same_class = labels[:, None] == labels[None, :]\n    diff_class = ~same_class\n    N = emb.size(0)\n\n    positives = dist.clone()\n    positives[~same_class] = float(&quot;-inf&quot;)\n    positives.fill_diagonal_(float(&quot;-inf&quot;))\n    pos_idx = positives.argmax(dim=1)\n\n    semi_hard = dist.clone()\n    semi_hard[same_class] = float(&quot;inf&quot;)\n    d_ap = dist[torch.arange(N), pos_idx].unsqueeze(1)\n    semi_hard[dist &lt;= d_ap] = float(&quot;inf&quot;)\n    neg_idx = semi_hard.argmin(dim=1)\n\n    fallback_mask = semi_hard[torch.arange(N), neg_idx] == float(&quot;inf&quot;)\n    if fallback_mask.any():\n        hardest = dist.clone()\n        hardest[same_class] = float(&quot;inf&quot;)\n        neg_idx = torch.where(fallback_mask, hardest.argmin(dim=1), neg_idx)\n    return pos_idx, neg_idx\n</code></pre>",
+      "lines": [
+        129,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each anchor gets the hardest positive in-class and a semi-hard negative that is further than the positive but within margin.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Recall@K</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):\n    sim = query_emb @ gallery_emb.T\n    _, top_k = sim.topk(k, dim=-1)\n    matches = (gallery_labels[top_k] == query_labels[:, None]).any(dim=-1)\n    return matches.float().mean().item()\n</code></pre>",
+      "lines": [
+        159,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-k by inner product on L2-normalised embeddings equals top-k by cosine. Report the mean proportion of queries with at least one correct neighbour.</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Putting it together</h3>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nfrom torch.optim import Adam\n\nclass Encoder(nn.Module):\n    def __init__(self, in_dim=128, emb_dim=64):\n        super().__init__()\n        self.net = nn.Sequential(\n            nn.Linear(in_dim, 128), nn.ReLU(),\n            nn.Linear(128, emb_dim),\n        )\n\n    def forward(self, x):\n        return F.normalize(self.net(x), dim=-1)\n\ntorch.manual_seed(0)\nnum_classes = 6\nprotos = F.normalize(torch.randn(num_classes, 128), dim=-1)\n\ndef sample_batch(bs=32):\n    labels = torch.randint(0, num_classes, (bs,))\n    x = protos[labels] + 0.15 * torch.randn(bs, 128)\n    return x, labels\n\nenc = Encoder()\nopt = Adam(enc.parameters(), lr=3e-3)\n\nfor step in range(200):\n    x, y = sample_batch(32)\n    emb = enc(x)\n    pos_idx, neg_idx = semi_hard_negatives(emb, y)\n    loss = triplet_loss(emb, emb[pos_idx], emb[neg_idx])\n    opt.zero_grad(); loss.backward(); opt.step()\n</code></pre>",
+      "lines": [
+        171,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After a few hundred steps the embedding clusters form one cluster per class.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    }
+  ]
+}

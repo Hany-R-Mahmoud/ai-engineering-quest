@@ -1,0 +1,39 @@
+{
+  "id": "p04-U134",
+  "heading": "Use It",
+  "header": "<p>Labels are the bottleneck of supervised vision. Self-supervised pretraining removes them: learn visual features from 100M unlabelled images, fine-tune on 10k labelled ones.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 14 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>DINOv2 is the production standard in 2026:</p>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nfrom transformers import AutoImageProcessor, AutoModel\n\nprocessor = AutoImageProcessor.from_pretrained(&quot;facebook/dinov2-base&quot;)\nmodel = AutoModel.from_pretrained(&quot;facebook/dinov2-base&quot;)\nmodel.eval()\n\n# Per-image embeddings for zero-shot retrieval\nwith torch.no_grad():\n    inputs = processor(images=[pil_image], return_tensors=&quot;pt&quot;)\n    outputs = model(**inputs)\n    embedding = outputs.last_hidden_state[:, 0]  # CLS token\n</code></pre>",
+      "lines": [
+        206,
+        219
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The resulting 768-dim embedding is the backbone of modern image retrieval, dense correspondence, and zero-shot transfer pipelines. Fine-tuning on a downstream task rarely needs more than a linear head.</p>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For image-text embeddings, SigLIP or OpenCLIP is the equivalent; for MAE-style fine-tuning, the <code>timm</code> repo ships every MAE checkpoint.</p>",
+      "lines": [
+        223,
+        223
+      ]
+    }
+  ]
+}

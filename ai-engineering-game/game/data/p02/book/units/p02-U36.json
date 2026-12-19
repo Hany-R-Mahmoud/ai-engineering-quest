@@ -1,0 +1,111 @@
+{
+  "id": "p02-U36",
+  "heading": "Build It",
+  "header": "<p>Find the widest street between two classes. That is the entire idea.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Lessons 08 Optimization, 14 Norms and Distances, 18 Convex Optimization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Hinge loss and gradient</h3>",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The foundation. Compute hinge loss for a batch and its gradient.</p>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def hinge_loss(X, y, w, b):\n    n = len(X)\n    total_loss = 0.0\n    for i in range(n):\n        margin = y[i] * (dot(w, X[i]) + b)\n        total_loss += max(0.0, 1.0 - margin)\n    return total_loss / n\n</code></pre>",
+      "lines": [
+        248,
+        256
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Linear SVM via gradient descent</h3>",
+      "lines": [
+        258,
+        258
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train by minimizing regularized hinge loss. No QP solver needed.</p>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LinearSVM:\n    def __init__(self, lr=0.001, lambda_param=0.01, n_epochs=1000):\n        self.lr = lr\n        self.lambda_param = lambda_param\n        self.n_epochs = n_epochs\n        self.w = None\n        self.b = 0.0\n\n    def fit(self, X, y):\n        n_features = len(X[0])\n        self.w = [0.0] * n_features\n        self.b = 0.0\n\n        for epoch in range(self.n_epochs):\n            for i in range(len(X)):\n                margin = y[i] * (dot(self.w, X[i]) + self.b)\n                if margin &gt;= 1:\n                    self.w = [wj - self.lr * self.lambda_param * wj\n                              for wj in self.w]\n                else:\n                    self.w = [wj - self.lr * (self.lambda_param * wj - y[i] * X[i][j])\n                              for j, wj in enumerate(self.w)]\n                    self.b -= self.lr * (-y[i])\n\n    def predict(self, X):\n        return [1 if dot(self.w, x) + self.b &gt;= 0 else -1 for x in X]\n</code></pre>",
+      "lines": [
+        262,
+        289
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Kernel functions</h3>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement linear, polynomial, and RBF kernels.</p>",
+      "lines": [
+        293,
+        293
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def linear_kernel(x, z):\n    return dot(x, z)\n\ndef polynomial_kernel(x, z, degree=3, c=1.0):\n    return (dot(x, z) + c) ** degree\n\ndef rbf_kernel(x, z, gamma=0.5):\n    diff = [xi - zi for xi, zi in zip(x, z)]\n    return math.exp(-gamma * dot(diff, diff))\n</code></pre>",
+      "lines": [
+        295,
+        305
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Margin and support vector identification</h3>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After training, identify which points are support vectors and compute the margin width.</p>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def find_support_vectors(X, y, w, b, tol=1e-3):\n    support_vectors = []\n    for i in range(len(X)):\n        margin = y[i] * (dot(w, X[i]) + b)\n        if abs(margin - 1.0) &lt; tol:\n            support_vectors.append(i)\n    return support_vectors\n</code></pre>",
+      "lines": [
+        311,
+        319
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/svm.py</code> for the complete implementation with all demos.</p>",
+      "lines": [
+        321,
+        321
+      ]
+    }
+  ]
+}

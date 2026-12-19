@@ -1,0 +1,208 @@
+{
+  "id": "p14-U110",
+  "heading": "The Concept",
+  "header": "<p>Agents as actors: async message exchange, event-driven handlers, fault isolation, natural concurrency. AutoGen v0.4 (Microsoft Research, Jan 2025) redesigned agent orchestration around this model; the framework is now in maintenance mode, with Microsoft Agent Framework (public preview Oct 2025) as its production successor.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Actors</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An actor has:</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A private state (never directly touched from outside).</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>An inbox (message queue).</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A handler: <code>receive(message) -&gt; effects</code> where effects can be &quot;reply,&quot; &quot;send to other actor,&quot; &quot;spawn new actor,&quot; &quot;update state,&quot; &quot;stop self.&quot;</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two actors cannot share memory. They can only send messages.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three API layers</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AutoGen v0.4 splits its surface into three:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Core.</strong> Low-level actor framework. <code>AgentRuntime</code>, <code>Agent</code>, <code>Message</code>, <code>Topic</code>. Async message exchange, event-driven.</li></ol>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>AgentChat.</strong> Task-driven high-level API (replacement for v0.2's ConversableAgent). <code>AssistantAgent</code>, <code>UserProxyAgent</code>, <code>RoundRobinGroupChat</code>, <code>SelectorGroupChat</code>.</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Extensions.</strong> Integrations — OpenAI, Anthropic, Azure, tools, memory.</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why decoupling matters</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In the v0.2 model, calling <code>agent_a.chat(agent_b)</code> synchronously blocks agent_a until agent_b returns. In v0.4, <code>send(agent_b, msg)</code> puts the message in agent_b's inbox and returns. The runtime delivers later. Three consequences:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fault isolation.</strong> Agent B crashing does not crash Agent A — the runtime catches the failure in B's handler and decides what to do (log, retry, dead-letter).</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Natural concurrency.</strong> Many messages in flight at once; actors process their inbox concurrently.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Distribution-ready.</strong> Inbox + transport is the same abstraction whether the actor is in-process or on another host.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Topologies</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>RoundRobinGroupChat.</strong> Agents take turns in a fixed rotation.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SelectorGroupChat.</strong> A selector agent picks who goes next based on conversation context.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Magentic-One.</strong> Reference multi-agent team for web browsing, code execution, file handling. Built on AgentChat.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Observability</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenTelemetry support is built in. Every message emits a span; tool calls carry <code>gen_ai.*</code> attributes per the 2026 OTel GenAI semantic conventions (Lesson 23).</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Status: maintenance mode</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Early 2026: AutoGen v0.7.x is stable for research and prototyping. Microsoft has shifted active development to the Microsoft Agent Framework, the production successor (public preview Oct 1 2025; 1.0 GA was targeted for end of Q1 2026). AutoGen patterns port forward cleanly — the actor model is the durable idea.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-14/actor-runtime.svg\" width=\"960\" height=\"560\" alt=\"The Actor Model for Agents — Async Messages and Typed Runtimes\" loading=\"lazy\"><figcaption>The Actor Model for Agents — Async Messages and Typed Runtimes</figcaption></figure>",
+      "lines": [
+        65,
+        67
+      ],
+      "asset": "book/assets/p14-14/actor-runtime.svg"
+    }
+  ]
+}

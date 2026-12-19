@@ -1,0 +1,209 @@
+{
+  "id": "p07-U074",
+  "heading": "The Concept",
+  "header": "<p>A dense 70B transformer activates every parameter for every token. A 671B MoE activates only 37B per token and beats it on every benchmark. Sparsity is the most important scaling idea of the decade.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-11/moe.svg\" width=\"900\" height=\"520\" alt=\"MoE layer: router selects k of E experts per token\" loading=\"lazy\"><figcaption>MoE layer: router selects k of E experts per token</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p07-11/moe.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The FFN swap</h3>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dense transformer block:</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>h = x + attn(norm(x))\nh = h + FFN(norm(h))\n</code></pre>",
+      "lines": [
+        26,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MoE block:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>h = x + attn(norm(x))\nscores = router(norm(h))              # (N_tokens, E)\ntop_k = argmax_k(scores)              # pick k of E per token\nh = h + sum_{e in top_k}(\n        gate(scores[e]) * Expert_e(norm(h))\n    )\n</code></pre>",
+      "lines": [
+        33,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every expert is an independent FFN (typically SwiGLU). The router is a single linear layer. Each token picks its own <code>k</code> experts and gets a gated mixture of their outputs.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The load-balancing problem</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the router puts 90% of tokens through expert 3, the other experts starve. Three fixes have been tried:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Auxiliary load-balancing loss</strong> (Switch Transformer, Mixtral). Add a penalty proportional to the variance in expert usage. Works, but adds a hyperparameter and a second gradient signal.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Expert capacity + token dropping</strong> (early Switch). Each expert processes at most <math><mrow><mi>C</mi><mo>×</mo><mi>N</mi><mi>/</mi><mi>E</mi></mrow></math> tokens; overflow tokens skip the layer. Hurts quality.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Auxiliary-loss-free balancing</strong> (DeepSeek-V3). Add a learned per-expert bias that shifts the router's top-k selection. Bias is updated outside the training loss. No penalty on the main objective. 2024's big unlock.</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V3's approach: after each training step, for every expert, check if its usage is above or below the target. Nudge the bias by <code>±γ</code>. Selection uses <code>scores + bias</code>. Expert probabilities used for gating are the raw <code>scores</code> unchanged. Decouples routing from expression.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Shared experts</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V2/V3 also split experts into <em>shared</em> and <em>routed</em>. Every token passes through all shared experts. Routed experts are picked via top-k. Shared experts capture common knowledge; routed experts specialize. V3 runs 1 shared expert plus top-8 of 256 routed.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fine-grained experts</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Classic MoE (GShard, Switch): each expert is as wide as a full FFN. <code>E</code> is small (8–64), <code>k</code> is small (1–2).</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern fine-grained MoE (DeepSeek-V3, Qwen-MoE): each expert is narrower (1/8 FFN size). <math><mi>E</mi></math> is large (256+), <math><mi>k</mi></math> is larger (8+). Same total parameters, but combinations scale much faster. <math><mrow><mrow><mo fence=\"true\">(</mo><mfrac linethickness=\"0px\"><mn>256</mn><mn>8</mn></mfrac><mo fence=\"true\">)</mo></mrow><mo>≈</mo><mn>400</mn></mrow></math> trillion possible &quot;experts&quot; per token. Quality goes up, latency stays flat.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The cost profile</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per token, per layer:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Config</th>\n<th>Active params / token</th>\n<th>Total params</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Mixtral 8×22B</td>\n<td>~39B</td>\n<td>141B</td>\n</tr>\n<tr>\n<td>Llama 3 70B (dense)</td>\n<td>70B</td>\n<td>70B</td>\n</tr>\n<tr>\n<td>DeepSeek-V3</td>\n<td>37B</td>\n<td>671B</td>\n</tr>\n<tr>\n<td>Kimi K2 (MoE)</td>\n<td>~32B</td>\n<td>1T</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        68,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V3 beats Llama 3 70B (dense) on almost every benchmark while doing <strong>fewer active FLOPs per token</strong>. More parameters = more knowledge. More active FLOPs = more compute per token. MoE decouples them.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The catch: memory</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All experts live on GPU regardless of which ones fire. A 671B model needs ~1.3 TB of VRAM for fp16 weights. Frontier MoE deployment requires expert parallelism — shard experts across GPUs, route tokens across the network. Latency is dominated by the all-to-all communication, not the matmul.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-11/moe.svg\" width=\"900\" height=\"520\" alt=\"MoE layer: router selects k of E experts per token\" loading=\"lazy\"><figcaption>MoE layer: router selects k of E experts per token</figcaption></figure>",
+      "lines": [
+        81,
+        83
+      ],
+      "asset": "book/assets/p07-11/moe.svg"
+    }
+  ]
+}

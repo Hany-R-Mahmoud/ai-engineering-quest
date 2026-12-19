@@ -1,0 +1,105 @@
+{
+  "id": "p05-U159",
+  "heading": "The Concept",
+  "header": "<p>Word2Vec gave you a vector per word. Modern embedding models give you a vector per passage, cross-lingual, with sparse, dense, and multi-vector views, sized to fit your index. Pick wrong and your RAG retrieves the wrong thing.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 03 (Word2Vec), Phase 5 · 14 (Information Retrieval)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-22/embedding-modes.svg\" width=\"900\" height=\"420\" alt=\"Dense, sparse, and multi-vector embeddings\" loading=\"lazy\"><figcaption>Dense, sparse, and multi-vector embeddings</figcaption></figure>",
+      "lines": [
+        26,
+        26
+      ],
+      "asset": "book/assets/p05-22/embedding-modes.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Dense embeddings.</strong> One vector per passage (usually 384-3,072 dimensions). Cosine similarity ranks passages by semantic proximity. OpenAI <code>text-embedding-3-large</code>, BGE-M3 dense mode, Voyage-3. Default choice.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sparse embeddings.</strong> SPLADE-style. A transformer predicts a weight for every vocab token, then zeros out most of them. Result is a sparse vector of size |vocab|. Captures lexical matching (like BM25) but with learned term weights. Strong on keyword-heavy queries.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Multi-vector (late interaction).</strong> ColBERTv2, Jina-ColBERT. One vector per token. Scoring with MaxSim: for each query token, find the most similar document token, sum the scores. More expensive to store and score, but wins on long queries and domain-specific corpora.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>BGE-M3: all three at once.</strong> Single model outputs dense, sparse, and multi-vector representations simultaneously. Each can be queried independently; scores fuse via weighted sum. The 2026 default when you want flexibility from one checkpoint.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Matryoshka Representation Learning.</strong> Trained so the first N dimensions of the vector form a useful standalone embedding. Truncate a 1,536-dim vector to 256 dim and pay ~1% accuracy for 6× storage savings. Supported by OpenAI text-3, Cohere v4, Voyage-4, Jina v5, Gemini Embedding 2, Nomic v1.5+.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The MTEB leaderboard tells a partial story</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Massive Text Embedding Benchmark — 56 tasks across 8 task types at launch (2022), expanded to 100+ tasks in MTEB v2. In early 2026, Gemini Embedding 2 tops retrieval (67.71 MTEB-R). Cohere embed-v4 leads general (65.2 MTEB). BGE-M3 leads open-weight multilingual (63.0). The leaderboard is necessary but not sufficient — always benchmark on your domain.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three-tier pattern</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Use case</th>\n<th>Pattern</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Fast first-pass</td>\n<td>Dense bi-encoder (BGE-M3, text-3-small)</td>\n</tr>\n<tr>\n<td>Recall boost</td>\n<td>Sparse (SPLADE, BGE-M3 sparse) + RRF fuse</td>\n</tr>\n<tr>\n<td>Precision on top-50</td>\n<td>Multi-vector (ColBERTv2) or cross-encoder reranker</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        44,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most production stacks use all three.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-22/embedding-modes.svg\" width=\"900\" height=\"420\" alt=\"gx-matryoshka\" loading=\"lazy\"><figcaption>gx-matryoshka</figcaption></figure>",
+      "lines": [
+        52,
+        54
+      ],
+      "asset": "book/assets/p05-22/embedding-modes.svg"
+    }
+  ]
+}

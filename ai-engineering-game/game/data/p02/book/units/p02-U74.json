@@ -1,0 +1,231 @@
+{
+  "id": "p02-U74",
+  "heading": "Build It",
+  "header": "<p>Every model error comes from one of three sources: bias, variance, or noise. You can only control the first two.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09 (ML basics, regression, classification, evaluation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/bias_variance.py</code> runs the full bias-variance decomposition experiment. Here is the approach, step by step.</p>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Generate Synthetic Data from a Known Function</h3>",
+      "lines": [
+        266,
+        266
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We use <code>f(x) = sin(1.5x) + 0.5x</code> with Gaussian noise. Knowing the true function lets us compute exact bias and variance.</p>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def true_function(x):\n    return np.sin(1.5 * x) + 0.5 * x\n\ndef generate_data(n_samples=30, noise_std=0.5, x_range=(-3, 3), seed=None):\n    rng = np.random.RandomState(seed)\n    x = rng.uniform(x_range[0], x_range[1], n_samples)\n    y = true_function(x) + rng.normal(0, noise_std, n_samples)\n    return x, y\n</code></pre>",
+      "lines": [
+        270,
+        279
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Bootstrap Sampling and Polynomial Fitting</h3>",
+      "lines": [
+        281,
+        281
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For each polynomial degree, we draw many bootstrap training sets, fit the polynomial, and record predictions on a fixed test grid. This gives us a distribution of predictions at each test point.</p>",
+      "lines": [
+        283,
+        283
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def fit_polynomial(x_train, y_train, degree, lam=0.0):\n    X = np.column_stack([x_train ** d for d in range(degree + 1)])\n    if lam &gt; 0:\n        penalty = lam * np.eye(X.shape[1])\n        penalty[0, 0] = 0\n        w = np.linalg.solve(X.T @ X + penalty, X.T @ y_train)\n    else:\n        w = np.linalg.lstsq(X, y_train, rcond=None)[0]\n    return w\n</code></pre>",
+      "lines": [
+        285,
+        295
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We fit on 200 different bootstrap samples. Each bootstrap sample is drawn from the same underlying distribution but contains different points.</p>",
+      "lines": [
+        297,
+        297
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Computing Bias^2, Variance Decomposition</h3>",
+      "lines": [
+        299,
+        299
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With 200 sets of predictions at each test point, we can compute the decomposition directly from the definition:</p>",
+      "lines": [
+        301,
+        301
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>mean_pred = predictions.mean(axis=0)\nbias_sq = np.mean((mean_pred - y_true) ** 2)\nvariance = np.mean(predictions.var(axis=0))\ntotal_error = np.mean(np.mean((predictions - y_true) ** 2, axis=1))\n</code></pre>",
+      "lines": [
+        303,
+        308
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>mean_pred</code> is <math><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mover><mi>f</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> estimated from bootstrap samples</li></ul>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>bias_sq</code> is the squared gap between average prediction and truth</li></ul>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>variance</code> is the average spread of predictions across bootstrap samples</li></ul>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>total_error</code> should approximately equal <math><mrow><msup><mtext>bias</mtext><mn>2</mn></msup><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>variance</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>noise</mtext></mrow></math></li></ul>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Learning Curves</h3>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Learning curves sweep training set size while holding model complexity fixed. They show whether your model is data-limited or capacity-limited.</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def demo_learning_curves():\n    sizes = [10, 15, 20, 30, 50, 75, 100, 150, 200, 300]\n    degree = 5\n\n    for n in sizes:\n        train_errors = []\n        test_errors = []\n        for seed in range(50):\n            x_train, y_train = generate_data(n_samples=n, seed=seed * 100)\n            w = fit_polynomial(x_train, y_train, degree)\n            train_pred = predict_polynomial(x_train, w)\n            train_mse = np.mean((train_pred - y_train) ** 2)\n            test_pred = predict_polynomial(x_test, w)\n            test_mse = np.mean((test_pred - y_test) ** 2)\n            train_errors.append(train_mse)\n            test_errors.append(test_mse)\n        # Average over runs gives the learning curve point\n</code></pre>",
+      "lines": [
+        319,
+        337
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a high-variance model (degree 5 with small data), you see:</p>",
+      "lines": [
+        339,
+        339
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training error starts low and increases as more data makes memorization harder</li></ul>",
+      "lines": [
+        340,
+        340
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Test error starts high and decreases as the model gets more signal</li></ul>",
+      "lines": [
+        341,
+        341
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The gap shrinks with more data</li></ul>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a high-bias model (degree 1), both errors converge quickly to the same high value and more data does not help.</p>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Regularization Sweep</h3>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code also includes <code>demo_regularization_sweep()</code>, which fixes a high-degree polynomial (degree 15) and sweeps Ridge regularization strength from 0.001 to 100. This shows the bias-variance tradeoff from a different angle: instead of varying model complexity, we vary the constraint strength.</p>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def demo_regularization_sweep():\n    alphas = [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0, 10.0, 50.0, 100.0]\n    for alpha in alphas:\n        results = bias_variance_decomposition([15], lam=alpha)\n        r = results[15]\n        print(f&quot;alpha={alpha:.3f}  bias={r['bias_sq']:.4f}  var={r['variance']:.4f}&quot;)\n</code></pre>",
+      "lines": [
+        350,
+        357
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At low alpha, the degree-15 polynomial is nearly unconstrained. Variance dominates because the model chases noise in each bootstrap sample. At high alpha, the penalty is so strong that the model effectively becomes a near-constant function. Bias dominates. The optimal alpha sits between these extremes.</p>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the same U-curve from varying polynomial degree, but controlled by a continuous knob instead of a discrete one. In practice, regularization is the preferred way to control the tradeoff because it allows fine-grained control without changing the feature set.</p>",
+      "lines": [
+        361,
+        361
+      ]
+    }
+  ]
+}

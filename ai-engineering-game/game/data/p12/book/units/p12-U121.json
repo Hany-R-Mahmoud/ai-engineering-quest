@@ -1,0 +1,55 @@
+{
+  "id": "p12-U121",
+  "heading": "The Problem",
+  "header": "<p>GPT-4o ships a product most open models cannot replicate: an agent that hears voice, sees video, and speaks back in real time. The open-ecosystem answer by late 2024 was MIO (Wang et al., September 2024). MIO tokenizes text, image, speech, and music, trains one causal transformer over the interleaved sequences, and generates any modality to any modality. AnyGPT (Zhan et al., February 2024) was the proof of concept; MIO is the scale-up; Unified-IO 2 (Allen AI, December 2023) is the cousin with vision + action grounding. This lesson reads the any-to-any pattern — four tokenizers, one transformer, streaming-friendly decode.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, four-modality token allocator + streaming decode loop)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 11 (Chameleon), Phase 6 (Speech and Audio)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A unified multimodal model is easy to claim and hard to build at scale. Most &quot;any-to-any&quot; systems until 2024 were pipelined: vision model → text representation → speech model → audio. Each hop loses information, adds latency, and complicates training. GPT-4o's demo video showed a single-model alternative with subsecond response; open systems trailed by months.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The engineering challenges:</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Tokenizers must exist for every modality, compress losslessly-enough for reconstruction, and produce tokens at rates the transformer can consume.</li></ul>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A single vocabulary must allocate space for text (32k+), image (8k+), speech (4k+), music (8k+). Fifty-thousand-plus entries minimum.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training data must cover every input-output pair (text→image, image→speech, speech→image, etc.) or the model must compose.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Inference must stream output tokens fast enough for conversational latency (&lt;500ms time-to-first-audio-byte).</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    }
+  ]
+}

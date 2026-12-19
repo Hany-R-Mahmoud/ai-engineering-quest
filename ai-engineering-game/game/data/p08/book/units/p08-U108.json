@@ -1,0 +1,39 @@
+{
+  "id": "p08-U108",
+  "heading": "Production note: audio is a streaming problem",
+  "header": "<p>Audio is a 1-D signal at 16-48 kHz. A five-second clip is 80-240k samples. No transformer attends to that sequence directly. The solution for every production audio model in 2026 is the same: a neural codec (Encodec, SoundStream, DAC) compresses audio to discrete tokens at 50-75 Hz, and a transformer or diffusion model generates tokens.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Audio Features), Phase 6 · 04 (ASR), Phase 8 · 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Audio is the one output modality users expect to arrive <em>as it is generated</em>, not all-at-once. In production terms this means TPOT matters (Time Per Output Token) because the user's listening speed is the target throughput — not their reading speed. For 16kHz audio tokenized at ~75 tokens/second (Encodec), the server must generate ≥75 tokens/sec per user to keep playback smooth.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two architectural consequences:</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Flow-matching audio models cannot stream trivially.</strong> Stable Audio 2.5 and AudioCraft 2 render a fixed clip length in one pass. To stream, you chunk the clip and overlap boundaries — think sliding-window diffusion — adding 100-300ms of latency overhead vs a codec AR model.</li></ul>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the product is &quot;live voice chat&quot; or &quot;real-time music continuation&quot;, pick the codec AR path. If it is &quot;render a 30-second clip on submit&quot;, flow-matching wins on quality and total latency.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    }
+  ]
+}

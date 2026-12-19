@@ -1,0 +1,39 @@
+{
+  "id": "p09-U051",
+  "heading": "The Problem",
+  "header": "<p>A2C throws away each rollout after one update. PPO wraps the policy gradient in a clipped importance ratio so you can do 10+ epochs on the same data without the policy exploding. Schulman et al. (2017). Still the default policy-gradient algorithm in 2026.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 06 (REINFORCE), Phase 9 · 07 (Actor-Critic)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A2C (Lesson 07) is on-policy: the gradient <math><mrow><msub><mi>𝔼</mi><msub><mi>π</mi><mi>θ</mi></msub></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>A</mi><mo>⋅</mo><mo form=\"prefix\" stretchy=\"false\">∇</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> requires data sampled from the <em>current</em> <math><msub><mi>π</mi><mi>θ</mi></msub></math>. Take one update, and <math><msub><mi>π</mi><mi>θ</mi></msub></math> changes; the data you used is now off-policy. Re-use it and your gradient is biased.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rollouts are expensive. On Atari, one rollout across 8 envs × 128 steps = 1024 transitions and a dozen seconds of environment time. Throwing that away after one gradient step is wasteful.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Trust Region Policy Optimization (TRPO, Schulman 2015) was the first fix: constrain each update so the KL divergence between old and new policy stays below <math><mi>δ</mi></math>. Theoretically clean, but requires a conjugate-gradient solve per update. Nobody runs TRPO in 2026.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PPO (Schulman et al. 2017) replaces the hard trust-region constraint with a simple clipped objective. One extra line of code. Ten epochs per rollout. No conjugate gradients. Good-enough theoretical guarantees. Nine years later it is still the default policy-gradient algorithm for everything from MuJoCo to RLHF.</p>",
+      "lines": [
+        18,
+        18
+      ]
+    }
+  ]
+}

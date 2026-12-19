@@ -1,0 +1,312 @@
+{
+  "id": "p03-U060",
+  "heading": "The Concept",
+  "header": "<p>Initialize wrong and training never starts. Initialize right and 50 layers train as smoothly as 3.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.04 (Activation Functions), Lesson 03.07 (Regularization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Symmetry Problem</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every neuron in a layer has the same structure: multiply inputs by weights, add bias, apply activation. If all weights start at the same value (zero is the extreme case), every neuron computes the same output. During backpropagation, every neuron receives the same gradient. During the update step, every neuron changes by the same amount.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You're stuck. The network has hundreds of parameters, but they all move in lockstep. This is called symmetry, and random initialization is the brute-force way to break it. Each neuron starts at a different point in weight space, so each learns a different feature.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>But &quot;random&quot; is not enough. The <em>scale</em> of the randomness determines whether the network trains.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Variance Propagation Through Layers</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Consider a single layer with fan_in inputs:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>z</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>w</mi><mi>n</mi></msub><msub><mi>x</mi><mi>n</mi></msub></mrow></math>",
+      "lines": [
+        41,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If each weight <math><msub><mi>w</mi><mi>i</mi></msub></math> is drawn from a distribution with variance <math><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and each input <math><msub><mi>x</mi><mi>i</mi></msub></math> has variance <math><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, the output variance is:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mtext>fan</mtext><mtext>in</mtext></msub><mo>⋅</mo><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        47,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1</mn></mrow></math> and <math><mrow><msub><mtext>fan</mtext><mtext>in</mtext></msub><mo>=</mo><mn>512</mn></mrow></math>, the output variance is 512x the input variance. After 10 layers: <math><mrow><msup><mn>512</mn><mn>10</mn></msup><mo>=</mo><mn>1.2</mn><mo>×</mo><msup><mn>10</mn><mn>27</mn></msup></mrow></math>. Your signal has exploded.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.001</mn></mrow></math>, the output variance shrinks by <math><mrow><mn>0.001</mn><mo>⋅</mo><mn>512</mn><mo>=</mo><mn>0.512</mn></mrow></math> per layer. After 10 layers: <math><mrow><msup><mn>0.512</mn><mn>10</mn></msup><mo>=</mo><mn>0.00013</mn></mrow></math>. Your signal has vanished.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The goal: choose <math><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> so that <math><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Signal magnitude stays constant across layers.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Xavier/Glorot Initialization</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Glorot and Bengio (2010) derived the solution for sigmoid and tanh activations. To keep variance constant in both the forward and backward pass:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>2</mn><mrow><msub><mtext>fan</mtext><mtext>in</mtext></msub><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><msub><mtext>fan</mtext><mtext>out</mtext></msub></mrow></mfrac></mrow></math>",
+      "lines": [
+        61,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, weights are drawn from:</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>∼</mo><mtext>Uniform</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mtext>limit</mtext><mo separator=\"true\">,</mo><mtext>limit</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>where </mtext><mtext>limit</mtext><mo>=</mo><msqrt><mfrac><mn>6</mn><mrow><msub><mtext>fan</mtext><mtext>in</mtext></msub><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><msub><mtext>fan</mtext><mtext>out</mtext></msub></mrow></mfrac></msqrt></mrow></math>",
+      "lines": [
+        67,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>or:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>∼</mo><mtext>Normal</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><msqrt><mfrac><mn>2</mn><mrow><msub><mtext>fan</mtext><mtext>in</mtext></msub><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><msub><mtext>fan</mtext><mtext>out</mtext></msub></mrow></mfrac></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        73,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This works because sigmoid and tanh are roughly linear near zero, where properly initialized activations live. The variance stays stable through dozens of layers.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Kaiming/He Initialization</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ReLU kills half the outputs (everything negative becomes zero). The effective fan_in is halved because on average half the inputs are zeroed. Xavier init doesn't account for this -- it underestimates the variance needed.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>He et al. (2015) adjusted the formula:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mpadded lspace=\"0\"><mi>Var</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>2</mn><msub><mtext>fan</mtext><mtext>in</mtext></msub></mfrac></mrow></math>",
+      "lines": [
+        85,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Weights are drawn from:</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>∼</mo><mtext>Normal</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><msqrt><mfrac><mn>2</mn><msub><mtext>fan</mtext><mtext>in</mtext></msub></mfrac></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        91,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The factor of 2 compensates for ReLU zeroing half the activations. Without it, the signal shrinks by ~0.5x per layer. With 50 layers: <math><mrow><msup><mn>0.5</mn><mn>50</mn></msup><mo>=</mo><mn>8.8</mn><mo>×</mo><msup><mn>10</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>16</mn></mrow></msup></mrow></math>. Kaiming init prevents this.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Transformer Initialization</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2 introduced a different pattern. Residual connections add the output of each sub-layer to its input:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>x</mi><mo>=</mo><mi>x</mi><mo>+</mo><mtext>sublayer</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        101,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each addition increases variance. With <math><mi>N</mi></math> residual layers, variance grows proportionally to <math><mi>N</mi></math>. GPT-2 scales the weights of residual layers by <math><mrow><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><mi>N</mi></mrow></msqrt></mrow></math>, where <math><mi>N</mi></math> is the number of layers. This keeps the accumulated signal magnitude stable.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3 (405B parameters, 126 layers) uses a similar scheme. Without this scaling, the residual stream would grow unbounded through 126 layers of attention and feedforward blocks.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    subgraph &quot;Zero Init&quot;\n        Z1[&quot;Layer 1&lt;br/&gt;All weights = 0&quot;] --&gt; Z2[&quot;Layer 2&lt;br/&gt;All neurons identical&quot;]\n        Z2 --&gt; Z3[&quot;Layer 3&lt;br/&gt;Still identical&quot;]\n        Z3 --&gt; ZR[&quot;Result: 1 effective neuron&lt;br/&gt;regardless of width&quot;]\n    end\n\n    subgraph &quot;Xavier Init&quot;\n        X1[&quot;Layer 1&lt;br/&gt;Var = 2/(fan_in+fan_out)&quot;] --&gt; X2[&quot;Layer 2&lt;br/&gt;Signal stable&quot;]\n        X2 --&gt; X3[&quot;Layer 50&lt;br/&gt;Signal stable&quot;]\n        X3 --&gt; XR[&quot;Result: Trains with&lt;br/&gt;sigmoid/tanh&quot;]\n    end\n\n    subgraph &quot;Kaiming Init&quot;\n        K1[&quot;Layer 1&lt;br/&gt;Var = 2/fan_in&quot;] --&gt; K2[&quot;Layer 2&lt;br/&gt;Signal stable&quot;]\n        K2 --&gt; K3[&quot;Layer 50&lt;br/&gt;Signal stable&quot;]\n        K3 --&gt; KR[&quot;Result: Trains with&lt;br/&gt;ReLU/GELU&quot;]\n    end\n</code></pre>",
+      "lines": [
+        109,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Activation Magnitude Through 50 Layers</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Mean Activation Magnitude&quot;\n        direction LR\n        L1[&quot;Layer 1&quot;] --&gt; L10[&quot;Layer 10&quot;] --&gt; L25[&quot;Layer 25&quot;] --&gt; L50[&quot;Layer 50&quot;]\n    end\n\n    subgraph &quot;Results&quot;\n        R1[&quot;Random N(0,1): EXPLODES by layer 5&quot;]\n        R2[&quot;Random N(0,0.01): Vanishes by layer 10&quot;]\n        R3[&quot;Xavier + Sigmoid: ~1.0 at layer 50&quot;]\n        R4[&quot;Kaiming + ReLU: ~1.0 at layer 50&quot;]\n    end\n</code></pre>",
+      "lines": [
+        132,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Choosing the Right Init</h3>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    Start[&quot;What activation?&quot;] --&gt; Act{&quot;Activation type?&quot;}\n\n    Act --&gt;|&quot;Sigmoid / Tanh&quot;| Xavier[&quot;Xavier/Glorot&lt;br/&gt;Var = 2/(fan_in + fan_out)&quot;]\n    Act --&gt;|&quot;ReLU / Leaky ReLU&quot;| Kaiming[&quot;Kaiming/He&lt;br/&gt;Var = 2/fan_in&quot;]\n    Act --&gt;|&quot;GELU / Swish&quot;| Kaiming2[&quot;Kaiming/He&lt;br/&gt;(same as ReLU)&quot;]\n    Act --&gt;|&quot;Transformer residual&quot;| GPT[&quot;Scale by 1/sqrt(2N)&lt;br/&gt;N = num layers&quot;]\n\n    Xavier --&gt; Check[&quot;Verify: activation magnitudes&lt;br/&gt;stay between 0.5 and 2.0&lt;br/&gt;through all layers&quot;]\n    Kaiming --&gt; Check\n    Kaiming2 --&gt; Check\n    GPT --&gt; Check\n</code></pre>",
+      "lines": [
+        149,
+        162
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-08/p03-U060--weight-init-variance.webp\" width=\"1280\" height=\"800\" alt=\"weight-init-variance\" loading=\"lazy\"><figcaption>weight-init-variance</figcaption></figure>",
+      "lines": [
+        164,
+        166
+      ],
+      "asset": "book/assets/p03-08/p03-U060--weight-init-variance.webp"
+    }
+  ]
+}

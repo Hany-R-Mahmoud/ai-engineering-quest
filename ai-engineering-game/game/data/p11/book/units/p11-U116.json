@@ -1,0 +1,97 @@
+{
+  "id": "p11-U116",
+  "heading": "The Concept",
+  "header": "<p>Your system prompt is 4,000 tokens. Your RAG context is 20,000 tokens. You send both with every request. You also pay for both — every time. Prompt caching lets the provider keep that prefix warm on their side and bill you 10% of the normal rate on reuse. Used correctly, it cuts inference cost by 50–90% and first-token latency by 40–85%.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 01 (Prompt Engineering), Phase 11 · 05 (Context Engineering), Phase 11 · 11 (Caching and Cost)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-15/prompt-caching.svg\" width=\"900\" height=\"480\" alt=\"Prompt caching: write once, read cheap\" loading=\"lazy\"><figcaption>Prompt caching: write once, read cheap</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p11-15/prompt-caching.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The mechanic.</strong> When a request's prefix matches one from a recent request, the provider serves the KV-cache from the previous run instead of re-encoding the tokens. You pay a small write premium the first time and a large read discount every time after.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Three provider flavors in 2026.</strong></p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Provider</th>\n<th>API style</th>\n<th>Hit discount</th>\n<th>Write premium</th>\n<th>Default TTL</th>\n<th>Min cacheable</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Anthropic</td>\n<td>Explicit <code>cache_control</code> markers on content blocks</td>\n<td>90% off input</td>\n<td>25% surcharge</td>\n<td>5 min (extendable to 1 hour)</td>\n<td>1,024 tokens (Sonnet/Opus), 2,048 (Haiku)</td>\n</tr>\n<tr>\n<td>OpenAI</td>\n<td>Automatic prefix detection</td>\n<td>50% off input</td>\n<td>none</td>\n<td>Up to 1 hour (best-effort)</td>\n<td>1,024 tokens</td>\n</tr>\n<tr>\n<td>Google (Gemini)</td>\n<td>Explicit <code>CachedContent</code> API</td>\n<td>Storage-billed; read at ~25% of normal</td>\n<td>Storage fee per token·hour</td>\n<td>User-set (default 1 hour)</td>\n<td>4,096 tokens (Flash), 32,768 (Pro)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        26,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The invariant.</strong> All three cache prefixes only. If any token differs between requests, everything after the first differing token is a miss. Put the <em>stable</em> parts at the top, the <em>variable</em> parts at the bottom.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The cache-friendly layout</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[system prompt]          &lt;-- cache this\n[tool definitions]       &lt;-- cache this\n[few-shot examples]      &lt;-- cache this\n[retrieved documents]    &lt;-- cache if reused, else don't\n[conversation history]   &lt;-- cache up to last turn\n[current user message]   &lt;-- never cache (different every time)\n</code></pre>",
+      "lines": [
+        36,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Violate the order — put the user message above the system prompt, interleave dynamic retrievals between few-shots — and the cache never hits.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The break-even calculation</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anthropic's 25% write premium (5-minute TTL) pays for itself on the first read, because a cache read costs 0.1x. 1 write + 1 read averages 0.675x cost per request (saves 32%); 1 write + 10 reads averages 0.205x (saves 80%). The 1-hour TTL charges 2x for the write, so that block needs two reads to come out ahead. Rule of thumb: cache anything you expect to reuse at least 3 times within the TTL; that clears break-even on either TTL.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-15/prompt-caching.svg\" width=\"900\" height=\"480\" alt=\"Prompt caching: write once, read cheap\" loading=\"lazy\"><figcaption>Prompt caching: write once, read cheap</figcaption></figure>",
+      "lines": [
+        51,
+        53
+      ],
+      "asset": "book/assets/p11-15/prompt-caching.svg"
+    }
+  ]
+}

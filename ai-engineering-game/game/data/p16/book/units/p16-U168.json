@@ -1,0 +1,95 @@
+{
+  "id": "p16-U168",
+  "heading": "Problem",
+  "header": "<p>Scaling multi-agent systems to thousands of concurrent runs requires <strong>durable execution</strong> — work queues plus checkpoints, so any worker can resume any run after any crash, provided lease handling, idempotent side effects, and deterministic replay are in place. LangGraph's runtime is the reference example: it writes a checkpoint after each super-step keyed by <code>thread_id</code> (Postgres by default); worker crashes release a lease and another worker resumes. Agents can sleep indefinitely waiting for human input. <strong>MegaAgent</strong> (arXiv:2408.09955) ran a per-agent producer-consumer queue with three states (Idle / Processing / Response) and two-layer coordination (intra-group chat + inter-group admin chat). <strong>Fiber/async</strong> beats thread-per-job for LLM streaming: threads sit idle 99% of the time waiting for tokens, fibers cooperatively yield on I/O. Counterpoint: Ashpreet Bedi's &quot;Scaling Agentic Software&quot; argues for <strong>FastAPI + Postgres + nothing else</strong> until load proves otherwise — simple architectures go further than expected. This lesson builds a durable checkpoint log, a per-agent work queue with state transitions, an async-vs-thread demo, and lands the pragmatic &quot;start simple&quot; rule.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>asyncio</code>, <code>sqlite3</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 13 (Shared Memory)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A prototype multi-agent system works on one laptop with three agents in an in-memory event loop. You move to production:</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Agents sometimes run for hours (long research, human-in-the-loop waits).</li></ul>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Worker processes crash. Restarting loses state.</li></ul>",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Peak load is 10x average; you need horizontal scaling.</li></ul>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Users pay per agent-run; you need exactly-once semantics for charging.</li></ul>",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The in-memory event loop does none of these. You need a durable execution layer underneath. The 2026 canonical options are:</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>A workflow engine with checkpoints (Temporal, LangGraph runtime).</li></ol>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>A message queue with a state store (Postgres + SQS/RabbitMQ).</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Actor-model frameworks (MegaAgent's producer-consumer per agent).</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Hand-rolled FastAPI + Postgres (Bedi's argument).</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This lesson builds a miniature of each.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    }
+  ]
+}

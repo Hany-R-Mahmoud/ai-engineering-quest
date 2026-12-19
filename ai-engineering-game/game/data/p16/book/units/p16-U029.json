@@ -1,0 +1,384 @@
+{
+  "id": "p16-U029",
+  "heading": "Concept",
+  "header": "<p>Four primitives, nothing more — the agent, the handoff, the shared state, the orchestrator — span a four-dimensional design space, and the major multi-agent frameworks shipping in 2026 (AutoGen, LangGraph, CrewAI, OpenAI Agents SDK, Microsoft Agent Framework) are points in it. This lesson builds them from zero, runs a toy system on all four, then maps every major framework onto the same axes so you can read any new release in one paragraph.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering), Phase 16 · 01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The four primitives</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Agent</strong> — a system prompt plus a tool list. Stateless; every run starts from its system prompt and the current message history.</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Handoff</strong> — a structured transfer of control from one agent to another. Mechanically, a tool call that returns a new agent or a graph edge that follows a condition.</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Shared state</strong> — any data structure that more than one agent can read (sometimes write). Message pool, blackboard, key-value store, vector memory.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Orchestrator</strong> — whoever decides who speaks next. Options: an explicit graph (deterministic), an LLM speaker-selector (soft), the last speaker's handoff call (OpenAI Swarm), or a scheduler over a queue (swarm architecture).</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire design space. Every framework picks defaults for each axis; the rest is surface syntax.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How every 2026 framework maps to it</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Framework</th>\n<th>Agent</th>\n<th>Handoff</th>\n<th>Shared state</th>\n<th>Orchestrator</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>OpenAI Swarm / Agents SDK</td>\n<td><code>Agent(instructions, tools)</code></td>\n<td>tool returns Agent</td>\n<td>caller's problem</td>\n<td>the LLM's next handoff call</td>\n</tr>\n<tr>\n<td>AutoGen v0.4 / AG2</td>\n<td><code>ConversableAgent</code></td>\n<td>speaker-selector on GroupChat</td>\n<td>message pool</td>\n<td>selector function (LLM or round-robin)</td>\n</tr>\n<tr>\n<td>CrewAI</td>\n<td><code>Agent(role, goal, backstory)</code></td>\n<td><code>Process.Sequential / Hierarchical</code></td>\n<td>Task outputs chained</td>\n<td>manager LLM or static order</td>\n</tr>\n<tr>\n<td>LangGraph</td>\n<td>node function</td>\n<td>graph edge + condition</td>\n<td><code>StateGraph</code> reducer</td>\n<td>the graph, deterministic</td>\n</tr>\n<tr>\n<td>Microsoft Agent Framework</td>\n<td>agent + orchestration patterns</td>\n<td>pattern-specific</td>\n<td>thread / context</td>\n<td>pattern-specific</td>\n</tr>\n<tr>\n<td>Google ADK</td>\n<td>agent + A2A card</td>\n<td>A2A task</td>\n<td>A2A artifacts</td>\n<td>host decides</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        31,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Surface differences look huge. Underneath: same four knobs.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this matters</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once you see the primitives, framework comparison becomes a short checklist:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Does the orchestrator trust the LLM to route (Swarm) or does it pin routing in code (LangGraph)?</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Is shared state full-history (GroupChat) or projected (StateGraph reducer)?</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Can agents modify each other's prompts (CrewAI manager) or only hand off (Swarm)?</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Those three questions answer 80% of which framework fits a given problem. You stop shopping for &quot;the best multi-agent framework&quot; and start designing for the axis you actually care about.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The stateless insight</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every primitive except shared state is stateless. Agent is a function of (prompt, tools). Handoff is a function call. Orchestrator is a scheduler. <strong>The only stateful thing in the system is shared state.</strong> That is where all the interesting bugs live: memory poisoning (Lesson 15), message ordering, versioning, write contention.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Frameworks that hide shared state (Swarm) push the problem to the caller. Frameworks that centralize it (LangGraph checkpoint, AutoGen pool) make it inspectable but shift coordination cost onto the shared-state implementation.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Anatomy of a single primitive</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Agent</h4>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Agent = (system_prompt, tools, model, optional_name)\n</code></pre>",
+      "lines": [
+        62,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No memory. No state. Two agents with the same system prompt and tools are interchangeable. Everything that looks like per-agent state is actually in shared state or the handoff protocol.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Handoff</h4>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Handoff = (from_agent, to_agent, reason, payload)\n</code></pre>",
+      "lines": [
+        70,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three implementations dominate:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Function return</strong> — the tool returns the next agent. This is the OpenAI Swarm pattern. Agents carry routing in their tool schemas.</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Graph edge</strong> — LangGraph. Edges are declarative. The LLM produces a value; a condition selects the next node.</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Speaker selection</strong> — AutoGen GroupChat. A selector function (sometimes itself an LLM call) reads the pool and picks who speaks next.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Shared state</h4>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>SharedState = { messages: [], artifacts: {}, context: {} }\n</code></pre>",
+      "lines": [
+        82,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At minimum, a list of messages. Often more: structured artifacts (CrewAI Task outputs), typed context (LangGraph reducers), external memory (MCP, vector DB).</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two topologies: <strong>full pool</strong> (every agent sees every message) and <strong>projected</strong> (agents see a role-scoped view). Full pools are simple and scale badly. Projected pools scale but require upfront schema design.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Orchestrator</h4>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Orchestrator = ({state, last_speaker}) -&gt; next_agent\n</code></pre>",
+      "lines": [
+        92,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four flavors:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Static</strong> — the graph is fixed at build time (LangGraph deterministic, CrewAI Sequential).</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LLM-selected</strong> — an LLM reads the pool and picks the next speaker (AutoGen, CrewAI Hierarchical).</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Handoff-driven</strong> — the current agent decides by calling a handoff tool (Swarm).</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Queue-driven</strong> — workers pull from a shared queue; no explicit next-speaker (swarm architectures, Matrix).</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What changes between frameworks</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once the primitives are fixed, the remaining design decisions are:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Memory strategy</strong> — ephemeral vs durable checkpointing (LangGraph checkpointer).</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Safety boundary</strong> — who can approve a handoff (human-in-the-loop).</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cost accounting</strong> — per-agent token budgets.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Observability</strong> — tracing handoffs, persisting state for replay.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All implementable on top of the primitives. None of them are new primitives.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-04/primitives.svg\" width=\"960\" height=\"520\" alt=\"The Multi-Agent Primitive Model\" loading=\"lazy\"><figcaption>The Multi-Agent Primitive Model</figcaption></figure>",
+      "lines": [
+        114,
+        116
+      ],
+      "asset": "book/assets/p16-04/primitives.svg"
+    }
+  ]
+}

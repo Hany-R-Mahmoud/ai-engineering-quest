@@ -1,0 +1,167 @@
+{
+  "id": "p04-U085",
+  "heading": "Build It",
+  "header": "<p>Stable Diffusion is a DDPM that runs in the latent space of a pretrained VAE, conditioned on text via cross-attention, sampled with a fast deterministic ODE solver, and steered by classifier-free guidance.</p><dl><div><dt>Type</dt><dd>Learn + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 10 (Diffusion), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>This lesson uses <code>diffusers</code> end-to-end rather than rebuilding Stable Diffusion from scratch. The pieces you would need to rebuild (VAE, text encoder, U-Net, scheduler) are topics of their own lessons; here the goal is fluency with the production API.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Text-to-image</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nfrom diffusers import StableDiffusionPipeline\n\npipe = StableDiffusionPipeline.from_pretrained(\n    &quot;runwayml/stable-diffusion-v1-5&quot;,\n    torch_dtype=torch.float16,\n).to(&quot;cuda&quot;)\n\nimage = pipe(\n    prompt=&quot;a dog riding a skateboard in tokyo, studio ghibli style&quot;,\n    guidance_scale=7.5,\n    num_inference_steps=25,\n    generator=torch.Generator(&quot;cuda&quot;).manual_seed(42),\n).images[0]\nimage.save(&quot;dog.png&quot;)\n</code></pre>",
+      "lines": [
+        117,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>float16</code> halves VRAM with no visible quality loss. <code>num_inference_steps=25</code> with the default DPM-Solver++ matches <code>num_inference_steps=50</code> with DDIM.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Swap the scheduler</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from diffusers import DPMSolverMultistepScheduler, EulerAncestralDiscreteScheduler\n\npipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)\npipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)\n</code></pre>",
+      "lines": [
+        139,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Scheduler state is decoupled from U-Net weights. You can train on DDPM and sample with any scheduler.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Image-to-image</h3>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from diffusers import StableDiffusionImg2ImgPipeline\nfrom PIL import Image\n\nimg2img = StableDiffusionImg2ImgPipeline.from_pretrained(\n    &quot;runwayml/stable-diffusion-v1-5&quot;,\n    torch_dtype=torch.float16,\n).to(&quot;cuda&quot;)\n\ninit_image = Image.open(&quot;dog.png&quot;).convert(&quot;RGB&quot;).resize((512, 512))\nout = img2img(\n    prompt=&quot;a dog riding a skateboard, oil painting&quot;,\n    image=init_image,\n    strength=0.6,\n    guidance_scale=7.5,\n).images[0]\n</code></pre>",
+      "lines": [
+        150,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>strength</code> is how much noise to add before denoising (0.0 = unchanged, 1.0 = full regeneration). 0.5-0.7 is the standard range for style transfer.</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Inpainting</h3>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from diffusers import StableDiffusionInpaintPipeline\n\ninpaint = StableDiffusionInpaintPipeline.from_pretrained(\n    &quot;runwayml/stable-diffusion-inpainting&quot;,\n    torch_dtype=torch.float16,\n).to(&quot;cuda&quot;)\n\nimage = Image.open(&quot;dog.png&quot;).convert(&quot;RGB&quot;).resize((512, 512))\nmask = Image.open(&quot;dog_mask.png&quot;).convert(&quot;L&quot;).resize((512, 512))\n\nout = inpaint(\n    prompt=&quot;a cat&quot;,\n    image=image,\n    mask_image=mask,\n    guidance_scale=7.5,\n).images[0]\n</code></pre>",
+      "lines": [
+        172,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>White pixels in the mask are the area to regenerate. Black pixels are preserved.</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: LoRA loading</h3>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>pipe.load_lora_weights(\n    &quot;artificialguybr/studioghibli-redmond-1-5v-studio-ghibli-lora-for-liberteredmond-sd-1-5&quot;,\n    weight_name=&quot;StudioGhibliRedmond-15V-LiberteRedmond-StdGBRedmAF-StudioGhibli.safetensors&quot;,\n)\npipe.fuse_lora(lora_scale=0.8)\n\nimage = pipe(prompt=&quot;a village square, StdGBRedmAF, Studio Ghibli&quot;).images[0]\n</code></pre>",
+      "lines": [
+        195,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trigger phrase from the model card (<code>StdGBRedmAF, Studio Ghibli</code>) switches the style on. <code>lora_scale</code> controls strength; 0.0 = no effect, 1.0 = full effect. <code>fuse_lora</code> bakes the adapter into the weights in place for speed, but prevents swapping. Call <code>pipe.unfuse_lora()</code> before loading a different adapter.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: LoRA training (sketch)</h3>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real LoRA training lives in <code>peft</code> or <code>diffusers.training</code>. The outline:</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># Pseudocode\nfor step, batch in enumerate(dataloader):\n    images, prompts = batch\n    latents = vae.encode(images).latent_dist.sample() * 0.18215\n\n    t = torch.randint(0, num_train_timesteps, (batch_size,))\n    noise = torch.randn_like(latents)\n    noisy_latents = scheduler.add_noise(latents, noise, t)\n\n    text_emb = text_encoder(tokenizer(prompts))\n\n    pred_noise = unet(noisy_latents, t, text_emb)  # LoRA weights injected here\n\n    loss = F.mse_loss(pred_noise, noise)\n    loss.backward()\n    optimizer.step()\n</code></pre>",
+      "lines": [
+        211,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Only the LoRA matrices receive gradient; the base U-Net, VAE, and text encoder are frozen. With a batch size of 1 and gradient checkpointing this fits in 8 GB of VRAM.</p>",
+      "lines": [
+        230,
+        230
+      ]
+    }
+  ]
+}

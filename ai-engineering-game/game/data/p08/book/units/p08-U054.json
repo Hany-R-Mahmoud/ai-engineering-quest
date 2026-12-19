@@ -1,0 +1,87 @@
+{
+  "id": "p08-U054",
+  "heading": "Build It",
+  "header": "<p>Ho, Jain, Abbeel (2020) gave the field a recipe it could not quit. Destroy the data with noise over a thousand small steps. Train one neural net to predict the noise. Reverse the process at inference. Today every mainstream image, video, 3D, and music model runs on this loop, possibly with flow matching or consistency tricks on top.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a 1-D DDPM. Data is a two-mode mixture. The &quot;net&quot; is a tiny MLP that takes <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> and outputs predicted noise. Training is the one-line loss. Sampling iterates the reverse chain.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the forward schedule (closed form)</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>betas = [1e-4 + (0.02 - 1e-4) * t / (T - 1) for t in range(T)]\nalphas = [1 - b for b in betas]\nalpha_bars = []\ncum = 1.0\nfor a in alphas:\n    cum *= a\n    alpha_bars.append(cum)\n</code></pre>",
+      "lines": [
+        66,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: sample <code>x_t</code> in one shot</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def forward_sample(x0, t, alpha_bars, rng):\n    a_bar = alpha_bars[t]\n    eps = rng.gauss(0, 1)\n    x_t = math.sqrt(a_bar) * x0 + math.sqrt(1 - a_bar) * eps\n    return x_t, eps\n</code></pre>",
+      "lines": [
+        78,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: one training step</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_step(x0, model, alpha_bars, rng):\n    t = rng.randrange(T)\n    x_t, eps = forward_sample(x0, t, alpha_bars, rng)\n    eps_hat = model_forward(model, x_t, t)\n    loss = (eps - eps_hat) ** 2\n    return loss, gradient_step(model, ...)\n</code></pre>",
+      "lines": [
+        88,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: reverse sampling</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sample(model, alpha_bars, T, rng):\n    x = rng.gauss(0, 1)\n    for t in range(T - 1, -1, -1):\n        eps_hat = model_forward(model, x, t)\n        beta_t = 1 - alphas[t]\n        x = (x - beta_t / math.sqrt(1 - alpha_bars[t]) * eps_hat) / math.sqrt(alphas[t])\n        if t &gt; 0:\n            x += math.sqrt(beta_t) * rng.gauss(0, 1)\n    return x\n</code></pre>",
+      "lines": [
+        99,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 1-D problem with 40 timesteps and a 24-unit MLP, this learns the two-mode mixture in ~200 epochs.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "p16-U121",
+  "heading": "Concept",
+  "header": "<p>Agents negotiate resources, prices, task allocations, and terms. The 2026 benchmark set is clear: NegotiationArena (arXiv:2402.05863) shows LLMs can improve payoffs ~20% via persona manipulation (&quot;desperation&quot;); &quot;Measuring Bargaining Abilities&quot; (arXiv:2402.15813) shows buyer is harder than seller and scale does not help — their <strong>OG-Narrator</strong> (deterministic offer generator + LLM narrator) pushed deal rate from 26.67% to 88.88%; the Large-Scale Autonomous Negotiation Competition (arXiv:2503.06416) ran ~180k negotiations and found that <strong>chain-of-thought-concealing</strong> agents win by hiding reasoning from counterparts; Bhattacharya et al. 2025 on Harvard Negotiation Project metrics ranked Llama-3 most-effective, Claude-3 aggressive, GPT-4 fairest. This lesson implements Contract Net Protocol (the FIPA ancestor, Lesson 02), wires an LLM-style buyer/seller, runs an OG-Narrator-style decomposition, and measures how deal rate changes with each structural choice.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 02 (FIPA-ACL Heritage), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Contract Net, in one paragraph</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Smith's 1980 Contract Net Protocol: a <strong>manager</strong> broadcasts a <strong>call for proposals (cfp)</strong>; <strong>bidders</strong> respond with <strong>propose</strong> messages containing their offers; the manager picks a winner and sends <strong>accept-proposal</strong> to the winner and <strong>reject-proposal</strong> to the losers. The winner performs the work. Optional message: <strong>refuse</strong> (bidder declines to propose). FIPA codified this as <code>fipa-contract-net</code> interaction protocol.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why OG-Narrator wins</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Measuring Bargaining Abilities of Language Models&quot; (arXiv:2402.15813) observed that:</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LLMs often break the bargaining rules (offer at nonsensical prices, ignore the other side's ZOPA).</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>They anchor poorly (accept bad first offers; counter-offer at symbolic rather than strategic amounts).</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Scale alone does not fix these. Larger models make more-plausible language with similar strategic error.</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The OG-Narrator decomposition:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>           ┌──────────────────┐        ┌──────────────────┐\n  state  → │ offer generator  │ price → │  LLM narrator    │ → message\n           │  (deterministic) │        │  (writes the     │\n           │                  │        │   human-style    │\n           └──────────────────┘        │   accompaniment) │\n                                       └──────────────────┘\n</code></pre>",
+      "lines": [
+        34,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The offer generator is a classical negotiation strategy: a Rubinstein bargaining model, a Zeuthen strategy, or a simple tit-for-tat over price. The LLM narrates. The message contains the deterministic price and the natural-language framing.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Deal rate jumps because:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prices stay in the bargaining zone.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Anchors are strategic, not emotional.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The LLM does what it is good at: writing.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>NegotiationArena findings</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>arXiv:2402.05863 provides the canonical benchmark. Headline findings:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LLMs can improve payoffs ~20% by adopting personas (&quot;I am desperate to sell this by Friday&quot;) — persona manipulation is a real tactic.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fair/cooperative agents are exploited by adversarial ones; defense requires explicit counter-posturing.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Symmetric pair-ups converge to inequitable outcomes on about 40% of the benchmark scenarios.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is not &quot;LLMs are bad negotiators.&quot; It is &quot;LLMs negotiate too much like humans, including the exploitable parts.&quot;</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chain-of-thought concealment</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Large-Scale Autonomous Negotiation Competition (arXiv:2503.06416) ran ~180k negotiations across many LLM strategies. Winners concealed their reasoning from counterparts:</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If an agent prints &quot;I will only go to $75; my reservation price is $70&quot; into a publicly visible scratchpad, the opponent reads it.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Winners compute strategy privately; the output channel contains only the offer and minimum required narration.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a 2026 echo of classical game theory (Aumann 1976 on rationality and information): revealing your private valuation costs payoff. LLMs do not intuit this and happily type their reservations in reasoning traces that become visible to the counterpart.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Engineering takeaway: separate private-scratchpad context from public-message context. Not optional.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    }
+  ]
+}

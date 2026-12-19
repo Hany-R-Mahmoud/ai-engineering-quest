@@ -1,0 +1,504 @@
+{
+  "id": "p02-U27",
+  "heading": "The Concept",
+  "header": "<p>A decision tree is just a flowchart. But a forest of them is one of the most powerful tools in ML.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Lessons 09 Information Theory, 06 Probability)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What a decision tree does</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A decision tree partitions the feature space into rectangular regions by asking a sequence of yes/no questions.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    A[&quot;Age &lt; 30?&quot;] --&gt;|Yes| B[&quot;Income &gt; 50k?&quot;]\n    A --&gt;|No| C[&quot;Credit Score &gt; 700?&quot;]\n    B --&gt;|Yes| D[&quot;Approve&quot;]\n    B --&gt;|No| E[&quot;Deny&quot;]\n    C --&gt;|Yes| F[&quot;Approve&quot;]\n    C --&gt;|No| G[&quot;Deny&quot;]\n</code></pre>",
+      "lines": [
+        31,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each internal node tests a feature against a threshold. Each leaf node makes a prediction. To classify a new data point, you start at the root and follow the branches until you reach a leaf.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tree is built top-down by choosing, at each node, the feature and threshold that best separate the data. &quot;Best&quot; is defined by a split criterion.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Split criteria: measuring impurity</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At each node, we have a set of samples. We want to split them so that the resulting child nodes are as &quot;pure&quot; as possible, meaning each child contains mostly one class.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gini impurity</strong> measures the probability that a randomly chosen sample would be misclassified if it were labeled according to the class distribution at that node.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Gini</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>k</mi></munder></mrow><msubsup><mi>p</mi><mi>k</mi><mn class=\"tml-med-pad\">2</mn></msubsup><mspace width=\"1em\"></mspace><mtext>where </mtext><msub><mi>p</mi><mi>k</mi></msub><mtext> is the proportion of class </mtext><mi>k</mi><mtext> in set </mtext><mi>S</mi><mi>.</mi></mrow></math>",
+      "lines": [
+        51,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a pure node (all one class), Gini = 0. For a binary split with 50/50 classes, Gini = 0.5. Lower is better.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Example: 6 cats, 4 dogs\n\nGini = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48\n</code></pre>",
+      "lines": [
+        57,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Entropy</strong> measures the information content (disorder) in a node. Covered in Phase 1 Lesson 09.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Entropy</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>k</mi></munder></mrow><msub><mi>p</mi><mi>k</mi></msub><mspace width=\"0.1667em\"></mspace><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        65,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a pure node, entropy = 0. For a 50/50 binary split, entropy = 1.0. Lower is better.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Example: 6 cats, 4 dogs\n\nEntropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))\n        = -(0.6 * -0.737 + 0.4 * -1.322)\n        = 0.442 + 0.529\n        = 0.971 bits\n</code></pre>",
+      "lines": [
+        71,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Information gain</strong> is the reduction in impurity (entropy or Gini) after a split.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>I</mi><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo separator=\"true\">,</mo><mtext>feature</mtext><mo separator=\"true\">,</mo><mtext>threshold</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>Impurity</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mtext>weighted_avg</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>Impurity</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>S</mi><mtext>left</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mtext>Impurity</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>S</mi><mtext>right</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>where the weights are the proportions of samples in each child.</mtext></mtd></mtr></mtable></math>",
+      "lines": [
+        82,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The greedy algorithm at each node: try every feature and every possible threshold. Pick the (feature, threshold) pair that maximizes information gain.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How splitting works</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a dataset with <math><mi>n</mi></math> features and <math><mi>m</mi></math> samples at the current node:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>For each feature <math><mi>j</mi></math> (<math><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow></math> to <math><mi>n</mi></math>):</li></ol>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sort the samples by feature <math><mi>j</mi></math></li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Try every midpoint between consecutive distinct values as a threshold</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compute the information gain for each threshold</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Select the feature and threshold with the highest information gain</li></ol>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Split the data into left (feature &lt;= threshold) and right (feature &gt; threshold)</li></ol>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Recurse on each child</li></ol>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This greedy approach does not guarantee the globally optimal tree. Finding the optimal tree is NP-hard. But greedy splitting works well in practice.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stopping conditions</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without stopping conditions, the tree grows until every leaf is pure or no split can separate its samples, often down to a single sample per leaf. This perfectly memorizes the training data and generalizes terribly.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Pre-pruning</strong> stops the tree before it fully grows:</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Maximum depth: stop splitting when the tree reaches a set depth</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Minimum samples per leaf: stop if a node has fewer than <math><mi>k</mi></math> samples</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Minimum information gain: stop if the best split improves impurity by less than a threshold</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Maximum leaf nodes: limit the total number of leaves</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Post-pruning</strong> grows the full tree, then trims it back:</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost-complexity pruning (used by scikit-learn): adds a penalty proportional to the number of leaves. Increase the penalty to get smaller trees</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reduced error pruning: remove a subtree if the validation error does not increase</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pre-pruning is simpler and faster. Post-pruning often produces better trees because it does not prematurely stop splits that might lead to useful further splits.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Decision trees for regression</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For regression, the leaf prediction is the mean of the target values in that leaf. The split criterion changes too:</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Variance reduction</strong> replaces information gain:</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>V</mi><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo separator=\"true\">,</mo><mtext>feature</mtext><mo separator=\"true\">,</mo><mtext>threshold</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>Var</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>S</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mtext>weighted_avg</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>Var</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>S</mi><mtext>left</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mtext>Var</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>S</mi><mtext>right</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        127,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick the split that reduces variance the most. The tree partitions the input space into regions, and predicts a constant (the mean) in each region.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Random forests: the power of ensembles</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single decision tree is high variance. Small changes in the data can produce completely different trees. Random forests fix this by averaging many trees.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    D[&quot;Training Data&quot;] --&gt; B1[&quot;Bootstrap Sample 1&quot;]\n    D --&gt; B2[&quot;Bootstrap Sample 2&quot;]\n    D --&gt; B3[&quot;Bootstrap Sample 3&quot;]\n    D --&gt; BN[&quot;Bootstrap Sample N&quot;]\n    B1 --&gt; T1[&quot;Tree 1&lt;br&gt;(random feature subset)&quot;]\n    B2 --&gt; T2[&quot;Tree 2&lt;br&gt;(random feature subset)&quot;]\n    B3 --&gt; T3[&quot;Tree 3&lt;br&gt;(random feature subset)&quot;]\n    BN --&gt; TN[&quot;Tree N&lt;br&gt;(random feature subset)&quot;]\n    T1 --&gt; V[&quot;Aggregate Predictions&lt;br&gt;(majority vote or average)&quot;]\n    T2 --&gt; V\n    T3 --&gt; V\n    TN --&gt; V\n</code></pre>",
+      "lines": [
+        137,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two sources of randomness make the trees diverse:</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bagging (bootstrap aggregating):</strong> Each tree is trained on a bootstrap sample, a random sample with replacement from the training data. About 63% of the original samples appear in each bootstrap (the rest are out-of-bag samples that can be used for validation).</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Feature randomization:</strong> At each split, only a random subset of features is considered. For classification, the default is <math><msqrt><msub><mi>n</mi><mtext>features</mtext></msub></msqrt></math>. For regression, <math><mrow><msub><mi>n</mi><mtext>features</mtext></msub><mi>/</mi><mn>3</mn></mrow></math>. This prevents all trees from splitting on the same dominant feature.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: averaging many decorrelated trees reduces variance without increasing bias. Each individual tree may be mediocre. The ensemble is strong.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Feature importance</h3>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Random forests naturally provide feature importance scores. The most common method:</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mean Decrease in Impurity (MDI):</strong> For each feature, sum the total reduction in impurity across all trees and all nodes where that feature is used. Features that produce bigger impurity reductions at earlier splits are more important.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>importance</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>feature</mtext><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><msub><mtext>nodes where feature</mtext><mi>j</mi></msub><mtext> is used</mtext></mrow></munder></mrow><mfrac><msub><mi>n</mi><mtext>samples at node</mtext></msub><msub><mi>n</mi><mtext>total samples</mtext></msub></mfrac><mo>⋅</mo><mtext>impurity_decrease</mtext></mrow></math>",
+      "lines": [
+        167,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is fast (computed during training) but biased toward high-cardinality features and features with many possible split points.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Permutation importance</strong> is the alternative: shuffle one feature's values and measure how much the model's accuracy drops. More reliable but slower.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When trees beat neural networks</h3>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Trees and forests dominate neural networks on tabular data. Several reasons:</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Factor</th>\n<th>Trees</th>\n<th>Neural networks</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Mixed types (numeric + categorical)</td>\n<td>Native support</td>\n<td>Need encoding</td>\n</tr>\n<tr>\n<td>Small datasets (&lt; 10k rows)</td>\n<td>Work well</td>\n<td>Overfit</td>\n</tr>\n<tr>\n<td>Feature interactions</td>\n<td>Found by splitting</td>\n<td>Need architecture design</td>\n</tr>\n<tr>\n<td>Interpretability</td>\n<td>Full transparency</td>\n<td>Black box</td>\n</tr>\n<tr>\n<td>Training time</td>\n<td>Minutes</td>\n<td>Hours</td>\n</tr>\n<tr>\n<td>Hyperparameter sensitivity</td>\n<td>Low</td>\n<td>High</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        179,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Neural networks win when the data has spatial or sequential structure (images, text, audio). For flat tables of features, trees are the default.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-04/p02-U27--decision-tree-depth.webp\" width=\"1280\" height=\"800\" alt=\"decision-tree-depth\" loading=\"lazy\"><figcaption>decision-tree-depth</figcaption></figure>",
+      "lines": [
+        190,
+        192
+      ],
+      "asset": "book/assets/p02-04/p02-U27--decision-tree-depth.webp"
+    }
+  ]
+}

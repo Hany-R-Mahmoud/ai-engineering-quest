@@ -1,0 +1,127 @@
+{
+  "id": "p05-U019",
+  "heading": "Use It",
+  "header": "<p>A word is the company it keeps. Train a shallow net on that idea and geometry falls out.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 3 · 03 (Backpropagation from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Writing Word2Vec from scratch is teaching. Production NLP uses <code>gensim</code>.</p>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from gensim.models import Word2Vec\n\nsentences = [\n    [&quot;the&quot;, &quot;cat&quot;, &quot;sat&quot;, &quot;on&quot;, &quot;the&quot;, &quot;mat&quot;],\n    [&quot;the&quot;, &quot;dog&quot;, &quot;ran&quot;, &quot;across&quot;, &quot;the&quot;, &quot;room&quot;],\n]\n\nmodel = Word2Vec(\n    sentences,\n    vector_size=100,\n    window=5,\n    min_count=1,\n    sg=1,\n    negative=5,\n    workers=4,\n    epochs=30,\n)\n\nprint(model.wv[&quot;cat&quot;])\nprint(model.wv.most_similar(&quot;cat&quot;, topn=3))\n</code></pre>",
+      "lines": [
+        178,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For real work, you almost never train Word2Vec yourself. You download pre-trained vectors.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GloVe</strong> — Stanford's co-occurrence-matrix factorization approach. 50d, 100d, 200d, 300d checkpoints. Good general coverage. Lesson 04 covers GloVe specifically.</li></ul>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>fastText</strong> — Facebook's Word2Vec extension that embeds character n-grams. Handles out-of-vocabulary words by composing subwords. Lesson 04.</li></ul>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pretrained Word2Vec on Google News</strong> — 300d, 3M word vocabulary, published 2013. Still downloaded daily.</li></ul>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When Word2Vec still wins in 2026</h3>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lightweight domain-specific retrieval. Train on medical abstracts in an hour on a laptop, get specialized vectors no general model captures.</li></ul>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Analogy-style feature engineering. <code>gender_vector = mean(man - woman pairs)</code>. Subtract it from other words to get a gender-neutral axis. Still used in fairness research.</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Interpretability. 100d is small enough to plot via PCA or t-SNE and actually see clusters form.</li></ul>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Anywhere inference has to run on-device with no GPU. Word2Vec lookup is a single row fetch.</li></ul>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where Word2Vec fails</h3>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The polysemy wall. <code>bank</code> has one vector. <code>river bank</code> and <code>financial bank</code> share it. <code>table</code> (spreadsheet vs. furniture) shares it. A classifier downstream cannot distinguish the senses from the vector.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Contextual embeddings (ELMo, BERT, every transformer since) solved this by producing a different vector for each occurrence of the word based on surrounding context. That is the jump from Word2Vec to BERT: from static to contextual. Phase 7 covers the transformer half.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The out-of-vocabulary problem is the other failure. Word2Vec has never seen <code>Zoomer-approved</code> if it was not in training data. No fallback. fastText fixes this with subword composition (lesson 04).</p>",
+      "lines": [
+        220,
+        220
+      ]
+    }
+  ]
+}

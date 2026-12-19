@@ -1,0 +1,280 @@
+{
+  "id": "p10-U012",
+  "heading": "The Concept",
+  "header": "<p>Lesson 01 gave you a toy. This lesson gives you a weapon.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 01 (Tokenizers: BPE, WordPiece, SentencePiece)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Full Pipeline</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A production tokenizer is not one algorithm. It is a pipeline of five stages, each solving a different problem.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[Raw Text] --&gt; B[Normalize]\n    B --&gt; C[Pre-Tokenize]\n    C --&gt; D[BPE Merge]\n    D --&gt; E[Special Tokens]\n    E --&gt; F[Token IDs]\n\n    style A fill:#1a1a2e,stroke:#e94560,color:#fff\n    style B fill:#1a1a2e,stroke:#e94560,color:#fff\n    style C fill:#1a1a2e,stroke:#e94560,color:#fff\n    style D fill:#1a1a2e,stroke:#e94560,color:#fff\n    style E fill:#1a1a2e,stroke:#e94560,color:#fff\n    style F fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        35,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each stage has a specific job:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Stage</th>\n<th>What It Does</th>\n<th>Why It Matters</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Normalize</td>\n<td>NFKC Unicode, lowercase optional, strip accents optional</td>\n<td>&quot;fi&quot; ligature (U+FB01) becomes &quot;fi&quot; (two chars). Without this, same word gets different tokens.</td>\n</tr>\n<tr>\n<td>Pre-Tokenize</td>\n<td>Split text into chunks before BPE</td>\n<td>Prevents BPE from merging across word boundaries. &quot;the cat&quot; should never produce a token &quot;e c&quot;.</td>\n</tr>\n<tr>\n<td>BPE Merge</td>\n<td>Apply learned merge rules to byte sequences</td>\n<td>The core compression. Turns raw bytes into subword tokens.</td>\n</tr>\n<tr>\n<td>Special Tokens</td>\n<td>Inject [BOS], [EOS], [PAD], chat template markers</td>\n<td>These tokens have fixed IDs. They never participate in BPE merges. The model needs them for structure.</td>\n</tr>\n<tr>\n<td>ID Mapping</td>\n<td>Convert token strings to integer IDs</td>\n<td>The model sees integers, not strings.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        53,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Byte-Level BPE</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lesson 01's tokenizer operated on UTF-8 bytes. That was the right call. But we skipped something important: what happens when those bytes are not valid UTF-8?</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Byte-level BPE solves this by treating every possible byte value (0-255) as a valid token. Your base vocabulary is exactly 256 entries. Any file -- text, binary, corrupted -- can be tokenized without producing an unknown token.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2 added a trick: map each byte to a printable Unicode character so the vocabulary stays human-readable. Byte 0x20 (space) becomes the character &quot;G&quot; in their mapping. This is purely cosmetic. The algorithm does not care.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The real power: byte-level BPE handles every language on earth. Chinese characters are 3 UTF-8 bytes each. Japanese can be 3-4 bytes. Arabic, Devanagari, emoji -- all just byte sequences. The BPE algorithm finds patterns in these byte sequences exactly the same way it finds patterns in English ASCII bytes.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Pre-Tokenization</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before BPE touches your text, you need to split it into chunks. This prevents the merge algorithm from creating tokens that span word boundaries.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2 uses a regex pattern to split text:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>'(?:[sdmt]|ll|ve|re)| ?\\p{L}+| ?\\p{N}+| ?[^\\s\\p{L}\\p{N}]+|\\s+(?!\\S)|\\s+\n</code></pre>",
+      "lines": [
+        77,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This pattern splits on contractions (&quot;don't&quot; becomes &quot;don&quot; + &quot;'t&quot;), words with optional leading spaces, numbers, punctuation, and whitespace. The leading space is kept attached to the word -- so &quot;the cat&quot; becomes [&quot; the&quot;, &quot; cat&quot;], not [&quot;the&quot;, &quot; &quot;, &quot;cat&quot;].</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama uses SentencePiece, which skips regex entirely. It treats the raw byte stream as one long sequence and lets the BPE algorithm figure out the boundaries. This is simpler but gives BPE more freedom to create cross-word tokens.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The choice matters. GPT-2's regex prevents the tokenizer from learning that &quot;the&quot; at the end of one word and &quot;the&quot; at the start of the next should merge. SentencePiece allows it, which sometimes produces more efficient compression but less interpretable tokens.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Special Tokens</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every production tokenizer reserves token IDs for structural markers:</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Token</th>\n<th>Purpose</th>\n<th>Used By</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>[BOS]</code> / <code>&lt;s&gt;</code></td>\n<td>Beginning of sequence</td>\n<td>Llama 3, GPT</td>\n</tr>\n<tr>\n<td><code>[EOS]</code> / <code>&lt;/s&gt;</code></td>\n<td>End of sequence</td>\n<td>All models</td>\n</tr>\n<tr>\n<td><code>[PAD]</code></td>\n<td>Padding for batch alignment</td>\n<td>BERT, T5</td>\n</tr>\n<tr>\n<td><code>[UNK]</code></td>\n<td>Unknown token (byte-level BPE eliminates this)</td>\n<td>BERT, WordPiece</td>\n</tr>\n<tr>\n<td><code>&lt;|im_start|&gt;</code></td>\n<td>Chat message boundary start</td>\n<td>ChatGPT, Qwen</td>\n</tr>\n<tr>\n<td><code>&lt;|im_end|&gt;</code></td>\n<td>Chat message boundary end</td>\n<td>ChatGPT, Qwen</td>\n</tr>\n<tr>\n<td><code>&lt;|user|&gt;</code></td>\n<td>User turn marker</td>\n<td>Llama 3</td>\n</tr>\n<tr>\n<td><code>&lt;|assistant|&gt;</code></td>\n<td>Assistant turn marker</td>\n<td>Llama 3</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        91,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Special tokens are never split by BPE. They are matched exactly before the merge algorithm runs, replaced with their fixed ID, and the surrounding text is tokenized normally.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chat Templates</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is where most people get confused and most implementations break.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you send messages to a chat model, the API accepts a list of messages:</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[\n  {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;You are helpful.&quot;},\n  {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Hello&quot;},\n  {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;Hi there!&quot;}\n]\n</code></pre>",
+      "lines": [
+        110,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model does not see JSON. It sees a flat token sequence. The chat template converts messages into that flat sequence using special tokens. Every model does this differently:</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Llama 3:\n&lt;|begin_of_text|&gt;&lt;|start_header_id|&gt;system&lt;|end_header_id|&gt;\n\nYou are helpful.&lt;|eot_id|&gt;&lt;|start_header_id|&gt;user&lt;|end_header_id|&gt;\n\nHello&lt;|eot_id|&gt;&lt;|start_header_id|&gt;assistant&lt;|end_header_id|&gt;\n\nHi there!&lt;|eot_id|&gt;\n\nChatGPT:\n&lt;|im_start|&gt;system\nYou are helpful.&lt;|im_end|&gt;\n&lt;|im_start|&gt;user\nHello&lt;|im_end|&gt;\n&lt;|im_start|&gt;assistant\nHi there!&lt;|im_end|&gt;\n</code></pre>",
+      "lines": [
+        120,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Get the template wrong and the model produces garbage. It was trained on one exact format. Any deviation -- a missing newline, a swapped token, an extra space -- puts the input outside the training distribution.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Speed</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Python is too slow for production tokenization.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>tiktoken (OpenAI) is written in Rust with Python bindings. HuggingFace tokenizers is also Rust. SentencePiece is C++. These achieve 10-100x speedups over pure Python.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For perspective: tokenizing 15 trillion tokens for Llama 3 pre-training at 1 million tokens per second (fast Python) would take 174 days. At 100 million tokens per second (Rust), it takes 1.7 days.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You are building in Python to understand the algorithm. In production, you would use a compiled implementation and only touch the Python wrapper.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-02/p10-U012--weight-tying.webp\" width=\"1280\" height=\"800\" alt=\"weight-tying\" loading=\"lazy\"><figcaption>weight-tying</figcaption></figure>",
+      "lines": [
+        151,
+        153
+      ],
+      "asset": "book/assets/p10-02/p10-U012--weight-tying.webp"
+    }
+  ]
+}

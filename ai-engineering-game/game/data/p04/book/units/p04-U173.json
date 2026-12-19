@@ -1,0 +1,215 @@
+{
+  "id": "p04-U173",
+  "heading": "Build It",
+  "header": "<p>A scene is a cloud of millions of 3D Gaussians. Each one has a position, orientation, scale, opacity, and a colour that depends on viewing direction. Rasterise them, backprop through the rasterisation, done.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 13 (3D Vision &amp; NeRF), Phase 1 Lesson 12 (Tensor Operations), Phase 4 Lesson 10 (Diffusion basics optional)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: A 2D Gaussian</h3>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We first build a 2D rasteriser. The 3D case reduces to it after projection.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\ndef eval_2d_gaussian(means, covs, points):\n    &quot;&quot;&quot;\n    means:  (G, 2)      centres\n    covs:   (G, 2, 2)   covariance matrices\n    points: (H, W, 2)   pixel coordinates\n    returns: (G, H, W)  density at every pixel for every Gaussian\n    &quot;&quot;&quot;\n    G = means.size(0)\n    H, W, _ = points.shape\n    flat = points.view(-1, 2)\n    inv = torch.linalg.inv(covs)\n    diff = flat[None, :, :] - means[:, None, :]\n    d = torch.einsum(&quot;gpi,gij,gpj-&gt;gp&quot;, diff, inv, diff)\n    density = torch.exp(-0.5 * d)\n    return density.view(G, H, W)\n</code></pre>",
+      "lines": [
+        135,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>einsum</code> does the quadratic form <code>diff^T Sigma^-1 diff</code> for every (Gaussian, pixel) pair.</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: 2D splatting rasteriser</h3>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Alpha-compositing front-to-back. Depth in 2D is meaningless, so we use a learned per-Gaussian scalar for order.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rasterise_2d(means, covs, colours, opacities, depths, image_size):\n    &quot;&quot;&quot;\n    means:     (G, 2)\n    covs:      (G, 2, 2)\n    colours:   (G, 3)\n    opacities: (G,)     in [0, 1]\n    depths:    (G,)     per-Gaussian scalar used for ordering\n    image_size: (H, W)\n    returns:   (H, W, 3) rendered image\n    &quot;&quot;&quot;\n    H, W = image_size\n    yy, xx = torch.meshgrid(\n        torch.arange(H, dtype=torch.float32, device=means.device),\n        torch.arange(W, dtype=torch.float32, device=means.device),\n        indexing=&quot;ij&quot;,\n    )\n    points = torch.stack([xx, yy], dim=-1)\n\n    densities = eval_2d_gaussian(means, covs, points)\n    alphas = opacities[:, None, None] * densities\n    alphas = alphas.clamp(0.0, 0.99)\n\n    order = torch.argsort(depths)\n    alphas = alphas[order]\n    colours_sorted = colours[order]\n\n    T = torch.ones(H, W, device=means.device)\n    out = torch.zeros(H, W, 3, device=means.device)\n    for i in range(means.size(0)):\n        a = alphas[i]\n        out += (T * a)[..., None] * colours_sorted[i][None, None, :]\n        T = T * (1.0 - a)\n    return out\n</code></pre>",
+      "lines": [
+        164,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not fast — a real implementation uses tile-based CUDA kernels — but exactly the right math and fully differentiable.</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: A trainable 2D splat scene</h3>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Splats2D(nn.Module):\n    def __init__(self, num_splats=128, image_size=64, seed=0):\n        super().__init__()\n        g = torch.Generator().manual_seed(seed)\n        H, W = image_size, image_size\n        self.means = nn.Parameter(torch.rand(num_splats, 2, generator=g) * torch.tensor([W, H]))\n        self.log_scale = nn.Parameter(torch.ones(num_splats, 2) * math.log(2.0))\n        self.rot = nn.Parameter(torch.zeros(num_splats))  # single angle in 2D\n        self.colour_logits = nn.Parameter(torch.randn(num_splats, 3, generator=g) * 0.5)\n        self.opacity_logit = nn.Parameter(torch.zeros(num_splats))\n        self.depth = nn.Parameter(torch.rand(num_splats, generator=g))\n\n    def covs(self):\n        s = torch.exp(self.log_scale)\n        c, si = torch.cos(self.rot), torch.sin(self.rot)\n        R = torch.stack([\n            torch.stack([c, -si], dim=-1),\n            torch.stack([si, c], dim=-1),\n        ], dim=-2)\n        S = torch.diag_embed(s ** 2)\n        return R @ S @ R.transpose(-1, -2)\n\n    def forward(self, image_size):\n        covs = self.covs()\n        colours = torch.sigmoid(self.colour_logits)\n        opacities = torch.sigmoid(self.opacity_logit)\n        return rasterise_2d(self.means, covs, colours, opacities, self.depth, image_size)\n</code></pre>",
+      "lines": [
+        204,
+        232
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>log_scale</code>, <code>opacity_logit</code>, and <code>colour_logits</code> are all unconstrained parameters mapped through the right activation at render time. This is the standard pattern for every 3DGS implementation.</p>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Fit 2D Gaussians to a target image</h3>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nimport numpy as np\n\ndef make_target(size=64):\n    yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing=&quot;ij&quot;)\n    img = np.zeros((size, size, 3), dtype=np.float32)\n    # Red circle\n    mask = (xx - 20) ** 2 + (yy - 20) ** 2 &lt; 10 ** 2\n    img[mask] = [1.0, 0.2, 0.2]\n    # Blue square\n    mask = (np.abs(xx - 45) &lt; 8) &amp; (np.abs(yy - 40) &lt; 8)\n    img[mask] = [0.2, 0.3, 1.0]\n    return torch.from_numpy(img)\n\n\ntarget = make_target(64)\nmodel = Splats2D(num_splats=64, image_size=64)\nopt = torch.optim.Adam(model.parameters(), lr=0.05)\n\nfor step in range(200):\n    pred = model((64, 64))\n    loss = F.mse_loss(pred, target)\n    opt.zero_grad(); loss.backward(); opt.step()\n    if step % 40 == 0:\n        print(f&quot;step {step:3d}  mse {loss.item():.4f}&quot;)\n</code></pre>",
+      "lines": [
+        238,
+        264
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Over 200 steps the 64 Gaussians settle into the two shapes. That is the entire idea — gradient-descent on explicit geometric primitives.</p>",
+      "lines": [
+        266,
+        266
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: From 2D to 3D</h3>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 3D extension keeps the same loop. The additions:</p>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Per-Gaussian rotation is a quaternion instead of a single angle.</li></ol>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Covariance is <code>R S S^T R^T</code> with <code>R</code> built from the quaternion and <code>S = diag(exp(log_scale))</code>.</li></ol>",
+      "lines": [
+        273,
+        273
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Projection <code>(mu, Sigma) -&gt; (mu', Sigma')</code> uses the camera extrinsics and the Jacobian of the perspective projection at <code>mu</code>.</li></ol>",
+      "lines": [
+        274,
+        274
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Colour becomes a spherical-harmonics expansion; evaluate it at the viewing direction.</li></ol>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Depth-sort is from actual camera-space z instead of a learned scalar.</li></ol>",
+      "lines": [
+        276,
+        276
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every production implementation (<code>gsplat</code>, <code>inria/gaussian-splatting</code>, <code>nerfstudio</code>) does exactly this on the GPU with tile-based CUDA kernels.</p>",
+      "lines": [
+        278,
+        278
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Spherical harmonics evaluation</h3>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The SH basis up to degree 3 has 16 terms per channel. Evaluation:</p>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def eval_sh_degree_3(sh_coeffs, dirs):\n    &quot;&quot;&quot;\n    sh_coeffs: (..., 16, 3)   last dim is RGB channels\n    dirs:      (..., 3)       unit vectors\n    returns:   (..., 3)\n    &quot;&quot;&quot;\n    C0 = 0.282094791773878\n    C1 = 0.488602511902920\n    C2 = [1.092548430592079, 1.092548430592079,\n          0.315391565252520, 1.092548430592079,\n          0.546274215296039]\n    x, y, z = dirs[..., 0], dirs[..., 1], dirs[..., 2]\n    x2, y2, z2 = x * x, y * y, z * z\n    xy, yz, xz = x * y, y * z, x * z\n\n    result = C0 * sh_coeffs[..., 0, :]\n    result = result - C1 * y[..., None] * sh_coeffs[..., 1, :]\n    result = result + C1 * z[..., None] * sh_coeffs[..., 2, :]\n    result = result - C1 * x[..., None] * sh_coeffs[..., 3, :]\n\n    result = result + C2[0] * xy[..., None] * sh_coeffs[..., 4, :]\n    result = result + C2[1] * yz[..., None] * sh_coeffs[..., 5, :]\n    result = result + C2[2] * (2.0 * z2 - x2 - y2)[..., None] * sh_coeffs[..., 6, :]\n    result = result + C2[3] * xz[..., None] * sh_coeffs[..., 7, :]\n    result = result + C2[4] * (x2 - y2)[..., None] * sh_coeffs[..., 8, :]\n\n    # degree 3 terms omitted here for brevity; full 16-coefficient version in the code file\n    return result\n</code></pre>",
+      "lines": [
+        284,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Learned <code>sh_coeffs</code> store the &quot;colour in every direction&quot; for that Gaussian. At render time you evaluate against the current view direction and get a 3-vector RGB.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    }
+  ]
+}

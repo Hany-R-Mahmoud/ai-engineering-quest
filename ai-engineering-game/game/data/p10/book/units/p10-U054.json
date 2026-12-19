@@ -1,0 +1,23 @@
+{
+  "id": "p10-U054",
+  "heading": "Use It",
+  "header": "<p>SFT teaches the model to follow instructions. But it doesn't teach the model which response is BETTER. Two grammatically correct, factually accurate answers can differ enormously in helpfulness. RLHF is how you encode human judgment into the model's behavior. It's what makes Claude helpful and GPT polite.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 06 (Instruction Tuning / SFT)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Full RLHF Pipeline Demo</h3>",
+      "lines": [
+        502,
+        502
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>if __name__ == &quot;__main__&quot;:\n    np.random.seed(42)\n\n    print(&quot;=&quot; * 70)\n    print(&quot;RLHF PIPELINE: REWARD MODEL + PPO&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    print(&quot;STAGE 1: SFT Model (from Lesson 06)&quot;)\n    print(&quot;-&quot; * 40)\n    sft_model = MiniGPT(\n        vocab_size=256, embed_dim=128, num_heads=4,\n        num_layers=4, max_seq_len=128, ff_dim=512\n    )\n    print(f&quot;  Parameters: {sft_model.count_parameters():,}&quot;)\n    print()\n\n    print(&quot;STAGE 2: Train Reward Model&quot;)\n    print(&quot;-&quot; * 40)\n    rm = RewardModel(\n        vocab_size=256, embed_dim=128, num_heads=4,\n        num_layers=4, max_seq_len=128, ff_dim=512\n    )\n\n    rm, rm_losses, rm_accuracies = train_reward_model(rm, PREFERENCE_DATA, num_epochs=10, lr=1e-4)\n    print()\n\n    print(&quot;Reward Model Evaluation:&quot;)\n    print(&quot;-&quot; * 40)\n    correct = 0\n    for pair in PREFERENCE_DATA:\n        pref_tokens = tokenize_for_reward(pair[&quot;prompt&quot;], pair[&quot;preferred&quot;])[:128]\n        rej_tokens = tokenize_for_reward(pair[&quot;prompt&quot;], pair[&quot;rejected&quot;])[:128]\n\n        r_pref = rm.forward(np.array(pref_tokens).reshape(1, -1))[0]\n        r_rej = rm.forward(np.array(rej_tokens).reshape(1, -1))[0]\n\n        if r_pref &gt; r_rej:\n            correct += 1\n        print(f&quot;  Preferred: {r_pref:+.4f} | Rejected: {r_rej:+.4f} | {'Correct' if r_pref &gt; r_rej else 'Wrong'}&quot;)\n\n    print(f&quot;\\n  Accuracy: {correct}/{len(PREFERENCE_DATA)} = {correct/len(PREFERENCE_DATA):.1%}&quot;)\n    print()\n\n    print(&quot;STAGE 3: PPO Training&quot;)\n    print(&quot;-&quot; * 40)\n\n    policy_model = MiniGPT(\n        vocab_size=256, embed_dim=128, num_heads=4,\n        num_layers=4, max_seq_len=128, ff_dim=512\n    )\n    reference_model = MiniGPT(\n        vocab_size=256, embed_dim=128, num_heads=4,\n        num_layers=4, max_seq_len=128, ff_dim=512\n    )\n\n    copy_model_weights(sft_model, policy_model)\n    copy_model_weights(sft_model, reference_model)\n\n    train_prompts = [pair[&quot;prompt&quot;] for pair in PREFERENCE_DATA]\n\n    policy_model, rewards, kls = ppo_training(\n        policy_model, reference_model, rm,\n        train_prompts, num_episodes=20, lr=1.5e-5, kl_coeff=0.02\n    )\n    print()\n\n    print(&quot;=&quot; * 70)\n    print(&quot;COMPARISON: SFT vs RLHF&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    eval_prompts = [\n        &quot;What is the capital of France?&quot;,\n        &quot;Explain gravity.&quot;,\n        &quot;Name three programming languages.&quot;,\n    ]\n\n    sft_avg, rlhf_avg = compare_models(sft_model, policy_model, rm, eval_prompts)\n    print()\n\n    print(&quot;=&quot; * 70)\n    print(&quot;KL DIVERGENCE ANALYSIS&quot;)\n    print(&quot;=&quot; * 70)\n    print()\n\n    if kls:\n        print(f&quot;  Initial KL: {kls[0]:.4f}&quot;)\n        print(f&quot;  Final KL:   {kls[-1]:.4f}&quot;)\n        print(f&quot;  Max KL:     {max(kls):.4f}&quot;)\n        kl_threshold = 0.1\n        print(f&quot;  KL &gt; {kl_threshold}: {'Yes (model drifted significantly)' if max(kls) &gt; kl_threshold else 'No (model stayed close to reference)'}&quot;)\n</code></pre>",
+      "lines": [
+        504,
+        597
+      ]
+    }
+  ]
+}

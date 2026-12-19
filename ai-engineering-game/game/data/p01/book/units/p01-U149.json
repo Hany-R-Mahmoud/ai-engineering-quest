@@ -1,0 +1,95 @@
+{
+  "id": "p01-U149",
+  "heading": "Build It",
+  "header": "<p>Every signal is a sum of sine waves. The Fourier transform tells you which ones.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04, 19 (complex numbers)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: DFT from scratch</h3>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> DFT follows directly from the definition.</p>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\nclass Complex:\n    ...\n\ndef dft(x):\n    N = len(x)\n    result = []\n    for k in range(N):\n        total = Complex(0, 0)\n        for n in range(N):\n            angle = -2 * math.pi * k * n / N\n            w = Complex(math.cos(angle), math.sin(angle))\n            xn = x[n] if isinstance(x[n], Complex) else Complex(x[n])\n            total = total + xn * w\n        result.append(total)\n    return result\n</code></pre>",
+      "lines": [
+        294,
+        312
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Inverse DFT</h3>",
+      "lines": [
+        314,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same structure, positive exponent, divide by <math><mi>N</mi></math>.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def idft(X):\n    N = len(X)\n    result = []\n    for n in range(N):\n        total = Complex(0, 0)\n        for k in range(N):\n            angle = 2 * math.pi * k * n / N\n            w = Complex(math.cos(angle), math.sin(angle))\n            total = total + X[k] * w\n        result.append(Complex(total.real / N, total.imag / N))\n    return result\n</code></pre>",
+      "lines": [
+        318,
+        330
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: FFT (Cooley-Tukey)</h3>",
+      "lines": [
+        332,
+        332
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The recursive FFT requires power-of-2 length. Split into even and odd, recurse, combine with twiddle factors.</p>",
+      "lines": [
+        334,
+        334
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def fft(x):\n    N = len(x)\n    if N &lt;= 1:\n        return [x[0] if isinstance(x[0], Complex) else Complex(x[0])]\n    if N % 2 != 0:\n        return dft(x)\n\n    even = fft([x[i] for i in range(0, N, 2)])\n    odd = fft([x[i] for i in range(1, N, 2)])\n\n    result = [Complex(0)] * N\n    for k in range(N // 2):\n        angle = -2 * math.pi * k / N\n        twiddle = Complex(math.cos(angle), math.sin(angle))\n        t = twiddle * odd[k]\n        result[k] = even[k] + t\n        result[k + N // 2] = even[k] - t\n    return result\n</code></pre>",
+      "lines": [
+        336,
+        355
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Spectral analysis helpers</h3>",
+      "lines": [
+        357,
+        357
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def power_spectrum(X):\n    return [xk.real ** 2 + xk.imag ** 2 for xk in X]\n\ndef convolve_fft(x, h):\n    N = len(x) + len(h) - 1\n    padded_N = 1\n    while padded_N &lt; N:\n        padded_N *= 2\n\n    x_padded = x + [0.0] * (padded_N - len(x))\n    h_padded = h + [0.0] * (padded_N - len(h))\n\n    X = fft(x_padded)\n    H = fft(h_padded)\n\n    Y = [xk * hk for xk, hk in zip(X, H)]\n\n    y = idft(Y)\n    return [y[n].real for n in range(N)]\n</code></pre>",
+      "lines": [
+        359,
+        379
+      ]
+    }
+  ]
+}

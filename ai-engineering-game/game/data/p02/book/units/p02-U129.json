@@ -1,0 +1,31 @@
+{
+  "id": "p02-U129",
+  "heading": "Use It",
+  "header": "<p>When 99% of your data is &quot;normal,&quot; accuracy is a lie.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09 (especially evaluation metrics)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With scikit-learn and imbalanced-learn, these techniques are one-liners:</p>",
+      "lines": [
+        474,
+        474
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import classification_report, f1_score\nfrom sklearn.model_selection import train_test_split\nfrom imblearn.over_sampling import SMOTE\nfrom imblearn.under_sampling import RandomUnderSampler\nfrom imblearn.pipeline import Pipeline\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y)\n\nmodel_weighted = LogisticRegression(class_weight=&quot;balanced&quot;)\nmodel_weighted.fit(X_train, y_train)\nprint(classification_report(y_test, model_weighted.predict(X_test)))\n\nsmote = SMOTE(random_state=42)\nX_resampled, y_resampled = smote.fit_resample(X_train, y_train)\nmodel_smote = LogisticRegression()\nmodel_smote.fit(X_resampled, y_resampled)\nprint(classification_report(y_test, model_smote.predict(X_test)))\n\npipeline = Pipeline([\n    (&quot;smote&quot;, SMOTE()),\n    (&quot;model&quot;, LogisticRegression(class_weight=&quot;balanced&quot;)),\n])\npipeline.fit(X_train, y_train)\nprint(classification_report(y_test, pipeline.predict(X_test)))\n</code></pre>",
+      "lines": [
+        476,
+        502
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The from-scratch implementations show exactly what each technique does. SMOTE is just k-NN interpolation on the minority class. Class weights multiply the loss. Threshold tuning is a for-loop over cutoffs. No magic.</p>",
+      "lines": [
+        504,
+        504
+      ]
+    }
+  ]
+}

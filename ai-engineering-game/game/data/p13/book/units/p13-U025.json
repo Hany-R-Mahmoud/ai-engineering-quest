@@ -1,0 +1,288 @@
+{
+  "id": "p13-U025",
+  "heading": "The Concept",
+  "header": "<p>&quot;Ask the model nicely to return JSON&quot; fails 5 to 15 percent of the time, even on frontier models. Structured outputs close that gap with constrained decoding: the model is literally prevented from emitting a token that would violate the schema. OpenAI's strict mode, Anthropic's schema-typed tool use, Gemini's <code>responseSchema</code>, Pydantic AI's <code>output_type</code>, and Zod's <code>.parse</code> are five surface forms of the same idea. This lesson builds the schema validator and the strict-mode contract learners will use for every production extraction pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, JSON Schema 2020-12 subset)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 02 (function calling deep dive)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>JSON Schema 2020-12 — the lingua franca</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every provider accepts JSON Schema 2020-12. The constructs you use most:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>type</code>: one of <code>object</code>, <code>array</code>, <code>string</code>, <code>number</code>, <code>integer</code>, <code>boolean</code>, <code>null</code>.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>properties</code>: map of field name to subschema.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>required</code>: list of field names that must appear.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>enum</code>: closed set of allowed values.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>minimum</code> / <code>maximum</code> (numbers), <code>minLength</code> / <code>maxLength</code> / <code>pattern</code> (strings).</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>items</code>: subschema applied to every array element.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>additionalProperties</code>: <code>false</code> forbids extra fields (default varies by mode).</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenAI strict mode adds three requirements: every property must be listed in <code>required</code>, <code>additionalProperties: false</code> everywhere, and no unresolved <code>$ref</code>. If you break these, the API returns 400 at request time.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Pydantic, the Python binding</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pydantic v2 generates JSON Schema from dataclass-shaped models via <code>model_json_schema()</code>. Pydantic AI wraps this so you write:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Invoice(BaseModel):\n    customer: str\n    line_items: list[LineItem]\n    total_usd: Decimal\n</code></pre>",
+      "lines": [
+        57,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>and the agent framework translates the schema into OpenAI strict mode, Anthropic <code>input_schema</code>, or Gemini <code>responseSchema</code> at the edge. The model's output comes back as a typed <code>Invoice</code> instance. Validation errors raise <code>ValidationError</code> with typed error paths.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Zod, the TypeScript binding</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Zod (<code>z.object({customer: z.string(), ...})</code>) is the TS equivalent. OpenAI's Node SDK exposes <code>zodResponseFormat(Invoice)</code> which translates to the API's JSON Schema payload.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Refusals</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strict mode cannot force the model to answer. If the input cannot fit the schema (&quot;the email was a poem, not an invoice&quot;), the model emits a <code>refusal</code> field containing the reason. Your code must handle this as a first-class outcome, not a failure. The refusal is also useful as a safety signal: a model asked to extract a credit card number from a protected-content email returns a refusal with the safety reason attached.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Constrained decoding in the open</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Open-weights implementations use three techniques.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Grammar-based decoding</strong> (<code>outlines</code>, <code>guidance</code>, <code>lm-format-enforcer</code>): build a deterministic finite automaton from the schema; at every step, mask the logits of tokens that would violate the FSM.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Logit masking with a JSON parser</strong>: run a streaming JSON parser in lockstep with the model; at every step, compute the valid-next-token set.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Speculative decoding with a verifier</strong>: cheap draft model proposes tokens, verifier enforces the schema.</li></ol>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Commercial providers pick one of these behind the scenes. The 2026 state of the art is faster than plain generation for short structured outputs and roughly the same speed for long ones.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three failure modes</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Parse error.</strong> The output is not valid JSON. Cannot happen under strict mode. Can still happen on non-strict providers.</li></ol>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Schema violation.</strong> The output parses but violates the schema. Cannot happen under strict mode. Common outside it.</li></ol>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Refusal.</strong> The model declines. Must be handled as a typed outcome.</li></ol>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Retry strategy</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you are outside strict mode (Anthropic tool use, non-strict OpenAI, older Gemini), the recovery pattern is:</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>generate -&gt; parse -&gt; validate -&gt; if fail, inject error and retry, max 3x\n</code></pre>",
+      "lines": [
+        94,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One retry is usually enough. Three retries catches weak-model flakes. Beyond three is a sign of a bad schema: the model cannot satisfy it for some inputs, and the prompt or the schema needs fixing.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Small-model support</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Constrained decoding works on small models. A 3B-parameter open model with grammar enforcement out-performs a 70B-parameter model with raw prompting on structured tasks. This is the main reason structured outputs matter for production: it decouples reliability from model size.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-04/structured-output.svg\" width=\"960\" height=\"520\" alt=\"constrained decoding\" loading=\"lazy\"><figcaption>constrained decoding</figcaption></figure>",
+      "lines": [
+        104,
+        106
+      ],
+      "asset": "book/assets/p13-04/structured-output.svg"
+    }
+  ]
+}

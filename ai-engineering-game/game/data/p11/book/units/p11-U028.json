@@ -1,0 +1,528 @@
+{
+  "id": "p11-U028",
+  "heading": "The Concept",
+  "header": "<p>Text is discrete. Math is continuous. Every time you ask an LLM to find &quot;similar&quot; documents, compare meanings, or search beyond keywords, you're relying on a bridge between these two worlds. That bridge is an embedding. If you don't understand embeddings, you don't understand modern AI. You just use it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11, Lesson 01 (Prompt Engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What Is an Embedding?</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An embedding is a dense vector of floating-point numbers that represents the meaning of text. The word &quot;dense&quot; matters -- every dimension carries information, unlike sparse representations (bag-of-words, TF-IDF) where most dimensions are zero.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;The cat sat on the mat&quot; becomes something like <code>[0.023, -0.041, 0.087, ..., 0.012]</code> -- a list of 768 to 3072 numbers depending on the model. These numbers encode meaning. You never inspect them directly. You compare them.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Word2Vec Breakthrough</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2013, Tomas Mikolov and colleagues at Google published Word2Vec. The core insight: train a neural network to predict a word from its neighbors (or neighbors from a word), and the hidden layer weights become meaningful vector representations.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The famous result:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>king - man + woman = queen\n</code></pre>",
+      "lines": [
+        42,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Vector arithmetic on word embeddings captures semantic relationships. The direction from &quot;man&quot; to &quot;woman&quot; is roughly the same as the direction from &quot;king&quot; to &quot;queen.&quot; This was the moment the field realized that geometry could encode meaning.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Word2Vec produced 300-dimensional vectors. Each word got one vector regardless of context. &quot;Bank&quot; in &quot;river bank&quot; and &quot;bank account&quot; had the same embedding. This limitation drove the next decade of research.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>From Words to Sentences</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Word embeddings represent single tokens. Production systems need to embed entire sentences, paragraphs, or documents. Four approaches emerged:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Averaging</strong>: take the mean of all word vectors in the sentence. Cheap, lossy, surprisingly decent for short text. Loses word order entirely -- &quot;dog bites man&quot; and &quot;man bites dog&quot; get identical embeddings.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>CLS token</strong>: transformer models (BERT, 2018) output a special [CLS] token embedding that represents the entire input. Better than averaging but the [CLS] token was trained for next-sentence prediction, not similarity.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Contrastive learning</strong>: train the model explicitly to push similar pairs together and dissimilar pairs apart. Sentence-BERT (Reimers &amp; Gurevych, 2019) used this approach and became the foundation for modern embedding models. Given &quot;How do I reset my password?&quot; and &quot;I need to change my password,&quot; the model learns these should have nearly identical vectors.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Instruction-tuned embeddings</strong>: the latest approach. Models like E5 and GTE accept a task prefix (&quot;search_query:&quot;, &quot;search_document:&quot;) that tells the model what kind of embedding to produce. This lets one model serve multiple tasks.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;2013: Word2Vec&quot;\n        W1[&quot;king&quot;] --&gt; V1[&quot;[0.2, -0.1, ...]&quot;]\n        W2[&quot;queen&quot;] --&gt; V2[&quot;[0.3, -0.2, ...]&quot;]\n    end\n\n    subgraph &quot;2019: Sentence-BERT&quot;\n        S1[&quot;How do I reset my password?&quot;] --&gt; E1[&quot;[0.04, 0.12, ...]&quot;]\n        S2[&quot;I need to change my password&quot;] --&gt; E2[&quot;[0.05, 0.11, ...]&quot;]\n    end\n\n    subgraph &quot;2024: Instruction-Tuned&quot;\n        I1[&quot;search_query: password reset&quot;] --&gt; T1[&quot;[0.08, 0.09, ...]&quot;]\n        I2[&quot;search_document: To reset your password, click...&quot;] --&gt; T2[&quot;[0.07, 0.10, ...]&quot;]\n    end\n</code></pre>",
+      "lines": [
+        62,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Modern Embedding Models</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The market has settled into a handful of production-grade options (MTEB scores as of early 2026, MTEB v2):</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Provider</th>\n<th>Dimensions</th>\n<th>MTEB</th>\n<th>Context</th>\n<th>Cost / 1M tokens</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Gemini Embedding 2</td>\n<td>Google</td>\n<td>3072 (Matryoshka)</td>\n<td>67.7 (retrieval)</td>\n<td>8192</td>\n<td>$0.15</td>\n</tr>\n<tr>\n<td>embed-v4</td>\n<td>Cohere</td>\n<td>1024 (Matryoshka)</td>\n<td>65.2</td>\n<td>128K</td>\n<td>$0.12</td>\n</tr>\n<tr>\n<td>voyage-4</td>\n<td>Voyage AI</td>\n<td>1024/2048 (Matryoshka)</td>\n<td>66.8</td>\n<td>32K</td>\n<td>$0.12</td>\n</tr>\n<tr>\n<td>text-embedding-3-large</td>\n<td>OpenAI</td>\n<td>3072 (Matryoshka)</td>\n<td>64.6</td>\n<td>8192</td>\n<td>$0.13</td>\n</tr>\n<tr>\n<td>text-embedding-3-small</td>\n<td>OpenAI</td>\n<td>1536 (Matryoshka)</td>\n<td>62.3</td>\n<td>8192</td>\n<td>$0.02</td>\n</tr>\n<tr>\n<td>BGE-M3</td>\n<td>BAAI</td>\n<td>1024 (dense+sparse+ColBERT)</td>\n<td>63.0 multilingual</td>\n<td>8192</td>\n<td>Open-weight</td>\n</tr>\n<tr>\n<td>Qwen3-Embedding</td>\n<td>Alibaba</td>\n<td>4096 (Matryoshka)</td>\n<td>66.9</td>\n<td>32K</td>\n<td>Open-weight</td>\n</tr>\n<tr>\n<td>Nomic-embed-v2</td>\n<td>Nomic</td>\n<td>768 (Matryoshka)</td>\n<td>63.1</td>\n<td>8192</td>\n<td>Open-weight</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        84,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MTEB (Massive Text Embedding Benchmark) v2 covers 100+ tasks across retrieval, classification, clustering, reranking, and summarization. Higher is better. By 2026, open-weight models (Qwen3-Embedding, BGE-M3) match or beat closed hosted models on most axes. Gemini Embedding 2 leads pure retrieval; Voyage/Cohere lead specific domains (finance, law, code). Always benchmark on your own queries before committing.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Similarity Metrics</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given two embedding vectors, three ways to measure how similar they are:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Cosine similarity</strong>: the cosine of the angle between two vectors. Ranges from -1 (opposite) to 1 (identical direction). Ignores magnitude -- a 10-word sentence and a 500-word document can score 1.0 if they point the same direction. This is the default for 90% of use cases.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mrow><mrow><mi mathvariant=\"normal\">c</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">o</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">s</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">i</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">n</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">e</mi><mspace></mspace></mrow><mi>_</mi><mrow><mi mathvariant=\"normal\">s</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">i</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">m</mi><mspace></mspace></mrow></mrow></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>dot</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        103,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Dot product</strong>: the raw inner product of two vectors. Identical to cosine similarity when vectors are normalized (unit length). Faster to compute. OpenAI's embeddings are normalized, so dot product and cosine give the same ranking.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>dot</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>a</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub></mrow></math>",
+      "lines": [
+        109,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Euclidean (L2) distance</strong>: straight-line distance in the vector space. Smaller = more similar. Sensitive to magnitude differences. Use when the absolute position in space matters, not just the direction.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>L2</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msqrt><mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math>",
+      "lines": [
+        115,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use which:</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Metric</th>\n<th>Use when</th>\n<th>Avoid when</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Cosine similarity</td>\n<td>Comparing texts of different lengths; most retrieval tasks</td>\n<td>Magnitude carries information</td>\n</tr>\n<tr>\n<td>Dot product</td>\n<td>Embeddings are already normalized; maximum speed</td>\n<td>Vectors have varying magnitudes</td>\n</tr>\n<tr>\n<td>Euclidean distance</td>\n<td>Clustering; spatial nearest-neighbor problems</td>\n<td>Comparing documents of wildly different lengths</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        121,
+        125
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Vector Databases and HNSW</h3>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A brute-force similarity search compares the query against every stored vector. At 1 million vectors with 1536 dimensions, that is 1.5 billion multiply-add operations per query. Too slow.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Vector databases solve this with Approximate Nearest Neighbor (ANN) algorithms. The dominant algorithm is HNSW (Hierarchical Navigable Small World):</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Build a multi-layer graph of vectors</li></ol>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Top layers are sparse -- long-range connections between distant clusters</li></ol>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Bottom layers are dense -- fine-grained connections between nearby vectors</li></ol>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Search starts at the top layer, greedily descending to refine</li></ol>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Returns approximate top-k results in <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> time instead of <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ol>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>HNSW trades a small accuracy loss (typically 95-99% recall) for massive speed gains. At 10 million vectors, brute force takes seconds. HNSW takes milliseconds.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;HNSW Layers&quot;\n        L2[&quot;Layer 2 (sparse)&quot;] --&gt;|&quot;long jumps&quot;| L1[&quot;Layer 1 (medium)&quot;]\n        L1 --&gt;|&quot;shorter jumps&quot;| L0[&quot;Layer 0 (dense, all vectors)&quot;]\n    end\n\n    Q[&quot;Query vector&quot;] --&gt;|&quot;enter at top&quot;| L2\n    L0 --&gt;|&quot;nearest neighbors&quot;| R[&quot;Top-k results&quot;]\n</code></pre>",
+      "lines": [
+        141,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production options:</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Database</th>\n<th>Type</th>\n<th>Best for</th>\n<th>Max scale</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Pinecone</td>\n<td>Managed SaaS</td>\n<td>Zero-ops production</td>\n<td>Billions</td>\n</tr>\n<tr>\n<td>Weaviate</td>\n<td>Open source</td>\n<td>Self-hosted, hybrid search</td>\n<td>100M+</td>\n</tr>\n<tr>\n<td>Qdrant</td>\n<td>Open source</td>\n<td>High performance, filtering</td>\n<td>100M+</td>\n</tr>\n<tr>\n<td>ChromaDB</td>\n<td>Embedded</td>\n<td>Prototyping, local dev</td>\n<td>1M</td>\n</tr>\n<tr>\n<td>pgvector</td>\n<td>Postgres extension</td>\n<td>Already using Postgres</td>\n<td>10M</td>\n</tr>\n<tr>\n<td>FAISS</td>\n<td>Library</td>\n<td>In-process, research</td>\n<td>1B+</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        154,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chunking Strategies</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Documents are too long to embed as single vectors. A 50-page PDF covers dozens of topics -- its embedding becomes an average of everything, similar to nothing specific. You split documents into chunks and embed each one.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Fixed-size chunking</strong>: split every N tokens with M-token overlap. Simple and predictable. Works well when documents have no clear structure. A 512-token chunk with 50-token overlap: chunk 1 is tokens 0-511, chunk 2 is tokens 462-973.</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sentence-based chunking</strong>: split at sentence boundaries, grouping sentences until reaching the token limit. Each chunk is at least one complete sentence. Better than fixed-size because you never cut a thought in half.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recursive chunking</strong>: try splitting at the largest boundary first (section headers). If still too large, try paragraph boundaries. Then sentence boundaries. Then character limits. This is LangChain's <code>RecursiveCharacterTextSplitter</code> and it works well for mixed-format corpora.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Semantic chunking</strong>: embed each sentence, then group consecutive sentences whose embeddings are similar. When the embedding similarity drops below a threshold, start a new chunk. Expensive (requires embedding every sentence individually) but produces the most coherent chunks.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Strategy</th>\n<th>Complexity</th>\n<th>Quality</th>\n<th>Best for</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Fixed-size</td>\n<td>Low</td>\n<td>Decent</td>\n<td>Unstructured text, logs</td>\n</tr>\n<tr>\n<td>Sentence-based</td>\n<td>Low</td>\n<td>Good</td>\n<td>Articles, emails</td>\n</tr>\n<tr>\n<td>Recursive</td>\n<td>Medium</td>\n<td>Good</td>\n<td>Markdown, HTML, mixed docs</td>\n</tr>\n<tr>\n<td>Semantic</td>\n<td>High</td>\n<td>Best</td>\n<td>Critical retrieval quality</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        175,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The sweet spot for most systems: 256-512 token chunks with 50-token overlap.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bi-Encoders vs Cross-Encoders</h3>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A bi-encoder embeds the query and documents independently, then compares vectors. Fast -- you embed the query once and compare against pre-computed document embeddings. This is what you use for retrieval.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A cross-encoder takes the query and a document as a single input and outputs a relevance score. Slow -- it processes each query-document pair through the full model. But far more accurate because it can attend across query and document tokens simultaneously.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The production pattern: bi-encoder retrieves top-100 candidates, cross-encoder reranks them to top-10. This is the retrieve-then-rerank pipeline.</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    Q[&quot;Query&quot;] --&gt; BE[&quot;Bi-Encoder: embed query&quot;]\n    BE --&gt; VS[&quot;Vector search: top 100&quot;]\n    VS --&gt; CE[&quot;Cross-Encoder: rerank&quot;]\n    CE --&gt; R[&quot;Top 10 results&quot;]\n</code></pre>",
+      "lines": [
+        192,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reranking models: Cohere Rerank 3.5 ($2 per 1000 queries), BGE-reranker-v2 (free, open source), Jina Reranker v2 (free, open source).</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Matryoshka Embeddings</h3>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Traditional embeddings are all-or-nothing. A 1536-dimensional vector uses 1536 floats. You cannot truncate to 256 dimensions without retraining.</p>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matryoshka Representation Learning (Kusupati et al., 2022) fixes this. The model is trained so that the first N dimensions capture the most important information, like a Russian nesting doll. Truncating a 1536-d Matryoshka embedding to 256 dimensions loses some accuracy but remains functional.</p>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenAI's text-embedding-3-small and text-embedding-3-large support Matryoshka truncation via the <code>dimensions</code> parameter. Requesting 256 dimensions instead of 1536 cuts storage by 6x with roughly 3-5% accuracy loss on MTEB benchmarks.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Binary Quantization</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 1536-dimensional embedding stored as float32 uses 6,144 bytes. Multiply by 10 million documents: 61 GB just for vectors.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Binary quantization converts each float to a single bit: positive values become 1, negative values become 0. Storage drops from 6,144 bytes to 192 bytes -- a 32x reduction. Similarity is computed using Hamming distance (count differing bits), which CPUs can do in a single instruction.</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The accuracy hit is around 5-10% on retrieval recall. The common pattern: binary quantization for the first-pass search over millions of vectors, then rescore the top-1000 with full-precision vectors. This gets you 95%+ of full-precision accuracy at 32x less memory.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-04/p11-U028--cosine-similarity.webp\" width=\"1280\" height=\"800\" alt=\"cosine-similarity\" loading=\"lazy\"><figcaption>cosine-similarity</figcaption></figure>",
+      "lines": [
+        218,
+        220
+      ],
+      "asset": "book/assets/p11-04/p11-U028--cosine-similarity.webp"
+    }
+  ]
+}

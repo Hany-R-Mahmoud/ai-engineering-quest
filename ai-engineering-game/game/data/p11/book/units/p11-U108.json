@@ -1,0 +1,281 @@
+{
+  "id": "p11-U108",
+  "heading": "The Concept",
+  "header": "<p>MCP gives an AI host one protocol for discovering and invoking tools, resources, and prompts. The 2026-07-28 revision makes that protocol stateless: capability and version context travels with every request, not in a connection-bound handshake.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 03 (Structured Outputs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-14/mcp-architecture.svg\" width=\"900\" height=\"460\" alt=\"MCP host, stateless request, and server primitives\" loading=\"lazy\"><figcaption>MCP host, stateless request, and server primitives</figcaption></figure>",
+      "lines": [
+        29,
+        29
+      ],
+      "asset": "book/assets/p11-14/mcp-architecture.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three server primitives</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Tools</strong> are callable actions. Each tool has a name, description, JSON Schema input, and handler.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Resources</strong> are named, URI-addressed content that a client can read.</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Prompts</strong> are reusable templates that a host can expose to a user.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host is the AI application. An MCP client inside that host speaks to one server. The transport carries JSON-RPC messages between them.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stateless requests replace the handshake</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCP 2026-07-28 removes <code>initialize</code> and <code>notifications/initialized</code>. It also removes protocol-level sessions. Every request carries the context needed to interpret it in <code>params._meta</code>:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;method&quot;: &quot;tools/list&quot;,\n  &quot;params&quot;: {\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {},\n      &quot;io.modelcontextprotocol/clientInfo&quot;: {\n        &quot;name&quot;: &quot;lesson-client&quot;,\n        &quot;version&quot;: &quot;1.0.0&quot;\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        43,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The protocol version and client capabilities are required. Client identity is recommended. A missing <code>_meta</code>, a missing required field, or a required field with the wrong type is malformed and returns Invalid Params (<code>-32602</code>). A well-formed version string that the server does not support returns <code>UnsupportedProtocolVersionError</code> (<code>-32022</code>). A server can process a valid request without recovering a prior negotiation record.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stateless does not mean an application can never maintain state. It means that state is not hidden behind an MCP connection or <code>Mcp-Session-Id</code>. If a workflow needs continuity, the server mints an opaque handle and the client passes that handle as an ordinary tool argument on later calls. Authorization must still be checked on every request.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Discovery and version selection</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every modern server implements <code>server/discover</code>. The result advertises supported versions, capabilities, and server identity:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;result&quot;: {\n    &quot;resultType&quot;: &quot;complete&quot;,\n    &quot;supportedVersions&quot;: [&quot;2026-07-28&quot;],\n    &quot;capabilities&quot;: {\n      &quot;tools&quot;: {},\n      &quot;resources&quot;: {},\n      &quot;prompts&quot;: {}\n    },\n    &quot;ttlMs&quot;: 3600000,\n    &quot;cacheScope&quot;: &quot;public&quot;,\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/serverInfo&quot;: {\n        &quot;name&quot;: &quot;demo-server&quot;,\n        &quot;version&quot;: &quot;1.0.0&quot;\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        69,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A client may call another method directly and handle a version error, but discovery makes capability display and version selection explicit. An unsupported version returns <code>UnsupportedProtocolVersionError</code> with code <code>-32022</code>. Its data contains <code>supported</code>, an array of server revisions, and <code>requested</code>, the rejected revision.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On stdio, a dual-era client probes with <code>server/discover</code>. A discovery result or a recognized modern error such as <code>UnsupportedProtocolVersionError</code> identifies a modern server. Any error or timeout that is not recognized as modern permits fallback to the 2025-11-25 <code>initialize</code> flow. Legacy behavior is compatibility code, not the modern default.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Results are explicit</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every core 2026-07-28 result has <code>resultType</code>:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>complete</code> means the operation finished.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>input_required</code> means the server needs another round trip through the Multi Round-Trip Requests pattern. Core servers may return it only from <code>tools/call</code>, <code>resources/read</code>, or <code>prompts/get</code>.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Clients must treat a legacy result that omits <code>resultType</code> as complete.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Servers should include <code>io.modelcontextprotocol/serverInfo</code> in every result's <code>_meta</code>. This identity is self-reported and is for display, logging, and debugging, not for security decisions.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>List and read results also carry <code>ttlMs</code> and <code>cacheScope</code>. A deterministic <code>tools/list</code> order plus a freshness hint lets clients cache discovery safely and improves prompt-cache stability. <code>cacheScope: public</code> permits shared caching; <code>private</code> confines reuse to the calling context.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The wire format and transport</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCP uses JSON-RPC 2.0 over stdio or Streamable HTTP.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A request has <code>jsonrpc</code>, <code>id</code>, <code>method</code>, and <code>params</code>.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A response has the matching <code>id</code> and either <code>result</code> or <code>error</code>.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A notification has no <code>id</code> and expects no response.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern Streamable HTTP exposes one endpoint that accepts POST. Each JSON-RPC message gets its own POST. A request POST receives either one JSON object or a request-scoped Server-Sent Events stream that ends with the final response. An accepted notification POST receives HTTP 202 with no response body; this core revision defines no client-to-server notifications over Streamable HTTP.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There is no standalone MCP GET stream, DELETE session endpoint, <code>Mcp-Session-Id</code>, or <code>Last-Event-ID</code> replay in 2026-07-28. Long-lived change notifications use a <code>subscriptions/listen</code> POST whose response remains open as an SSE stream.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Client input without server-initiated requests</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Older revisions let a server send requests such as <code>sampling/createMessage</code>, <code>roots/list</code>, or <code>elicitation/create</code> over a stream. The current protocol uses Multi Round-Trip Requests instead. An eligible tool call, resource read, or prompt get returns <code>resultType: input_required</code> with at least one of <code>inputRequests</code> or <code>requestState</code>. The client gathers any requested input, retries the original method with a new JSON-RPC ID and the corresponding <code>inputResponses</code>, and echoes the exact <code>requestState</code> when one was provided. If no <code>inputRequests</code> were present, the retry omits <code>inputResponses</code>.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Roots, Sampling, and Logging remain functional but are deprecated, so new implementations should not adopt them. Existing Roots or Sampling requests travel inside MRTR <code>inputRequests</code>, never as independent server-to-client JSON-RPC requests. Prefer explicit file or directory parameters, resource URIs, server configuration, and direct model-provider integration. Use stderr for stdio diagnostics and OpenTelemetry for production telemetry.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-14/mcp-architecture.svg\" width=\"900\" height=\"460\" alt=\"MCP host, stateless request, and server primitives\" loading=\"lazy\"><figcaption>MCP host, stateless request, and server primitives</figcaption></figure>",
+      "lines": [
+        128,
+        130
+      ],
+      "asset": "book/assets/p11-14/mcp-architecture.svg"
+    }
+  ]
+}

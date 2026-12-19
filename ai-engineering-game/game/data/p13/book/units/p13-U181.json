@@ -1,0 +1,256 @@
+{
+  "id": "p13-U181",
+  "heading": "The Concept",
+  "header": "<p>Provider lock-in is expensive. Different tool-calling workloads suit different models. Routing gateways give one API surface, retries, failover, cost tracking, and guardrails. Three archetypes dominate 2026: LiteLLM (open-source self-hosted), OpenRouter (managed SaaS), Portkey (production-grade, open-sourced in March 2026). This lesson names the decision criteria and walks a stdlib routing gateway.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, routing + failover + cost tracker), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 02 (function calling), Phase 13 · 17 (gateways)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>OpenAI-compatible proxy shape</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everyone speaks OpenAI-shape. The routing gateway exposes <code>/v1/chat/completions</code>, accepts the OpenAI schema, and internally proxies to Anthropic / Gemini / Cohere / Ollama / anything. The client does not care.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model aliases</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instead of a pinned snapshot id, your code says <code>our_smart_model</code>. The gateway maps aliases to real models. When a provider ships a new generation, you change the alias server-side; your code does not touch a thing.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fallback chains</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>primary: openai/gpt-4o\non 5xx: anthropic/claude-3-5-sonnet\non 5xx: google/gemini-1.5-pro\non 5xx: refuse\n</code></pre>",
+      "lines": [
+        45,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gateways define this in a config. Retries count against a budget so fallback cascades do not explode cost.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Semantic caching</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Identical-or-near-identical prompts hit a cache instead of the provider. Savings on repeated agent loops can be 30 to 60 percent. Keys are embedding-based; near-identical prompts share a cache slot.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Guardrails</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gateway-level:</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>PII redaction.</strong> Regex or ML-based pass before sending prompts.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Policy violations.</strong> Reject prompts with prohibited content.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Output filters.</strong> Scrub completions for leaks.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Portkey and Kong both ship opinionated guardrails. LiteLLM leaves them optional.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Per-key rate limits</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One API key = one team. Per-key budgets prevent one team from consuming the shared quota. Most gateways support this.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Self-hosted vs managed trade-offs</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Factor</th>\n<th>LiteLLM (self-hosted)</th>\n<th>OpenRouter (managed)</th>\n<th>Portkey (production)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Code</td>\n<td>Open source, Python</td>\n<td>Managed SaaS</td>\n<td>Open source (Mar 2026) + managed</td>\n</tr>\n<tr>\n<td>Setup</td>\n<td>Deploy a proxy</td>\n<td>Sign up</td>\n<td>Either</td>\n</tr>\n<tr>\n<td>Providers</td>\n<td>100+</td>\n<td>300+</td>\n<td>100+</td>\n</tr>\n<tr>\n<td>Billing</td>\n<td>Your own keys</td>\n<td>OpenRouter credits</td>\n<td>Your own keys</td>\n</tr>\n<tr>\n<td>Observability</td>\n<td>OpenTelemetry</td>\n<td>Dashboard</td>\n<td>Full OTel + PII redaction</td>\n</tr>\n<tr>\n<td>Best for</td>\n<td>Teams that want full control</td>\n<td>Rapid prototyping</td>\n<td>Production with compliance</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        74,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LiteLLM wins when you have an SRE team and want data sovereignty. OpenRouter wins when you want a single subscription and no infra. Portkey wins when you need guardrails and compliance out of the box.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cost tracking</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every request carries <code>provider</code>, <code>model</code>, <code>input_tokens</code>, <code>output_tokens</code>. Multiply by per-model per-token prices (pulled from a pricing sheet the gateway maintains). Per-user / per-team / per-project aggregation.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MCP plus routing</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A gateway can route both LLM calls AND MCP sampling requests. When a sampling request's modelPreferences prefer a specific model, the gateway translates to the right backend. This is where Phase 13 · 17 (MCP gateway) and this lesson's routing gateway sometimes merge into one service.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Routing strategies</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Static priority.</strong> First in list; fall back on error.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Load balancing.</strong> Round-robin or weighted.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cost-aware.</strong> Pick the cheapest model meeting latency / quality.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Latency-aware.</strong> Pick the fastest model in the last N minutes.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Task-aware.</strong> Prompt classifier routes coding to one model, summarization to another.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-21/routing-gateway.svg\" width=\"960\" height=\"540\" alt=\"tp router failover\" loading=\"lazy\"><figcaption>tp router failover</figcaption></figure>",
+      "lines": [
+        101,
+        103
+      ],
+      "asset": "book/assets/p13-21/routing-gateway.svg"
+    }
+  ]
+}

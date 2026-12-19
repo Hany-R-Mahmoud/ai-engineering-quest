@@ -1,0 +1,95 @@
+{
+  "id": "p05-U103",
+  "heading": "Build It",
+  "header": "<p>LDA: documents are mixtures of topics, topics are distributions over words. BERTopic: documents cluster in embedding space, clusters are topics. Same goal, different decompositions.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word2Vec)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: LDA via scikit-learn</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.decomposition import LatentDirichletAllocation\nimport numpy as np\n\n\ndef fit_lda(documents, n_topics=5, max_features=1000):\n    cv = CountVectorizer(\n        max_features=max_features,\n        stop_words=&quot;english&quot;,\n        min_df=2,\n        max_df=0.9,\n    )\n    X = cv.fit_transform(documents)\n    lda = LatentDirichletAllocation(\n        n_components=n_topics,\n        random_state=42,\n        max_iter=50,\n        learning_method=&quot;online&quot;,\n    )\n    doc_topic = lda.fit_transform(X)\n    feature_names = cv.get_feature_names_out()\n    return lda, cv, doc_topic, feature_names\n\n\ndef print_top_words(lda, feature_names, n_top=10):\n    for idx, topic in enumerate(lda.components_):\n        top_idx = np.argsort(-topic)[:n_top]\n        words = [feature_names[i] for i in top_idx]\n        print(f&quot;topic {idx}: {' '.join(words)}&quot;)\n</code></pre>",
+      "lines": [
+        50,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Notice: stopwords removed, min_df and max_df filter rare and ubiquitous terms, CountVectorizer (not TfidfVectorizer) because LDA expects raw counts.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: BERTopic (production)</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from bertopic import BERTopic\n\ntopic_model = BERTopic(\n    embedding_model=&quot;sentence-transformers/all-MiniLM-L6-v2&quot;,\n    min_topic_size=15,\n    verbose=True,\n)\n\ntopics, probs = topic_model.fit_transform(documents)\ninfo = topic_model.get_topic_info()\nprint(info.head(20))\nvalid_topics = info[info[&quot;Topic&quot;] != -1][&quot;Topic&quot;].tolist()\nfor topic_id in valid_topics[:5]:\n    print(f&quot;topic {topic_id}: {topic_model.get_topic(topic_id)[:10]}&quot;)\n</code></pre>",
+      "lines": [
+        86,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The filter on <code>Topic != -1</code> drops BERTopic's outlier bucket (documents HDBSCAN could not cluster). <code>min_topic_size</code> controls HDBSCAN's minimum cluster size; BERTopic's library default is 10. This example sets it to 15 explicitly for the lesson's scale. For corpora over 10,000 documents, increase to 50 or 100.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: evaluation</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both methods output topic words. The question is whether those words cohere.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Topic coherence (c_v).</strong> Combines NPMI (normalized pointwise mutual information) of top-word pairs over sliding-window contexts, aggregates the scores into topic vectors, and compares those vectors via cosine similarity. Higher is better. Use <code>gensim.models.CoherenceModel</code> with <code>coherence=&quot;c_v&quot;</code>.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Topic diversity.</strong> Fraction of unique words across all topics' top words. Higher is better (topics do not overlap).</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Qualitative inspection.</strong> Read the top words of each topic. Do they name a real thing? Human judgment is still the last line of defense.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    }
+  ]
+}

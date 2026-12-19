@@ -1,0 +1,167 @@
+{
+  "id": "p04-U005",
+  "heading": "Build It",
+  "header": "<p>An image is a tensor of light samples. Every vision model you will ever use starts from this one fact.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 Lesson 12 (Tensor Operations), Phase 3 Lesson 11 (Intro to PyTorch)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Build an image tensor and inspect its shape</h3>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start with a deterministic synthetic image so the first lab runs offline with only NumPy. File decoding is a separate boundary: once a JPEG or PNG decoder returns RGB bytes, every tensor operation below is the same.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef synthetic_rgb(h=128, w=192, seed=0):\n    rng = np.random.default_rng(seed)\n    yy, xx = np.meshgrid(np.linspace(0, 1, h), np.linspace(0, 1, w), indexing=&quot;ij&quot;)\n    r = (np.sin(xx * 6) * 0.5 + 0.5) * 255\n    g = yy * 255\n    b = (1 - yy) * xx * 255\n    rgb = np.stack([r, g, b], axis=-1) + rng.normal(0, 6, (h, w, 3))\n    return np.clip(rgb, 0, 255).astype(np.uint8)\n\narr = synthetic_rgb()\n\nprint(f&quot;type:   {type(arr).__name__}&quot;)\nprint(f&quot;dtype:  {arr.dtype}&quot;)\nprint(f&quot;shape:  {arr.shape}     # (H, W, C)&quot;)\nprint(f&quot;min:    {arr.min()}&quot;)\nprint(f&quot;max:    {arr.max()}&quot;)\nprint(f&quot;pixel at (0, 0): {arr[0, 0]}&quot;)\n</code></pre>",
+      "lines": [
+        209,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expected output: <code>shape: (H, W, 3)</code>, <code>dtype: uint8</code>, range <code>[0, 255]</code>. That is the canonical decoded representation whether the bytes came from a camera, an image decoder, or this synthetic generator.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Split channels and re-order layout</h3>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pull out R, G, B separately, then convert from HWC to CHW for PyTorch.</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>R = arr[:, :, 0]\nG = arr[:, :, 1]\nB = arr[:, :, 2]\nprint(f&quot;R shape: {R.shape}, mean: {R.mean():.1f}&quot;)\nprint(f&quot;G shape: {G.shape}, mean: {G.mean():.1f}&quot;)\nprint(f&quot;B shape: {B.shape}, mean: {B.mean():.1f}&quot;)\n\narr_chw = arr.transpose(2, 0, 1)\nprint(f&quot;\\nHWC shape: {arr.shape}&quot;)\nprint(f&quot;CHW shape: {arr_chw.shape}&quot;)\n</code></pre>",
+      "lines": [
+        237,
+        248
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three grayscale planes, one per channel. CHW just reorders the axes; no data copy is strictly required when the memory layout allows it.</p>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Grayscale and HSV conversions</h3>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Weighted-sum grayscale, then a manual RGB-to-HSV.</p>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rgb_to_grayscale(rgb):\n    weights = np.array([0.299, 0.587, 0.114], dtype=np.float32)\n    return (rgb.astype(np.float32) @ weights).astype(np.uint8)\n\ndef rgb_to_hsv(rgb):\n    rgb_f = rgb.astype(np.float32) / 255.0\n    r, g, b = rgb_f[..., 0], rgb_f[..., 1], rgb_f[..., 2]\n    cmax = np.max(rgb_f, axis=-1)\n    cmin = np.min(rgb_f, axis=-1)\n    delta = cmax - cmin\n\n    h = np.zeros_like(cmax)\n    mask = delta &gt; 0\n    argmax = np.argmax(rgb_f, axis=-1)\n    rmax = mask &amp; (argmax == 0)\n    gmax = mask &amp; (argmax == 1)\n    bmax = mask &amp; (argmax == 2)\n    h[rmax] = ((g[rmax] - b[rmax]) / delta[rmax]) % 6\n    h[gmax] = ((b[gmax] - r[gmax]) / delta[gmax]) + 2\n    h[bmax] = ((r[bmax] - g[bmax]) / delta[bmax]) + 4\n    h = h * 60.0\n\n    s = np.divide(delta, cmax, out=np.zeros_like(delta), where=cmax &gt; 0)\n    v = cmax\n    return np.stack([h, s, v], axis=-1)\n\ngray = rgb_to_grayscale(arr)\nhsv = rgb_to_hsv(arr)\nprint(f&quot;gray shape: {gray.shape}, range: [{gray.min()}, {gray.max()}]&quot;)\nprint(f&quot;hsv   shape: {hsv.shape}&quot;)\nprint(f&quot;hue range: [{hsv[..., 0].min():.1f}, {hsv[..., 0].max():.1f}] degrees&quot;)\nprint(f&quot;sat range: [{hsv[..., 1].min():.2f}, {hsv[..., 1].max():.2f}]&quot;)\nprint(f&quot;val range: [{hsv[..., 2].min():.2f}, {hsv[..., 2].max():.2f}]&quot;)\n</code></pre>",
+      "lines": [
+        256,
+        290
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hue comes out in degrees, saturation and value in [0, 1]. That matches the OpenCV <code>hsv_full</code> convention.</p>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Normalize, standardize, and reverse it</h3>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Go from raw bytes to the exact tensor a pretrained ImageNet model expects, then back.</p>",
+      "lines": [
+        296,
+        296
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)\nstd = np.array([0.229, 0.224, 0.225], dtype=np.float32)\n\ndef preprocess_imagenet(rgb_uint8):\n    x = rgb_uint8.astype(np.float32) / 255.0\n    x = (x - mean) / std\n    x = x.transpose(2, 0, 1)\n    return x\n\ndef deprocess_imagenet(chw_float32):\n    x = chw_float32.transpose(1, 2, 0)\n    x = x * std + mean\n    x = np.clip(x * 255.0, 0, 255).astype(np.uint8)\n    return x\n\nx = preprocess_imagenet(arr)\nprint(f&quot;preprocessed shape: {x.shape}     # (C, H, W)&quot;)\nprint(f&quot;preprocessed dtype: {x.dtype}&quot;)\nprint(f&quot;preprocessed mean per channel:  {x.mean(axis=(1, 2)).round(3)}&quot;)\nprint(f&quot;preprocessed std  per channel:  {x.std(axis=(1, 2)).round(3)}&quot;)\n\nroundtrip = deprocess_imagenet(x)\nmax_diff = np.abs(roundtrip.astype(int) - arr.astype(int)).max()\nprint(f&quot;roundtrip max pixel diff: {max_diff}    # should be 0 or 1&quot;)\n</code></pre>",
+      "lines": [
+        298,
+        323
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-channel mean should be close to zero, std close to one. The preprocess/deprocess pair is exactly what every torchvision <code>transforms.Normalize</code> call is doing under the hood.</p>",
+      "lines": [
+        325,
+        325
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Resize from scratch</h3>",
+      "lines": [
+        327,
+        327
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Nearest neighbor rounds each output coordinate to one source pixel. Bilinear interpolation finds the four surrounding pixels and blends them by distance. Both implementations below use endpoint-aligned coordinates so the first and last source pixels stay fixed.</p>",
+      "lines": [
+        329,
+        329
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def resize_coordinates(source_length, target_length):\n    if target_length == 1:\n        return np.zeros(1, dtype=np.float32)\n    return np.linspace(0, source_length - 1, target_length, dtype=np.float32)\n\ndef nearest_resize(image, target_height, target_width):\n    y = np.rint(resize_coordinates(image.shape[0], target_height)).astype(int)\n    x = np.rint(resize_coordinates(image.shape[1], target_width)).astype(int)\n    return image[y[:, None], x[None, :]]\n\ndef bilinear_resize(image, target_height, target_width):\n    y = resize_coordinates(image.shape[0], target_height)\n    x = resize_coordinates(image.shape[1], target_width)\n    y0 = np.floor(y).astype(int)\n    x0 = np.floor(x).astype(int)\n    y1 = np.minimum(y0 + 1, image.shape[0] - 1)\n    x1 = np.minimum(x0 + 1, image.shape[1] - 1)\n    wy = (y - y0)[:, None, None]\n    wx = (x - x0)[None, :, None]\n\n    source = image.astype(np.float32)\n    top = source[y0[:, None], x0[None, :]] * (1 - wx)\n    top += source[y0[:, None], x1[None, :]] * wx\n    bottom = source[y1[:, None], x0[None, :]] * (1 - wx)\n    bottom += source[y1[:, None], x1[None, :]] * wx\n    result = top * (1 - wy) + bottom * wy\n    return np.clip(np.rint(result), 0, 255).astype(image.dtype)\n\ntarget_height = arr.shape[0] * 3\ntarget_width = arr.shape[1] * 3\nnearest = nearest_resize(arr, target_height, target_width)\nbilinear = bilinear_resize(arr, target_height, target_width)\n\ndef local_roughness(x):\n    gy = np.diff(x.astype(float), axis=0)\n    gx = np.diff(x.astype(float), axis=1)\n    return float(np.abs(gy).mean() + np.abs(gx).mean())\n\nfor name, out in [(&quot;nearest&quot;, nearest), (&quot;bilinear&quot;, bilinear)]:\n    print(f&quot;{name:&gt;8}  shape={out.shape}  roughness={local_roughness(out):6.2f}&quot;)\n</code></pre>",
+      "lines": [
+        331,
+        372
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Nearest scores highest on roughness because it keeps hard edges. Bilinear is smoother because every new pixel blends two positions on each axis. The runnable companion extends the same separable idea to four neighbors per axis with a Catmull-Rom cubic kernel, then prints all three results without an image library.</p>",
+      "lines": [
+        374,
+        374
+      ]
+    }
+  ]
+}

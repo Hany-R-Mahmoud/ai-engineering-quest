@@ -1,0 +1,72 @@
+{
+  "id": "p08-U042",
+  "heading": "The Concept",
+  "header": "<p>Most generators stir <math><mi>z</mi></math> into every layer at the same time. StyleGAN split it apart: first map <math><mi>z</mi></math> to an intermediate <math><mi>w</mi></math>, then <em>inject</em> <math><mi>w</mi></math> at every resolution level through AdaIN. That single change untangled the latent space and made photorealistic faces a solved problem for seven years running.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-05/stylegan.svg\" width=\"900\" height=\"520\" alt=\"StyleGAN: mapping network + AdaIN + per-layer noise\" loading=\"lazy\"><figcaption>StyleGAN: mapping network + AdaIN + per-layer noise</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p08-05/stylegan.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mapping network.</strong> <math><mrow><mi>f</mi><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><mi>Z</mi><mo>→</mo><mi>W</mi></mrow></math>, an 8-layer MLP. <math><mrow><mi>Z</mi><mo>=</mo><mi class=\"mathcal\">𝒩</mi><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>512</mn></msup></mrow></math>. <math><mi>W</mi></math> is not forced to be Gaussian — it learns a data-adapted shape.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Synthesis network.</strong> Starts from a learned constant <code>4×4×512</code>. Each resolution block: <code>upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise</code>. Resolutions double: 4, 8, 16, 32, 64, 128, 256, 512, 1024.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AdaIN.</strong></p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>AdaIN</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>y</mi><mtext>scale</mtext></msub><mo>⋅</mo><mfrac><mrow><mi>x</mi><mo>−</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>mean</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>std</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mo>+</mo><msub><mi>y</mi><mtext>bias</mtext></msub></mrow></math>",
+      "lines": [
+        28,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><msub><mi>y</mi><mtext>scale</mtext></msub></math> and <math><msub><mi>y</mi><mtext>bias</mtext></msub></math> come from affine projections of <math><mi>w</mi></math>. Normalize per feature map, then restyle. &quot;Style&quot; here is the first- and second-order statistics of the feature map.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Per-layer noise.</strong> Single-channel Gaussian noise added to each feature map, scaled by a learned per-channel factor. Controls stochastic detail without affecting global structure.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Truncation trick.</strong> At inference, sample <math><mi>z</mi></math>, compute <math><mrow><mi>w</mi><mo>=</mo><mtext>mapping</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, then <math><mrow><msup><mi>w</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-med-pad\">′</mo></msup><mo>=</mo><mover><mi>w</mi><mo stretchy=\"false\" class=\"chr-med wbk-med-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>+</mo><mi>ψ</mi><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo>−</mo><mover><mi>w</mi><mo stretchy=\"false\" class=\"chr-med wbk-med-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> where <math><mover><mi>w</mi><mo stretchy=\"false\" class=\"chr-med wbk-med-acc\" scriptlevel=\"0\">ˆ</mo></mover></math> is the mean <math><mi>w</mi></math> over many samples. <math><mrow><mi>ψ</mi><mo>&lt;</mo><mn>1</mn></mrow></math> trades diversity for quality. Almost every StyleGAN demo uses <math><mrow><mi>ψ</mi><mo>≈</mo><mn>0.7</mn></mrow></math>.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    }
+  ]
+}

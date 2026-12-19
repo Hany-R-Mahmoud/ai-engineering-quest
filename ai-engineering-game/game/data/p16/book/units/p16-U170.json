@@ -1,0 +1,208 @@
+{
+  "id": "p16-U170",
+  "heading": "Concept (continued)",
+  "header": "<p>Scaling multi-agent systems to thousands of concurrent runs requires <strong>durable execution</strong> — work queues plus checkpoints, so any worker can resume any run after any crash, provided lease handling, idempotent side effects, and deterministic replay are in place. LangGraph's runtime is the reference example: it writes a checkpoint after each super-step keyed by <code>thread_id</code> (Postgres by default); worker crashes release a lease and another worker resumes. Agents can sleep indefinitely waiting for human input. <strong>MegaAgent</strong> (arXiv:2408.09955) ran a per-agent producer-consumer queue with three states (Idle / Processing / Response) and two-layer coordination (intra-group chat + inter-group admin chat). <strong>Fiber/async</strong> beats thread-per-job for LLM streaming: threads sit idle 99% of the time waiting for tokens, fibers cooperatively yield on I/O. Counterpoint: Ashpreet Bedi's &quot;Scaling Agentic Software&quot; argues for <strong>FastAPI + Postgres + nothing else</strong> until load proves otherwise — simple architectures go further than expected. This lesson builds a durable checkpoint log, a per-agent work queue with state transitions, an async-vs-thread demo, and lands the pragmatic &quot;start simple&quot; rule.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>asyncio</code>, <code>sqlite3</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 13 (Shared Memory)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Bedi's counterpoint</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Scaling Agentic Software&quot; (Ashpreet Bedi, 2026) argues that most teams over-engineer before they have measured load. The pragmatic default:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>FastAPI + Postgres.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Each agent run is a row; state updated in-place with optimistic concurrency.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Background jobs via <code>pg_notify</code> or a simple Celery worker.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Retry policy in application code.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For loads under ~100 concurrent agent-runs on manageable tasks, this is often all you need. Upgrade when you measure it failing.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The rule: adopt durable-execution frameworks when you hit a concrete problem that simple architectures cannot solve. Premature adoption burns time on ceremonies that do not pay off.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Exactly-once semantics</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For paid agent runs, you need &quot;exactly-once effective&quot; (at-least-once delivery + idempotent consumer). The engineering moves:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dedup key per run.</strong> Include it in every side-effect call.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Outbox pattern.</strong> Side effects write to a table first, then a separate process executes them. Both steps idempotent.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Compensating transactions.</strong> When a side effect succeeds but its tracking write fails, schedule a compensate.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are database-engineering patterns, not LLM-specific. The LLM tax is only that LLM calls are slow; everything else is standard distributed systems.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rainbow deployment</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anthropic's multi-agent research system uses &quot;rainbow deployments&quot;: multiple versions of the agent runtime run concurrently so long-running agents do not have to be killed on every code deploy. Canary new versions on a slice of traffic; retire old versions when their agents finish.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is standard for long-running stateful systems; the 2026 adaptation is that agents can live for hours, so deployment cycles must accommodate.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The canonical production checklist</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Durable state (checkpoints, snapshots, or outbox + replayable log).</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Idempotent side effects.</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Async I/O layer for LLM calls.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>At-least-once delivery with dedup.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Rainbow/canary deployment for stateful workloads.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Observability: per-agent traces, super-step audit, retry counter.</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-22/durable-execution.svg\" width=\"960\" height=\"520\" alt=\"Production Scaling — Queues, Checkpoints, Durability\" loading=\"lazy\"><figcaption>Production Scaling — Queues, Checkpoints, Durability</figcaption></figure>",
+      "lines": [
+        119,
+        121
+      ],
+      "asset": "book/assets/p16-22/durable-execution.svg"
+    }
+  ]
+}

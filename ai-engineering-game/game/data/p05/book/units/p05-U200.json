@@ -1,0 +1,119 @@
+{
+  "id": "p05-U200",
+  "heading": "Build It",
+  "header": "<p>Exact-match and F1 miss semantic equivalence. Human review does not scale. LLM-as-judge is the production answer — with enough calibration to trust the number.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 13 (Question Answering), Phase 5 · 14 (Information Retrieval)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: faithfulness with NLI (RAGAS-style)</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from typing import Callable\nfrom transformers import pipeline\n\nnli = pipeline(&quot;text-classification&quot;,\n               model=&quot;MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli&quot;,\n               top_k=None)\n\n# `llm` is any callable: prompt str -&gt; generated str.\n# Example: llm = lambda p: client.messages.create(model=&quot;claude-haiku-4-5&quot;, ...).content[0].text\nLLM = Callable[[str], str]\n\n\ndef atomic_claims(answer: str, llm: LLM) -&gt; list[str]:\n    prompt = f&quot;&quot;&quot;Break this answer into simple factual claims (one per line):\n{answer}\n&quot;&quot;&quot;\n    return llm(prompt).splitlines()\n\n\ndef faithfulness(answer: str, context: str, llm: LLM) -&gt; float:\n    claims = atomic_claims(answer, llm)\n    if not claims:\n        return 0.0\n    supported = 0\n    for claim in claims:\n        result = nli({&quot;text&quot;: context, &quot;text_pair&quot;: claim})[0]\n        entail = next((s for s in result if s[&quot;label&quot;] == &quot;entailment&quot;), None)\n        if entail and entail[&quot;score&quot;] &gt; 0.5:\n            supported += 1\n    return supported / len(claims)\n</code></pre>",
+      "lines": [
+        61,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decompose the answer into atomic claims. NLI-check each claim against the retrieved context. Faithfulness = fraction supported.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: answer relevance</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\nfrom sentence_transformers import SentenceTransformer\n\n# encoder: any model implementing .encode(texts, normalize_embeddings=True) -&gt; ndarray\n# e.g., encoder = SentenceTransformer(&quot;BAAI/bge-small-en-v1.5&quot;)\n\ndef answer_relevance(question: str, answer: str, encoder, llm: LLM, n: int = 3) -&gt; float:\n    prompt = f&quot;Write {n} questions this answer could be the answer to:\\n{answer}&quot;\n    generated = [line for line in llm(prompt).splitlines() if line.strip()][:n]\n    if not generated:\n        return 0.0\n    q_emb = np.asarray(encoder.encode([question], normalize_embeddings=True)[0])\n    g_embs = np.asarray(encoder.encode(generated, normalize_embeddings=True))\n    sims = [float(q_emb @ g_emb) for g_emb in g_embs]\n    return sum(sims) / len(sims)\n</code></pre>",
+      "lines": [
+        98,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the answer implies different questions than the one asked, relevance drops.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: G-Eval custom metric</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from deepeval.metrics import GEval\nfrom deepeval.test_case import LLMTestCaseParams, LLMTestCase\n\nmetric = GEval(\n    name=&quot;Correctness&quot;,\n    criteria=&quot;The answer should be factually accurate and match the expected output.&quot;,\n    evaluation_steps=[\n        &quot;Read the expected output.&quot;,\n        &quot;Read the actual output.&quot;,\n        &quot;List factual claims in the actual output.&quot;,\n        &quot;For each claim, mark supported or unsupported by the expected output.&quot;,\n        &quot;Return score = fraction supported.&quot;,\n    ],\n    evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT, LLMTestCaseParams.EXPECTED_OUTPUT],\n)\n\ntest = LLMTestCase(input=&quot;When was the first iPhone released?&quot;,\n                   actual_output=&quot;June 29th, 2007.&quot;,\n                   expected_output=&quot;June 29, 2007.&quot;)\nmetric.measure(test)\nprint(metric.score, metric.reason)\n</code></pre>",
+      "lines": [
+        120,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The evaluation steps are the rubric. Explicit steps are more stable than implicit &quot;score 0-1&quot; prompts.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: CI gate</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import deepeval\nfrom deepeval.metrics import FaithfulnessMetric, ContextualRelevancyMetric\n\n\ndef test_rag_system():\n    cases = load_regression_cases()\n    faith = FaithfulnessMetric(threshold=0.85)\n    rel = ContextualRelevancyMetric(threshold=0.7)\n    for case in cases:\n        faith.measure(case)\n        assert faith.score &gt;= 0.85, f&quot;faithfulness regression on {case.id}&quot;\n        rel.measure(case)\n        assert rel.score &gt;= 0.7, f&quot;relevancy regression on {case.id}&quot;\n</code></pre>",
+      "lines": [
+        148,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ship as a pytest file. Run on every PR. Block merges on regressions.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: toy eval from scratch</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. Stdlib-only approximations of faithfulness (overlap of answer claims with context) and relevance (overlap of answer tokens with question tokens). Not production. Shows the shape.</p>",
+      "lines": [
+        168,
+        168
+      ]
+    }
+  ]
+}

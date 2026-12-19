@@ -1,0 +1,127 @@
+{
+  "id": "p03-U029",
+  "heading": "Build It",
+  "header": "<p>Without nonlinearity, your 100-layer network is a fancy matrix multiply. Activations are the gates that let neural networks think in curves.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.03 (Backpropagation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Implement All Activation Functions with Derivatives</h3>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each function takes a single float and returns a float. Each derivative function takes the same input and returns the gradient.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef sigmoid(x):\n    x = max(-500, min(500, x))\n    return 1.0 / (1.0 + math.exp(-x))\n\ndef sigmoid_derivative(x):\n    s = sigmoid(x)\n    return s * (1 - s)\n\ndef tanh_act(x):\n    return math.tanh(x)\n\ndef tanh_derivative(x):\n    t = math.tanh(x)\n    return 1 - t * t\n\ndef relu(x):\n    return max(0.0, x)\n\ndef relu_derivative(x):\n    return 1.0 if x &gt; 0 else 0.0\n\ndef leaky_relu(x, alpha=0.01):\n    return x if x &gt; 0 else alpha * x\n\ndef leaky_relu_derivative(x, alpha=0.01):\n    return 1.0 if x &gt; 0 else alpha\n\ndef gelu(x):\n    return 0.5 * x * (1 + math.tanh(math.sqrt(2 / math.pi) * (x + 0.044715 * x ** 3)))\n\ndef gelu_derivative(x):\n    phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n    pdf = math.exp(-0.5 * x * x) / math.sqrt(2 * math.pi)\n    return phi + x * pdf\n\ndef swish(x):\n    return x * sigmoid(x)\n\ndef swish_derivative(x):\n    s = sigmoid(x)\n    return s + x * s * (1 - s)\n\ndef softmax(xs):\n    max_x = max(xs)\n    exps = [math.exp(x - max_x) for x in xs]\n    total = sum(exps)\n    return [e / total for e in exps]\n</code></pre>",
+      "lines": [
+        233,
+        283
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Visualize Where Gradients Die</h3>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute the gradient at 100 evenly-spaced points from -5 to 5. Print a text histogram showing where each activation's gradient is near-zero.</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def gradient_scan(name, derivative_fn, start=-5, end=5, n=100):\n    step = (end - start) / n\n    near_zero = 0\n    healthy = 0\n    for i in range(n):\n        x = start + i * step\n        g = derivative_fn(x)\n        if abs(g) &lt; 0.01:\n            near_zero += 1\n        else:\n            healthy += 1\n    pct_dead = near_zero / n * 100\n    print(f&quot;{name:15s}: {healthy:3d} healthy, {near_zero:3d} near-zero ({pct_dead:.0f}% dead zone)&quot;)\n\ngradient_scan(&quot;Sigmoid&quot;, sigmoid_derivative)\ngradient_scan(&quot;Tanh&quot;, tanh_derivative)\ngradient_scan(&quot;ReLU&quot;, relu_derivative)\ngradient_scan(&quot;Leaky ReLU&quot;, leaky_relu_derivative)\ngradient_scan(&quot;GELU&quot;, gelu_derivative)\ngradient_scan(&quot;Swish&quot;, swish_derivative)\n</code></pre>",
+      "lines": [
+        289,
+        310
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Vanishing Gradient Experiment</h3>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Forward-pass a signal through N layers using sigmoid vs ReLU. Measure how the activation magnitude changes.</p>",
+      "lines": [
+        314,
+        314
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\ndef vanishing_gradient_experiment(activation_fn, name, n_layers=10, n_inputs=5):\n    random.seed(42)\n    values = [random.gauss(0, 1) for _ in range(n_inputs)]\n\n    print(f&quot;\\n{name} through {n_layers} layers:&quot;)\n    for layer in range(n_layers):\n        weights = [random.gauss(0, 1) for _ in range(n_inputs)]\n        z = sum(w * v for w, v in zip(weights, values))\n        activated = activation_fn(z)\n        magnitude = abs(activated)\n        bar = &quot;#&quot; * int(magnitude * 20)\n        print(f&quot;  Layer {layer+1:2d}: magnitude = {magnitude:.6f} {bar}&quot;)\n        values = [activated] * n_inputs\n\nvanishing_gradient_experiment(sigmoid, &quot;Sigmoid&quot;)\nvanishing_gradient_experiment(relu, &quot;ReLU&quot;)\nvanishing_gradient_experiment(gelu, &quot;GELU&quot;)\n</code></pre>",
+      "lines": [
+        316,
+        336
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Dead Neuron Detector</h3>",
+      "lines": [
+        338,
+        338
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Create a ReLU network, pass random inputs through it, count how many neurons never fire.</p>",
+      "lines": [
+        340,
+        340
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):\n    random.seed(0)\n    weights = [[random.gauss(0, 1) for _ in range(n_inputs)] for _ in range(hidden_size)]\n    biases = [random.gauss(0, 1) for _ in range(hidden_size)]\n\n    fire_counts = [0] * hidden_size\n\n    for _ in range(n_samples):\n        inputs = [random.gauss(0, 1) for _ in range(n_inputs)]\n        for neuron_idx in range(hidden_size):\n            z = sum(w * x for w, x in zip(weights[neuron_idx], inputs)) + biases[neuron_idx]\n            if relu(z) &gt; 0:\n                fire_counts[neuron_idx] += 1\n\n    dead = sum(1 for c in fire_counts if c == 0)\n    rarely_fire = sum(1 for c in fire_counts if 0 &lt; c &lt; n_samples * 0.05)\n    healthy = hidden_size - dead - rarely_fire\n\n    print(f&quot;\\nDead Neuron Report ({hidden_size} neurons, {n_samples} samples):&quot;)\n    print(f&quot;  Dead (never fired):     {dead}&quot;)\n    print(f&quot;  Barely alive (&lt;5%):     {rarely_fire}&quot;)\n    print(f&quot;  Healthy:                {healthy}&quot;)\n    print(f&quot;  Dead neuron rate:       {dead/hidden_size*100:.1f}%&quot;)\n\n    for i, c in enumerate(fire_counts):\n        status = &quot;DEAD&quot; if c == 0 else &quot;WEAK&quot; if c &lt; n_samples * 0.05 else &quot;OK&quot;\n        bar = &quot;#&quot; * (c * 40 // n_samples)\n        print(f&quot;  Neuron {i:2d}: {c:4d}/{n_samples} fires [{status:4s}] {bar}&quot;)\n\ndead_neuron_detector()\n</code></pre>",
+      "lines": [
+        342,
+        373
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Training Comparison -- Sigmoid vs ReLU vs GELU</h3>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train the same two-layer network on the circle dataset (points inside a circle = class 1, outside = class 0) with three different activations. Compare convergence speed.</p>",
+      "lines": [
+        377,
+        377
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_circle_data(n=200, seed=42):\n    random.seed(seed)\n    data = []\n    for _ in range(n):\n        x = random.uniform(-2, 2)\n        y = random.uniform(-2, 2)\n        label = 1.0 if x * x + y * y &lt; 1.5 else 0.0\n        data.append(([x, y], label))\n    return data\n\n\nclass ActivationNetwork:\n    def __init__(self, activation_fn, activation_deriv, hidden_size=8, lr=0.1):\n        random.seed(0)\n        self.act = activation_fn\n        self.act_d = activation_deriv\n        self.lr = lr\n        self.hidden_size = hidden_size\n\n        self.w1 = [[random.gauss(0, 0.5) for _ in range(2)] for _ in range(hidden_size)]\n        self.b1 = [0.0] * hidden_size\n        self.w2 = [random.gauss(0, 0.5) for _ in range(hidden_size)]\n        self.b2 = 0.0\n\n    def forward(self, x):\n        self.x = x\n        self.z1 = []\n        self.h = []\n        for i in range(self.hidden_size):\n            z = self.w1[i][0] * x[0] + self.w1[i][1] * x[1] + self.b1[i]\n            self.z1.append(z)\n            self.h.append(self.act(z))\n\n        self.z2 = sum(self.w2[i] * self.h[i] for i in range(self.hidden_size)) + self.b2\n        self.out = sigmoid(self.z2)\n        return self.out\n\n    def backward(self, target):\n        error = self.out - target\n        d_out = error * self.out * (1 - self.out)\n\n        for i in range(self.hidden_size):\n            d_h = d_out * self.w2[i] * self.act_d(self.z1[i])\n            self.w2[i] -= self.lr * d_out * self.h[i]\n            for j in range(2):\n                self.w1[i][j] -= self.lr * d_h * self.x[j]\n            self.b1[i] -= self.lr * d_h\n        self.b2 -= self.lr * d_out\n\n    def train(self, data, epochs=200):\n        losses = []\n        for epoch in range(epochs):\n            total_loss = 0\n            correct = 0\n            for x, y in data:\n                pred = self.forward(x)\n                self.backward(y)\n                total_loss += (pred - y) ** 2\n                if (pred &gt;= 0.5) == (y &gt;= 0.5):\n                    correct += 1\n            avg_loss = total_loss / len(data)\n            accuracy = correct / len(data) * 100\n            losses.append(avg_loss)\n            if epoch % 50 == 0 or epoch == epochs - 1:\n                print(f&quot;    Epoch {epoch:3d}: loss={avg_loss:.4f}, accuracy={accuracy:.1f}%&quot;)\n        return losses\n\n\ndata = make_circle_data()\n\nconfigs = [\n    (&quot;Sigmoid&quot;, sigmoid, sigmoid_derivative),\n    (&quot;ReLU&quot;, relu, relu_derivative),\n    (&quot;GELU&quot;, gelu, gelu_derivative),\n]\n\nresults = {}\nfor name, act_fn, act_d_fn in configs:\n    print(f&quot;\\n=== Training with {name} ===&quot;)\n    net = ActivationNetwork(act_fn, act_d_fn, hidden_size=8, lr=0.1)\n    losses = net.train(data, epochs=200)\n    results[name] = losses\n\nprint(&quot;\\n=== Final Loss Comparison ===&quot;)\nfor name, losses in results.items():\n    print(f&quot;  {name:10s}: start={losses[0]:.4f} -&gt; end={losses[-1]:.4f} (improvement: {(1 - losses[-1]/losses[0])*100:.1f}%)&quot;)\n</code></pre>",
+      "lines": [
+        379,
+        466
+      ]
+    }
+  ]
+}

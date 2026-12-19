@@ -1,0 +1,160 @@
+{
+  "id": "p17-U093",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>The core edge constraint is memory bandwidth, not compute. Mobile DRAM sits at 50-90 GB/s; datacenter HBM3 clears 2-3 TB/s — a 30-50x gap. Decode is memory-bound so the gap is decisive. In 2026 the landscape splits four ways. Apple M4/A18 Neural Engine peaks at 38 TOPS with unified memory (no CPU↔NPU copy). Qualcomm Snapdragon X Elite / 8 Gen 4 Hexagon hits 45 TOPS. WebGPU + WebLLM runs Llama 3.1 8B (Q4) at ~41 tok/s on M3 Max (roughly 70-80% of native); 17.6k GitHub stars, OpenAI-compatible API, ~70-75% mobile coverage. NVIDIA Jetson Orin Nano Super (8GB) fits Llama 3.2 3B / Phi-3; AGX Orin runs gpt-oss-20b via vLLM at ~40 tok/s; Jetson T4000 (JetPack 7.1) is 2x AGX Orin. TensorRT Edge-LLM supports EAGLE-3, NVFP4, chunked prefill — shown at CES 2026 by Bosch, ThunderSoft, MediaTek.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy bandwidth-bound decode simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 17 · 09 (Production Quantization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>NVIDIA Jetson family</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Orin Nano Super (8GB): fits Llama 3.2 3B, Phi-3 at good tok/s.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>AGX Orin: runs gpt-oss-20b via vLLM at ~40 tok/s.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Thor / T4000 (JetPack 7.1): 2x AGX Orin performance, EAGLE-3 and NVFP4 supported.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>TensorRT Edge-LLM (2026) supports EAGLE-3 speculative decoding, NVFP4 weights, chunked prefill — the datacenter optimizations ported to edge.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Quantization choice per target</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Target</th>\n<th>Format</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Apple ANE</td>\n<td>INT4 weights + FP16 activations</td>\n<td>Core ML conversion path</td>\n</tr>\n<tr>\n<td>Qualcomm Hexagon</td>\n<td>QNN INT8 / INT4</td>\n<td>AI Hub converters</td>\n</tr>\n<tr>\n<td>WebGPU / WebLLM</td>\n<td>Q4 MLC (q4f16_1)</td>\n<td>Use <code>mlc_llm convert_weight</code> + compiled <code>.wasm</code>; GGUF is not supported</td>\n</tr>\n<tr>\n<td>Jetson Orin Nano</td>\n<td>Q4 GGUF or TRT-LLM INT4</td>\n<td>Memory-bound</td>\n</tr>\n<tr>\n<td>Jetson AGX / Thor</td>\n<td>NVFP4 + FP8 KV</td>\n<td>Edge-LLM path</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        65,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The long-context trap on edge</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3.1's 128K context is a datacenter feature. On a phone with 8 GB RAM, 4 GB model + 2 GB KV cache for 32K tokens + OS overhead = OOM. Edge deployments keep context at 4K-8K unless aggressive KV quantization (Q4 KV) is accepted.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Voice is the killer app</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Voice agents are latency-sensitive (first token &lt; 500 ms). Local inference eliminates network latency entirely. Combine with speech-to-text (Whisper Turbo variants run on edge) and edge inference becomes the production-quality voice loop.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Apple M4 / A18 ANE: 38 TOPS.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Qualcomm Hexagon SD X Elite: 45 TOPS.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>WebLLM M3 Max: ~41 tok/s on Llama 3.1 8B Q4.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>AGX Orin: ~40 tok/s on gpt-oss-20b via vLLM.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Datacenter-edge bandwidth gap: 30-50x.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>WebGPU mobile coverage: ~70-75% (Firefox Android lagging).</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-12/p17-U093--edge-bandwidth-pipe.webp\" width=\"1280\" height=\"800\" alt=\"edge-bandwidth-pipe\" loading=\"lazy\"><figcaption>edge-bandwidth-pipe</figcaption></figure>",
+      "lines": [
+        90,
+        92
+      ],
+      "asset": "book/assets/p17-12/p17-U093--edge-bandwidth-pipe.webp"
+    }
+  ]
+}

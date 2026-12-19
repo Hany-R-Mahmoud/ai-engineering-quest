@@ -1,0 +1,103 @@
+{
+  "id": "p04-U213",
+  "heading": "Build It",
+  "header": "<p>Tracking is detection plus association. Detect every frame. Match this frame's detections to last frame's tracks by ID.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: IoU-based cost matrix</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\n\ndef bbox_iou(a, b):\n    &quot;&quot;&quot;\n    a, b: (N, 4) arrays of [x1, y1, x2, y2].\n    Returns (N_a, N_b) IoU matrix.\n    &quot;&quot;&quot;\n    ax1, ay1, ax2, ay2 = a[:, 0], a[:, 1], a[:, 2], a[:, 3]\n    bx1, by1, bx2, by2 = b[:, 0], b[:, 1], b[:, 2], b[:, 3]\n    inter_x1 = np.maximum(ax1[:, None], bx1[None, :])\n    inter_y1 = np.maximum(ay1[:, None], by1[None, :])\n    inter_x2 = np.minimum(ax2[:, None], bx2[None, :])\n    inter_y2 = np.minimum(ay2[:, None], by2[None, :])\n    inter = np.clip(inter_x2 - inter_x1, 0, None) * np.clip(inter_y2 - inter_y1, 0, None)\n    area_a = (ax2 - ax1) * (ay2 - ay1)\n    area_b = (bx2 - bx1) * (by2 - by1)\n    union = area_a[:, None] + area_b[None, :] - inter\n    return inter / np.clip(union, 1e-8, None)\n</code></pre>",
+      "lines": [
+        107,
+        127
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Minimal SORT-style tracker</h3>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Fixed constant-velocity Kalman omitted for brevity — we use a simple IoU association here; in production the Kalman predict is essential. The <code>sort</code> Python package provides the full version.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from scipy.optimize import linear_sum_assignment\n\n\nclass Track:\n    def __init__(self, tid, bbox, frame):\n        self.id = tid\n        self.bbox = bbox\n        self.last_frame = frame\n        self.hits = 1\n\n    def update(self, bbox, frame):\n        self.bbox = bbox\n        self.last_frame = frame\n        self.hits += 1\n\n\nclass SimpleTracker:\n    def __init__(self, iou_threshold=0.3, max_age=5):\n        self.tracks = []\n        self.next_id = 1\n        self.iou_threshold = iou_threshold\n        self.max_age = max_age\n\n    def step(self, detections, frame):\n        if not self.tracks:\n            for d in detections:\n                self.tracks.append(Track(self.next_id, d, frame))\n                self.next_id += 1\n            return [(t.id, t.bbox) for t in self.tracks]\n\n        track_boxes = np.array([t.bbox for t in self.tracks])\n        det_boxes = np.array(detections) if len(detections) else np.empty((0, 4))\n\n        iou = bbox_iou(track_boxes, det_boxes) if len(det_boxes) else np.zeros((len(track_boxes), 0))\n        cost = 1 - iou\n        cost[iou &lt; self.iou_threshold] = 1e6\n\n        matched_track = set()\n        matched_det = set()\n        if cost.size &gt; 0:\n            row, col = linear_sum_assignment(cost)\n            for r, c in zip(row, col):\n                if cost[r, c] &lt; 1.0:\n                    self.tracks[r].update(det_boxes[c], frame)\n                    matched_track.add(r); matched_det.add(c)\n\n        for i, d in enumerate(det_boxes):\n            if i not in matched_det:\n                self.tracks.append(Track(self.next_id, d, frame))\n                self.next_id += 1\n\n        self.tracks = [t for t in self.tracks if frame - t.last_frame &lt;= self.max_age]\n        return [(t.id, t.bbox) for t in self.tracks]\n</code></pre>",
+      "lines": [
+        133,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>60 lines. Takes per-frame detections, returns per-frame track IDs. Real systems add the Kalman predict, ByteTrack's second-stage re-match, and appearance features.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Synthetic trajectory test</h3>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def synthetic_frames(num_frames=20, num_objects=3, H=240, W=320, seed=0):\n    rng = np.random.default_rng(seed)\n    starts = rng.uniform(20, 200, size=(num_objects, 2))\n    velocities = rng.uniform(-5, 5, size=(num_objects, 2))\n    frames = []\n    for f in range(num_frames):\n        dets = []\n        for i in range(num_objects):\n            cx, cy = starts[i] + f * velocities[i]\n            dets.append([cx - 10, cy - 10, cx + 10, cy + 10])\n        frames.append(dets)\n    return frames\n\n\ntracker = SimpleTracker()\nfor f, dets in enumerate(synthetic_frames()):\n    tracks = tracker.step(dets, f)\n</code></pre>",
+      "lines": [
+        193,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three objects moving in straight lines should keep their IDs across all 20 frames.</p>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: ID-switch metric</h3>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def count_id_switches(tracks_per_frame, gt_per_frame):\n    &quot;&quot;&quot;\n    tracks_per_frame:  list of list of (track_id, bbox)\n    gt_per_frame:      list of list of (gt_id, bbox)\n    Returns number of ID switches.\n    &quot;&quot;&quot;\n    prev_assignment = {}\n    switches = 0\n    for tracks, gts in zip(tracks_per_frame, gt_per_frame):\n        if not tracks or not gts:\n            continue\n        t_boxes = np.array([b for _, b in tracks])\n        g_boxes = np.array([b for _, b in gts])\n        iou = bbox_iou(g_boxes, t_boxes)\n        for g_idx, (gt_id, _) in enumerate(gts):\n            j = iou[g_idx].argmax()\n            if iou[g_idx, j] &gt; 0.5:\n                t_id = tracks[j][0]\n                if gt_id in prev_assignment and prev_assignment[gt_id] != t_id:\n                    switches += 1\n                prev_assignment[gt_id] = t_id\n    return switches\n</code></pre>",
+      "lines": [
+        217,
+        240
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a simplified IDF1-adjacent metric: count how many times a ground-truth object changes its assigned predicted track ID. Real MOTA / IDF1 / HOTA tooling lives in <code>py-motmetrics</code> and <code>TrackEval</code>.</p>",
+      "lines": [
+        242,
+        242
+      ]
+    }
+  ]
+}

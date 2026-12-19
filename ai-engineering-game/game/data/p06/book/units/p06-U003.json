@@ -1,0 +1,89 @@
+{
+  "id": "p06-U003",
+  "heading": "The Concept",
+  "header": "<p>Waveforms are the raw signal. Spectrograms are the representation. Mel features are the ML-friendly form. Every modern ASR and TTS pipeline walks this ladder, and the first rung is understanding sampling and Fourier.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 · 06 (Vectors &amp; Matrices), Phase 1 · 14 (Probability Distributions)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-01/audio-fundamentals.svg\" width=\"880\" height=\"460\" alt=\"Waveform, sampling, DFT, and frequency bins visualized\" loading=\"lazy\"><figcaption>Waveform, sampling, DFT, and frequency bins visualized</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p06-01/audio-fundamentals.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Waveform.</strong> A one-dimensional array of floats in <code>[-1.0, 1.0]</code>. Indexed by sample number. To convert to seconds, divide by the sample rate: <code>t = n / sr</code>. A 10-second clip at 16 kHz is an array of 160,000 floats.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sampling rate (sr).</strong> How many samples per second. Common rates in 2026:</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Rate</th>\n<th>Use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>8 kHz</td>\n<td>Telephony, legacy VOIP. Nyquist at 4 kHz kills consonants. Avoid for ASR.</td>\n</tr>\n<tr>\n<td>16 kHz</td>\n<td>ASR standard. Whisper, Parakeet, SeamlessM4T v2 all consume 16 kHz.</td>\n</tr>\n<tr>\n<td>22.05 kHz</td>\n<td>TTS vocoder training for older models.</td>\n</tr>\n<tr>\n<td>24 kHz</td>\n<td>Modern TTS (Kokoro, F5-TTS, xTTS v2).</td>\n</tr>\n<tr>\n<td>44.1 kHz</td>\n<td>CD audio, music.</td>\n</tr>\n<tr>\n<td>48 kHz</td>\n<td>Film, pro audio, high-fidelity TTS (VALL-E 2, NaturalSpeech 3).</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        30,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Nyquist-Shannon.</strong> A sample rate of <code>sr</code> can unambiguously represent frequencies up to <code>sr/2</code>. The <code>sr/2</code> boundary is the <em>Nyquist frequency</em>. Energy above Nyquist gets <em>aliased</em> — folded down into lower frequencies — and corrupts the signal. Always low-pass filter before downsampling.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bit depth.</strong> 16-bit PCM (signed int16, range ±32,767) is the universal exchange format. 24-bit for music, 32-bit float for internal DSP. Libraries like <code>soundfile</code> read int16 but expose float32 arrays in <code>[-1, 1]</code>.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Fourier Transform.</strong> Any finite signal is a sum of sinusoids at different frequencies. The Discrete Fourier Transform (DFT) computes, for <code>N</code> samples, <code>N</code> complex coefficients — one per frequency bin. <code>bin k</code> maps to frequency <code>k · sr / N</code> Hz. Magnitude is amplitude at that frequency, angle is phase.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>FFT.</strong> Fast Fourier Transform: an <code>O(N log N)</code> algorithm for the DFT when <code>N</code> is a power of 2. Every audio library uses FFT under the hood. A 1024-sample FFT at 16 kHz gives 512 usable frequency bins spanning 0–8 kHz at 15.6 Hz resolution.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Framing + window.</strong> We do not FFT an entire clip. We chop it into overlapping <em>frames</em> (typically 25 ms with 10 ms hop), multiply each frame by a window function (Hann, Hamming) to kill edge discontinuities, then FFT each frame. This is the Short-Time Fourier Transform (STFT). Lesson 02 picks up from here.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-01/audio-fundamentals.svg\" width=\"880\" height=\"460\" alt=\"Waveform, sampling, DFT, and frequency bins visualized\" loading=\"lazy\"><figcaption>Waveform, sampling, DFT, and frequency bins visualized</figcaption></figure>",
+      "lines": [
+        49,
+        51
+      ],
+      "asset": "book/assets/p06-01/audio-fundamentals.svg"
+    }
+  ]
+}

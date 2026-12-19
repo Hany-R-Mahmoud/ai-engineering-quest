@@ -1,0 +1,177 @@
+{
+  "id": "p16-U122",
+  "heading": "Concept (continued)",
+  "header": "<p>Agents negotiate resources, prices, task allocations, and terms. The 2026 benchmark set is clear: NegotiationArena (arXiv:2402.05863) shows LLMs can improve payoffs ~20% via persona manipulation (&quot;desperation&quot;); &quot;Measuring Bargaining Abilities&quot; (arXiv:2402.15813) shows buyer is harder than seller and scale does not help — their <strong>OG-Narrator</strong> (deterministic offer generator + LLM narrator) pushed deal rate from 26.67% to 88.88%; the Large-Scale Autonomous Negotiation Competition (arXiv:2503.06416) ran ~180k negotiations and found that <strong>chain-of-thought-concealing</strong> agents win by hiding reasoning from counterparts; Bhattacharya et al. 2025 on Harvard Negotiation Project metrics ranked Llama-3 most-effective, Claude-3 aggressive, GPT-4 fairest. This lesson implements Contract Net Protocol (the FIPA ancestor, Lesson 02), wires an LLM-style buyer/seller, runs an OG-Narrator-style decomposition, and measures how deal rate changes with each structural choice.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 02 (FIPA-ACL Heritage), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Bhattacharya et al. 2025 — model rankings</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On Harvard Negotiation Project metrics (principled negotiation, BATNA respect, interest reciprocity):</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Llama-3</strong> was most-effective at striking bargains (deal rate + payoff).</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Claude-3</strong> was the most-aggressive negotiator (high anchors, late concessions).</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GPT-4</strong> was the fairest (smallest variance in payoff across pairings).</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a 2025 snapshot. The point is not which model wins in April 2026 — it is that different base models have persistent negotiation styles. Heterogeneous ensembles (Lesson 15) include this as a diversity source.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Task allocation via Contract Net + LLM</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The modern re-use of Contract Net for LLM multi-agent:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Manager agent decomposes a task into units.</li></ol>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Broadcasts <code>cfp</code> with task description to worker agents.</li></ol>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Each worker returns an offer: <code>(price, eta, confidence)</code> where price could be tokens, compute units, or dollars.</li></ol>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Manager picks winners (single or multiple, depending on task) and awards.</li></ol>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Rejected workers are free to bid on other tasks.</li></ol>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This scales well past 100 workers because coordination is broadcast-and-respond, not synchronous chat. Used in production: Microsoft Agent Framework's orchestration patterns, some LangGraph implementations.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LLM-Stakeholders Interactive Negotiation</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NeurIPS 2024 (https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf) introduces multi-party scorable games with <strong>secret scores</strong> and <strong>minimum-acceptance thresholds</strong>. Each stakeholder has private utilities; the LLM must infer them from messages. This is the generalization of two-party bargaining to N-party coalition formation. Relevant for production task markets with heterogeneous worker capabilities.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The narration-vs-mechanism rule</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Across all 2024-2026 negotiation benchmarks, the consistent engineering rule is:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let the LLM narrate. Do not let the LLM compute the offer.</p>",
+      "lines": [
+        101,
+        101
+      ],
+      "quote": true
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the offer needs to be a number (price, ETA, quantity), generate it deterministically from the negotiation state and have the LLM produce the framing. If the offer needs to be a proposal structure (task decomposition, role assignment), let the LLM draft it, but validate it against a schema and constraint-check before sending.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-16/bargaining.svg\" width=\"960\" height=\"520\" alt=\"Negotiation and Bargaining\" loading=\"lazy\"><figcaption>Negotiation and Bargaining</figcaption></figure>",
+      "lines": [
+        105,
+        107
+      ],
+      "asset": "book/assets/p16-16/bargaining.svg"
+    }
+  ]
+}

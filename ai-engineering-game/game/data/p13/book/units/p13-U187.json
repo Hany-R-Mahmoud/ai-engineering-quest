@@ -1,0 +1,359 @@
+{
+  "id": "p13-U187",
+  "heading": "Ten-Minute First Success",
+  "header": "<p>A skill is not a long prompt with a better filename. It is a discoverable package of instructions, resources, and executable helpers that enters an agent's context through a runtime contract.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 01 (The Tool Interface), Phase 13 · 05 (Tool Schema Design)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Do this before the long explanation. You will create a small skill, install\nthe complete reviewer bundle into a real agent host, invoke it, verify the\nresult, and remove it. This proves the lifecycle with an observable result.</p>",
+      "lines": [
+        20,
+        22
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Preflight for the real-host lab</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The real-host checkpoint requires Node.js, <code>npx</code>, Python 3, one selected\nskill-capable host, and write access to the project or user scope you choose in\nthe installer. Verify the local commands first:</p>",
+      "lines": [
+        26,
+        28
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>node --version\nnpx --version\npython3 --version\n</code></pre>",
+      "lines": [
+        30,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decide which host and scope you will use before installation. If any\nrequirement is unavailable, read this lesson on the website or continue with\nthe manual package exercise below. That fallback teaches the contract, but it\ndoes not prove host discovery, invocation, bundled-script execution, or\nuninstall behavior. Keep those observations marked pending.</p>",
+      "lines": [
+        36,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>1. Start in an empty working directory</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run these commands from any parent directory where you keep learning work:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>mkdir -p agent-skills-first-run\ncd agent-skills-first-run\nTARGET_ROOT=&quot;$(pwd -P)&quot;\nprintf 'TARGET_ROOT=%s\\n' &quot;$TARGET_ROOT&quot;\nls -A\n</code></pre>",
+      "lines": [
+        46,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The final command should print nothing. If it prints files, choose a different\nempty directory so the review has a clear boundary.</p>",
+      "lines": [
+        54,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Create a directory for your first skill:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>mkdir -p my-first-skill\n</code></pre>",
+      "lines": [
+        59,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Create <code>my-first-skill/SKILL.md</code> with this content:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">markdown</span><pre><code>---\nname: my-first-skill\ndescription: Turn rough meeting notes into a compact decision record when the user asks to capture a technical decision.\n---\n\n# Decision record\n\nExtract the decision, context, alternatives, owner, and next review date.\nIf the notes do not contain a decision, ask one clarifying question instead\nof inventing one.\n</code></pre>",
+      "lines": [
+        65,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verify that you created the file in the intended directory:</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>test -f my-first-skill/SKILL.md\n</code></pre>",
+      "lines": [
+        80,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No output and exit code 0 means the file exists.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2. Install the complete reviewer bundle</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stay in <code>agent-skills-first-run</code> and run:</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>npx skills add rohitg00/ai-engineering-from-scratch --skill skill-contract-reviewer --full-depth\n</code></pre>",
+      "lines": [
+        90,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Choose the agent host and scope you are using. The installer should list\n<code>skill-contract-reviewer</code> and the destination it wrote. <code>--full-depth</code> is\nrequired because this lesson's skill is a nested bundle with references, a\nscript, and an asset.</p>",
+      "lines": [
+        94,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Set <code>SKILL_ROOT</code> to the absolute directory reported by the installer. It must\nbe the directory containing the installed <code>SKILL.md</code>, not the lesson source\ndirectory and not the current workspace:</p>",
+      "lines": [
+        99,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Replace the placeholder with the destination printed by the installer.\nSKILL_ROOT=&quot;$(cd &quot;/absolute/path/to/skill-contract-reviewer&quot; &amp;&amp; pwd -P)&quot;\ntest -f &quot;$SKILL_ROOT/SKILL.md&quot;\nprintf 'SKILL_ROOT=%s\\n' &quot;$SKILL_ROOT&quot;\n</code></pre>",
+      "lines": [
+        103,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the agent session was already open, start a new session or use that host's\nskill rescan command. Do not assume every host hot-reloads its catalog.</p>",
+      "lines": [
+        110,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>3. Invoke it explicitly</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In the installed agent, with <code>agent-skills-first-run</code> as the working\ndirectory, use the syntax supported by that host:</p>",
+      "lines": [
+        115,
+        116
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Host</th>\n<th>Explicit invocation</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Codex</td>\n<td><code>skill-contract-reviewer</code>, or choose it from <code>/skills</code>, then provide the review request</td>\n</tr>\n<tr>\n<td>Claude Code</td>\n<td><code>/skill-contract-reviewer</code> followed by the review request</td>\n</tr>\n<tr>\n<td>Portable fallback</td>\n<td><code>Use skill-contract-reviewer to review the target package.</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        118,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use the absolute values printed for <code>SKILL_ROOT</code> and <code>TARGET_ROOT</code> in the\nrequest. Require the host to expand them before execution and show the exact\nresolved command, not a command that depends on the process working directory:</p>",
+      "lines": [
+        124,
+        126
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Use skill-contract-reviewer to review &lt;TARGET_ROOT&gt;/my-first-skill. The installed bundle root is &lt;SKILL_ROOT&gt;. Run python3 &lt;SKILL_ROOT&gt;/scripts/check_skill.py &lt;TARGET_ROOT&gt;/my-first-skill. Before running it, show the fully resolved argv. Return the validation report, selected primitives, and one sentence for each selection. Include the resolved script path, resolved target path, cwd, argv, and exit code as execution evidence.\n</code></pre>",
+      "lines": [
+        128,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The resolved command should have this shape, with no placeholders remaining:</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 &quot;/absolute/install/path/skill-contract-reviewer/scripts/check_skill.py&quot; \\\n  &quot;/absolute/workspace/path/agent-skills-first-run/my-first-skill&quot;\n</code></pre>",
+      "lines": [
+        134,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A successful result has all three properties:</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>The host finds <code>skill-contract-reviewer</code> by name.</li></ol>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>The reviewer reads the package contract and runs its bundled validator.</li></ol>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>The response contains a validation report with no structural error for the\nsample, plus a justified primitive selection.</li></ol>",
+      "lines": [
+        143,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The execution evidence must also name the script path, target path, cwd, exact\nargument vector, and exit code. A fluent report without those fields does not\nprove that the installed companion script ran.</p>",
+      "lines": [
+        146,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the host reports that the skill is unavailable, verify the install\ndestination, rescan or restart once, and retry the explicit request. Do not\nrewrite the skill description to hide an installation failure.</p>",
+      "lines": [
+        150,
+        152
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>4. Probe implicit selection</h3>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start a fresh agent turn and enter the same task without naming the skill:</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Review &lt;TARGET_ROOT&gt;/my-first-skill as a reusable agent package and tell me whether its package contract is valid.\n</code></pre>",
+      "lines": [
+        158,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the host exposes selected skills, record whether it chose\n<code>skill-contract-reviewer</code>. If the host does not expose routing, mark implicit\nselection as unverified. The explicit invocation is the portable fallback.</p>",
+      "lines": [
+        162,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>5. Clean up</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Remove only the installed reviewer bundle:</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>npx skills remove skill-contract-reviewer\n</code></pre>",
+      "lines": [
+        170,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Select the same host and scope used during installation. After a rescan or new\nsession, an explicit request for <code>skill-contract-reviewer</code> should report that\nit is unavailable. Keep <code>my-first-skill</code> for the later lessons, or remove the\nlab directory after you finish the track.</p>",
+      "lines": [
+        174,
+        177
+      ]
+    }
+  ]
+}

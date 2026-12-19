@@ -1,0 +1,47 @@
+{
+  "id": "p01-U038",
+  "heading": "Use It",
+  "header": "<p>The chain rule is the engine behind every neural network that learns.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 04 (Derivatives &amp; Gradients)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Verify against PyTorch</h3>",
+      "lines": [
+        452,
+        452
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\n\nx1 = torch.tensor(2.0, requires_grad=True)\nx2 = torch.tensor(3.0, requires_grad=True)\na = x1 * x2\nb = a + 1.0\ny = torch.relu(b)\ny.backward()\n\nprint(f&quot;PyTorch dy/dx1 = {x1.grad.item()}&quot;)  # 3.0\nprint(f&quot;PyTorch dy/dx2 = {x2.grad.item()}&quot;)  # 2.0\n</code></pre>",
+      "lines": [
+        454,
+        466
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same gradients. Your engine computes the same result as PyTorch because the math is the same: reverse-mode autodiff via the chain rule.</p>",
+      "lines": [
+        468,
+        468
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A more complex expression</h3>",
+      "lines": [
+        470,
+        470
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>a = Value(2.0)\nb = Value(-3.0)\nc = Value(10.0)\nf = (a * b + c).relu()  # relu(2*(-3) + 10) = relu(4) = 4\n\nf.backward()\nprint(f&quot;df/da = {a.grad}&quot;)  # -3.0 (= b)\nprint(f&quot;df/db = {b.grad}&quot;)  #  2.0 (= a)\nprint(f&quot;df/dc = {c.grad}&quot;)  #  1.0\n</code></pre>",
+      "lines": [
+        472,
+        482
+      ]
+    }
+  ]
+}

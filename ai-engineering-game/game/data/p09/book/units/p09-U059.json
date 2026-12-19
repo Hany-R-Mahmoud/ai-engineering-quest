@@ -1,0 +1,185 @@
+{
+  "id": "p09-U059",
+  "heading": "The Concept",
+  "header": "<p>Humans cannot write a reward function for &quot;good assistant response,&quot; but they can compare two responses and pick the better one. Fit a reward model to those comparisons, then RL the language model against it. Christiano 2017. InstructGPT 2022. The recipe that turned GPT-3 into ChatGPT. In 2026 it is mostly being replaced by DPO — but the mental model stays.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 05 (Sentiment), Phase 9 · 08 (PPO)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-09/rlhf.svg\" width=\"900\" height=\"460\" alt=\"Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty\" loading=\"lazy\"><figcaption>Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p09-09/rlhf.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 1: Supervised Fine-Tuning (SFT).</strong> Start from a pretrained base model. Fine-tune on human-written demonstrations of the target behavior (instruction-following responses, helpful replies, etc.). Result: a model <math><msub><mi>π</mi><mtext>SFT</mtext></msub></math> that is <em>biased toward good behavior</em> but still has an unbounded action space.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 2: Reward Model training.</strong></p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Collect pairs of responses <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mo form=\"prefix\" stretchy=\"false\">+</mo></msub><mo separator=\"true\">,</mo><msub><mi>y</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> to prompts <math><mi>x</mi></math>, labeled by humans as &quot;y_+ is preferred over y_-.&quot;</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Train a reward model <math><mrow><msub><mi>R</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to assign higher scores to <math><msub><mi>y</mi><mo form=\"prefix\" stretchy=\"false\">+</mo></msub></math>.</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Loss: the <strong>Bradley-Terry pairwise logistic</strong>:</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>ϕ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>R</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><msub><mi>y</mi><mo form=\"prefix\" stretchy=\"false\">+</mo></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>R</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><msub><mi>y</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math></p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mi>σ</mi></math> is the sigmoid. The difference in reward implies a log-odds of preference. BT has been the standard since 1952 (Bradley-Terry) and is the dominant choice in modern RLHF.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><msub><mi>R</mi><mi>ϕ</mi></msub></math> is usually initialized from the SFT model with a scalar head on top. Same transformer backbone; a single linear layer outputs the reward.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 3: PPO against the RM with KL penalty.</strong></p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Initialize the trainable policy <math><msub><mi>π</mi><mi>θ</mi></msub></math> from <math><msub><mi>π</mi><mtext>SFT</mtext></msub></math>. Keep a frozen <em>reference</em> <math><mrow><msub><mi>π</mi><mtext>ref</mtext></msub><mo>=</mo><msub><mi>π</mi><mtext>SFT</mtext></msub></mrow></math>.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reward at the end of a response <math><mi>y</mi></math>:</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><msub><mi>r</mi><mtext>total</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>R</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>‖</mi><msub><mi>π</mi><mtext>ref</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The KL penalty prevents <math><msub><mi>π</mi><mi>θ</mi></msub></math> from drifting arbitrarily from <math><msub><mi>π</mi><mtext>SFT</mtext></msub></math> — it is a <em>regularizer</em>, not a hard trust region. <math><mi>β</mi></math> typically 0.01-0.05.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Run PPO (Lesson 08) with this reward. Advantages are computed on the token-level trajectory, but the RM scores only the full response.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why the KL?</strong> Without it, PPO will happily find reward-hacking strategies — the RM was only trained on in-distribution completions. An out-of-distribution response might score higher than any human-written one. The KL keeps <math><msub><mi>π</mi><mi>θ</mi></msub></math> near the manifold where the RM was trained. It is the single most important knob in RLHF.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>2026 status:</strong></p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DPO</strong> (Rafailov 2023): closed-form algebra collapses Stage 2+3 into a single supervised loss over preference data. No RM, no PPO. Same quality on alignment benchmarks for a fraction of the compute. Covered in Phase 10 · 08.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GRPO</strong> (DeepSeek 2024–2025): PPO with a group-relative baseline instead of a critic, reward from a <em>verifier</em> (code runs / math answer matches) instead of a human-trained RM. Dominant for reasoning models. Covered in Phase 9 · 12.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Process reward models (PRMs):</strong> score partial solutions (each reasoning step), used in both RLHF and GRPO variants for reasoning.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Constitutional AI / RLAIF:</strong> use an aligned LLM to generate preferences instead of humans. Scales the preference budget.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-09/rlhf.svg\" width=\"900\" height=\"460\" alt=\"Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty\" loading=\"lazy\"><figcaption>Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty</figcaption></figure>",
+      "lines": [
+        57,
+        59
+      ],
+      "asset": "book/assets/p09-09/rlhf.svg"
+    }
+  ]
+}

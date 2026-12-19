@@ -1,0 +1,103 @@
+{
+  "id": "p11-U086",
+  "heading": "Use It",
+  "header": "<p>Most AI startups do not die from bad models. They die from bad unit economics. A single GPT-4o call costs fractions of a cent. Ten thousand users making ten calls per day costs $250 in input tokens alone -- before you charge a single dollar. The companies that survive are the ones that treat every API call as a financial transaction, not a function call.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 Lesson 09 (Function Calling)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Anthropic Prompt Caching</h3>",
+      "lines": [
+        757,
+        757
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># import anthropic\n#\n# client = anthropic.Anthropic()\n#\n# response = client.messages.create(\n#     model=&quot;claude-sonnet-5&quot;,\n#     max_tokens=1024,\n#     system=[\n#         {\n#             &quot;type&quot;: &quot;text&quot;,\n#             &quot;text&quot;: &quot;You are a helpful customer support agent for Acme Corp...&quot;,\n#             &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;},\n#         }\n#     ],\n#     messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the return policy?&quot;}],\n# )\n#\n# print(f&quot;Input tokens: {response.usage.input_tokens}&quot;)\n# print(f&quot;Cache creation tokens: {response.usage.cache_creation_input_tokens}&quot;)\n# print(f&quot;Cache read tokens: {response.usage.cache_read_input_tokens}&quot;)\n</code></pre>",
+      "lines": [
+        759,
+        780
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first call writes to the cache (25% premium). Every subsequent call with the same system prompt prefix reads from the cache (90% discount). The cache lasts 5 minutes and resets the timer on every hit.</p>",
+      "lines": [
+        782,
+        782
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>OpenAI Automatic Caching</h3>",
+      "lines": [
+        784,
+        784
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># from openai import OpenAI\n#\n# client = OpenAI()\n#\n# response = client.chat.completions.create(\n#     model=&quot;gpt-4o&quot;,\n#     messages=[\n#         {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;You are a helpful customer support agent...&quot;},\n#         {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the return policy?&quot;},\n#     ],\n# )\n#\n# print(f&quot;Prompt tokens: {response.usage.prompt_tokens}&quot;)\n# print(f&quot;Cached tokens: {response.usage.prompt_tokens_details.cached_tokens}&quot;)\n# print(f&quot;Completion tokens: {response.usage.completion_tokens}&quot;)\n</code></pre>",
+      "lines": [
+        786,
+        802
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenAI caches automatically. Any prompt prefix of 1,024+ tokens that matches a recent request gets a 50% discount. No code changes needed -- just check <code>prompt_tokens_details.cached_tokens</code> in the response to verify it is working.</p>",
+      "lines": [
+        804,
+        804
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>OpenAI Batch API</h3>",
+      "lines": [
+        806,
+        806
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># import json\n# from openai import OpenAI\n#\n# client = OpenAI()\n#\n# requests = []\n# for i, query in enumerate(queries):\n#     requests.append({\n#         &quot;custom_id&quot;: f&quot;request-{i}&quot;,\n#         &quot;method&quot;: &quot;POST&quot;,\n#         &quot;url&quot;: &quot;/v1/chat/completions&quot;,\n#         &quot;body&quot;: {\n#             &quot;model&quot;: &quot;gpt-4o-mini&quot;,\n#             &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: query}],\n#         },\n#     })\n#\n# with open(&quot;batch_input.jsonl&quot;, &quot;w&quot;) as f:\n#     for r in requests:\n#         f.write(json.dumps(r) + &quot;\\n&quot;)\n#\n# batch_file = client.files.create(file=open(&quot;batch_input.jsonl&quot;, &quot;rb&quot;), purpose=&quot;batch&quot;)\n# batch = client.batches.create(input_file_id=batch_file.id, endpoint=&quot;/v1/chat/completions&quot;, completion_window=&quot;24h&quot;)\n# print(f&quot;Batch ID: {batch.id}, Status: {batch.status}&quot;)\n</code></pre>",
+      "lines": [
+        808,
+        833
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Batch API gives a flat 50% discount on all tokens. Results arrive within 24 hours. Perfect for non-real-time workloads: evaluations, data labeling, bulk summarization.</p>",
+      "lines": [
+        835,
+        835
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Production Semantic Cache with Redis</h3>",
+      "lines": [
+        837,
+        837
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># import redis\n# import numpy as np\n# from openai import OpenAI\n#\n# r = redis.Redis()\n# client = OpenAI()\n#\n# def get_embedding(text):\n#     response = client.embeddings.create(model=&quot;text-embedding-3-small&quot;, input=text)\n#     return response.data[0].embedding\n#\n# def semantic_cache_lookup(query, threshold=0.95):\n#     query_emb = np.array(get_embedding(query))\n#     keys = r.keys(&quot;cache:emb:*&quot;)\n#     best_sim, best_key = 0, None\n#     for key in keys:\n#         stored_emb = np.frombuffer(r.get(key), dtype=np.float32)\n#         sim = np.dot(query_emb, stored_emb) / (np.linalg.norm(query_emb) * np.linalg.norm(stored_emb))\n#         if sim &gt; best_sim:\n#             best_sim, best_key = sim, key\n#     if best_sim &gt;= threshold and best_key:\n#         response_key = best_key.decode().replace(&quot;cache:emb:&quot;, &quot;cache:resp:&quot;)\n#         return r.get(response_key).decode()\n#     return None\n</code></pre>",
+      "lines": [
+        839,
+        864
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In production, replace the linear scan with a vector index (Redis Vector Search, Pinecone, or pgvector). Linear scan works for &lt;1,000 entries. Beyond that, use ANN (approximate nearest neighbor) for <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> lookup.</p>",
+      "lines": [
+        866,
+        866
+      ]
+    }
+  ]
+}

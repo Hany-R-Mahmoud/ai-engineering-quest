@@ -1,0 +1,328 @@
+{
+  "id": "p04-U052",
+  "heading": "The Concept",
+  "header": "<p>Segmentation is classification at every pixel. U-Net makes it work by pairing a downsampling encoder with an upsampling decoder and wiring skip connections between them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Semantic vs instance vs panoptic</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IN[&quot;Input image&quot;] --&gt; SEM[&quot;Semantic&lt;br/&gt;(pixel → class)&quot;]\n    IN --&gt; INS[&quot;Instance&lt;br/&gt;(pixel → object id,&lt;br/&gt;only foreground classes)&quot;]\n    IN --&gt; PAN[&quot;Panoptic&lt;br/&gt;(every pixel → class + id)&quot;]\n\n    style SEM fill:#dbeafe,stroke:#2563eb\n    style INS fill:#fef3c7,stroke:#d97706\n    style PAN fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Semantic</strong> says &quot;this pixel is road, that pixel is car.&quot; Two cars next to each other collapse into a single blob.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Instance</strong> says &quot;this pixel is car #3, that pixel is car #5.&quot; Ignores background stuff (&quot;stuff&quot; = sky, road, grass).</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Panoptic</strong> unifies both: every pixel gets a class label, every instance gets a unique id, stuff and things both segmented.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This lesson covers semantic. The next lesson (Mask R-CNN) covers instance.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The U-Net shape</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph ENC[&quot;Encoder (contracting)&quot;]\n        E1[&quot;64&lt;br/&gt;H x W&quot;] --&gt; E2[&quot;128&lt;br/&gt;H/2 x W/2&quot;]\n        E2 --&gt; E3[&quot;256&lt;br/&gt;H/4 x W/4&quot;]\n        E3 --&gt; E4[&quot;512&lt;br/&gt;H/8 x W/8&quot;]\n    end\n    subgraph BOT[&quot;Bottleneck&quot;]\n        B1[&quot;1024&lt;br/&gt;H/16 x W/16&quot;]\n    end\n    subgraph DEC[&quot;Decoder (expanding)&quot;]\n        D4[&quot;512&lt;br/&gt;H/8 x W/8&quot;] --&gt; D3[&quot;256&lt;br/&gt;H/4 x W/4&quot;]\n        D3 --&gt; D2[&quot;128&lt;br/&gt;H/2 x W/2&quot;]\n        D2 --&gt; D1[&quot;64&lt;br/&gt;H x W&quot;]\n    end\n    E4 --&gt; B1 --&gt; D4\n    E1 -. skip .-&gt; D1\n    E2 -. skip .-&gt; D2\n    E3 -. skip .-&gt; D3\n    E4 -. skip .-&gt; D4\n    D1 --&gt; OUT[&quot;1x1 conv&lt;br/&gt;classes&quot;]\n\n    style ENC fill:#dbeafe,stroke:#2563eb\n    style BOT fill:#fef3c7,stroke:#d97706\n    style DEC fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        48,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The encoder halves spatial resolution four times and doubles channels. The decoder reverses: doubles spatial resolution four times and halves channels. The skip connections concatenate matching encoder features with decoder features at every resolution. The final 1x1 conv maps <code>64 -&gt; num_classes</code> at full resolution.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why skip connections are necessary: the decoder has seen only small feature maps by the time it tries to output pixel-level predictions. Without the skips it cannot localise edges accurately because that information was compressed away in the encoder. Skip connections hand it the high-resolution feature maps the encoder computed on the way down.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Transposed vs bilinear upsample</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The decoder has to expand spatial dimensions. Two options:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Transposed convolution</strong> (<code>nn.ConvTranspose2d</code>) — learnable upsample. Historical U-Net default. Can produce checkerboard artifacts if stride and kernel size do not divide evenly.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Bilinear upsample + 3x3 conv</strong> — smooth upsample followed by a conv. Fewer artifacts, fewer parameters, now the modern default.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both appear in the wild. For a first U-Net, bilinear is safer.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cross-entropy on a pixel grid</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For semantic segmentation with <math><mi>C</mi></math> classes, the model output is <code>(N, C, H, W)</code>. The target is <code>(N, H, W)</code> with integer class IDs. Cross-entropy is identical to the classification case, just applied at every spatial position:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Loss</mtext><mo>=</mo><munder><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>mean</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo separator=\"true\">,</mo><mi>h</mi><mo separator=\"true\">,</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></munder><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>logits</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>n</mi><mo separator=\"true\">,</mo><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><mo separator=\"true\">,</mo><mi>h</mi><mo separator=\"true\">,</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mtext>target</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>n</mi><mo separator=\"true\">,</mo><mi>h</mi><mo separator=\"true\">,</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        92,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>F.cross_entropy</code> in PyTorch handles this shape natively. No reshape needed.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Dice loss and why you need it</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-entropy treats every pixel equally. That is wrong when one class dominates the frame (medical imaging: 99% background, 1% tumour). The network can score 99% accuracy by predicting background everywhere and still be useless.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dice loss solves this by directly optimising the overlap between predicted and true mask:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>Dice</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mn>2</mn><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo>⋅</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mo movablelimits=\"false\" lspace=\"0em\" rspace=\"0em\">∑</mo><mi>p</mi><mo>+</mo><mo movablelimits=\"false\">∑</mo><mi>y</mi><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mtext>Dice</mtext><mtext>loss</mtext></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>1</mn><mo>−</mo><mtext>Dice</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        104,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <code>p</code> is the sigmoid/softmax probability map for a class and <code>y</code> is the binary ground-truth mask. The loss is zero only when the overlap is perfect. Because it is ratio-based, class imbalance is irrelevant.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, use the <strong>combined loss</strong>:</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><msub><mi>L</mi><mtext>cross_entropy</mtext></msub><mo>+</mo><mi>λ</mi><mo>⋅</mo><msub><mi>L</mi><mtext>dice</mtext></msub><mspace width=\"2em\"></mspace><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>λ</mi><mo>≈</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        115,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-entropy gives stable gradients early in training; Dice focuses the tail of training on actually matching the mask shape. This combination is the medical-imaging default and hard to beat on any class-imbalanced dataset.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation metrics</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pixel accuracy</strong> — percent of pixels predicted correctly. Cheap. Broken on imbalanced data for the same reason as accuracy in classification.</li></ul>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>IoU per class</strong> — intersection over union for each class's mask; average across classes = mIoU.</li></ul>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dice (F1 on pixels)</strong> — similar to IoU; <math><mrow><mtext>Dice</mtext><mo>=</mo><mn>2</mn><mo>⋅</mo><mtext>IoU</mtext><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mtext>IoU</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Medical imaging prefers Dice, driving community prefers IoU; they are monotonically related.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Boundary F1</strong> — measures how close predicted boundaries are to ground-truth boundaries, penalising even small shifts. Important for high-precision tasks like semiconductor inspection.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Report IoU per class, not just mIoU. Mean IoU hides a class at 15% when nine others are at 85%.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Input resolution trade-off</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>U-Net's encoder halves resolution four times, so the skip connections line up exactly only when the input is divisible by 16. Other sizes need padding or the resize in the up block (Step 2). Medical images are often 512x512 or 1024x1024. Autonomous-driving crops are 2048x1024. The memory cost of U-Net scales with <code>H * W * C_max</code>, and at 1024x1024 with 1024 bottleneck channels the forward pass already uses gigabytes of VRAM.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two standard workarounds:</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Tile the input — process 256x256 tiles with overlap and stitch.</li></ol>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Replace the bottleneck with dilated convolutions that keep spatial resolution higher but widen receptive field (the DeepLab family).</li></ol>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a first model, a 256x256 input with a 64-channel-base U-Net trains comfortably on 8 GB VRAM.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-07/p04-U052--segmentation-flood.webp\" width=\"1280\" height=\"800\" alt=\"segmentation-flood\" loading=\"lazy\"><figcaption>segmentation-flood</figcaption></figure>",
+      "lines": [
+        140,
+        142
+      ],
+      "asset": "book/assets/p04-07/p04-U052--segmentation-flood.webp"
+    }
+  ]
+}

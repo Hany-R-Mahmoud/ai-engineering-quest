@@ -1,0 +1,655 @@
+{
+  "id": "p00-U097",
+  "heading": "The Idioms You Need",
+  "header": "<p>Most code in this course uses the same small set of Python idioms. Learn that set here, before the math and model lessons depend on it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Dev Environment, Python Environments</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Each block in this section runs on its own. Save it to a file and run it with <code>python3</code>. The blocks need Python 3.11 or newer, the version that we installed in the dev environment lesson.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>1. Values, collections, and unpacking</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Python has four built-in collections. Learn when to use each one.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Type</th>\n<th>Example</th>\n<th>Ordered</th>\n<th>Can change</th>\n<th>Typical use in the course</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>list</code></td>\n<td><code>[0.5, 1.2]</code></td>\n<td>Yes</td>\n<td>Yes</td>\n<td>Samples, losses, weights</td>\n</tr>\n<tr>\n<td><code>tuple</code></td>\n<td><code>(32, 784)</code></td>\n<td>Yes</td>\n<td>No</td>\n<td>Shapes, fixed records, dict keys</td>\n</tr>\n<tr>\n<td><code>dict</code></td>\n<td><code>{&quot;lr&quot;: 0.01}</code></td>\n<td>Insertion order</td>\n<td>Yes</td>\n<td>Configs, vocabularies, JSON rows</td>\n</tr>\n<tr>\n<td><code>set</code></td>\n<td><code>{&quot;cat&quot;, &quot;dog&quot;}</code></td>\n<td>No</td>\n<td>Yes</td>\n<td>Unique tokens, overlap checks</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        97,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This block shows that assignment does not copy a list.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>weights = [0.5, -1.2, 3.0]\nalias = weights\nalias[0] = 99.0\nprint(weights)\n\nindependent = list(weights)\nindependent[1] = 0.0\nprint(weights, independent)\n\ngrid = [[0] * 3] * 2\ngrid[0][0] = 1\nprint(grid)\n\ngrid = [[0] * 3 for _ in range(2)]\ngrid[0][0] = 1\nprint(grid)\n</code></pre>",
+      "lines": [
+        106,
+        123
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[99.0, -1.2, 3.0]\n[99.0, -1.2, 3.0] [99.0, 0.0, 3.0]\n[[1, 0, 0], [1, 0, 0]]\n[[1, 0, 0], [0, 0, 0]]\n</code></pre>",
+      "lines": [
+        125,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The expression <code>[[0] * 3] * 2</code> makes an outer list with two references to one inner list. The comprehension makes a new inner list for each row. The math phase builds matrices from lists, so use the comprehension form.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Unpacking assigns the items of a sequence to several names in one line. A starred name collects the remaining items. An f-string puts the value of an expression into a string, with an optional format after a colon.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>shape = (32, 784)\nbatch_size, n_features = shape\nfirst, *middle, last = [1, 2, 3, 4, 5]\nx, y = 1.0, 3.0\nx, y = y, x\n\nconfig = {&quot;lr&quot;: 0.01, &quot;epochs&quot;: 5}\nconfig[&quot;seed&quot;] = 7\ntokens = [&quot;the&quot;, &quot;cat&quot;, &quot;sat&quot;, &quot;on&quot;, &quot;the&quot;, &quot;mat&quot;]\nvocab = set(tokens)\n\nprint(batch_size, n_features, first, middle, last, x, y)\nprint(config.get(&quot;momentum&quot;, 0.9), &quot;cat&quot; in vocab, len(vocab))\nprint(f&quot;lr={config['lr']:.0e} loss={0.123456:.3f} n={60_000:,} {batch_size=}&quot;)\n</code></pre>",
+      "lines": [
+        136,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>32 784 1 [2, 3, 4] 5 3.0 1.0\n0.9 True 5\nlr=1e-02 loss=0.123 n=60,000 batch_size=32\n</code></pre>",
+      "lines": [
+        153,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>dict.get</code> returns a default value when the key is missing. The <code>in</code> test on a set takes about the same time for any set size. The <code>{batch_size=}</code> form prints the name and the value, which helps when you debug.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A slice <code>a[start:stop:step]</code> includes <code>start</code> and excludes <code>stop</code>. Negative indexes count from the end. A slice of a list is a new list, so a slice of a large list copies all of its pointers.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>tokens = [&quot;&lt;s&gt;&quot;, &quot;the&quot;, &quot;cat&quot;, &quot;sat&quot;, &quot;on&quot;, &quot;the&quot;, &quot;mat&quot;, &quot;&lt;/s&gt;&quot;]\nprint(tokens[1:-1])\nprint(tokens[:3], tokens[-3:])\nprint(tokens[::2])\nprint(tokens[::-1][:2])\nwindows = [tokens[i:i + 3] for i in range(len(tokens) - 2)]\nprint(len(windows), windows[0])\n</code></pre>",
+      "lines": [
+        163,
+        171
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>['the', 'cat', 'sat', 'on', 'the', 'mat']\n['&lt;s&gt;', 'the', 'cat'] ['the', 'mat', '&lt;/s&gt;']\n['&lt;s&gt;', 'cat', 'on', 'mat']\n['&lt;/s&gt;', 'mat']\n6 ['&lt;s&gt;', 'the', 'cat']\n</code></pre>",
+      "lines": [
+        173,
+        179
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2. Comprehensions</h3>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A comprehension builds a list, dict, or set from an iterable in one expression. It reads like the math that it describes.</p>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>scores = [0.91, 0.42, 0.77, 0.15, 0.66]\nlabels = [1 if s &gt;= 0.5 else 0 for s in scores]\nhigh = [s for s in scores if s &gt; 0.6]\nsquares = {i: i * i for i in range(4)}\nlengths = {len(word) for word in [&quot;a&quot;, &quot;bb&quot;, &quot;cc&quot;, &quot;ddd&quot;]}\nsum_sq = sum(s * s for s in scores)\n\nmatrix = [[1, 2, 3], [4, 5, 6]]\ntransposed = [list(column) for column in zip(*matrix)]\nflat = [v for row in matrix for v in row]\n\nprint(labels, high, squares, lengths, round(sum_sq, 4))\nprint(transposed, flat)\n</code></pre>",
+      "lines": [
+        185,
+        199
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[1, 0, 1, 0, 1] [0.91, 0.77, 0.66] {0: 0, 1: 1, 2: 4, 3: 9} {1, 2, 3} 2.0555\n[[1, 4], [2, 5], [3, 6]] [1, 2, 3, 4, 5, 6]\n</code></pre>",
+      "lines": [
+        201,
+        204
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A trailing <code>if</code> keeps only some items. The expression before <code>for</code> can be a conditional expression, <code>a if condition else b</code>. Two <code>for</code> clauses run in the same order as two nested loops.</p>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Round brackets make a generator expression. In <code>sum(s * s for s in scores)</code>, <code>sum</code> reads one square at a time, and Python builds no list. In <code>zip(*matrix)</code>, the star passes each row as a separate argument, and <code>zip</code> pairs the items at each position.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>3. Functions, arguments, and closures</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A default value makes an argument optional. A keyword argument names the parameter at the call. A <code>*</code> by itself in the parameter list makes the next parameters keyword-only.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def clip(value, low=0.0, high=1.0):\n    return max(low, min(high, value))\n\n\ndef train(data, *, lr=0.01, epochs=3):\n    return f&quot;{len(data)} samples, lr={lr}, epochs={epochs}&quot;\n\n\ndef make_scaler(factor):\n    def scale(values):\n        return [v * factor for v in values]\n    return scale\n\n\nprint(clip(1.7), clip(-3.0, low=-1.0), clip(0.4, high=0.3))\nprint(train([1, 2, 3], lr=0.1))\nto_percent = make_scaler(100)\nprint(to_percent([0.25, 0.5]))\n</code></pre>",
+      "lines": [
+        214,
+        233
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1.0 -1.0 0.3\n3 samples, lr=0.1, epochs=3\n[25.0, 50.0]\n</code></pre>",
+      "lines": [
+        235,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With keyword-only arguments, a call such as <code>train(data, 0.1, 3)</code> raises <code>TypeError</code>. The caller must write <code>lr=0.1</code>, so two numbers cannot change places by accident.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The inner function <code>scale</code> uses <code>factor</code> from the function that created it. Python keeps <code>factor</code> for as long as <code>scale</code> exists. A function that keeps variables from its creator is a closure. The standardizer in Build It uses a closure to keep the training statistics.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A <code>lambda</code> is a one-expression function with no name. Course code uses it mostly as a <code>key=</code> function, which part 8 shows.</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Python evaluates a default value once, when it runs the <code>def</code> statement. Every call that uses the default gets the same object.</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def add_bad(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\n\ndef add_good(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket\n\n\nadd_bad(&quot;a&quot;)\nprint(add_bad(&quot;b&quot;))\nadd_good(&quot;a&quot;)\nprint(add_good(&quot;b&quot;))\n</code></pre>",
+      "lines": [
+        249,
+        266
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>['a', 'b']\n['b']\n</code></pre>",
+      "lines": [
+        268,
+        271
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use <code>None</code> as the default for a list, dict, or set. Create the new object inside the function.</p>",
+      "lines": [
+        273,
+        273
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>4. Classes and dataclasses</h3>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>@dataclass</code> decorator writes <code>__init__</code>, <code>__repr__</code>, and <code>__eq__</code> from the annotated fields. With <code>frozen=True</code>, the object cannot change after creation, and you can use it as a dict key or put it in a set.</p>",
+      "lines": [
+        277,
+        277
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from dataclasses import dataclass, field\n\n\n@dataclass(frozen=True)\nclass Example:\n    features: tuple[float, ...]\n    label: int\n\n\n@dataclass\nclass TrainConfig:\n    lr: float = 0.01\n    epochs: int = 5\n    hidden: list[int] = field(default_factory=lambda: [64, 32])\n\n    def describe(self):\n        return f&quot;lr={self.lr} epochs={self.epochs} hidden={self.hidden}&quot;\n\n\nex = Example((1.5, 2.0), 1)\nprint(ex)\nprint(ex == Example((1.5, 2.0), 1), len({ex, Example((1.5, 2.0), 1)}))\nprint(TrainConfig(epochs=10).describe())\ntry:\n    ex.label = 0\nexcept AttributeError as err:\n    print(type(err).__name__)\n</code></pre>",
+      "lines": [
+        279,
+        307
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Example(features=(1.5, 2.0), label=1)\nTrue 1\nlr=0.01 epochs=10 hidden=[64, 32]\nFrozenInstanceError\n</code></pre>",
+      "lines": [
+        309,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>field(default_factory=...)</code> gives each instance a new list. It solves the shared-default problem from part 3 inside a dataclass.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Special methods connect a class to Python syntax. <code>len(ds)</code> calls <code>__len__</code>, and <code>ds[2]</code> calls <code>__getitem__</code>.</p>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SquaresDataset:\n    def __init__(self, n):\n        self.n = n\n\n    def __len__(self):\n        return self.n\n\n    def __getitem__(self, index):\n        if not 0 &lt;= index &lt; self.n:\n            raise IndexError(index)\n        return index, index * index\n\n\nds = SquaresDataset(4)\nprint(len(ds), ds[2])\nprint(list(ds))\n</code></pre>",
+      "lines": [
+        320,
+        337
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>4 (2, 4)\n[(0, 0), (1, 1), (2, 4), (3, 9)]\n</code></pre>",
+      "lines": [
+        339,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>for</code> loop inside <code>list(ds)</code> works without an <code>__iter__</code> method. Python calls <code>__getitem__</code> with 0, 1, 2, and so on until it gets <code>IndexError</code>. PyTorch map-style datasets use the same two methods, <code>__len__</code> and <code>__getitem__</code>.</p>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>5. Iterators and generators</h3>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An iterable is any object that a <code>for</code> loop accepts. <code>iter()</code> gets an iterator from it, and <code>next()</code> asks the iterator for one item. When the iterator has no more items, it raises <code>StopIteration</code>. A <code>for</code> loop calls <code>next()</code> for you and stops at <code>StopIteration</code>.</p>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>numbers = [10, 20, 30]\nit = iter(numbers)\nprint(next(it), next(it), next(it))\ntry:\n    next(it)\nexcept StopIteration:\n    print(&quot;no more items&quot;)\n\n\ndef countdown(n):\n    while n &gt; 0:\n        yield n\n        n -= 1\n\n\ngen = countdown(3)\nprint(type(gen).__name__)\nprint(list(gen))\nprint(list(gen))\n</code></pre>",
+      "lines": [
+        350,
+        370
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>10 20 30\nno more items\ngenerator\n[3, 2, 1]\n[]\n</code></pre>",
+      "lines": [
+        372,
+        378
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A function with <code>yield</code> in its body is a generator function. A call to it runs none of its code and returns a generator object. Each <code>next()</code> runs the body to the next <code>yield</code> and pauses there. The second <code>list(gen)</code> is empty because the first one used up the generator.</p>",
+      "lines": [
+        380,
+        380
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A generator can read a file one line at a time.</p>",
+      "lines": [
+        382,
+        382
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import os\nimport tempfile\n\n\ndef read_rows(path):\n    with open(path, encoding=&quot;utf-8&quot;) as fh:\n        header = fh.readline().rstrip(&quot;\\n&quot;).split(&quot;,&quot;)\n        for line in fh:\n            yield dict(zip(header, line.rstrip(&quot;\\n&quot;).split(&quot;,&quot;)))\n\n\nwith tempfile.TemporaryDirectory() as tmp:\n    path = os.path.join(tmp, &quot;rows.csv&quot;)\n    with open(path, &quot;w&quot;, encoding=&quot;utf-8&quot;) as fh:\n        fh.write(&quot;x,label\\n&quot;)\n        fh.writelines(f&quot;{i * 0.5},{i % 2}\\n&quot; for i in range(5))\n    rows = read_rows(path)\n    print(next(rows))\n    print(sum(1 for _ in rows))\n</code></pre>",
+      "lines": [
+        384,
+        404
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>{'x': '0.0', 'label': '0'}\n4\n</code></pre>",
+      "lines": [
+        406,
+        409
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>read_rows</code> keeps one line of the file in memory at a time. It is the <code>read_rows</code> in the figure. It splits on commas to keep the example short. Real CSV files can contain commas inside quoted fields, so Build It uses the <code>csv</code> module.</p>",
+      "lines": [
+        411,
+        411
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sys\n\nas_list = [i * i for i in range(1_000_000)]\nas_generator = (i * i for i in range(1_000_000))\nprint(sys.getsizeof(as_list), sys.getsizeof(as_generator))\nprint(sum(as_list) == sum(as_generator))\n</code></pre>",
+      "lines": [
+        413,
+        420
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On 64-bit CPython, the list reports about 8 MB and the generator about 200 bytes. <code>sys.getsizeof</code> counts only the pointers of the list, and the integer objects use more memory. Build It measures the real peak with <code>tracemalloc</code>, which we used in the debugging and profiling lesson.</p>",
+      "lines": [
+        422,
+        422
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>6. Context managers and exceptions</h3>",
+      "lines": [
+        424,
+        424
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A <code>with</code> statement runs setup code, then its body, and then cleanup code. The cleanup runs even when the body raises an exception. The file object from <code>open()</code> is a context manager that closes the file.</p>",
+      "lines": [
+        426,
+        426
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In the debugging and profiling lesson, we wrote a <code>Timer</code> class with <code>__enter__</code> and <code>__exit__</code>. The <code>contextlib.contextmanager</code> decorator makes the same kind of object from a generator. The code before <code>yield</code> is the setup, and the <code>finally</code> block is the cleanup.</p>",
+      "lines": [
+        428,
+        428
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import time\nfrom contextlib import contextmanager\n\n\n@contextmanager\ndef timer(label):\n    start = time.perf_counter()\n    try:\n        yield\n    finally:\n        print(f&quot;{label}: {(time.perf_counter() - start) * 1000:.1f} ms&quot;)\n\n\ndef parse_label(text):\n    try:\n        return int(text)\n    except ValueError:\n        raise ValueError(f&quot;label must be an integer, got {text!r}&quot;) from None\n\n\nwith timer(&quot;sum of squares&quot;):\n    total = sum(i * i for i in range(200_000))\n\nprint(parse_label(&quot;3&quot;))\ntry:\n    parse_label(&quot;cat&quot;)\nexcept ValueError as err:\n    print(&quot;rejected:&quot;, err)\n</code></pre>",
+      "lines": [
+        430,
+        459
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>sum of squares: 9.4 ms\n3\nrejected: label must be an integer, got 'cat'\n</code></pre>",
+      "lines": [
+        461,
+        465
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The time on your machine will be different. Name the exact exception that you expect in the <code>except</code> clause, such as <code>ValueError</code> or <code>KeyError</code>. An <code>except:</code> clause with no exception type also handles <code>KeyboardInterrupt</code>, so Ctrl+C can fail to stop a loop that contains it. Raise an exception with a clear message when the input is wrong. Add <code>from None</code> when your message replaces the original traceback.</p>",
+      "lines": [
+        467,
+        467
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>7. Type hints, modules, and the main guard</h3>",
+      "lines": [
+        469,
+        469
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Type hints tell the reader what a function takes and returns. Python does not check them when the code runs. A type checker, such as mypy, reads them before the code runs.</p>",
+      "lines": [
+        471,
+        471
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from __future__ import annotations\n\nfrom collections.abc import Iterable, Sequence\n\n\ndef mean(values: Sequence[float]) -&gt; float:\n    if not values:\n        raise ValueError(&quot;mean() needs at least one value&quot;)\n    return sum(values) / len(values)\n\n\ndef count_tokens(docs: Iterable[str]) -&gt; int:\n    return sum(len(doc.split()) for doc in docs)\n\n\ndef main() -&gt; None:\n    print(mean([1.0, 2.0, 4.0]))\n    print(count_tokens([&quot;the cat sat&quot;, &quot;on the mat&quot;]))\n    print(mean.__annotations__)\n\n\nif __name__ == &quot;__main__&quot;:\n    main()\n</code></pre>",
+      "lines": [
+        473,
+        497
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>2.3333333333333335\n6\n{'values': 'Sequence[float]', 'return': 'float'}\n</code></pre>",
+      "lines": [
+        499,
+        503
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <code>from __future__ import annotations</code>, Python stores each hint as a string, as the last line shows. <code>Sequence</code> means any object with <code>len()</code> and indexes, such as a list or a tuple. <code>Iterable</code> means any object that a <code>for</code> loop accepts. Many course files import the same names from <code>typing</code>, which also works.</p>",
+      "lines": [
+        505,
+        505
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every <code>.py</code> file is a module. When you run a file with <code>python3 file.py</code>, Python sets its <code>__name__</code> to <code>&quot;__main__&quot;</code>. When another file imports it, <code>__name__</code> is the module name. The guard calls <code>main()</code> only in the first case. Because of the guard, the tests in <code>code/tests/</code> can import <code>main.py</code> without a start of the demo.</p>",
+      "lines": [
+        507,
+        507
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>8. Files, JSON, CSV, and sorting</h3>",
+      "lines": [
+        509,
+        509
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>pathlib.Path</code> joins paths with <code>/</code> and can read or write a whole file in one call. Always give <code>encoding=&quot;utf-8&quot;</code>, because the default encoding depends on the operating system.</p>",
+      "lines": [
+        511,
+        511
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import csv\nimport json\nimport tempfile\nfrom pathlib import Path\n\nrows = [\n    {&quot;text&quot;: &quot;great movie&quot;, &quot;label&quot;: 1, &quot;score&quot;: 0.93},\n    {&quot;text&quot;: &quot;boring plot&quot;, &quot;label&quot;: 0, &quot;score&quot;: 0.12},\n    {&quot;text&quot;: &quot;fine acting&quot;, &quot;label&quot;: 1, &quot;score&quot;: 0.58},\n]\n\nwith tempfile.TemporaryDirectory() as tmp:\n    json_path = Path(tmp) / &quot;reviews.json&quot;\n    json_path.write_text(json.dumps(rows, indent=2), encoding=&quot;utf-8&quot;)\n    from_json = json.loads(json_path.read_text(encoding=&quot;utf-8&quot;))\n\n    csv_path = Path(tmp) / &quot;reviews.csv&quot;\n    with csv_path.open(&quot;w&quot;, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as fh:\n        writer = csv.DictWriter(fh, fieldnames=[&quot;text&quot;, &quot;label&quot;, &quot;score&quot;])\n        writer.writeheader()\n        writer.writerows(rows)\n    with csv_path.open(newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as fh:\n        from_csv = list(csv.DictReader(fh))\n\nprint(from_json == rows)\nprint(from_csv[0])\n\nby_score = sorted(rows, key=lambda r: r[&quot;score&quot;], reverse=True)\nprint([r[&quot;text&quot;] for r in by_score])\nprint(max(rows, key=lambda r: r[&quot;score&quot;])[&quot;text&quot;])\nprint([r[&quot;text&quot;] for r in sorted(rows, key=lambda r: (-r[&quot;label&quot;], r[&quot;text&quot;]))])\n</code></pre>",
+      "lines": [
+        513,
+        545
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>True\n{'text': 'great movie', 'label': '1', 'score': '0.93'}\n['great movie', 'fine acting', 'boring plot']\ngreat movie\n['fine acting', 'great movie', 'boring plot']\n</code></pre>",
+      "lines": [
+        547,
+        553
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JSON keeps numbers as numbers. CSV gives every field back as a string, so you must convert each field. Open CSV files with <code>newline=&quot;&quot;</code>, as the <code>csv</code> documentation tells you to.</p>",
+      "lines": [
+        555,
+        555
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A <code>key=</code> function returns the value that Python compares for each item. <code>sorted</code>, <code>min</code>, and <code>max</code> all accept one. A tuple key sorts by the first value, and it uses the second value only for ties. The minus sign puts the larger label first. Python's sort is stable, so items with equal keys keep their original order.</p>",
+      "lines": [
+        557,
+        557
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>9. Counting, grouping, and iterator tools</h3>",
+      "lines": [
+        559,
+        559
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These two modules hold the data structures and iterator tools that plain lists and dicts do not give you.</p>",
+      "lines": [
+        561,
+        561
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from collections import Counter, defaultdict, deque\nfrom itertools import chain, islice, product\n\nlabels = [&quot;cat&quot;, &quot;dog&quot;, &quot;cat&quot;, &quot;bird&quot;, &quot;cat&quot;, &quot;dog&quot;]\ncounts = Counter(labels)\nprint(counts.most_common(2))\n\npositions = defaultdict(list)\nfor i, label in enumerate(labels):\n    positions[label].append(i)\nprint(dict(positions))\n\nrecent = deque(maxlen=3)\nfor loss in [2.0, 1.5, 1.2, 1.1, 0.9]:\n    recent.append(loss)\nprint(list(recent), round(sum(recent) / len(recent), 3))\n\nprint(list(product([0.1, 0.01], [16, 32])))\nprint(list(chain([1, 2], [3], [4, 5])))\nprint(list(islice(range(100), 5, 10)))\n</code></pre>",
+      "lines": [
+        563,
+        584
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[('cat', 3), ('dog', 2)]\n{'cat': [0, 2, 4], 'dog': [1, 5], 'bird': [3]}\n[1.2, 1.1, 0.9] 1.067\n[(0.1, 16), (0.1, 32), (0.01, 16), (0.01, 32)]\n[1, 2, 3, 4, 5]\n[5, 6, 7, 8, 9]\n</code></pre>",
+      "lines": [
+        586,
+        593
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>Counter</code> counts hashable items, such as labels or tokens. <code>defaultdict(list)</code> creates an empty list the first time that you use a new key, so a grouping loop needs no key check. <code>deque(maxlen=3)</code> removes the oldest item when you add a fourth, which gives a moving window over recent losses. <code>enumerate</code> gives each item with its index.</p>",
+      "lines": [
+        595,
+        595
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>product</code> gives every combination of its inputs, which is a hyperparameter grid. <code>chain</code> joins iterables end to end. <code>islice</code> takes a slice of any iterator, including a generator. The mini-batch generator in Build It uses <code>islice</code>.</p>",
+      "lines": [
+        597,
+        597
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>10. Why loops over numbers are slow</h3>",
+      "lines": [
+        599,
+        599
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>dis</code> module prints the bytecode instructions that the interpreter runs for a function.</p>",
+      "lines": [
+        601,
+        601
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import dis\n\n\ndef dot(a, b):\n    total = 0.0\n    for x, y in zip(a, b):\n        total += x * y\n    return total\n\n\ndis.dis(dot)\n</code></pre>",
+      "lines": [
+        603,
+        615
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The instructions from <code>FOR_ITER</code> to the jump back to it run once for each element. That is about ten instructions for each multiply and add. The exact instruction names change between Python versions.</p>",
+      "lines": [
+        617,
+        617
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A loop gets faster when fewer of its steps run as bytecode. Built-in functions such as <code>sum</code>, <code>map</code>, and <code>zip</code> are written in C. Build It measures this effect in pure Python, and Use It moves the whole loop into NumPy.</p>",
+      "lines": [
+        619,
+        619
+      ]
+    }
+  ]
+}

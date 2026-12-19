@@ -1,0 +1,280 @@
+{
+  "id": "p11-U130",
+  "heading": "The Concept",
+  "header": "<p>Every framework sells the same demo (research agent builds a report) and hides the same bug (state schema fights with the orchestration layer). Pick the framework whose abstractions match the shape of your problem; everything else is glue you write twice.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 16 (LangGraph)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-17/framework-matrix.svg\" width=\"760\" height=\"380\" alt=\"Agent framework matrix: core abstraction vs problem shape\" loading=\"lazy\"><figcaption>Agent framework matrix: core abstraction vs problem shape</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p11-17/framework-matrix.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four frameworks dominate the 2026 landscape. Their core abstractions are not the same.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Framework</th>\n<th>Core abstraction</th>\n<th>Best fit</th>\n<th>Worst fit</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>LangGraph</strong></td>\n<td><code>StateGraph</code> — typed state, nodes, conditional edges, checkpointer.</td>\n<td>Workflows with explicit state and human-in-the-loop interrupts; production agents needing time-travel debugging.</td>\n<td>Loose, role-driven brainstorming where the topology is unknown.</td>\n</tr>\n<tr>\n<td><strong>CrewAI</strong></td>\n<td><code>Crew</code> — roles (goal, backstory), tasks, process (sequential or hierarchical).</td>\n<td>Role-playing or persona-driven workflows with a short linear/hierarchical plan.</td>\n<td>Anything stateful beyond the crew's turn history; complex branching.</td>\n</tr>\n<tr>\n<td><strong>AutoGen</strong></td>\n<td><code>ConversableAgent</code> pair — two or more agents that speak in turns until an exit condition.</td>\n<td>Multi-agent <em>dialogue</em> (teacher-student, proposer-critic, actor-reviewer) where the thinking emerges from the chat.</td>\n<td>Deterministic workflows with a known DAG; anything needing durable state across restarts.</td>\n</tr>\n<tr>\n<td><strong>Agno</strong></td>\n<td><code>Agent</code> — a single LLM + tools + memory, composable into teams.</td>\n<td>Fast-to-build single agents and lightweight teams; strong multi-modality and built-in storage drivers.</td>\n<td>Deep, explicitly-branched graphs with custom reducers.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        24,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What &quot;abstraction&quot; actually means</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A framework's core abstraction is the thing you draw on the whiteboard when you pitch the architecture.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LangGraph</strong> → you draw a graph. Nodes are steps, edges are transitions, and the state object at every point is typed. The mental model is a state machine.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CrewAI</strong> → you draw an org chart. Each role has a job description and a manager routes tasks. The mental model is a small team of specialists.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AutoGen</strong> → you draw a Slack DM. Two agents message each other; a third joins if you need a moderator. The mental model is chat.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agno</strong> → you draw a single box with tools hanging off it. Put boxes next to each other for a team. The mental model is &quot;agent with batteries included.&quot;</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The state question</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>State is where most framework choices break down in production.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LangGraph.</strong> Typed state (<code>TypedDict</code> or Pydantic model), per-field reducers, first-class checkpointer (SQLite/Postgres/Redis). Resume, interrupt, and time-travel are free. <em>(See Phase 11 · 16.)</em></li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CrewAI.</strong> State flows as strings between tasks via the <code>context</code> field, or structured through <code>output_pydantic</code>. No durable per-crew store out of the box; you bolt on your own if the crew must survive a restart.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AutoGen.</strong> State is the chat history and any user-defined <code>context</code>. Conversation transcripts persist; arbitrary workflow state does not unless you write adapters.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agno.</strong> Built-in storage drivers (SQLite, Postgres, Mongo, Redis, DynamoDB) attached to an <code>Agent</code> via <code>storage=</code> — conversation sessions and user memories persist automatically. Not a full graph checkpointer; a session store.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The branching question</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every non-trivial agent branches. Who decides the branch matters.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LangGraph</strong> — you decide, via conditional edges. Routing is a Python function with named branches. Branches are first-class in the compiled graph; the checkpointer records which branch was taken.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CrewAI</strong> — the manager decides in hierarchical mode; in sequential mode you decide at build time. Routing is implicit in the task list; there is no first-class &quot;if&quot; outside the manager's prompt.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AutoGen</strong> — the agents decide via chat. Branching is emergent from who speaks next. <code>GroupChatManager</code> selects the next speaker; you can hand-write a <code>speaker_selection_method</code> but the default is LLM-driven.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agno</strong> — the agent decides by which tool to call next. Teams have a coordinator/router/collaborator mode; branching beyond that is the developer's responsibility.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The observability question</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LangGraph</strong> — OpenTelemetry via LangSmith or any OTel exporter. Every node transition is a trace span; checkpoints double as replayable traces. LangSmith is the first-party option; Langfuse/Phoenix also have adapters.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CrewAI</strong> — first-class OpenTelemetry since late-2025; integrations with Langfuse, Phoenix, Opik, AgentOps.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AutoGen</strong> — OpenTelemetry integration via <code>autogen-core</code>; AgentOps and Opik have connectors. Tracing granularity is per-agent-message, not per-node.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agno</strong> — built-in <code>monitoring=True</code> flag plus OpenTelemetry exporters; tight integration with Langfuse for session traces.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cost and latency</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All four frameworks add per-call overhead (framework logic, validation, serialization). Rough order of increasing overhead: Agno ≈ LangGraph &lt; CrewAI ≈ AutoGen. The difference is dominated by how much extra LLM routing the framework does. CrewAI's hierarchical manager spends tokens deciding who goes next; AutoGen's <code>GroupChatManager</code> likewise. LangGraph only spends tokens where you write <code>llm.invoke</code>. Agno's single-agent path is thin.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When cost per run matters, prefer explicit routing (LangGraph edges, AutoGen <code>speaker_selection_method</code>) over LLM-selected routing.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Interoperability</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LangGraph</strong> ↔ <strong>LangChain</strong> tools, retrievers, LLMs. First-class MCP adapter (tools imported as MCP servers).</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CrewAI</strong> ↔ tools inherit from <code>BaseTool</code>; LangChain tools, LlamaIndex tools, and MCP tools all adapt in. Crew-to-crew delegation via <code>allow_delegation=True</code>.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AutoGen</strong> → <code>FunctionTool</code> wraps any Python callable; MCP adapter available. Tight coupling to AG2 ecosystem for agent-to-agent patterns.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agno</strong> → <code>@tool</code> decorator or BaseTool subclass; MCP adapter; tools can be shared across agents and teams.</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    }
+  ]
+}

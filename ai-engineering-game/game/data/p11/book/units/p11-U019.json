@@ -1,0 +1,47 @@
+{
+  "id": "p11-U019",
+  "heading": "The Problem",
+  "header": "<p>Your LLM returns a string. Your application needs JSON. That gap has crashed more production systems than any model hallucination. Structured output is the bridge between natural language and typed data. Get it right and your LLM becomes a reliable API. Get it wrong and you're parsing free-text with regex at 3am.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-05 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>You ask an LLM: &quot;Extract the product name, price, and availability from this text.&quot; It responds:</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>The product is the Sony WH-1000XM5 headphones, which cost $348.00 and are currently in stock.\n</code></pre>",
+      "lines": [
+        22,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is a perfectly correct answer. It is also completely useless to your application. Your inventory system needs <code>{&quot;product&quot;: &quot;Sony WH-1000XM5&quot;, &quot;price&quot;: 348.00, &quot;in_stock&quot;: true}</code>. You need a JSON object with specific keys, specific types, and specific value constraints. You do not need a sentence.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The naive solution: add &quot;Respond in JSON&quot; to your prompt. This works 90% of the time. The other 10% the model wraps the JSON in markdown code fences, or adds a preamble like &quot;Here's the JSON:&quot;, or produces syntactically invalid JSON because it closed a bracket early. Your JSON parser crashes. Your pipeline breaks. You add try/except and a retry loop. The retry sometimes produces different data. Now you have a consistency problem on top of a parsing problem.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is not a prompt engineering problem. It is a decoding problem. The model generates tokens left to right. At each position, it picks the most likely next token from a vocabulary of 100K+ options. Most of those options would produce invalid JSON at any given position. If the model just emitted <code>{&quot;price&quot;:</code>, the next token must be a digit, a quote (for string), <code>null</code>, <code>true</code>, <code>false</code>, or a negative sign. Anything else produces invalid JSON. Without constraints, the model might pick a perfectly reasonable English word that is catastrophically wrong syntactically.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "p07-U034",
+  "heading": "Use It",
+  "header": "<p>Attention is the star. Everything else — residuals, normalization, feed-forward, cross-attention — is the scaffolding that lets you stack it deep.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention), Phase 7 · 04 (Positional Encoding)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The PyTorch/TF reference implementations: <code>nn.TransformerEncoderLayer</code>, <code>nn.TransformerDecoderLayer</code>. But most 2026 production code rolls its own block because:</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Flash Attention is called inside attention, not via <code>nn.MultiheadAttention</code>.</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>GQA / MLA are not in the stdlib reference.</li></ul>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>RoPE, RMSNorm, SwiGLU are not the PyTorch defaults.</li></ul>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>HF <code>transformers</code> has clean reference blocks you should read: <code>modeling_llama.py</code> is the canonical 2026 decoder-only block. It's ~500 lines and worth walking through once.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Encoder vs decoder vs encoder-decoder — when to pick:</strong></p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Need</th>\n<th>Pick</th>\n<th>Example</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Classification, embeddings, QA over text</td>\n<td>Encoder-only</td>\n<td>BERT, DeBERTa, ModernBERT</td>\n</tr>\n<tr>\n<td>Text generation, chat, code, reasoning</td>\n<td>Decoder-only</td>\n<td>GPT, Llama, Claude, Qwen</td>\n</tr>\n<tr>\n<td>Structured input → structured output (translation, summarization)</td>\n<td>Encoder-decoder</td>\n<td>T5, BART, Whisper</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        137,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decoder-only won language because it scales cleanest and handles both comprehension and generation. Encoder-decoder is still best when the input has a clear &quot;source sequence&quot; identity (translation, speech recognition, structured tasks).</p>",
+      "lines": [
+        143,
+        143
+      ]
+    }
+  ]
+}

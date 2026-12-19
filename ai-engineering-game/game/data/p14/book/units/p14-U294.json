@@ -1,0 +1,88 @@
+{
+  "id": "p14-U294",
+  "heading": "The Concept",
+  "header": "<p>Every session that starts cold pays a tax. The agent reads the same files, retries the same probes, and rediscovers the same paths. An init script pays the tax once and writes the answers into state.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench), Phase 14 · 34 (Repo Memory)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n  Start[Session Start] --&gt; Init[init_agent.py]\n  Init --&gt; Probes[probe runtime / deps / paths / env / tests]\n  Probes --&gt; Report[init_report.json]\n  Report --&gt; Decision{healthy?}\n  Decision -- yes --&gt; Agent[Agent Loop]\n  Decision -- no --&gt; Halt[fail loud, halt, surface to human]\n</code></pre>",
+      "lines": [
+        25,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What the init script probes</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Probe</th>\n<th>Why it matters</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Runtime versions</td>\n<td>Wrong Python or Node version means silent wrong-version bugs</td>\n</tr>\n<tr>\n<td>Dependency availability</td>\n<td>A missing package later costs ten times the cost of catching it now</td>\n</tr>\n<tr>\n<td>Test command</td>\n<td>The agent must know how to verify; if the command is missing the workbench is broken</td>\n</tr>\n<tr>\n<td>Repo paths</td>\n<td>Hard-coded paths drift; resolve them once and pin</td>\n</tr>\n<tr>\n<td>Environment variables</td>\n<td>Missing <code>OPENAI_API_KEY</code> is a failure surface, not a runtime mystery</td>\n</tr>\n<tr>\n<td>State + board freshness</td>\n<td>Stale state from a crashed session is a footgun</td>\n</tr>\n<tr>\n<td>Last-known-good commit</td>\n<td>Anchor for the handoff diff at the end of the session</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        37,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fail loud, fail fast, fail in one place</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A probe failure means halt and surface to the human. No &quot;the agent will figure it out.&quot; The whole point of init is to refuse to start when the workbench is broken.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Idempotent</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run it twice in a row. The second run should be a no-op except for a fresh timestamp. Idempotency is what lets you wire the script into CI, hooks, or a pre-task slash command.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Init versus startup rules</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rules (Phase 14 · 33) describe what must be true to act. Init is the script that establishes that those rules can be checked. Rules without init become &quot;be careful.&quot; Init without rules becomes a polished failure.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-35/p14-U294--wb-init-probes.webp\" width=\"1280\" height=\"800\" alt=\"wb-init-probes\" loading=\"lazy\"><figcaption>wb-init-probes</figcaption></figure>",
+      "lines": [
+        59,
+        61
+      ],
+      "asset": "book/assets/p14-35/p14-U294--wb-init-probes.webp"
+    }
+  ]
+}

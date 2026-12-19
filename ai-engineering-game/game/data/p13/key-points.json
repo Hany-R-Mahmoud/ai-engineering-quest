@@ -1,0 +1,5187 @@
+{
+  "v": 1,
+  "units": {
+    "p13-U001": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A model only produces tokens, so the tool interface is the contract that lets it request actions a host runs."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a learn lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 11 (LLM completion APIs)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 45 minutes."
+        }
+      ]
+    },
+    "p13-U002": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Explain why a text-only model cannot act on the world by itself."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Draw the four-step tool loop and name who owns each step."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Write a tool as a name, a description, a JSON Schema input and an executor."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Separate pure tools from side-effecting tools and say why it matters for safety."
+        }
+      ]
+    },
+    "p13-U003": {
+      "points": [
+        {
+          "lines": [
+            19,
+            19
+          ],
+          "text": "A model emits a distribution over the next token, so it can write a plausible answer but cannot call a weather API."
+        },
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "The host lists tools for the model, runs the call the model asks for, and feeds the result back."
+        },
+        {
+          "lines": [
+            23,
+            23
+          ],
+          "text": "Every provider converged on one shape, and MCP and A2A reuse the same primitive."
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": "The four-step loop is the invariant that the rest of Phase 13 elaborates."
+        }
+      ]
+    },
+    "p13-U004": {
+      "points": [
+        {
+          "lines": [
+            31,
+            47
+          ],
+          "text": "The host declares name, description and schema, keeping the executor; the model answers, calls tools with id/name/arguments, or refuses."
+        },
+        {
+          "lines": [
+            51,
+            57
+          ],
+          "text": "The host validates arguments, rejects, repairs or retries invalid ones, runs the executor, and appends the result as a tool message with matching id."
+        },
+        {
+          "lines": [
+            61,
+            64
+          ],
+          "text": "Pure tools are safe to call speculatively. Consequential tools change state and must be gated."
+        },
+        {
+          "lines": [
+            68,
+            78
+          ],
+          "text": "Single-turn function calling, MCP, A2A and browser agents all split describe, decide and execute the same four steps under different owners."
+        },
+        {
+          "lines": [
+            83,
+            91
+          ],
+          "text": "Native function calling beats asking for JSON in text, and a turn limit between 5 and 20 stops runaway loops."
+        },
+        {
+          "lines": [
+            95,
+            108
+          ],
+          "text": "Lessons 02 through 23 elaborate this four-step loop, which remains the invariant across tools, MCP, agent collaboration, observability, routing and packaging."
+        }
+      ]
+    },
+    "p13-U005": {
+      "points": [
+        {
+          "lines": [
+            111,
+            111
+          ],
+          "text": "The sample harness runs the loop with a fake decider while the executor and validator are real."
+        },
+        {
+          "lines": [
+            115,
+            115
+          ],
+          "text": "The registry holds four fields per tool, and only the first three go to the model."
+        },
+        {
+          "lines": [
+            116,
+            116
+          ],
+          "text": "The validator is a small stdlib JSON Schema subset covering types, required, enum and ranges."
+        },
+        {
+          "lines": [
+            117,
+            117
+          ],
+          "text": "The loop stops after five iterations, which is the circuit breaker production agents need."
+        }
+      ]
+    },
+    "p13-U006": {
+      "points": [
+        {
+          "lines": [
+            121,
+            121
+          ],
+          "text": "The lesson produces a skill file that reviews a draft tool definition."
+        },
+        {
+          "lines": [
+            121,
+            121
+          ],
+          "text": "The input is a name, a description, a schema and an executor outline."
+        },
+        {
+          "lines": [
+            121,
+            121
+          ],
+          "text": "It checks name stability, description completeness, schema correctness and an explicit pure or consequential label."
+        }
+      ]
+    },
+    "p13-U007": {
+      "points": [
+        {
+          "lines": [
+            152,
+            152
+          ],
+          "text": "OpenAI — Function calling guide: canonical reference for OpenAI-style tool declarations and call shapes."
+        },
+        {
+          "lines": [
+            153,
+            153
+          ],
+          "text": "Anthropic — Tool use overview: claude's `tool_use` / `tool_result` block format."
+        },
+        {
+          "lines": [
+            154,
+            154
+          ],
+          "text": "Google — Gemini function calling: `functionDeclarations` and parallel-call semantics in Gemini."
+        },
+        {
+          "lines": [
+            155,
+            155
+          ],
+          "text": "Model Context Protocol — Specification 2026-07-28: the current stateless, provider-agnostic generalization of the tool interface."
+        },
+        {
+          "lines": [
+            156,
+            156
+          ],
+          "text": "JSON Schema — 2020-12 release notes: the schema dialect every modern tool API speaks."
+        }
+      ]
+    },
+    "p13-U008": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "All three major providers share one tool-call loop and differ in field names, nesting and strictness."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 01 (the tool interface)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 75 minutes."
+        }
+      ]
+    },
+    "p13-U009": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "State how OpenAI, Anthropic and Gemini differ in declaration, call and result shapes."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Translate one tool declaration into all three formats and predict where strict mode differs."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Use tool_choice in each provider to force, forbid or auto-pick calls."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Know each provider's hard limits and the errors it raises when they are broken."
+        }
+      ]
+    },
+    "p13-U010": {
+      "points": [
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "OpenAI sends tool_calls whose arguments arrive as a JSON string you must parse."
+        },
+        {
+          "lines": [
+            23,
+            23
+          ],
+          "text": "Anthropic returns tool_use blocks with parsed input and takes results in a user tool_result block."
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": "Gemini nests declarations under functionDeclarations and, from Gemini 3, gives each call a unique id."
+        },
+        {
+          "lines": [
+            27,
+            27
+          ],
+          "text": "The loop is the same, but porting the plumbing between providers costs days."
+        },
+        {
+          "lines": [
+            29,
+            29
+          ],
+          "text": "The lesson builds a translator that unifies the three formats into one canonical declaration."
+        }
+      ]
+    },
+    "p13-U011": {
+      "points": [
+        {
+          "lines": [
+            35,
+            55
+          ],
+          "text": "Providers need a tool list, choice mode, a call, an id and a result. They differ in envelope, schema field and result block."
+        },
+        {
+          "lines": [
+            59,
+            61
+          ],
+          "text": "Limits differ: 128 tools on OpenAI and 64 on the others, and each has its own strict-mode rules."
+        },
+        {
+          "lines": [
+            67,
+            75
+          ],
+          "text": "Auto, required and none work everywhere, and each provider adds its own way to force or validate a call."
+        },
+        {
+          "lines": [
+            79,
+            87
+          ],
+          "text": "Parallel calls need ids to match results, and each provider streams partial arguments in its own wire format."
+        },
+        {
+          "lines": [
+            95,
+            98
+          ],
+          "text": "Invalid arguments look different per provider, and non-strict schemas are advisory, so validate on your side."
+        },
+        {
+          "lines": [
+            102,
+            115
+          ],
+          "text": "A canonical Tool object and three small translators keep provider shapes out of the rest of your code."
+        }
+      ]
+    },
+    "p13-U012": {
+      "points": [
+        {
+          "lines": [
+            123,
+            123
+          ],
+          "text": "The harness defines one Tool class with three translators and parses three response shapes into one call object."
+        },
+        {
+          "lines": [
+            127,
+            127
+          ],
+          "text": "The three declarations differ only in envelope and field names."
+        },
+        {
+          "lines": [
+            128,
+            128
+          ],
+          "text": "The three responses differ in where the call lives in the reply."
+        },
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "One canonical_call function extracts id, name and args from all three shapes."
+        }
+      ]
+    },
+    "p13-U013": {
+      "points": [
+        {
+          "lines": [
+            133,
+            133
+          ],
+          "text": "The lesson produces a skill that audits an integration for portability."
+        },
+        {
+          "lines": [
+            133,
+            133
+          ],
+          "text": "The audit lists which provider limits the code relies on."
+        },
+        {
+          "lines": [
+            133,
+            133
+          ],
+          "text": "It also names the fields to rename and what breaks when you port to each other provider."
+        }
+      ]
+    },
+    "p13-U014": {
+      "points": [
+        {
+          "lines": [
+            164,
+            164
+          ],
+          "text": "OpenAI — Function calling guide: canonical reference including strict mode and parallel calls."
+        },
+        {
+          "lines": [
+            165,
+            165
+          ],
+          "text": "Anthropic — Tool use overview: `tool_use` and `tool_result` block semantics."
+        },
+        {
+          "lines": [
+            166,
+            166
+          ],
+          "text": "Google — Gemini function calling: parallel calls, unique ids, and OpenAPI subset."
+        },
+        {
+          "lines": [
+            167,
+            167
+          ],
+          "text": "Vertex AI — Function calling reference: gemini's enterprise surface."
+        },
+        {
+          "lines": [
+            168,
+            168
+          ],
+          "text": "OpenAI — Structured outputs: strict-mode schema enforcement details."
+        }
+      ]
+    },
+    "p13-U015": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Parallel tool calls cut wall-clock time to the slowest single call, but they need careful id correlation."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 02 (function calling deep dive)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 75 minutes."
+        }
+      ]
+    },
+    "p13-U016": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Explain why parallel_tool_calls exists and when to turn it off."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Match streamed argument chunks to the right call id during a fan-out."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Rebuild partial arguments strings into complete JSON without parsing early."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Benchmark a three-city weather run sequentially and in parallel."
+        }
+      ]
+    },
+    "p13-U017": {
+      "points": [
+        {
+          "lines": [
+            19,
+            32
+          ],
+          "text": "Serial calls cost one model round trip and one executor wait each, about four times the ideal wall-clock time."
+        },
+        {
+          "lines": [
+            36,
+            43
+          ],
+          "text": "With parallel calls the model asks once and the host runs all executors at the same time. Cost is the maximum, not the sum."
+        },
+        {
+          "lines": [
+            43,
+            43
+          ],
+          "text": "Benchmarks on the three providers show a 60 to 70 percent wall-clock reduction on fan-out work."
+        },
+        {
+          "lines": [
+            45,
+            45
+          ],
+          "text": "The price is correlation: out-of-order results must carry the right id, and streamed arguments must be joined before running."
+        }
+      ]
+    },
+    "p13-U018": {
+      "points": [
+        {
+          "lines": [
+            51,
+            55
+          ],
+          "text": "Parallel is on by default for OpenAI and Anthropic. Turn it off for ordering dependencies, chained outputs or rate limits."
+        },
+        {
+          "lines": [
+            59,
+            63
+          ],
+          "text": "Each result must echo its call's id. Gemini 2 matched by name, which failed for same-name parallel calls."
+        },
+        {
+          "lines": [
+            67,
+            69
+          ],
+          "text": "Each executor runs on its own thread or task. Completion order is unpredictable, so the id is the identifier."
+        },
+        {
+          "lines": [
+            73,
+            83
+          ],
+          "text": "Streamed argument chunks from parallel calls interleave, so keep one accumulator per id and parse only at the provider's end-of-call signal."
+        },
+        {
+          "lines": [
+            85,
+            102
+          ],
+          "text": "Calls return out of order (fast, slow, median), but replies cite call ids and reply order does not matter."
+        },
+        {
+          "lines": [
+            105,
+            111
+          ],
+          "text": "Latencies of 400, 600 and 800 ms take 1800 ms in series, 800 ms in parallel; a call starts once its arguments are complete."
+        }
+      ]
+    },
+    "p13-U019": {
+      "points": [
+        {
+          "lines": [
+            119,
+            119
+          ],
+          "text": "The harness times three simulated calls in series and in parallel, then replays an interleaved argument stream through an accumulator."
+        },
+        {
+          "lines": [
+            123,
+            123
+          ],
+          "text": "The sequential timer reaches 1.8 seconds and the parallel timer 0.8 seconds."
+        },
+        {
+          "lines": [
+            124,
+            124
+          ],
+          "text": "The accumulator buffers chunks per id and parses a call only when its JSON is complete."
+        },
+        {
+          "lines": [
+            125,
+            125
+          ],
+          "text": "Each executor starts as soon as its own arguments finish, not after all streams end."
+        }
+      ]
+    },
+    "p13-U020": {
+      "points": [
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "The lesson produces a skill that audits a tool registry for parallel safety."
+        },
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "It separates tools that are safe to parallelize, tools with ordering dependencies and tools that would overwhelm rate limits."
+        },
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "It returns a revised registry with a parallel_safe flag on each tool."
+        }
+      ]
+    },
+    "p13-U021": {
+      "points": [
+        {
+          "lines": [
+            160,
+            160
+          ],
+          "text": "OpenAI — Parallel function calling: default behavior and the opt-out flag."
+        },
+        {
+          "lines": [
+            161,
+            161
+          ],
+          "text": "Anthropic — Parallel tool use: `disable_parallel_tool_use` and result batching."
+        },
+        {
+          "lines": [
+            162,
+            162
+          ],
+          "text": "Google — Gemini function calling parallel section: id-correlated parallel calls from Gemini 3."
+        },
+        {
+          "lines": [
+            163,
+            163
+          ],
+          "text": "OpenAI — Streaming responses with tools: chunked argument reassembly for OpenAI streams."
+        },
+        {
+          "lines": [
+            164,
+            164
+          ],
+          "text": "Anthropic — Streaming messages: `content_block_delta` with `input_json_delta`."
+        }
+      ]
+    },
+    "p13-U022": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Constrained decoding stops a model from emitting tokens that break the schema, replacing \"ask nicely for JSON\"."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 02 (function calling deep dive)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 75 minutes."
+        }
+      ]
+    },
+    "p13-U023": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Write a JSON Schema 2020-12 with enum, range, required and pattern constraints."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Explain why strict mode differs from validating after generation."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Tell apart a parse error, a schema violation and a refusal."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Ship an extraction pipeline with typed repair and typed refusal handling."
+        }
+      ]
+    },
+    "p13-U024": {
+      "points": [
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "Prompting for JSON works 85 to 95 percent of the time and fails in six named ways."
+        },
+        {
+          "lines": [
+            23,
+            23
+          ],
+          "text": "Validating after generation is reliable but pays for every retry."
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": "Constrained decoding masks invalid tokens, so output parses and validates, and failure becomes a refusal."
+        },
+        {
+          "lines": [
+            29,
+            33
+          ],
+          "text": "OpenAI, Anthropic, Gemini, Pydantic AI and Zod each expose some form of schema enforcement."
+        },
+        {
+          "lines": [
+            35,
+            35
+          ],
+          "text": "The common thread is to declare the schema once and enforce it end to end."
+        }
+      ]
+    },
+    "p13-U025": {
+      "points": [
+        {
+          "lines": [
+            43,
+            51
+          ],
+          "text": "Common constructs are type, properties, required, enum, limits, items and additionalProperties; OpenAI strict mode requires every property in required and additionalProperties false."
+        },
+        {
+          "lines": [
+            55,
+            68
+          ],
+          "text": "Pydantic and Zod generate schemas from typed models and return typed objects from the model's output."
+        },
+        {
+          "lines": [
+            72,
+            72
+          ],
+          "text": "Strict mode cannot force an answer, so a refusal field is a first-class outcome and a safety signal."
+        },
+        {
+          "lines": [
+            78,
+            80
+          ],
+          "text": "Open-weights decoding uses grammar automata, logit masking with a streaming parser, or a verifier with a draft model."
+        },
+        {
+          "lines": [
+            86,
+            98
+          ],
+          "text": "Parse error and schema violation cannot occur under strict mode. Outside it, retry with the error, at most three times."
+        },
+        {
+          "lines": [
+            100,
+            107
+          ],
+          "text": "Constrained decoding works on small models: a 3B open model with grammar enforcement beats a 70B model with raw prompting."
+        }
+      ]
+    },
+    "p13-U026": {
+      "points": [
+        {
+          "lines": [
+            110,
+            110
+          ],
+          "text": "The harness ships a stdlib validator and runs a fake output through parse error, violation and refusal paths."
+        },
+        {
+          "lines": [
+            114,
+            114
+          ],
+          "text": "The validator returns typed errors with a path and message, which is what the retry prompt needs."
+        },
+        {
+          "lines": [
+            115,
+            115
+          ],
+          "text": "The refusal branch does not retry. It logs and returns a typed refusal."
+        },
+        {
+          "lines": [
+            116,
+            116
+          ],
+          "text": "The additionalProperties check fires on an adversarial input, showing why strict mode blocks invented fields."
+        }
+      ]
+    },
+    "p13-U027": {
+      "points": [
+        {
+          "lines": [
+            120,
+            120
+          ],
+          "text": "The lesson produces a skill that designs a schema for a free-text extraction target."
+        },
+        {
+          "lines": [
+            120,
+            120
+          ],
+          "text": "The output is a strict-compatible JSON Schema and a Pydantic model that mirrors it."
+        },
+        {
+          "lines": [
+            120,
+            120
+          ],
+          "text": "Typed refusal and retry handling come stubbed in."
+        }
+      ]
+    },
+    "p13-U028": {
+      "points": [
+        {
+          "lines": [
+            151,
+            151
+          ],
+          "text": "OpenAI — Structured outputs: strict mode, refusals, and schema requirements."
+        },
+        {
+          "lines": [
+            152,
+            152
+          ],
+          "text": "OpenAI — Introducing structured outputs: august 2024 launch post explaining the decoding guarantee."
+        },
+        {
+          "lines": [
+            153,
+            153
+          ],
+          "text": "Pydantic AI — Output: typed output_type bindings that serialize to each provider."
+        },
+        {
+          "lines": [
+            154,
+            154
+          ],
+          "text": "JSON Schema — 2020-12 release notes: the canonical spec."
+        },
+        {
+          "lines": [
+            155,
+            155
+          ],
+          "text": "Microsoft — Structured outputs in Azure OpenAI: enterprise deployment notes and strict-mode caveats."
+        }
+      ]
+    },
+    "p13-U029": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Tool names, descriptions and parameter shapes can swing selection accuracy by 10 to 20 percentage points."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a learn lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 01 (the tool interface), Phase 13 · 04 (structured output)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 45 minutes."
+        }
+      ]
+    },
+    "p13-U030": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Write a description in the \"Use when X. Do not use for Y.\" pattern under 1024 characters."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Name tools so they are stable, snake_case and unambiguous across a large registry."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Choose between atomic tools and one monolithic tool for a task surface."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Run a tool-schema linter on a registry and fix what it finds."
+        }
+      ]
+    },
+    "p13-U031": {
+      "points": [
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "The model picks the wrong tool when two descriptions both say \"look up people\"."
+        },
+        {
+          "lines": [
+            23,
+            23
+          ],
+          "text": "The model picks no tool when its description does not map to the user's words, and it invents an answer."
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": "Rewriting descriptions alone moved selection accuracy from 62 to 89 percent on a 50-tool registry."
+        },
+        {
+          "lines": [
+            27,
+            27
+          ],
+          "text": "Name and description quality is the cheapest lever you have."
+        }
+      ]
+    },
+    "p13-U032": {
+      "points": [
+        {
+          "lines": [
+            33,
+            38
+          ],
+          "text": "Names are snake_case, verb-noun, tense-free and stable, with namespace prefixes in big registries and no arguments inside."
+        },
+        {
+          "lines": [
+            45,
+            59
+          ],
+          "text": "A description says when to use the tool and when not to, stays under 1024 characters, and includes format hints."
+        },
+        {
+          "lines": [
+            69,
+            82
+          ],
+          "text": "A monolithic action-string tool selects 15 to 30 percent worse. Split a tool whose action has more than three values."
+        },
+        {
+          "lines": [
+            86,
+            90
+          ],
+          "text": "Enum closed sets, mark required carefully, add patterns to ids, avoid any-type fields and describe every field."
+        },
+        {
+          "lines": [
+            98,
+            110
+          ],
+          "text": "Write errors that tell the model what to do next. Never rename a stable tool or change argument types; add a new name."
+        },
+        {
+          "lines": [
+            114,
+            122
+          ],
+          "text": "Descriptions enter the model's context verbatim, so lint for injection keywords. Three open benchmarks measure selection and safety."
+        }
+      ]
+    },
+    "p13-U033": {
+      "points": [
+        {
+          "lines": [
+            130,
+            130
+          ],
+          "text": "The sample linter audits a tool registry against the rules above."
+        },
+        {
+          "lines": [
+            132,
+            133
+          ],
+          "text": "It flags bad names, arguments inside names, and descriptions that are too short, too long or lack a \"do not use\" sentence."
+        },
+        {
+          "lines": [
+            134,
+            135
+          ],
+          "text": "It also flags untyped fields, missing required lists, injection-style wording and monolithic action designs."
+        },
+        {
+          "lines": [
+            137,
+            137
+          ],
+          "text": "A good registry passes and a bad registry fails every rule."
+        }
+      ]
+    },
+    "p13-U034": {
+      "points": [
+        {
+          "lines": [
+            141,
+            141
+          ],
+          "text": "The lesson produces a skill that audits any tool registry against the design rules."
+        },
+        {
+          "lines": [
+            141,
+            141
+          ],
+          "text": "It returns a fix list with severities and suggested rewrites."
+        },
+        {
+          "lines": [
+            141,
+            141
+          ],
+          "text": "It can run in CI."
+        }
+      ]
+    },
+    "p13-U035": {
+      "points": [
+        {
+          "lines": [
+            172,
+            172
+          ],
+          "text": "Composio — How to build tools for AI agents: field guide: naming, descriptions, and measured accuracy lifts."
+        },
+        {
+          "lines": [
+            173,
+            173
+          ],
+          "text": "OneUptime — Tool schemas for agents: parameter design patterns from production."
+        },
+        {
+          "lines": [
+            174,
+            174
+          ],
+          "text": "Databricks — Agent system design patterns: registry-level design with measurable benchmarks."
+        },
+        {
+          "lines": [
+            175,
+            175
+          ],
+          "text": "Anthropic — Building agents with the Claude Agent SDK: description patterns for Claude-based agents."
+        },
+        {
+          "lines": [
+            176,
+            176
+          ],
+          "text": "OpenAI — Function calling best practices: description length, strict-mode requirements, atomic-tool guidance."
+        }
+      ]
+    },
+    "p13-U036": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Modern MCP has no handshake and no protocol session, so each request carries what is needed to understand it."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a learn lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13, Lessons 01 through 05."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 55 minutes."
+        }
+      ]
+    },
+    "p13-U037": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Tell MCP's server primitives from its client-side features."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Build valid JSON-RPC 2.0 requests and responses for MCP 2026-07-28."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Attach protocol version, client capabilities and client identity to every request."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Use server/discover and handle UnsupportedProtocolVersionError without a handshake."
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": "Trace one independent request from validation to a complete result."
+        }
+      ]
+    },
+    "p13-U038": {
+      "points": [
+        {
+          "lines": [
+            20,
+            20
+          ],
+          "text": "Two clients with different capabilities can reach one server process back to back, so remembered state risks wrong permissions."
+        },
+        {
+          "lines": [
+            22,
+            22
+          ],
+          "text": "The 2026-07-28 core is stateless, and a server decides from the current request, not from connection history."
+        },
+        {
+          "lines": [
+            24,
+            29
+          ],
+          "text": "The old order was connection, handshake, operations. The modern order is a request, validation, handling and a typed result."
+        },
+        {
+          "lines": [
+            31,
+            31
+          ],
+          "text": "The next request repeats the same process from scratch."
+        }
+      ]
+    },
+    "p13-U039": {
+      "points": [
+        {
+          "lines": [
+            39,
+            43
+          ],
+          "text": "Servers expose tools, resources and prompts. Roots, sampling and logging are deprecated, and a modern server never starts a request."
+        },
+        {
+          "lines": [
+            49,
+            79
+          ],
+          "text": "Requests, responses and notifications are JSON-RPC envelopes. Each request carries version and capabilities in params _meta, and the id is not a session."
+        },
+        {
+          "lines": [
+            83,
+            104
+          ],
+          "text": "Every success includes resultType, usually complete. Cacheable results add ttlMs and cacheScope, with deterministic list order."
+        },
+        {
+          "lines": [
+            108,
+            127
+          ],
+          "text": "server/discover returns versions, capabilities and identity, but it is not a gate. An unsupported version gets -32022."
+        },
+        {
+          "lines": [
+            133,
+            145
+          ],
+          "text": "A request is parsed, checked for _meta, compared with headers, version-checked, authorized, answered and then forgotten."
+        },
+        {
+          "lines": [
+            149,
+            155
+          ],
+          "text": "Legacy eras use initialize and connection state, so keep a modern core beside an isolated legacy adapter."
+        }
+      ]
+    },
+    "p13-U040": {
+      "points": [
+        {
+          "lines": [
+            163,
+            163
+          ],
+          "text": "The harness builds, validates, traces and dispatches modern messages without a framework."
+        },
+        {
+          "lines": [
+            173,
+            173
+          ],
+          "text": "Every request repeats its _meta fields."
+        },
+        {
+          "lines": [
+            174,
+            174
+          ],
+          "text": "Every success is resultType complete and carries server identity."
+        },
+        {
+          "lines": [
+            175,
+            175
+          ],
+          "text": "List results are deterministically ordered and carry cache hints."
+        }
+      ]
+    },
+    "p13-U041": {
+      "points": [
+        {
+          "lines": [
+            179,
+            179
+          ],
+          "text": "The lesson ships a request tracer whose file name still says handshake."
+        },
+        {
+          "lines": [
+            179,
+            179
+          ],
+          "text": "It audits each message on its own."
+        },
+        {
+          "lines": [
+            179,
+            179
+          ],
+          "text": "It labels legacy handshake traffic only when that traffic is present."
+        }
+      ]
+    },
+    "p13-U042": {
+      "points": [
+        {
+          "lines": [
+            204,
+            204
+          ],
+          "text": "MCP Architecture: further reference."
+        },
+        {
+          "lines": [
+            205,
+            205
+          ],
+          "text": "MCP Base Protocol: further reference."
+        },
+        {
+          "lines": [
+            206,
+            206
+          ],
+          "text": "MCP Server Discovery: further reference."
+        },
+        {
+          "lines": [
+            207,
+            207
+          ],
+          "text": "MCP 2026-07-28 Changelog: further reference."
+        }
+      ]
+    },
+    "p13-U043": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A modern MCP server validates metadata on every request, runs one handler and returns one typed result."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13, Lesson 06."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 85 minutes."
+        }
+      ]
+    },
+    "p13-U044": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Implement the mandatory server/discover method for MCP 2026-07-28."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Validate protocol version and client capabilities on every request."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Expose tools, resources and prompts with deterministic list order."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Return resultType, server identity and cache hints on the right results."
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": "Serve the same stateless contract over newline-delimited stdio in Python and TypeScript."
+        }
+      ]
+    },
+    "p13-U045": {
+      "points": [
+        {
+          "lines": [
+            20,
+            20
+          ],
+          "text": "A server that stores client capabilities is easy to build, and stale declarations can leak behavior across authorization boundaries."
+        },
+        {
+          "lines": [
+            22,
+            22
+          ],
+          "text": "The 2026-07-28 core makes requests self-describing, so apps may keep durable state but not hidden protocol state."
+        },
+        {
+          "lines": [
+            24,
+            24
+          ],
+          "text": "The lesson builds a notes server twice, using only standard libraries for the protocol core."
+        }
+      ]
+    },
+    "p13-U046": {
+      "points": [
+        {
+          "lines": [
+            31,
+            47
+          ],
+          "text": "The dispatch loop reads one line, validates, routes and writes one line. Stdout carries only protocol messages, framed by newlines."
+        },
+        {
+          "lines": [
+            51,
+            70
+          ],
+          "text": "Each request needs a version and client capabilities. Bad versions get -32022, missing metadata gets -32602, and nothing is filled from earlier calls."
+        },
+        {
+          "lines": [
+            74,
+            96
+          ],
+          "text": "server/discover reports versions, capabilities and identity, but clients may call tools/list without it."
+        },
+        {
+          "lines": [
+            100,
+            123
+          ],
+          "text": "Lists are deterministic and cacheable, tool failures use isError, and annotations are hints the server must back with real authorization."
+        },
+        {
+          "lines": [
+            127,
+            138
+          ],
+          "text": "One wrapper adds resultType complete and server identity to every success, and cacheable results also get ttlMs and cacheScope."
+        },
+        {
+          "lines": [
+            142,
+            150
+          ],
+          "text": "A modern server never sends its own request. It returns input_required, and the legacy handshake lives on a separate branch."
+        }
+      ]
+    },
+    "p13-U047": {
+      "points": [
+        {
+          "lines": [
+            158,
+            158
+          ],
+          "text": "The Python server has a finite demo mode and unit tests."
+        },
+        {
+          "lines": [
+            166,
+            166
+          ],
+          "text": "The TypeScript port runs with a TypeScript runner."
+        },
+        {
+          "lines": [
+            172,
+            172
+          ],
+          "text": "The demo discovers, lists each primitive, calls tools and shows an unsupported-version error."
+        }
+      ]
+    },
+    "p13-U048": {
+      "points": [
+        {
+          "lines": [
+            176,
+            176
+          ],
+          "text": "The lesson ships a skill that scaffolds a modern server plan."
+        },
+        {
+          "lines": [
+            176,
+            176
+          ],
+          "text": "The plan has a discovery contract, per-request validation and deterministic cacheable lists."
+        },
+        {
+          "lines": [
+            176,
+            176
+          ],
+          "text": "It also covers an optional isolated legacy adapter."
+        }
+      ]
+    },
+    "p13-U049": {
+      "points": [
+        {
+          "lines": [
+            201,
+            201
+          ],
+          "text": "MCP Specification 2026-07-28: further reference."
+        },
+        {
+          "lines": [
+            202,
+            202
+          ],
+          "text": "MCP Server Discovery: further reference."
+        },
+        {
+          "lines": [
+            203,
+            203
+          ],
+          "text": "MCP Tools: further reference."
+        },
+        {
+          "lines": [
+            204,
+            204
+          ],
+          "text": "MCP Resources: further reference."
+        },
+        {
+          "lines": [
+            205,
+            205
+          ],
+          "text": "MCP Prompts: further reference."
+        },
+        {
+          "lines": [
+            206,
+            206
+          ],
+          "text": "MCP stdio Transport: further reference."
+        }
+      ]
+    },
+    "p13-U050": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A modern client repeats its contract on every request, and its hard choice is telling a truly old server from a correctable error."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13, Lesson 07."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 85 minutes."
+        }
+      ]
+    },
+    "p13-U051": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Build every 2026-07-28 request with current metadata."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Probe stdio servers with server/discover and pick a mutually supported version."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Allow a bounded legacy probe only for explicitly allowlisted peers."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Accept the legacy era only after a valid positive initialize result for a supported revision."
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": "Merge deterministic tool lists without silently overwriting collisions."
+        },
+        {
+          "lines": [
+            17,
+            17
+          ],
+          "text": "Route each call to the peer that owns the tool without inventing protocol sessions."
+        }
+      ]
+    },
+    "p13-U052": {
+      "points": [
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "An agent host talks to several servers, so it must discover each, merge tool catalogs, route calls and recover from failures."
+        },
+        {
+          "lines": [
+            23,
+            28
+          ],
+          "text": "At startup a client may meet a modern server, a modern error, a legacy server or a legacy server that stays silent."
+        },
+        {
+          "lines": [
+            30,
+            30
+          ],
+          "text": "A timeout, a close or an error can come from a legacy server, an overloaded one or a dead one, so they are ambiguous."
+        }
+      ]
+    },
+    "p13-U053": {
+      "points": [
+        {
+          "lines": [
+            36,
+            66
+          ],
+          "text": "The client keeps one peer record per server as bookkeeping, not a session. Every modern request is built from scratch and inspected serialized."
+        },
+        {
+          "lines": [
+            70,
+            72
+          ],
+          "text": "Discovery picks the highest shared version. On stdio it is sent first because a legacy server may answer tools/list before initialize."
+        },
+        {
+          "lines": [
+            76,
+            90
+          ],
+          "text": "A discover result or a recognized modern error means modern. An ambiguous signal fails closed, and -32601 is not proof of a legacy server."
+        },
+        {
+          "lines": [
+            94,
+            124
+          ],
+          "text": "The allowlist only permits one probe. A legacy era is chosen only after a valid, correlated and supported initialize result."
+        },
+        {
+          "lines": [
+            128,
+            142
+          ],
+          "text": "Tool lists are cached by ttlMs and cacheScope, sorted before merging, and name collisions are prefixed or rejected, never overwritten."
+        },
+        {
+          "lines": [
+            146,
+            168
+          ],
+          "text": "Routing looks up the owning peer and uses a new request id. Changes arrive on subscriptions/listen, and server input uses input_required."
+        }
+      ]
+    },
+    "p13-U054": {
+      "points": [
+        {
+          "lines": [
+            176,
+            176
+          ],
+          "text": "The sample client uses in-process peers: two modern ones and one allowlisted legacy peer."
+        },
+        {
+          "lines": [
+            187,
+            189
+          ],
+          "text": "Tests show requests repeat metadata, -32022 retries discovery, and a recognized modern error never downgrades."
+        },
+        {
+          "lines": [
+            190,
+            191
+          ],
+          "text": "Ambiguous signals do not trigger initialize without an allowlist, and a legacy era needs a valid supported initialize result."
+        },
+        {
+          "lines": [
+            192,
+            193
+          ],
+          "text": "Malformed legacy results leave the peer unavailable, and a chosen era is cached for the transport's lifetime."
+        }
+      ]
+    },
+    "p13-U055": {
+      "points": [
+        {
+          "lines": [
+            197,
+            197
+          ],
+          "text": "The lesson ships a skill that scaffolds a client harness."
+        },
+        {
+          "lines": [
+            197,
+            197
+          ],
+          "text": "It covers request stamping, stdio era negotiation, deterministic namespace merge and routing."
+        },
+        {
+          "lines": [
+            197,
+            197
+          ],
+          "text": "Its legacy branch fails closed."
+        }
+      ]
+    },
+    "p13-U056": {
+      "points": [
+        {
+          "lines": [
+            224,
+            224
+          ],
+          "text": "MCP Specification 2026-07-28: further reference."
+        },
+        {
+          "lines": [
+            225,
+            225
+          ],
+          "text": "MCP Server Discovery: further reference."
+        },
+        {
+          "lines": [
+            226,
+            226
+          ],
+          "text": "MCP stdio Transport: further reference."
+        },
+        {
+          "lines": [
+            227,
+            227
+          ],
+          "text": "MCP Versioning: further reference."
+        },
+        {
+          "lines": [
+            228,
+            228
+          ],
+          "text": "MCP Tools: further reference."
+        }
+      ]
+    },
+    "p13-U057": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A transport carries MCP messages and does not supply missing protocol state, in stdio or in Streamable HTTP."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a learn lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13, Lessons 07 and 08."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 65 minutes."
+        }
+      ]
+    },
+    "p13-U058": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Choose stdio for local child processes and Streamable HTTP for network services."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Implement the modern single-endpoint, POST-only Streamable HTTP contract."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Mirror MCP version, method and name headers and check them against the JSON-RPC body."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Deliver request-scoped SSE and long-lived subscriptions/listen streams correctly."
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": "Migrate session-based and legacy HTTP+SSE deployments without calling legacy behavior modern."
+        }
+      ]
+    },
+    "p13-U059": {
+      "points": [
+        {
+          "lines": [
+            20,
+            20
+          ],
+          "text": "Earlier revisions mixed negotiation with sessions: Mcp-Session-Id, a standalone GET stream, DELETE and Last-Event-ID resumption."
+        },
+        {
+          "lines": [
+            22,
+            22
+          ],
+          "text": "The 2026-07-28 revision removes those, so any healthy worker can serve a request that carries its own version and capabilities."
+        },
+        {
+          "lines": [
+            24,
+            24
+          ],
+          "text": "A server that teaches the 2025 transport as current teaches the wrong failure and security model."
+        }
+      ]
+    },
+    "p13-U060": {
+      "points": [
+        {
+          "lines": [
+            32,
+            38
+          ],
+          "text": "Stdio carries one JSON-RPC message per line, with diagnostics on stderr. A crashed process loses its in-flight requests."
+        },
+        {
+          "lines": [
+            42,
+            68
+          ],
+          "text": "Modern HTTP has one POST-only endpoint that replies with JSON or an event stream. GET and DELETE return 405 and session headers are ignored."
+        },
+        {
+          "lines": [
+            72,
+            106
+          ],
+          "text": "Servers check Origin exactly, and mirrored version, method and name headers must match the body, or the reply is -32020 or -32022."
+        },
+        {
+          "lines": [
+            110,
+            152
+          ],
+          "text": "A long call may use request-scoped SSE. Change events use subscriptions/listen, and a dropped stream means a new listen request."
+        },
+        {
+          "lines": [
+            156,
+            170
+          ],
+          "text": "State lives behind an explicit server-minted handle in a shared store, never in one replica's memory."
+        },
+        {
+          "lines": [
+            174,
+            179
+          ],
+          "text": "A dual-era client tries a modern POST first and downgrades only when the reply is not a recognized modern error."
+        }
+      ]
+    },
+    "p13-U061": {
+      "points": [
+        {
+          "lines": [
+            187,
+            187
+          ],
+          "text": "The sample server is a finite modern Streamable HTTP server built on the Python standard library."
+        },
+        {
+          "lines": [
+            196,
+            202
+          ],
+          "text": "The probe checks Origin rejection, discovery without a session id, ignored legacy headers and the -32020 and -32022 errors."
+        },
+        {
+          "lines": [
+            203,
+            205
+          ],
+          "text": "It also checks the 202 reply to a notification, 405 for GET and DELETE, and subscription ids on a listen stream."
+        }
+      ]
+    },
+    "p13-U062": {
+      "points": [
+        {
+          "lines": [
+            209,
+            209
+          ],
+          "text": "The lesson ships a skill that migrates a transport to the modern contract."
+        },
+        {
+          "lines": [
+            209,
+            209
+          ],
+          "text": "It removes sessions and adds header-body validation."
+        },
+        {
+          "lines": [
+            209,
+            209
+          ],
+          "text": "It replaces standalone GET with subscriptions/listen and keeps any legacy bridge separate."
+        }
+      ]
+    },
+    "p13-U063": {
+      "points": [
+        {
+          "lines": [
+            234,
+            234
+          ],
+          "text": "MCP Transport Overview: further reference."
+        },
+        {
+          "lines": [
+            235,
+            235
+          ],
+          "text": "MCP stdio Transport: further reference."
+        },
+        {
+          "lines": [
+            236,
+            236
+          ],
+          "text": "MCP Streamable HTTP: further reference."
+        },
+        {
+          "lines": [
+            237,
+            237
+          ],
+          "text": "MCP Subscriptions: further reference."
+        },
+        {
+          "lines": [
+            238,
+            238
+          ],
+          "text": "MCP 2026-07-28 Changelog: further reference."
+        }
+      ]
+    },
+    "p13-U106": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Stateless MCP does not mean every operation must finish in one request, since the official Tasks extension gives long-running work an explicit durable handle."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A server can return that handle from tools/call, any instance can answer tasks/get, and client input arrives through tasks/update."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 90 minutes."
+        }
+      ]
+    },
+    "p13-U107": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Distinguish stateless protocol transport from durable application task state."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Negotiate the io.modelcontextprotocol/tasks extension in per-request capabilities and server/discover."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Return a server-directed CreateTaskResult with resultType task only after durable creation."
+        },
+        {
+          "lines": [
+            15,
+            16
+          ],
+          "text": "Poll with tasks/get, send input with tasks/update and cancel with tasks/cancel, dropping the older status, result and list methods."
+        },
+        {
+          "lines": [
+            17,
+            17
+          ],
+          "text": "Subscribe to optional task notifications through subscriptions/listen on a POST response SSE stream."
+        },
+        {
+          "lines": [
+            18,
+            18
+          ],
+          "text": "Model task expiry, restart recovery, input-key deduplication and execution errors correctly."
+        }
+      ]
+    },
+    "p13-U108": {
+      "points": [
+        {
+          "lines": [
+            22,
+            22
+          ],
+          "text": "Tasks began as an experimental core feature in 2025-11-25 and now live in the io.modelcontextprotocol/tasks extension, which clients and servers opt into."
+        },
+        {
+          "lines": [
+            24,
+            24
+          ],
+          "text": "The extension spec is still a draft, so pin the supported version, run conformance scenarios and isolate wire adapters from worker and storage code."
+        },
+        {
+          "lines": [
+            26,
+            32
+          ],
+          "text": "A task fits work that may outlive a timeout, sits in a worker queue, survives a client restart, pauses for input, or needs cancellation."
+        },
+        {
+          "lines": [
+            34,
+            34
+          ],
+          "text": "A cheap deterministic lookup gets no task, since a handle, persistence, polling, expiry and cancellation are real complexity."
+        }
+      ]
+    },
+    "p13-U109": {
+      "points": [
+        {
+          "lines": [
+            38,
+            38
+          ],
+          "text": "MCP 2026-07-28 removes initialize, protocol sessions and Mcp-Session-Id, which does not prohibit stateful products."
+        },
+        {
+          "lines": [
+            40,
+            46
+          ],
+          "text": "A task id is explicit application state: persisted before return, kept by the client, routable to any replica and authorized on every method."
+        },
+        {
+          "lines": [
+            48,
+            48
+          ],
+          "text": "This differs from hidden state attached to a connection."
+        },
+        {
+          "lines": [
+            50,
+            57
+          ],
+          "text": "Four lifetimes stay separate: protocol metadata for one request, transport work, an MRTR retry sequence, and a durable task across requests and restarts."
+        },
+        {
+          "lines": [
+            59,
+            59
+          ],
+          "text": "In-memory task records are unreliable: persist before returning the handle and make every task method use the same store."
+        }
+      ]
+    },
+    "p13-U110": {
+      "points": [
+        {
+          "lines": [
+            63,
+            63
+          ],
+          "text": "The client advertises support on every eligible request."
+        },
+        {
+          "lines": [
+            82,
+            82
+          ],
+          "text": "server/discover returns supportedVersions, capabilities with the extension, ttlMs and cacheScope, and the server also implements mandatory tools/list."
+        },
+        {
+          "lines": [
+            84,
+            84
+          ],
+          "text": "A task method without the declared extension returns -32021 with the required capability, and an unsupported version returns -32022."
+        },
+        {
+          "lines": [
+            86,
+            86
+          ],
+          "text": "An envelope without a JSON-RPC id is a notification that gets no result or error, and an accepted one gets 202 over HTTP."
+        },
+        {
+          "lines": [
+            88,
+            88
+          ],
+          "text": "Only tools/call supports task-augmented execution, so the internal abstraction should not need rewriting for other request types."
+        }
+      ]
+    },
+    "p13-U111": {
+      "points": [
+        {
+          "lines": [
+            92,
+            92
+          ],
+          "text": "The old params._meta.task.required flag is gone, so the client declares support and the server decides whether a tools/call becomes a task."
+        },
+        {
+          "lines": [
+            135,
+            135
+          ],
+          "text": "The server must not return the handle until tasks/get can resolve the id, so it waits for read visibility."
+        },
+        {
+          "lines": [
+            135,
+            135
+          ],
+          "text": "Otherwise a client can receive a valid-looking id and immediately get not found."
+        },
+        {
+          "lines": [
+            137,
+            137
+          ],
+          "text": "A task response is unsolicited but not unnegotiated, because the current request must still advertise the extension."
+        }
+      ]
+    },
+    "p13-U112": {
+      "points": [
+        {
+          "lines": [
+            143,
+            144
+          ],
+          "text": "Every task has a stable server-generated taskId and a status of working, input_required, completed, cancelled or failed."
+        },
+        {
+          "lines": [
+            145,
+            148
+          ],
+          "text": "It also has createdAt, lastUpdatedAt, ttlMs (null for no limit), and optional pollIntervalMs and statusMessage."
+        },
+        {
+          "lines": [
+            150,
+            154
+          ],
+          "text": "input_required includes inputRequests, completed includes the original result shape, and failed includes a JSON-RPC error object."
+        },
+        {
+          "lines": [
+            156,
+            156
+          ],
+          "text": "The client should honor pollIntervalMs, and the server may rate-limit faster polling and change the interval."
+        }
+      ]
+    },
+    "p13-U113": {
+      "points": [
+        {
+          "lines": [
+            160,
+            160
+          ],
+          "text": "The client asks for a current snapshot of the task."
+        },
+        {
+          "lines": [
+            189,
+            195
+          ],
+          "text": "tasks/get itself completed, so its resultType is always complete, while the nested task status can still be working or input_required."
+        },
+        {
+          "lines": [
+            198,
+            198
+          ],
+          "text": "There is no tasks/result call, and on completion the next tasks/get inlines the original CallToolResult under result."
+        },
+        {
+          "lines": [
+            231,
+            231
+          ],
+          "text": "The outer resultType says the RPC completed, and the required nested result.resultType says the original tool call completed."
+        },
+        {
+          "lines": [
+            233,
+            233
+          ],
+          "text": "There is no tasks/list because a sessionless server cannot tell which tasks belong in a connection, so apps expose an authorized domain tool."
+        }
+      ]
+    },
+    "p13-U114": {
+      "points": [
+        {
+          "lines": [
+            237,
+            237
+          ],
+          "text": "Task input and core MRTR look similar but use different continuations."
+        },
+        {
+          "lines": [
+            241,
+            241
+          ],
+          "text": "Input needed before creation returns core input_required from the original tools/call, and the task is created only after those rounds finish."
+        },
+        {
+          "lines": [
+            245,
+            245
+          ],
+          "text": "Input needed after creation sets the task to input_required, and the client answers through tasks/update without retrying the original call."
+        },
+        {
+          "lines": [
+            309,
+            309
+          ],
+          "text": "The update returns an empty complete acknowledgement, and since the state change may be eventually consistent, the client keeps polling or listening."
+        },
+        {
+          "lines": [
+            311,
+            311
+          ],
+          "text": "Each inputRequests key is unique for the task lifetime, clients deduplicate the UI, and servers ignore unknown, superseded or fulfilled keys."
+        }
+      ]
+    },
+    "p13-U115": {
+      "points": [
+        {
+          "lines": [
+            315,
+            315
+          ],
+          "text": "tasks/cancel signals intent and returns an empty complete acknowledgement, which does not guarantee the worker stopped."
+        },
+        {
+          "lines": [
+            344,
+            346
+          ],
+          "text": "Mcp-Name mirrors params.taskId on all three task methods, and a production client treats cancellation as cooperative."
+        },
+        {
+          "lines": [
+            348,
+            350
+          ],
+          "text": "notifications/cancelled is for request cancellation only, and closing the transport of a finished tools/call cannot stop the durable job."
+        },
+        {
+          "lines": [
+            352,
+            352
+          ],
+          "text": "A gateway keeps request coordinators and task routes in different tables, and the task route lasts until terminal state and retention expiry."
+        }
+      ]
+    },
+    "p13-U116": {
+      "points": [
+        {
+          "lines": [
+            356,
+            356
+          ],
+          "text": "Polling is the baseline, and a client wanting push sends subscriptions/listen with task ids as a POST with a request-scoped SSE stream."
+        },
+        {
+          "lines": [
+            358,
+            358
+          ],
+          "text": "The server acknowledges accepted ids, then sends full snapshots through notifications/tasks, each carrying the subscription id in _meta."
+        },
+        {
+          "lines": [
+            360,
+            360
+          ],
+          "text": "Clients still declare the Tasks extension and resume from durable task ids rather than event replay or Last-Event-ID."
+        }
+      ]
+    },
+    "p13-U117": {
+      "points": [
+        {
+          "lines": [
+            364,
+            368
+          ],
+          "text": "Protocol errors cover invalid parameters or an unknown task id, commonly -32602, and missing extension support, which is -32021."
+        },
+        {
+          "lines": [
+            372,
+            372
+          ],
+          "text": "A normal tool result with isError true is still a completed task."
+        },
+        {
+          "lines": [
+            373,
+            373
+          ],
+          "text": "A JSON-RPC error during deferred execution makes the task failed and stores that error under error."
+        },
+        {
+          "lines": [
+            374,
+            374
+          ],
+          "text": "User refusal can produce cancelled, a completed refusal result, or another safe outcome that is documented."
+        }
+      ]
+    },
+    "p13-U118": {
+      "points": [
+        {
+          "lines": [
+            378,
+            378
+          ],
+          "text": "Persist the task id, status, timestamps, ttl, poll interval, ownership, result or error, outstanding input requests and all issued input keys."
+        },
+        {
+          "lines": [
+            380,
+            380
+          ],
+          "text": "The storage key resolves tenant and principal; knowing a task id never grants access, so every method and subscription checks ownership."
+        },
+        {
+          "lines": [
+            382,
+            382
+          ],
+          "text": "ttlMs is measured from creation and may change, and it is a backstop that does not promise to keep a completed result."
+        },
+        {
+          "lines": [
+            384,
+            384
+          ],
+          "text": "Use atomic writes or transactions, and a multi-replica service needs a shared durable store and a worker lease."
+        }
+      ]
+    },
+    "p13-U119": {
+      "points": [
+        {
+          "lines": [
+            392,
+            397
+          ],
+          "text": "code/main.py is a deterministic task service whose tools/call persists the task before returning resultType task, and a new instance reloads it."
+        },
+        {
+          "lines": [
+            398,
+            402
+          ],
+          "text": "tasks/get returns snapshots, the worker moves to input_required, tasks/update takes a form response, and the nested result then completes."
+        },
+        {
+          "lines": [
+            403,
+            405
+          ],
+          "text": "The HTTP builder sets Mcp-Name to the taskId, notification helpers tag the listen request id, and id-less notifications get no response."
+        },
+        {
+          "lines": [
+            407,
+            407
+          ],
+          "text": "The worker advances explicitly instead of sleeping in a thread, keeping every transition deterministic and separate from queue mechanics."
+        }
+      ]
+    },
+    "p13-U120": {
+      "points": [
+        {
+          "lines": [
+            411,
+            417
+          ],
+          "text": "From the repository root the lesson runs main.py, main.ts and the unittest command."
+        },
+        {
+          "lines": [
+            420,
+            429
+          ],
+          "text": "The expected sequence runs from an acknowledgement to a working task, a polled snapshot, input_required, an acknowledgement and completed."
+        },
+        {
+          "lines": [
+            431,
+            431
+          ],
+          "text": "tasks/status, tasks/result and tasks/list return method-not-found in the modern service."
+        },
+        {
+          "lines": [
+            432,
+            432
+          ],
+          "text": "tools/list is deterministic and every current HTTP task method mirrors its task id through Mcp-Name."
+        }
+      ]
+    },
+    "p13-U121": {
+      "points": [
+        {
+          "lines": [
+            436,
+            436
+          ],
+          "text": "outputs/skill-task-store-designer.md now produces an extension-aware design."
+        },
+        {
+          "lines": [
+            436,
+            436
+          ],
+          "text": "It covers capability negotiation, durable-before-return creation, current methods and the input update flow."
+        },
+        {
+          "lines": [
+            436,
+            436
+          ],
+          "text": "It also covers ownership, expiry, cancellation, subscription and migration from the removed experimental methods."
+        }
+      ]
+    },
+    "p13-U122": {
+      "points": [
+        {
+          "lines": [
+            463,
+            463
+          ],
+          "text": "The 2025-11-25 experimental surface used client-requested task augmentation, tasks/status, tasks/result and optional tasks/list."
+        },
+        {
+          "lines": [
+            463,
+            463
+          ],
+          "text": "Those names stay only inside a pinned legacy adapter."
+        },
+        {
+          "lines": [
+            463,
+            463
+          ],
+          "text": "A current client uses the extension capability, accepts server-directed handles and polls tasks/get."
+        }
+      ]
+    },
+    "p13-U123": {
+      "points": [
+        {
+          "lines": [
+            467,
+            467
+          ],
+          "text": "Official MCP Tasks extension: further reference."
+        },
+        {
+          "lines": [
+            468,
+            468
+          ],
+          "text": "MCP 2026-07-28 Multi Round-Trip Requests: further reference."
+        },
+        {
+          "lines": [
+            469,
+            469
+          ],
+          "text": "MCP 2026-07-28 Streamable HTTP: further reference."
+        }
+      ]
+    },
+    "p13-U164": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "MCP is agent-to-tool, and A2A (Agent2Agent) is agent-to-agent."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A2A is an open protocol that lets opaque agents built on different frameworks collaborate."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Google released A2A in April 2025 and donated it to the Linux Foundation in June 2025."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 06 (MCP fundamentals), Phase 13 · 08 (MCP client)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 75 minutes."
+        }
+      ]
+    },
+    "p13-U165": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Distinguish agent-to-tool (MCP) from agent-to-agent (A2A) use cases."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Publish an Agent Card at /.well-known/agent-card.json with skills and supportedInterfaces metadata."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Walk the Task lifecycle through submitted, working, input required and the terminal states."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Use Messages whose Parts each hold one of text, raw, url or data, and Artifacts as outputs."
+        }
+      ]
+    },
+    "p13-U166": {
+      "points": [
+        {
+          "lines": [
+            19,
+            23
+          ],
+          "text": "A customer-service agent that delegates report-writing had one-off REST APIs, a shared codebase, or MCP, which does not fit agent collaboration."
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": "A2A models the interaction as one agent sending a Task to another, with a lifecycle, messages and artifacts."
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "text": "The called agent's internal state stays opaque, so the caller sees only task state transitions and outputs."
+        },
+        {
+          "lines": [
+            27,
+            27
+          ],
+          "text": "A2A does not replace MCP, and the two are complementary."
+        }
+      ]
+    },
+    "p13-U167": {
+      "points": [
+        {
+          "lines": [
+            31,
+            67
+          ],
+          "text": "Every agent publishes a card at /.well-known/agent-card.json. Discovery is URL-based: pick the first supportedInterfaces binding the client speaks and list the skills."
+        },
+        {
+          "lines": [
+            69,
+            71
+          ],
+          "text": "A card may carry JWS signatures over its canonical JSON without the signatures field. Consumers canonicalize and verify, which prevents impersonation."
+        },
+        {
+          "lines": [
+            73,
+            85
+          ],
+          "text": "A task goes submitted to working to terminal, or pauses at input required. Clients start with SendMessage, then poll GetTask or stream over SSE."
+        },
+        {
+          "lines": [
+            87,
+            122
+          ],
+          "text": "A message holds Parts with exactly one of text, raw, url or data. Outputs are named, typed Artifacts that can stream as chunks."
+        },
+        {
+          "lines": [
+            124,
+            156
+          ],
+          "text": "Three bindings carry the same model; clients send A2A-Version 1.0. The called agent's chain of thought and tool calls stay invisible to the caller."
+        },
+        {
+          "lines": [
+            158,
+            177
+          ],
+          "text": "Google announced A2A in April 2025 and v1.0 came in April 2026. MCP invokes a tool, while A2A delegates a whole task."
+        }
+      ]
+    },
+    "p13-U168": {
+      "points": [
+        {
+          "lines": [
+            185,
+            185
+          ],
+          "text": "code/main.py is a minimal A2A harness in which the writer agent publishes its card and the research agent sends it a SendMessage request."
+        },
+        {
+          "lines": [
+            189,
+            190
+          ],
+          "text": "Look at the Agent Card JSON shape, and at server-side task id assignment and state transitions."
+        },
+        {
+          "lines": [
+            191,
+            193
+          ],
+          "text": "Look at Parts typed by their content field, the input-required branch mid-task, and the artifact returned on completion."
+        }
+      ]
+    },
+    "p13-U169": {
+      "points": [
+        {
+          "lines": [
+            197,
+            197
+          ],
+          "text": "The lesson produces outputs/skill-a2a-agent-spec.md."
+        },
+        {
+          "lines": [
+            197,
+            197
+          ],
+          "text": "Given a new agent that other agents should call, the skill produces the Agent Card JSON and the skills schema."
+        },
+        {
+          "lines": [
+            197,
+            197
+          ],
+          "text": "It also produces an endpoint blueprint."
+        }
+      ]
+    },
+    "p13-U170": {
+      "points": [
+        {
+          "lines": [
+            228,
+            228
+          ],
+          "text": "a2a-protocol.org: canonical A2A specification."
+        },
+        {
+          "lines": [
+            229,
+            229
+          ],
+          "text": "a2aproject/A2A — GitHub: reference implementations and SDKs."
+        },
+        {
+          "lines": [
+            230,
+            230
+          ],
+          "text": "A2A v1.0.1 release: : the tagged `docs/specification.md` and the normative `specification/a2a.proto` this lesson follows."
+        },
+        {
+          "lines": [
+            231,
+            231
+          ],
+          "text": "Linux Foundation — A2A launch press release: june 2025 governance transfer."
+        },
+        {
+          "lines": [
+            232,
+            232
+          ],
+          "text": "Google Cloud — A2A protocol upgrade: roadmap and partner momentum."
+        },
+        {
+          "lines": [
+            233,
+            233
+          ],
+          "text": "Google Dev — A2A 1.0 milestone: v1.0 release notes and backward-compat guidance."
+        }
+      ]
+    },
+    "p13-U171": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "An agent that calls five tools, three MCP servers and two sub-agents needs one trace across all of it."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "The OpenTelemetry GenAI semantic conventions, with stable attributes in v1.37 and up, are the 2026 standard."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 07 (MCP server), Phase 13 · 08 (MCP client)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 75 minutes."
+        }
+      ]
+    },
+    "p13-U172": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Name the required OTel GenAI attributes for an LLM span and a tool-execution span."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Build a trace hierarchy that covers the agent loop, LLM call, tool call and MCP client dispatch."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Decide what content to capture as opt-in and what to redact by default."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Emit spans to a local collector without rewriting tool code."
+        }
+      ]
+    },
+    "p13-U173": {
+      "points": [
+        {
+          "lines": [
+            19,
+            19
+          ],
+          "text": "A February 2026 report: agent steps take 30 seconds sometimes, 3 others; logs show LLM call, not tool dispatch, MCP round trips or sub-agents."
+        },
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "Without end-to-end tracing you cannot find the slow step, and OTel GenAI fixes that."
+        },
+        {
+          "lines": [
+            23,
+            23
+          ],
+          "text": "The conventions define stable attribute names, so Datadog, Langfuse, Phoenix and others parse the same spans, and you instrument once."
+        }
+      ]
+    },
+    "p13-U174": {
+      "points": [
+        {
+          "lines": [
+            27,
+            38
+          ],
+          "text": "One agent run is one trace, with invoke_agent at the top and LLM, tool, MCP call and sub-agent spans nested under one trace id."
+        },
+        {
+          "lines": [
+            40,
+            59
+          ],
+          "text": "Required attributes include operation and provider names, models, token counts and response id. Tool and agent spans add names and ids."
+        },
+        {
+          "lines": [
+            61,
+            64
+          ],
+          "text": "CLIENT spans cross a process boundary, like an LLM provider or MCP server; INTERNAL spans cover the agent's own loop and tool execution."
+        },
+        {
+          "lines": [
+            66,
+            78
+          ],
+          "text": "By default spans carry metrics and timing, not prompts or completions, and content capture is opt-in. Span events can add token-level detail for replay."
+        },
+        {
+          "lines": [
+            80,
+            96
+          ],
+          "text": "Spans export over OTLP to any backend. A W3C traceparent in the request, or _meta on stdio, links an MCP server into the trace."
+        },
+        {
+          "lines": [
+            98,
+            110
+          ],
+          "text": "Metrics add token usage and duration histograms for dashboards, and AgentOps wraps popular frameworks to emit spans automatically."
+        }
+      ]
+    },
+    "p13-U175": {
+      "points": [
+        {
+          "lines": [
+            118,
+            118
+          ],
+          "text": "code/main.py emits OTel-shaped spans to stdout for an agent that calls an LLM, two tools and one MCP round trip, with no real exporter."
+        },
+        {
+          "lines": [
+            122,
+            123
+          ],
+          "text": "The trace id is shared across all spans, and parent-child links are encoded through parentSpanId."
+        },
+        {
+          "lines": [
+            124,
+            125
+          ],
+          "text": "Required gen_ai attributes are populated, and content capture is off by default with one scenario turning it on via an environment variable."
+        }
+      ]
+    },
+    "p13-U176": {
+      "points": [
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "The lesson produces outputs/skill-otel-genai-instrumentation.md."
+        },
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "Given an agent codebase, the skill produces an instrumentation plan."
+        },
+        {
+          "lines": [
+            129,
+            129
+          ],
+          "text": "The plan says where to add spans, which attributes to populate and which exporters to target."
+        }
+      ]
+    },
+    "p13-U177": {
+      "points": [
+        {
+          "lines": [
+            160,
+            160
+          ],
+          "text": "OpenTelemetry — GenAI semconv: canonical conventions for GenAI spans, metrics, and events."
+        },
+        {
+          "lines": [
+            161,
+            161
+          ],
+          "text": "OpenTelemetry — GenAI spans: lLM and tool-execution span attribute list."
+        },
+        {
+          "lines": [
+            162,
+            162
+          ],
+          "text": "OpenTelemetry — GenAI agent spans: agent-level `invoke_agent` span."
+        },
+        {
+          "lines": [
+            163,
+            163
+          ],
+          "text": "open-telemetry/semantic-conventions — GenAI spans: gitHub-hosted source of truth."
+        },
+        {
+          "lines": [
+            164,
+            164
+          ],
+          "text": "Datadog — LLM OTel semantic convention: production integration walkthrough."
+        }
+      ]
+    },
+    "p13-U178": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Provider lock-in is expensive, and different tool-calling workloads suit different models."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Routing gateways give one API surface, retries, failover, cost tracking and guardrails."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a learn lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 02 (function calling), Phase 13 · 17 (gateways)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 45 minutes."
+        }
+      ]
+    },
+    "p13-U179": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Distinguish self-hosted, managed and production-grade routing options."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Implement a fallback chain that retries on provider failures in a defined priority order."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Track per-request cost and token usage across providers."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Decide between LiteLLM, OpenRouter and Portkey for a given production constraint."
+        }
+      ]
+    },
+    "p13-U180": {
+      "points": [
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "text": "Cost matters because Claude Sonnet costs 3x what Haiku costs, so triage and synthesis route to different models per request."
+        },
+        {
+          "lines": [
+            23,
+            23
+          ],
+          "text": "Failover matters because a provider's bad hour makes every request fail, and you want fallback without redeploying."
+        },
+        {
+          "lines": [
+            25,
+            29
+          ],
+          "text": "Latency routes by SLA, compliance routes by region, and experimentation routes by test bucket."
+        },
+        {
+          "lines": [
+            31,
+            31
+          ],
+          "text": "Hand-coding all of this per integration is repetitive, so a routing gateway gives one OpenAI-compatible API and handles the rest."
+        }
+      ]
+    },
+    "p13-U181": {
+      "points": [
+        {
+          "lines": [
+            37,
+            41
+          ],
+          "text": "The gateway exposes /v1/chat/completions and proxies to any backend. Model aliases map to real models server-side, so a new generation needs no code change."
+        },
+        {
+          "lines": [
+            43,
+            52
+          ],
+          "text": "A fallback chain tries a primary, then fallbacks on 5xx, then refuses, and it is defined in a config. Retries count against a budget."
+        },
+        {
+          "lines": [
+            54,
+            56
+          ],
+          "text": "Near-identical prompts hit a semantic cache instead of the provider, saving 30 to 60 percent on repeated agent loops."
+        },
+        {
+          "lines": [
+            58,
+            70
+          ],
+          "text": "Guardrails redact PII, reject policy violations and scrub outputs, and per-key budgets stop one team from consuming the shared quota."
+        },
+        {
+          "lines": [
+            72,
+            87
+          ],
+          "text": "LiteLLM suits teams wanting control, OpenRouter suits rapid prototyping, and Portkey suits compliance. Cost tracking multiplies token counts by per-model prices."
+        },
+        {
+          "lines": [
+            89,
+            99
+          ],
+          "text": "A gateway can route MCP sampling requests as well, and strategies include static priority, load balancing, cost-aware, latency-aware and task-aware routing."
+        }
+      ]
+    },
+    "p13-U182": {
+      "points": [
+        {
+          "lines": [
+            107,
+            107
+          ],
+          "text": "code/main.py is a routing gateway of about 150 lines with a priority fallback chain, a cost tracker and a PII redaction pass."
+        },
+        {
+          "lines": [
+            111,
+            112
+          ],
+          "text": "The ROUTES dict maps an alias to a priority-ordered list of providers, and the fallback loop retries on 5xx."
+        },
+        {
+          "lines": [
+            113,
+            114
+          ],
+          "text": "The cost tracker multiplies token usage by per-model rates, and the PII redactor scrubs SSN-shaped patterns before forwarding."
+        }
+      ]
+    },
+    "p13-U183": {
+      "points": [
+        {
+          "lines": [
+            118,
+            118
+          ],
+          "text": "The lesson produces outputs/skill-routing-config-designer.md."
+        },
+        {
+          "lines": [
+            118,
+            118
+          ],
+          "text": "Given a workload profile covering latency, cost and compliance, the skill picks LiteLLM, OpenRouter or Portkey."
+        },
+        {
+          "lines": [
+            118,
+            118
+          ],
+          "text": "It also produces a routing config."
+        }
+      ]
+    },
+    "p13-U184": {
+      "points": [
+        {
+          "lines": [
+            150,
+            150
+          ],
+          "text": "LiteLLM — docs: self-hosted routing gateway."
+        },
+        {
+          "lines": [
+            151,
+            151
+          ],
+          "text": "OpenRouter — quickstart: managed routing SaaS."
+        },
+        {
+          "lines": [
+            152,
+            152
+          ],
+          "text": "Portkey — docs: production routing with guardrails."
+        },
+        {
+          "lines": [
+            153,
+            153
+          ],
+          "text": "TrueFoundry — LiteLLM vs OpenRouter: decision guide."
+        },
+        {
+          "lines": [
+            154,
+            154
+          ],
+          "text": "Relayplane — LLM gateway comparison 2026: vendor survey."
+        }
+      ]
+    },
+    "p13-U185": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A skill is not a long prompt with a better filename."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "It is a discoverable package of instructions, resources and executable helpers that enters an agent's context through a runtime contract."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 01 (The Tool Interface), Phase 13 · 05 (Tool Schema Design)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 90 minutes."
+        }
+      ]
+    },
+    "p13-U186": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Define an agent skill without confusing it with a prompt, repository instructions, a tool, a hook, a subagent or a plugin."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Read the portable SKILL.md contract and separate it from runtime-specific extensions."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Explain discovery, selection, activation, resource loading, tool use and verification as distinct lifecycle stages."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Validate a skill package before a runtime places it in an agent's catalog."
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": "Choose between a skill, MCP tool, hook, subagent or ordinary code for a concrete task."
+        }
+      ]
+    },
+    "p13-U187": {
+      "points": [
+        {
+          "lines": [
+            20,
+            22
+          ],
+          "text": "Do the lab first: create a small skill, install the reviewer bundle in a real host, invoke it, verify the result and remove it."
+        },
+        {
+          "lines": [
+            26,
+            40
+          ],
+          "text": "The preflight needs Node.js, npx, Python 3 and a skill-capable host. The manual fallback teaches the contract but not host discovery, invocation or uninstall."
+        },
+        {
+          "lines": [
+            42,
+            84
+          ],
+          "text": "Step 1 starts in an empty directory and creates my-first-skill/SKILL.md, then verifies the file exists."
+        },
+        {
+          "lines": [
+            86,
+            111
+          ],
+          "text": "Step 2 installs the complete skill-contract-reviewer bundle with --full-depth and sets SKILL_ROOT, and not every host hot-reloads its catalog."
+        },
+        {
+          "lines": [
+            113,
+            152
+          ],
+          "text": "Step 3 invokes the skill explicitly, and the evidence must name the script path, target path, cwd, exact argument vector and exit code."
+        },
+        {
+          "lines": [
+            154,
+            177
+          ],
+          "text": "Step 4 probes implicit selection and marks it unverified if the host hides routing, and step 5 removes only the installed bundle."
+        }
+      ]
+    },
+    "p13-U188": {
+      "points": [
+        {
+          "lines": [
+            181,
+            181
+          ],
+          "text": "A team has a reliable release workflow that finds merged changes, checks migration notes, updates the changelog, packages and produces a review checklist."
+        },
+        {
+          "lines": [
+            183,
+            183
+          ],
+          "text": "Putting that workflow in one prompt gives it no stable identity, discovery rule, resource boundary or testable package shape."
+        },
+        {
+          "lines": [
+            185,
+            185
+          ],
+          "text": "The opposite mistake is treating every reusable instruction as a skill, which packs unrelated jobs into one SKILL.md."
+        },
+        {
+          "lines": [
+            187,
+            187
+          ],
+          "text": "The first engineering task is classification: decide what the artifact is before deciding how to package it."
+        }
+      ]
+    },
+    "p13-U189": {
+      "points": [
+        {
+          "lines": [
+            191,
+            199
+          ],
+          "text": "A skill is a directory with a SKILL.md entry, frontmatter and Markdown instructions, and the directory is the deployable unit."
+        },
+        {
+          "lines": [
+            201,
+            231
+          ],
+          "text": "Prompts, repository instructions, skills, tools, hooks, subagents and plugins keep different jobs; a learned skill library differs from an authored package."
+        },
+        {
+          "lines": [
+            233,
+            255
+          ],
+          "text": "The portable core requires name and description, with optional license, compatibility, metadata and experimental allowed-tools, and the body holds the instructions."
+        },
+        {
+          "lines": [
+            269,
+            295
+          ],
+          "text": "Runtime extensions are a second layer that is not automatically portable, and frontmatter is executable metadata that is reviewed like configuration code."
+        },
+        {
+          "lines": [
+            297,
+            314
+          ],
+          "text": "The lifecycle runs discovery, validation, cataloging, selection, activation, disclosure, execution and verification, and each stage is separate."
+        },
+        {
+          "lines": [
+            316,
+            344
+          ],
+          "text": "Skills and tools are orthogonal, repository rules constrain a skill, and skills do not import one another but form workflow edges."
+        }
+      ]
+    },
+    "p13-U190": {
+      "points": [
+        {
+          "lines": [
+            348,
+            348
+          ],
+          "text": "code/main.py is a small standards-oriented validator and artifact chooser that stays stdlib-only."
+        },
+        {
+          "lines": [
+            352,
+            355
+          ],
+          "text": "The validator exposes frontmatter parsing, text validation, structured issue and report types, and a syntax error."
+        },
+        {
+          "lines": [
+            357,
+            357
+          ],
+          "text": "The chooser maps a task's needs to ordinary code, repository instructions, a skill, a hook, a subagent or an MCP tool."
+        },
+        {
+          "lines": [
+            372,
+            372
+          ],
+          "text": "The demo prints JSON for one valid portable skill, one host-extended skill, one invalid package and several task-shape decisions."
+        },
+        {
+          "lines": [
+            374,
+            382
+          ],
+          "text": "Cheap structural facts are validated first so secondary errors do not hide the first broken invariant."
+        }
+      ]
+    },
+    "p13-U191": {
+      "points": [
+        {
+          "lines": [
+            386,
+            390
+          ],
+          "text": "Before writing a skill, fill in a decision card, where reusable judgment across several steps with a stable procedure points to a skill."
+        },
+        {
+          "lines": [
+            391,
+            393
+          ],
+          "text": "An always-firing event points to a hook or code; a typed external capability points to a tool; isolated work points to a subagent."
+        },
+        {
+          "lines": [
+            394,
+            397
+          ],
+          "text": "Repository-specific guidance is repository instructions, one interaction is a prompt, and many workflows use more than one row."
+        }
+      ]
+    },
+    "p13-U192": {
+      "points": [
+        {
+          "lines": [
+            401,
+            406
+          ],
+          "text": "The lesson produces the skill-contract-reviewer bundle with a portable SKILL.md, reference checklists, a validation script and task-shape fixtures."
+        },
+        {
+          "lines": [
+            408,
+            417
+          ],
+          "text": "The full bundle is installed, not only its entry file, and the installer reports each copied skill and writes a manifest."
+        },
+        {
+          "lines": [
+            419,
+            419
+          ],
+          "text": "The following lessons deepen each lifecycle stage, from discovery to invocation policy and permissions."
+        }
+      ]
+    },
+    "p13-U193": {
+      "points": [
+        {
+          "lines": [
+            443,
+            443
+          ],
+          "text": "Agent Skills specification: the portable directory and frontmatter contract."
+        },
+        {
+          "lines": [
+            444,
+            444
+          ],
+          "text": "Agent Skills best practices: scope, instructions, and resource organization."
+        },
+        {
+          "lines": [
+            445,
+            445
+          ],
+          "text": "OpenAI: Build skills: current Codex discovery and invocation behavior."
+        },
+        {
+          "lines": [
+            446,
+            446
+          ],
+          "text": "Claude Code skills: one runtime's invocation, argument, tool, and delegated-context extensions."
+        }
+      ]
+    },
+    "p13-U202": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A skill becomes useful before its body is loaded, since its name and description earn a place in the catalog."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "Its deeper files earn context only when the task reaches them."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13 · 22 (Agent Skills: Portable Contract and Runtime Boundary)."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 105 minutes."
+        }
+      ]
+    },
+    "p13-U203": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Build a filesystem discovery pipeline that separates scope, validation, collision policy and catalog publication."
+        },
+        {
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Explain the three disclosure levels: catalog metadata, active instructions and task-specific resources."
+        },
+        {
+          "lines": [
+            14,
+            14
+          ],
+          "text": "Design references so an agent can reach required detail directly without loading the entire package."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Budget catalog space independently from active-skill context."
+        },
+        {
+          "lines": [
+            16,
+            16
+          ],
+          "text": "Reject path traversal and symlink escape when a skill reads its own resources."
+        }
+      ]
+    },
+    "p13-U204": {
+      "points": [
+        {
+          "lines": [
+            20,
+            20
+          ],
+          "text": "An agent with 200 installed skills cannot load every body and resource at start, while loading nothing makes users recall exact paths."
+        },
+        {
+          "lines": [
+            22,
+            22
+          ],
+          "text": "The usual compromise is a catalog of compact identity and routing descriptions, with the full body loaded only after selection."
+        },
+        {
+          "lines": [
+            24,
+            24
+          ],
+          "text": "Discovery is more than file search: skills sit in several scopes, two packages share a name, and a symlink can leave the trusted root."
+        },
+        {
+          "lines": [
+            26,
+            26
+          ],
+          "text": "Progressive disclosure can become progressive confusion when a skill says to read the relevant guide among twelve."
+        },
+        {
+          "lines": [
+            28,
+            28
+          ],
+          "text": "A good runtime makes discovery deterministic and disclosure intentional."
+        }
+      ]
+    },
+    "p13-U205": {
+      "points": [
+        {
+          "lines": [
+            32,
+            48
+          ],
+          "text": "Treat the filesystem as source input. Each stage returns structured data and failures, so a log can explain which package won."
+        },
+        {
+          "lines": [
+            50,
+            66
+          ],
+          "text": "Scope is runtime policy. The host decides where it searches, and an explicit integer rank per scope resolves collisions the same way."
+        },
+        {
+          "lines": [
+            68,
+            91
+          ],
+          "text": "A catalog entry needs identity beyond name, such as scope and source, and one collision policy is chosen while shadowed candidates stay in diagnostics."
+        },
+        {
+          "lines": [
+            93,
+            139
+          ],
+          "text": "Disclosure has three levels: catalog metadata, an active body that works as a map and procedure, and references, scripts and assets loaded as needed."
+        },
+        {
+          "lines": [
+            141,
+            178
+          ],
+          "text": "Branch-specific references with a shallow graph beat topic dumps, and the catalog budget is separate from the active-context budget."
+        },
+        {
+          "lines": [
+            180,
+            211
+          ],
+          "text": "Resource paths are a trust boundary that needs resolved containment, and every disclosure event is recorded with a reason."
+        }
+      ]
+    },
+    "p13-U206": {
+      "points": [
+        {
+          "lines": [
+            215,
+            224
+          ],
+          "text": "code/main.py builds a deterministic discovery engine with scope metadata, candidates, collision resolution, catalog entries and a catalog budget."
+        },
+        {
+          "lines": [
+            226,
+            230
+          ],
+          "text": "The disclosure surface loads a skill body, validates a reference for path containment and loads a bounded reference."
+        },
+        {
+          "lines": [
+            245,
+            245
+          ],
+          "text": "The demo makes project and user scopes collide, builds a catalog under a small budget, then tries a valid read and a traversal escape."
+        },
+        {
+          "lines": [
+            247,
+            249
+          ],
+          "text": "Discovery is shallow, so it checks immediate child directories and keeps each package boundary."
+        },
+        {
+          "lines": [
+            251,
+            253
+          ],
+          "text": "The lab parses only the scalar frontmatter it needs, and a production runtime uses a safe YAML parser."
+        }
+      ]
+    },
+    "p13-U207": {
+      "points": [
+        {
+          "lines": [
+            257,
+            261
+          ],
+          "text": "The checklist asks for every root and its writers, the symlink policy, and validation of name, directory, metadata and body size."
+        },
+        {
+          "lines": [
+            262,
+            264
+          ],
+          "text": "It also asks to keep source and scope in identity, test duplicate-name behavior and measure the exact serialized catalog."
+        },
+        {
+          "lines": [
+            265,
+            268
+          ],
+          "text": "Record why each body or resource loaded, keep reads inside the package root, fail on missing files and rebuild the catalog when policy changes."
+        }
+      ]
+    },
+    "p13-U208": {
+      "points": [
+        {
+          "lines": [
+            272,
+            272
+          ],
+          "text": "The lesson produces the skill-catalog-builder bundle."
+        },
+        {
+          "lines": [
+            272,
+            272
+          ],
+          "text": "It scans explicitly ordered roots, rejects symlinked entry files and name-directory mismatches, resolves cross-scope collisions and rejects equal-precedence duplicates."
+        },
+        {
+          "lines": [
+            274,
+            274
+          ],
+          "text": "Its JSON report contains selected entries, shadowed candidates, omitted entries, validation errors, precedence and budget use."
+        }
+      ]
+    },
+    "p13-U209": {
+      "points": [
+        {
+          "lines": [
+            298,
+            298
+          ],
+          "text": "Agent Skills specification: package shape and progressive disclosure levels."
+        },
+        {
+          "lines": [
+            299,
+            299
+          ],
+          "text": "Optimizing skill descriptions: catalog routing metadata."
+        },
+        {
+          "lines": [
+            300,
+            300
+          ],
+          "text": "Agent Skills best practices: direct references and entry-file size."
+        },
+        {
+          "lines": [
+            301,
+            301
+          ],
+          "text": "OpenAI: Build skills: current Codex discovery scopes and catalog limits."
+        }
+      ]
+    },
+    "p13-U263": {
+      "points": [
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "A request ID correlates a message, but it does not make a side effect safe or stop a worker."
+        },
+        {
+          "lines": [
+            3,
+            3
+          ],
+          "text": "It also does not protect a stream from a slow consumer."
+        },
+        {
+          "lines": [
+            5,
+            5
+          ],
+          "text": "This is a build lesson."
+        },
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "text": "It assumes phase 13, Lessons 09 and 13."
+        },
+        {
+          "lines": [
+            8,
+            8
+          ],
+          "text": "Plan for about 120 minutes."
+        }
+      ]
+    },
+    "p13-U264": {
+      "points": [
+        {
+          "lines": [
+            12,
+            12
+          ],
+          "text": "Implement the correct cancellation signal for stdio and Streamable HTTP."
+        },
+        {
+          "lines": [
+            13,
+            14
+          ],
+          "text": "Resolve completion and cancellation races without sending messages after cancellation, and keep request cancellation apart from tasks/cancel."
+        },
+        {
+          "lines": [
+            15,
+            15
+          ],
+          "text": "Build retry decisions from side effects and explicit idempotency keys."
+        },
+        {
+          "lines": [
+            16,
+            17
+          ],
+          "text": "Bound progress queues while keeping final responses, and recover streams with reconnect, refetch and jittered backoff."
+        }
+      ]
+    },
+    "p13-U265": {
+      "points": [
+        {
+          "lines": [
+            21,
+            25
+          ],
+          "text": "A timed-out client disconnects, the server finishes a moment later, and the client retries with a new JSON-RPC id, so the mutation runs twice."
+        },
+        {
+          "lines": [
+            29,
+            34
+          ],
+          "text": "The system needs time budgets, business idempotency, bounded queues, retry classification, durable task state and a reconnect policy."
+        },
+        {
+          "lines": [
+            36,
+            39
+          ],
+          "text": "A deterministic simulator builds these decisions with no sleeps, sockets or random failures, and one threaded test races two ledger clients."
+        }
+      ]
+    },
+    "p13-U266": {
+      "points": [
+        {
+          "lines": [
+            43,
+            43
+          ],
+          "text": "The intent is the same on every transport, and the wire signal differs."
+        },
+        {
+          "lines": [
+            45,
+            64
+          ],
+          "text": "On stdio the client sends a fire-and-forget notifications/cancelled. The server stops work, sends no response, and ignores unknown or completed requests."
+        },
+        {
+          "lines": [
+            66,
+            72
+          ],
+          "text": "On Streamable HTTP the client cancels by closing that request's response stream and posts no cancellation notification."
+        },
+        {
+          "lines": [
+            74,
+            76
+          ],
+          "text": "Server-sent cancellation is reserved for ending a subscriptions/listen request on stdio."
+        }
+      ]
+    },
+    "p13-U267": {
+      "points": [
+        {
+          "lines": [
+            80,
+            80
+          ],
+          "text": "Two event orders are both valid."
+        },
+        {
+          "lines": [
+            82,
+            90
+          ],
+          "text": "If cancellation wins, the server marks the request cancelled and suppresses the response when the worker completes."
+        },
+        {
+          "lines": [
+            92,
+            99
+          ],
+          "text": "If completion wins, the server sends the response and ignores the late cancellation."
+        },
+        {
+          "lines": [
+            102,
+            102
+          ],
+          "text": "The client must also ignore a late response for a request it already abandoned."
+        },
+        {
+          "lines": [
+            108,
+            108
+          ],
+          "text": "RequestCoordinator stores one terminal state, so a late cancellation cannot change a completed record."
+        }
+      ]
+    },
+    "p13-U268": {
+      "points": [
+        {
+          "lines": [
+            112,
+            119
+          ],
+          "text": "A request has an idle timeout and a maximum timeout. Progress may reset the idle clock but must never remove the maximum deadline."
+        },
+        {
+          "lines": [
+            121,
+            130
+          ],
+          "text": "In the example, progress at 1200 ms keeps the request alive at 1500 ms. The 2000 ms maximum still cancels it."
+        },
+        {
+          "lines": [
+            132,
+            134
+          ],
+          "text": "Progress is optional, and a token never means an infinite timeout. Values increase, stop after completion and are rate limited."
+        }
+      ]
+    },
+    "p13-U269": {
+      "points": [
+        {
+          "lines": [
+            138,
+            138
+          ],
+          "text": "These mechanisms solve different lifetimes."
+        },
+        {
+          "lines": [
+            140,
+            144
+          ],
+          "text": "Request cancellation is a notification on stdio and a closed response stream on HTTP. tasks/cancel is an ordinary request that targets one durable Task."
+        },
+        {
+          "lines": [
+            146,
+            146
+          ],
+          "text": "A successful tasks/cancel result does not prove the worker stopped, and the task may stay working until a checkpoint."
+        },
+        {
+          "lines": [
+            148,
+            148
+          ],
+          "text": "Do not erase durable task state when the HTTP connection closes."
+        }
+      ]
+    },
+    "p13-U270": {
+      "points": [
+        {
+          "lines": [
+            152,
+            154
+          ],
+          "text": "JSON-RPC ids correlate messages and do not identify a business operation. A retry with id 42 after id 41 looks like a different message."
+        },
+        {
+          "lines": [
+            156,
+            175
+          ],
+          "text": "An idempotency key stores the key, argument fingerprint and committed result. Same key and arguments return the stored result; changed arguments are rejected."
+        },
+        {
+          "lines": [
+            177,
+            205
+          ],
+          "text": "The ledger boundary must be atomic and durable. SQLite transactions serialize check, effect and result; a local table does not make external effect atomic."
+        },
+        {
+          "lines": [
+            207,
+            217
+          ],
+          "text": "Classify retries as safe, conditional with a durable key and identical arguments, or unsafe. Tool annotations stay untrusted hints."
+        }
+      ]
+    },
+    "p13-U271": {
+      "points": [
+        {
+          "lines": [
+            221,
+            225
+          ],
+          "text": "An unbounded queue turns slowness into memory exhaustion, so define what can be lost. Progress is replaceable and the final response is not."
+        },
+        {
+          "lines": [
+            227,
+            235
+          ],
+          "text": "The policy coalesces adjacent progress, drops the oldest, marks refetch and preserves the final response. The loss is bounded and recovery is explicit."
+        },
+        {
+          "lines": [
+            237,
+            259
+          ],
+          "text": "A proxy can buffer a correct stream, so send proxy-safe headers and keepalive comments. Keepalive is not progress and does not reset idle timeout."
+        }
+      ]
+    },
+    "p13-U272": {
+      "points": [
+        {
+          "lines": [
+            263,
+            263
+          ],
+          "text": "Modern Streamable HTTP does not support resumable SSE through Last-Event-ID."
+        },
+        {
+          "lines": [
+            267,
+            271
+          ],
+          "text": "Reconnect with a new listen request, restore the filter, refetch affected state, deduplicate by stable identifiers and never replay an unsafe mutation."
+        },
+        {
+          "lines": [
+            273,
+            273
+          ],
+          "text": "The sample recovery plan sets sendLastEventId to false and lists resources to refetch."
+        },
+        {
+          "lines": [
+            277,
+            289
+          ],
+          "text": "Spread reconnects with capped exponential backoff and jitter, since 10,000 clients returning at once would fail the server again."
+        }
+      ]
+    },
+    "p13-U273": {
+      "points": [
+        {
+          "lines": [
+            293,
+            293
+          ],
+          "text": "code/main.py builds five small reliability components."
+        },
+        {
+          "lines": [
+            295,
+            302
+          ],
+          "text": "RequestCoordinator manages deadlines, monotonic progress, the right cancellation signal and explicit terminal races."
+        },
+        {
+          "lines": [
+            304,
+            312
+          ],
+          "text": "MutationLedger shows two ids executing twice, then deduplicates by key across connections, rejects changed arguments and returns defensive copies."
+        },
+        {
+          "lines": [
+            314,
+            330
+          ],
+          "text": "DurableTaskService acknowledges cancellation while the task stays working, BoundedSseBuffer never drops the final response, and recovery helpers return headers, refetch plans and backoff."
+        }
+      ]
+    },
+    "p13-U274": {
+      "points": [
+        {
+          "lines": [
+            337,
+            340
+          ],
+          "text": "The lesson runs as a Python demo, a TypeScript demo and a unit test suite."
+        },
+        {
+          "lines": [
+            343,
+            343
+          ],
+          "text": "The demo runs both sides of the central race."
+        },
+        {
+          "lines": [
+            343,
+            346
+          ],
+          "text": "It also runs a transactionally deduplicated mutation in a temporary file-backed ledger and overloads a bounded progress buffer."
+        },
+        {
+          "lines": [
+            343,
+            346
+          ],
+          "text": "It ends by showing a durable Task move from acknowledged cancellation to worker-observed cancellation."
+        }
+      ]
+    },
+    "p13-U275": {
+      "points": [
+        {
+          "lines": [
+            350,
+            350
+          ],
+          "text": "Run four event orderings without adding sleeps."
+        },
+        {
+          "lines": [
+            352,
+            355
+          ],
+          "text": "Cancel A before completing it, complete B before delivering cancellation, keep C emitting progress past its maximum deadline, and close D's HTTP response stream."
+        },
+        {
+          "lines": [
+            357,
+            362
+          ],
+          "text": "For each scenario record the terminal state, whether a final response exists, the signal on the wire and the event the client should ignore."
+        },
+        {
+          "lines": [
+            364,
+            364
+          ],
+          "text": "Change D to stdio, and the operation stays identical while the cancellation signal must change."
+        }
+      ]
+    },
+    "p13-U276": {
+      "points": [
+        {
+          "lines": [
+            368,
+            368
+          ],
+          "text": "Add a reserve_inventory mutation to MutationLedger."
+        },
+        {
+          "lines": [
+            372,
+            374
+          ],
+          "text": "The key binds SKU, quantity, tenant and operation name, a retry returns the first reservation, and a changed quantity fails without another reservation."
+        },
+        {
+          "lines": [
+            375,
+            378
+          ],
+          "text": "A lost response is reconciled by key, results hold no secret data, and automatic retry is disabled without a key."
+        },
+        {
+          "lines": [
+            379,
+            383
+          ],
+          "text": "Race two ledger connections at a barrier and assert one commit. Prove a mutated result cannot change stored one; reconcile after reopening file."
+        },
+        {
+          "lines": [
+            385,
+            387
+          ],
+          "text": "If inventory lives in another service, explain whether it accepts the same idempotency key or a transactional outbox bridges the commit."
+        }
+      ]
+    },
+    "p13-U277": {
+      "points": [
+        {
+          "lines": [
+            391,
+            391
+          ],
+          "text": "outputs/skill-mcp-reliability-reviewer.md is a flat reliability review skill."
+        },
+        {
+          "lines": [
+            391,
+            391
+          ],
+          "text": "You give it an MCP operation, transport, timeout policy, retry behavior, queue policy and recovery plan."
+        },
+        {
+          "lines": [
+            391,
+            391
+          ],
+          "text": "It returns a race table and a retry classification."
+        }
+      ]
+    },
+    "p13-U278": {
+      "points": [
+        {
+          "lines": [
+            397,
+            401
+          ],
+          "text": "stdio cancellation sends a notification and HTTP closes the stream. Cancel-before-complete suppresses the response, and progress never resets the maximum timeout."
+        },
+        {
+          "lines": [
+            402,
+            406
+          ],
+          "text": "A new id alone runs the mutation again; one key with identical arguments runs once under a race; records survive reopen as defensive copies."
+        },
+        {
+          "lines": [
+            407,
+            409
+          ],
+          "text": "The bounded buffer keeps the final response, reconnect refetches without Last-Event-ID, and a tasks/cancel acknowledgement leaves the task non-terminal."
+        }
+      ]
+    },
+    "p13-U279": {
+      "points": [
+        {
+          "lines": [
+            415,
+            417
+          ],
+          "text": "An HTTP cancellation POST needs a stream close, and a late response needs suppression. Progress that resets every deadline needs a separate maximum timeout."
+        },
+        {
+          "lines": [
+            418,
+            422
+          ],
+          "text": "A new id treated as deduplication, non-atomic key check and in-memory ledger each need a durable atomic key record; changed arguments need a fingerprint."
+        },
+        {
+          "lines": [
+            423,
+            426
+          ],
+          "text": "An unbounded progress queue needs a bound; a dropped final response needs reserved capacity. A buffering proxy needs buffering off, Last-Event-ID needs refetch."
+        },
+        {
+          "lines": [
+            427,
+            428
+          ],
+          "text": "Reconnect herds need jittered backoff, and a task acknowledgement is not final cancellation."
+        }
+      ]
+    },
+    "p13-U280": {
+      "points": [
+        {
+          "lines": [
+            432,
+            432
+          ],
+          "text": "The tool-ecosystem capstone treats reliability as executable evidence, not a paragraph in an architecture diagram."
+        },
+        {
+          "lines": [
+            436,
+            443
+          ],
+          "text": "It needs a cancellation race transcript per transport, a retry table per mutation and an idempotency-key record with a mismatch fixture."
+        },
+        {
+          "lines": [
+            436,
+            443
+          ],
+          "text": "It also needs a concurrent same-key transcript, a bounded-buffer overload result, proxy SSE headers and a reconnect plan."
+        },
+        {
+          "lines": [
+            445,
+            445
+          ],
+          "text": "A green local request proves only the happy path, and lost responses, late cancellation, slow consumers and reconnect herds need deterministic outcomes."
+        }
+      ]
+    },
+    "p13-U281": {
+      "points": [
+        {
+          "lines": [
+            464,
+            464
+          ],
+          "text": "MCP Cancellation: further reference."
+        },
+        {
+          "lines": [
+            465,
+            465
+          ],
+          "text": "MCP Progress: further reference."
+        },
+        {
+          "lines": [
+            466,
+            466
+          ],
+          "text": "MCP Streamable HTTP: further reference."
+        },
+        {
+          "lines": [
+            467,
+            467
+          ],
+          "text": "MCP Tasks Extension: further reference."
+        }
+      ]
+    }
+  },
+  "rules": {
+    "p13-K01": {
+      "points": [
+        {
+          "lines": [
+            49,
+            53
+          ],
+          "text": "The host checks arguments against the declared schema before it runs the executor."
+        },
+        {
+          "lines": [
+            51,
+            51
+          ],
+          "text": "Wrong types or invented fields mean the model produced a bad call, a common failure on weak models."
+        },
+        {
+          "lines": [
+            51,
+            51
+          ],
+          "text": "Production hosts fail fast with the error, repair the JSON, or retry the model with the error included."
+        },
+        {
+          "lines": [
+            53,
+            53
+          ],
+          "text": "The executor is ordinary code that runs only after the call has passed the check."
+        }
+      ]
+    },
+    "p13-K02": {
+      "points": [
+        {
+          "lines": [
+            57,
+            61
+          ],
+          "text": "Limits and strictness are set per provider, so a schema guarantee on one provider is not a guarantee on another."
+        },
+        {
+          "lines": [
+            59,
+            59
+          ],
+          "text": "OpenAI strict mode forbids $ref and requires every property to be listed in required."
+        },
+        {
+          "lines": [
+            60,
+            60
+          ],
+          "text": "Anthropic strict tool use is opt-in with strict true on the tool definition."
+        },
+        {
+          "lines": [
+            60,
+            60
+          ],
+          "text": "Without that flag, the schema is a contract the model tends to follow, not a guarantee."
+        }
+      ]
+    },
+    "p13-K03": {
+      "points": [
+        {
+          "lines": [
+            51,
+            55
+          ],
+          "text": "Parallel calls are the default on two providers, and three situations call for switching them off."
+        },
+        {
+          "lines": [
+            51,
+            53
+          ],
+          "text": "Parallel calls are on by default for OpenAI and Anthropic and always possible on Gemini."
+        },
+        {
+          "lines": [
+            55,
+            55
+          ],
+          "text": "Turn parallel off when tools have an order, such as creating a file before writing to it."
+        },
+        {
+          "lines": [
+            55,
+            55
+          ],
+          "text": "Turn it off when one call's output feeds the next call, or when the rate limiter cannot take the fan-out."
+        }
+      ]
+    },
+    "p13-K04": {
+      "points": [
+        {
+          "lines": [
+            43,
+            49
+          ],
+          "text": "A schema is built from type, properties, required, enum, limits, items and additionalProperties."
+        },
+        {
+          "lines": [
+            44,
+            44
+          ],
+          "text": "The properties map gives each field name its own subschema."
+        },
+        {
+          "lines": [
+            45,
+            45
+          ],
+          "text": "The required list names the fields that must appear in the object."
+        },
+        {
+          "lines": [
+            49,
+            49
+          ],
+          "text": "additionalProperties false forbids extra fields, and its default varies by mode."
+        }
+      ]
+    },
+    "p13-K05": {
+      "points": [
+        {
+          "lines": [
+            84,
+            90
+          ],
+          "text": "Strict mode changes how optional fields are written, so a missing value has to be sent as null."
+        },
+        {
+          "lines": [
+            87,
+            87
+          ],
+          "text": "Mark only the minimum as required and make everything else optional."
+        },
+        {
+          "lines": [
+            87,
+            87
+          ],
+          "text": "OpenAI strict mode requires every field in required, so the model cannot omit one."
+        },
+        {
+          "lines": [
+            87,
+            87
+          ],
+          "text": "Type an optional field as a union with null and let the model send null when it has no value."
+        }
+      ]
+    },
+    "p13-K06": {
+      "points": [
+        {
+          "lines": [
+            20,
+            31
+          ],
+          "text": "A modern request has to be understood from its own contents, with no help from earlier requests."
+        },
+        {
+          "lines": [
+            20,
+            20
+          ],
+          "text": "A server that remembers an earlier request can apply the wrong permissions or wire shape to the next client."
+        },
+        {
+          "lines": [
+            22,
+            22
+          ],
+          "text": "The 2026-07-28 core is stateless, so each request is handled from itself and not from connection history."
+        },
+        {
+          "lines": [
+            24,
+            31
+          ],
+          "text": "The modern flow is a self-describing request, validation, handling and a typed result, repeated each time."
+        }
+      ]
+    },
+    "p13-K07": {
+      "points": [
+        {
+          "lines": [
+            41,
+            47
+          ],
+          "text": "Three stdio rules govern a server process, and its lifetime is not a protocol session."
+        },
+        {
+          "lines": [
+            43,
+            43
+          ],
+          "text": "Write only JSON-RPC messages to stdout and send diagnostics to stderr."
+        },
+        {
+          "lines": [
+            44,
+            44
+          ],
+          "text": "Delimit each message with a newline and flush every response."
+        },
+        {
+          "lines": [
+            45,
+            47
+          ],
+          "text": "Exit promptly at EOF on stdin. The process lifetime is a transport lifetime, not an MCP session."
+        }
+      ]
+    },
+    "p13-K08": {
+      "points": [
+        {
+          "lines": [
+            72,
+            76
+          ],
+          "text": "A dual-era stdio client starts with modern discovery so a legacy answer cannot be mistaken for era proof."
+        },
+        {
+          "lines": [
+            72,
+            72
+          ],
+          "text": "Discovery is optional for a modern-only client but recommended on stdio."
+        },
+        {
+          "lines": [
+            72,
+            72
+          ],
+          "text": "Some legacy servers accept an operation before initialization, so a first tools/list can succeed ambiguously."
+        },
+        {
+          "lines": [
+            72,
+            76
+          ],
+          "text": "server/discover creates a clean era boundary, and a dual-era client sends it before any other request."
+        }
+      ]
+    },
+    "p13-K09": {
+      "points": [
+        {
+          "lines": [
+            32,
+            38
+          ],
+          "text": "A stdio server process is a transport, and its loss loses requests that were still waiting for a reply."
+        },
+        {
+          "lines": [
+            32,
+            35
+          ],
+          "text": "Messages are one JSON-RPC line each way, diagnostics go to stderr, and the server exits when stdin ends."
+        },
+        {
+          "lines": [
+            36,
+            36
+          ],
+          "text": "Every modern request carries version and client capabilities in params _meta."
+        },
+        {
+          "lines": [
+            38,
+            38
+          ],
+          "text": "The process can live for many calls, but it is not a session, and a crash loses in-flight requests."
+        }
+      ]
+    },
+    "p13-K13": {
+      "points": [
+        {
+          "lines": [
+            392,
+            392
+          ],
+          "text": "code/main.py implements a deterministic task service."
+        },
+        {
+          "lines": [
+            396,
+            396
+          ],
+          "text": "tools/call creates and persists the task before returning resultType task."
+        },
+        {
+          "lines": [
+            397,
+            397
+          ],
+          "text": "A new service instance reloads the same task, which demonstrates restart recovery."
+        },
+        {
+          "lines": [
+            407,
+            407
+          ],
+          "text": "The worker advances explicitly instead of sleeping, so every state transition is deterministic."
+        }
+      ]
+    },
+    "p13-K19": {
+      "points": [
+        {
+          "lines": [
+            71,
+            71
+          ],
+          "text": "A card can carry a signatures array."
+        },
+        {
+          "lines": [
+            71,
+            71
+          ],
+          "text": "Each entry is a JWS computed over the card's RFC 8785 canonical JSON, with the signatures field left out."
+        },
+        {
+          "lines": [
+            71,
+            71
+          ],
+          "text": "Consumers canonicalize the card the same way and verify, which prevents impersonation."
+        }
+      ]
+    },
+    "p13-K20": {
+      "points": [
+        {
+          "lines": [
+            66,
+            66
+          ],
+          "text": "Content capture is opt-in."
+        },
+        {
+          "lines": [
+            68,
+            68
+          ],
+          "text": "By default, spans carry metrics and timing, not prompts or completions."
+        },
+        {
+          "lines": [
+            68,
+            68
+          ],
+          "text": "Large payloads and PII are off by default."
+        },
+        {
+          "lines": [
+            68,
+            68
+          ],
+          "text": "Content capture is switched on with an opt-in environment variable and specific content-capture variables."
+        }
+      ]
+    },
+    "p13-K21": {
+      "points": [
+        {
+          "lines": [
+            45,
+            50
+          ],
+          "text": "The chain tries openai/gpt-4o first, then anthropic and google models on 5xx errors, then refuses."
+        },
+        {
+          "lines": [
+            52,
+            52
+          ],
+          "text": "Gateways define the fallback chain in a config."
+        },
+        {
+          "lines": [
+            52,
+            52
+          ],
+          "text": "Retries count against a budget."
+        },
+        {
+          "lines": [
+            52,
+            52
+          ],
+          "text": "The budget keeps fallback cascades from exploding cost."
+        }
+      ]
+    },
+    "p13-K22": {
+      "points": [
+        {
+          "lines": [
+            193,
+            193
+          ],
+          "text": "An agent skill is a directory whose entry point is SKILL.md."
+        },
+        {
+          "lines": [
+            193,
+            193
+          ],
+          "text": "The entry file holds YAML frontmatter and Markdown instructions, and the directory can also hold references, scripts and assets."
+        },
+        {
+          "lines": [
+            199,
+            199
+          ],
+          "text": "The directory, not the Markdown file alone, is the deployable unit."
+        },
+        {
+          "lines": [
+            199,
+            199
+          ],
+          "text": "A copied SKILL.md with missing references is a broken package even if its frontmatter parses."
+        }
+      ]
+    },
+    "p13-K24": {
+      "points": [
+        {
+          "lines": [
+            52,
+            52
+          ],
+          "text": "The portable specification defines a skill package, not one universal installation path or precedence order."
+        },
+        {
+          "lines": [
+            52,
+            52
+          ],
+          "text": "The host decides where it searches."
+        },
+        {
+          "lines": [
+            66,
+            66
+          ],
+          "text": "Never invent precedence from directory names, but declare it as policy and test it."
+        },
+        {
+          "lines": [
+            66,
+            66
+          ],
+          "text": "The lesson lab uses an explicit integer rank for each scope so the same candidate set always resolves the same way."
+        }
+      ]
+    },
+    "p13-K29": {
+      "points": [
+        {
+          "lines": [
+            152,
+            152
+          ],
+          "text": "JSON-RPC ids correlate requests and responses, and they do not identify a business operation."
+        },
+        {
+          "lines": [
+            175,
+            175
+          ],
+          "text": "The same key and same arguments return the stored result."
+        },
+        {
+          "lines": [
+            175,
+            175
+          ],
+          "text": "The same key with different arguments is rejected."
+        },
+        {
+          "lines": [
+            214,
+            214
+          ],
+          "text": "A mutation with a durable idempotency key retries with the same key and identical arguments."
+        }
+      ]
+    }
+  }
+}

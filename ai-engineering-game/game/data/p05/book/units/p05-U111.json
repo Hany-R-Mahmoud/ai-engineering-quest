@@ -1,0 +1,127 @@
+{
+  "id": "p05-U111",
+  "heading": "Build It",
+  "header": "<p>If a word is surprising, the model is bad. Perplexity makes surprise a number. Smoothing keeps it finite.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: trigram counts</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from collections import Counter, defaultdict\n\n\ndef train_ngram(corpus_tokens, n=3):\n    ngrams = Counter()\n    contexts = Counter()\n    for sentence in corpus_tokens:\n        padded = [&quot;&lt;s&gt;&quot;] * (n - 1) + sentence + [&quot;&lt;/s&gt;&quot;]\n        for i in range(len(padded) - n + 1):\n            ctx = tuple(padded[i:i + n - 1])\n            word = padded[i + n - 1]\n            ngrams[ctx + (word,)] += 1\n            contexts[ctx] += 1\n    return ngrams, contexts\n\n\ndef raw_probability(ngrams, contexts, context, word):\n    ctx = tuple(context)\n    if contexts.get(ctx, 0) == 0:\n        return 0.0\n    return ngrams.get(ctx + (word,), 0) / contexts[ctx]\n</code></pre>",
+      "lines": [
+        75,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input is a list of tokenized sentences. Output is n-gram counts and context counts. <code>&lt;s&gt;</code> and <code>&lt;/s&gt;</code> are sentence boundaries.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Laplace smoothing</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def laplace_probability(ngrams, contexts, vocab_size, context, word):\n    ctx = tuple(context)\n    numerator = ngrams.get(ctx + (word,), 0) + 1\n    denominator = contexts.get(ctx, 0) + vocab_size\n    return numerator / denominator\n</code></pre>",
+      "lines": [
+        103,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add 1 to every count. Smooths but over-allocates mass to unseen events, hurting rare-known events too.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Kneser-Ney (bigram, interpolated)</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def kneser_ney_bigram_model(corpus_tokens, discount=0.75):\n    unigrams = Counter()\n    bigrams = Counter()\n    unigram_contexts = defaultdict(set)\n\n    for sentence in corpus_tokens:\n        padded = [&quot;&lt;s&gt;&quot;] + sentence + [&quot;&lt;/s&gt;&quot;]\n        for i, w in enumerate(padded):\n            unigrams[w] += 1\n            if i &gt; 0:\n                prev = padded[i - 1]\n                bigrams[(prev, w)] += 1\n                unigram_contexts[w].add(prev)\n\n    total_unique_bigrams = sum(len(ctx_set) for ctx_set in unigram_contexts.values())\n    continuation_prob = {\n        w: len(ctx_set) / total_unique_bigrams for w, ctx_set in unigram_contexts.items()\n    }\n\n    context_totals = Counter()\n    for (prev, w), count in bigrams.items():\n        context_totals[prev] += count\n\n    unique_follow = defaultdict(set)\n    for (prev, w) in bigrams:\n        unique_follow[prev].add(w)\n\n    def prob(prev, w):\n        count = bigrams.get((prev, w), 0)\n        denom = context_totals.get(prev, 0)\n        if denom == 0:\n            return continuation_prob.get(w, 1e-9)\n        first_term = max(count - discount, 0) / denom\n        lambda_prev = discount * len(unique_follow[prev]) / denom\n        return first_term + lambda_prev * continuation_prob.get(w, 1e-9)\n\n    return prob\n</code></pre>",
+      "lines": [
+        115,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three moving parts. <code>continuation_prob</code> captures &quot;how many different contexts does this word appear in?&quot; (the Kneser-Ney innovation). <code>lambda_prev</code> is the mass freed by the discount, used to weight the backoff. The final probability is the discounted main term plus the weighted continuation term.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: generating text with sampling</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\n\ndef generate(prob_fn, vocab, prefix, max_len=30, seed=0):\n    rng = random.Random(seed)\n    tokens = list(prefix)\n    for _ in range(max_len):\n        candidates = [(w, prob_fn(tokens[-1], w)) for w in vocab]\n        total = sum(p for _, p in candidates)\n        r = rng.random() * total\n        acc = 0.0\n        for w, p in candidates:\n            acc += p\n            if r &lt;= acc:\n                tokens.append(w)\n                break\n        if tokens[-1] == &quot;&lt;/s&gt;&quot;:\n            break\n    return tokens\n</code></pre>",
+      "lines": [
+        159,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sampling proportional to probability. Always gives different output per seed. For beam-search-like output, pick the argmax at each step (greedy) and add a small randomness knob (temperature).</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: perplexity</h3>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\n\ndef perplexity(prob_fn, sentences):\n    total_log_prob = 0.0\n    total_tokens = 0\n    for sentence in sentences:\n        padded = [&quot;&lt;s&gt;&quot;] + sentence + [&quot;&lt;/s&gt;&quot;]\n        for i in range(1, len(padded)):\n            p = prob_fn(padded[i - 1], padded[i])\n            total_log_prob += math.log(max(p, 1e-12))\n            total_tokens += 1\n    return math.exp(-total_log_prob / total_tokens)\n</code></pre>",
+      "lines": [
+        185,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lower is better. For Brown corpus, a well-tuned 4-gram KN model hits perplexity around 140. A transformer LM hits 15-30 on the same test set. The gap is about 10x. That gap is why the field moved on.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    }
+  ]
+}

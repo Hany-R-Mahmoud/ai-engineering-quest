@@ -1,0 +1,1088 @@
+{
+  "id": "p01-U098",
+  "heading": "The Concept",
+  "header": "<p>Floating point is a leaky abstraction. It will bite you during training, and you will not see it coming.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>IEEE 754: How Computers Store Real Numbers</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Computers store real numbers as floating point values following the IEEE 754 standard. A float has three parts: a sign bit, an exponent, and a mantissa (significand).</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Float32 layout (32 bits total):\n[1 sign] [8 exponent] [23 mantissa]\n\nValue = (-1)^sign * 2^(exponent - 127) * 1.mantissa\n</code></pre>",
+      "lines": [
+        33,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The mantissa determines precision (how many significant digits). The exponent determines range (how large or small a number can be).</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Format     Bits   Exponent  Mantissa  Decimal digits  Range (approx)\nfloat64    64     11        52        ~15-16          +/- 1.8e308\nfloat32    32     8         23        ~7-8            +/- 3.4e38\nfloat16    16     5         10        ~3-4            +/- 65,504\nbfloat16   16     8         7         ~2-3            +/- 3.4e38\n</code></pre>",
+      "lines": [
+        42,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>float32 gives you about 7 decimal digits of precision. That means it can tell apart 1.0000001 and 1.0000002, but not 1.00000001 and 1.00000002. After 7 digits, everything is rounding noise.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>float16 gives you about 3 digits. The largest number it can represent is 65,504. That is disturbingly small for ML where logits, gradients, and activations routinely exceed this.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>bfloat16 is Google's answer to float16's range problem. It has the same 8-bit exponent as float32 (same range, up to 3.4e38) but only 7 mantissa bits (less precision than float16). For training neural networks, range matters more than precision, so bfloat16 usually wins.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why 0.1 + 0.2 != 0.3</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The number 0.1 cannot be represented exactly in binary floating point. In base 2, it is a repeating fraction:</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>0.1 in binary = 0.0001100110011001100110011... (repeating forever)\n</code></pre>",
+      "lines": [
+        60,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Float32 truncates this to 23 bits of mantissa. The stored value is approximately 0.100000001490116. Similarly, 0.2 is stored as approximately 0.200000002980232. Their sum is 0.300000004470348, not 0.3.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>In Python:\n&gt;&gt;&gt; 0.1 + 0.2\n0.30000000000000004\n\n&gt;&gt;&gt; 0.1 + 0.2 == 0.3\nFalse\n</code></pre>",
+      "lines": [
+        66,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This matters for ML because:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Loss comparisons like <code>if loss &lt; threshold</code> can give wrong answers</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Accumulating many small values (gradient updates over thousands of steps) drifts from the true sum</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Checksums and reproducibility tests fail if you compare floats with <code>==</code></li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix: never compare floats with <code>==</code>. Use <code>abs(a - b) &lt; epsilon</code> or <code>math.isclose()</code>.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Catastrophic Cancellation</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you subtract two nearly equal floating point numbers, the significant digits cancel and you are left with rounding noise promoted to leading digits.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>a = 1.0000001    (stored as 1.00000011920929 in float32)\nb = 1.0000000    (stored as 1.00000000000000 in float32)\n\nTrue difference:  0.0000001\nComputed:         0.00000011920929\n\nRelative error: 19.2%\n</code></pre>",
+      "lines": [
+        87,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is a 19% relative error from a single subtraction. In ML, this happens whenever you:</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compute variance of data with a large mean: <math><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><mi>𝔼</mi><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mn>2</mn></msup></mrow></math> when <math><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> is large</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Subtract nearly equal log-probabilities</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compute finite-difference gradients with too-small epsilon</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix: rearrange formulas to avoid subtracting large, nearly equal numbers. For variance, use the Welford algorithm or center the data first. For log-probabilities, work in log-space throughout.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Overflow and Underflow</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Overflow happens when a result is too large to represent. Underflow happens when it is too small (closer to zero than the smallest representable positive number).</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Float32 boundaries:\n  Maximum:  3.4028235e+38\n  Minimum positive (normal): 1.175e-38\n  Minimum positive (denorm): 1.401e-45\n  Overflow:  anything &gt; 3.4e38 becomes inf\n  Underflow: anything &lt; 1.4e-45 becomes 0.0\n</code></pre>",
+      "lines": [
+        109,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>exp()</code> function is the primary source of overflow in ML:</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>exp(88.7)  = 3.40e+38   (barely fits in float32)\nexp(89.0)  = inf         (overflow)\nexp(-87.3) = 1.18e-38   (barely above underflow)\nexp(-104)  = 0.0         (underflow to zero)\n</code></pre>",
+      "lines": [
+        120,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>log()</code> function hits the other direction:</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>log(0.0)   = -inf\nlog(-1.0)  = nan\nlog(1e-45) = -103.3      (fine)\nlog(1e-46) = -inf        (input underflowed to 0, then log(0) = -inf)\n</code></pre>",
+      "lines": [
+        129,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML, <code>exp()</code> appears in softmax, sigmoid, and probability computations. <code>log()</code> appears in cross-entropy, log-likelihoods, and KL divergence. The combination <code>log(exp(x))</code> is a minefield without the right tricks.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Log-Sum-Exp Trick</h3>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Computing <code>log(sum(exp(x_i)))</code> directly is numerically dangerous. If any <code>x_i</code> is large, <code>exp(x_i)</code> overflows. If all <code>x_i</code> are very negative, every <code>exp(x_i)</code> underflows to zero and <code>log(0)</code> is <code>-inf</code>.</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trick: subtract the maximum value before exponentiating.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        144,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this works: after subtracting <code>max(x)</code>, the largest exponent is <code>exp(0) = 1</code>. No overflow is possible. At least one term in the sum is 1, so the sum is at least 1, and <code>log(1) = 0</code>. No underflow to <code>-inf</code> is possible.</p>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Proof:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>c</mi><mo>+</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>(add and subtract </mtext><mi>c</mi><mtext>)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>(factor out </mtext><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext>)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>c</mi><mo>+</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>⋅</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        152,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Set <code>c = max(x)</code> and overflow is eliminated.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This trick appears everywhere in ML:</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Softmax normalization</li></ul>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cross-entropy loss computation</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Log-probability summation in sequence models</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mixture of Gaussians</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Variational inference</li></ul>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why Softmax Needs the Max-Subtraction Trick</h3>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Softmax converts logits to probabilities:</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>j</mi></msub><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        175,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without the trick, logits of [100, 101, 102] cause overflow:</p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>exp(100) = 2.69e43\nexp(101) = 7.31e43\nexp(102) = 1.99e44\nsum      = 2.99e44\n\n2.69e43 &gt; 3.4e38, the float32 maximum, so every term overflows.\nexp(88.7) is already at the float32 limit.\nexp(100) = inf in float32.\n</code></pre>",
+      "lines": [
+        181,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With the trick, subtract max(x) = 102:</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>exp(100 - 102) = exp(-2) = 0.135\nexp(101 - 102) = exp(-1) = 0.368\nexp(102 - 102) = exp(0)  = 1.000\nsum = 1.503\n\nsoftmax = [0.090, 0.245, 0.665]\n</code></pre>",
+      "lines": [
+        194,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The probabilities are identical. The computation is safe. This is not an optimization. It is a requirement for correctness.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>NaN and Inf: Detection and Prevention</h3>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>nan</code> (Not a Number) and <code>inf</code> (infinity) propagate virally through computation. One <code>nan</code> in a gradient update makes the weight <code>nan</code>, which makes every subsequent output <code>nan</code>. Training is dead within one step.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How <code>inf</code> appears:</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>exp()</code> of a large positive number</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Division by zero: <code>1.0 / 0.0</code></li></ul>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>float32</code> overflow in accumulations</li></ul>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How <code>nan</code> appears:</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>0.0 / 0.0</code></li></ul>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>inf - inf</code></li></ul>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>inf * 0</code></li></ul>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>sqrt()</code> of a negative number</li></ul>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>log()</code> of a negative number</li></ul>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any arithmetic involving an existing <code>nan</code></li></ul>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Detection:</p>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\nmath.isnan(x)       # True if x is nan\nmath.isinf(x)       # True if x is +inf or -inf\nmath.isfinite(x)    # True if x is neither nan nor inf\n</code></pre>",
+      "lines": [
+        224,
+        230
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prevention strategies:</p>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Clamp inputs to <code>exp()</code>: <code>exp(clamp(x, -80, 80))</code></li></ol>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Add epsilon to denominators: <code>x / (y + 1e-8)</code></li></ol>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Add epsilon inside <code>log()</code>: <code>log(x + 1e-8)</code></li></ol>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Use stable implementations (log-sum-exp, stable softmax)</li></ol>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Gradient clipping to prevent weight explosion</li></ol>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>Check for <code>nan</code>/<code>inf</code> after every forward pass during debugging</li></ol>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numerical Gradient Checking</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Analytical gradients (from backpropagation) can have bugs. Numerical gradient checking verifies them by computing gradients with finite differences.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The centered difference formula:</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mfrac><mrow><mi>d</mi><mi>f</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>≈</mo><mfrac><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mn>2</mn><mi>h</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        247,
+        249
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>h</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> accurate, much better than the forward difference <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>h</mi></mrow></math> which is only <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Choosing <math><mi>h</mi></math>: too large and the approximation is wrong. Too small and catastrophic cancellation destroys the answer. <code>h = 1e-5</code> to <code>1e-7</code> is typical.</p>",
+      "lines": [
+        253,
+        253
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The check: compute the relative difference between analytical and numerical gradients.</p>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>relative_error</mtext><mo>=</mo><mfrac><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mtext>grad</mtext><mtext>analytical</mtext></msub><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><msub><mtext>grad</mtext><mtext>numerical</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mtext>grad</mtext><mtext>analytical</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mo separator=\"true\">,</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mtext>grad</mtext><mtext>numerical</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mo separator=\"true\">,</mo><msup><mn>10</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>8</mn></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        257,
+        259
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rules of thumb:</p>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>relative_error &lt; 1e-7: perfect, gradient is correct</li></ul>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>relative_error &lt; 1e-5: acceptable, probably correct</li></ul>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>relative_error &gt; 1e-3: something is wrong</li></ul>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>relative_error &gt; 1: gradient is completely wrong</li></ul>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always check gradients when implementing a new layer or loss function. PyTorch provides <code>torch.autograd.gradcheck()</code> for this.</p>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mixed Precision Training</h3>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern GPUs have specialized hardware (Tensor Cores) that compute float16 matrix multiplications 2-8x faster than float32. Mixed precision training exploits this:</p>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Maintain float32 master copy of weights\n2. Forward pass in float16 (fast)\n3. Compute loss in float32 (prevents overflow)\n4. Backward pass in float16 (fast)\n5. Scale gradients to float32\n6. Update float32 master weights\n</code></pre>",
+      "lines": [
+        273,
+        280
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The problem with pure float16 training: gradients are often very small (1e-8 or smaller). Float16 underflows anything below ~6e-8 to zero. Your model stops learning because all gradient updates are zero.</p>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix is loss scaling:</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Multiply loss by a large scale factor (e.g., 1024)\n2. Backward pass computes gradients of (loss * 1024)\n3. All gradients are 1024x larger (pushed above float16 underflow)\n4. Divide gradients by 1024 before updating weights\n5. Net effect: same update, but no underflow\n</code></pre>",
+      "lines": [
+        286,
+        292
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dynamic loss scaling adjusts the scale factor automatically. Start with a large value (65536). If gradients overflow to <code>inf</code>, halve it. If <math><mi>N</mi></math> steps pass without overflow, double it.</p>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>bfloat16 vs float16: Why bfloat16 Wins for Training</h3>",
+      "lines": [
+        296,
+        296
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>float16:   [1 sign] [5 exponent]  [10 mantissa]\nbfloat16:  [1 sign] [8 exponent]  [7 mantissa]\n</code></pre>",
+      "lines": [
+        298,
+        301
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>float16 has more precision (10 mantissa bits vs 7) but limited range (max ~65,504). bfloat16 has less precision but the same range as float32 (max ~3.4e38).</p>",
+      "lines": [
+        303,
+        303
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For training neural networks:</p>",
+      "lines": [
+        305,
+        305
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Activations and logits regularly exceed 65,504 during training spikes. float16 overflows; bfloat16 handles it.</li></ul>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Loss scaling is required with float16 but usually unnecessary with bfloat16 because its range covers the gradient magnitude spectrum.</li></ul>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>bfloat16 is a simple truncation of float32: drop the bottom 16 bits of the mantissa. Conversion is trivial and lossless in the exponent.</li></ul>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>float16 is preferred for inference where values are bounded and precision matters more. bfloat16 is preferred for training where range matters more. This is why TPUs and modern NVIDIA GPUs (A100, H100) have native bfloat16 support.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient Clipping</h3>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Exploding gradients happen when gradients grow exponentially through many layers (common in RNNs, deep networks, and transformers). A single large gradient can corrupt all weights in one step.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two types of clipping:</p>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Clip by value:</strong> clamp each gradient element independently.</p>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>grad = clamp(grad, -max_val, max_val)\n</code></pre>",
+      "lines": [
+        321,
+        323
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simple but can change the direction of the gradient vector.</p>",
+      "lines": [
+        325,
+        325
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Clip by norm:</strong> scale the entire gradient vector so its norm does not exceed a threshold.</p>",
+      "lines": [
+        327,
+        327
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>if ||grad|| &gt; max_norm:\n    grad = grad * (max_norm / ||grad||)\n</code></pre>",
+      "lines": [
+        329,
+        332
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Preserves the direction of the gradient. This is what <code>torch.nn.utils.clip_grad_norm_()</code> does. It is the standard choice.</p>",
+      "lines": [
+        334,
+        334
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Typical values: <code>max_norm=1.0</code> for transformers, <code>max_norm=0.5</code> for RL, <code>max_norm=5.0</code> for simpler networks.</p>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient clipping is not a hack. It is a safety mechanism. Without it, a single outlier batch can produce a gradient large enough to ruin weeks of training.</p>",
+      "lines": [
+        338,
+        338
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Normalization Layers as Numerical Stabilizers</h3>",
+      "lines": [
+        340,
+        340
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Batch normalization, layer normalization, and RMS normalization are usually presented as regularizers that help training converge. They are also numerical stabilizers.</p>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without normalization, activations can grow or shrink exponentially through layers:</p>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Layer 1: values in [0, 1]\nLayer 5: values in [0, 100]\nLayer 10: values in [0, 10,000]\nLayer 50: values in [0, inf]\n</code></pre>",
+      "lines": [
+        346,
+        351
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Normalization recenters and rescales activations at every layer:</p>",
+      "lines": [
+        353,
+        353
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>LayerNorm</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>x</mi><mo>−</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>mean</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>std</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>ϵ</mi></mrow></mfrac><mo>⋅</mo><mi>γ</mi><mo>+</mo><mi>β</mi></mrow></math>",
+      "lines": [
+        355,
+        357
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>epsilon</code> (typically 1e-5) prevents division by zero when all activations are identical. The learned parameters <code>gamma</code> and <code>beta</code> let the network restore any scale it needs.</p>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This keeps values in a numerically safe range throughout the network, preventing both overflow in the forward pass and gradient explosion in the backward pass.</p>",
+      "lines": [
+        361,
+        361
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common ML Numerical Bugs</h3>",
+      "lines": [
+        363,
+        363
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: Loss is NaN after a few epochs.</strong>\nCause: logits grew too large, softmax overflowed. Or learning rate is too high and weights diverged.\nFix: use stable softmax (max subtraction), reduce learning rate, add gradient clipping.</p>",
+      "lines": [
+        365,
+        367
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: Loss is stuck at log(num_classes).</strong>\nCause: model outputs are near-uniform probabilities. Often means gradients are vanishing or the model is not learning at all.\nFix: check that data labels are correct, verify the loss function, check for dead ReLUs.</p>",
+      "lines": [
+        369,
+        371
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: Validation accuracy is lower than expected by 1-3%.</strong>\nCause: mixed precision without proper loss scaling. Gradient underflow silently zeroes out small updates.\nFix: enable dynamic loss scaling, or switch to bfloat16.</p>",
+      "lines": [
+        373,
+        375
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: Gradient norms are 0.0 for some layers.</strong>\nCause: dead ReLU neurons (all inputs negative), or float16 underflow.\nFix: use LeakyReLU or GELU, use gradient scaling, check weight initialization.</p>",
+      "lines": [
+        377,
+        379
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: Model works on one GPU but gives different results on another.</strong>\nCause: non-deterministic floating point accumulation order. GPU parallel reductions sum in different orders on different hardware, and floating point addition is not associative.\nFix: accept small differences (1e-6), or set <code>torch.use_deterministic_algorithms(True)</code> and accept the speed penalty.</p>",
+      "lines": [
+        381,
+        383
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: <code>exp()</code> returns <code>inf</code> in loss computation.</strong>\nCause: raw logits passed to <code>exp()</code> without the max-subtraction trick.\nFix: use <code>torch.nn.functional.log_softmax()</code> which implements log-sum-exp internally.</p>",
+      "lines": [
+        385,
+        387
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bug: Training diverges after switching from float32 to float16.</strong>\nCause: float16 cannot represent gradient magnitudes below 6e-8 or activations above 65,504.\nFix: use mixed precision with loss scaling (AMP), or use bfloat16 instead.</p>",
+      "lines": [
+        389,
+        391
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-13/p01-U098--logsumexp-stability.webp\" width=\"1280\" height=\"800\" alt=\"logsumexp-stability\" loading=\"lazy\"><figcaption>logsumexp-stability</figcaption></figure>",
+      "lines": [
+        393,
+        395
+      ],
+      "asset": "book/assets/p01-13/p01-U098--logsumexp-stability.webp"
+    }
+  ]
+}

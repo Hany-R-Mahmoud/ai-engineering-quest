@@ -1,0 +1,281 @@
+{
+  "id": "p07-U011",
+  "heading": "The Concept",
+  "header": "<p>Self-attention lets every token in a sequence look at every other token and decide how much each one matters: every word asks &quot;who matters to me?&quot; and learns the answer. In this lesson you build scaled dot-product and multi-head self-attention from scratch in NumPy, with query, key, and value projections and a causal mask.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 (Deep Learning Core), Phase 5 Lesson 10 (Sequence-to-Sequence)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Database Lookup Analogy</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Think of attention as a soft database lookup:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Traditional database:\n  Query: &quot;capital of France&quot;  --&gt;  exact match  --&gt;  &quot;Paris&quot;\n\nAttention:\n  Query: &quot;capital of France&quot;  --&gt;  similarity to ALL keys  --&gt;  weighted blend of ALL values\n</code></pre>",
+      "lines": [
+        31,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every token generates three vectors:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Query (Q)</strong>: &quot;What am I looking for?&quot;</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Key (K)</strong>: &quot;What do I contain?&quot;</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Value (V)</strong>: &quot;What information do I provide if selected?&quot;</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The dot product between a query and all keys produces attention scores. High score means &quot;this key matches my query.&quot; Those scores weight the values. The output is a weighted sum of values.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Q, K, V Computation</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each token embedding gets projected through three learned weight matrices:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Input embeddings (sequence of n tokens, each d-dimensional):\n\n  X = [x1, x2, x3, ..., xn]       shape: (n, d)\n\nThree weight matrices:\n\n  Wq  shape: (d, dk)\n  Wk  shape: (d, dk)\n  Wv  shape: (d, dv)\n\nProjections:\n\n  Q = X @ Wq    shape: (n, dk)      each token's query\n  K = X @ Wk    shape: (n, dk)      each token's key\n  V = X @ Wv    shape: (n, dv)      each token's value\n</code></pre>",
+      "lines": [
+        50,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Visually, for one token:</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>             Wq\n  x_i ------[*]------&gt; q_i    &quot;What am I looking for?&quot;\n       |\n       |     Wk\n       +----[*]------&gt; k_i    &quot;What do I contain?&quot;\n       |\n       |     Wv\n       +----[*]------&gt; v_i    &quot;What do I offer?&quot;\n</code></pre>",
+      "lines": [
+        70,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Attention Matrix</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once you have Q, K, V for all tokens, attention scores form a matrix:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Scores = Q @ K^T    shape: (n, n)\n\n              k1    k2    k3    k4    k5\n        +-----+-----+-----+-----+-----+\n   q1   | 2.1 | 0.3 | 0.1 | 0.8 | 0.2 |   &lt;- how much q1 attends to each key\n        +-----+-----+-----+-----+-----+\n   q2   | 0.4 | 1.9 | 0.7 | 0.1 | 0.3 |\n        +-----+-----+-----+-----+-----+\n   q3   | 0.2 | 0.6 | 2.3 | 0.5 | 0.1 |\n        +-----+-----+-----+-----+-----+\n   q4   | 0.9 | 0.1 | 0.4 | 1.7 | 0.6 |\n        +-----+-----+-----+-----+-----+\n   q5   | 0.1 | 0.3 | 0.2 | 0.5 | 2.0 |\n        +-----+-----+-----+-----+-----+\n\nEach row: one token's attention over the entire sequence\n</code></pre>",
+      "lines": [
+        85,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Watch one query at a time sweep the keys: each row scores every token, softmax turns the scores into weights, and the context vector is the weighted blend of values.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-02/p07-U011--attention-matrix.webp\" width=\"1280\" height=\"800\" alt=\"attention-matrix\" loading=\"lazy\"><figcaption>attention-matrix</figcaption></figure>",
+      "lines": [
+        106,
+        108
+      ],
+      "asset": "book/assets/p07-02/p07-U011--attention-matrix.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why Scale?</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The dot products grow with dimension <math><msub><mi>d</mi><mi>k</mi></msub></math>. If <math><mrow><msub><mi>d</mi><mi>k</mi></msub><mo>=</mo><mn>64</mn></mrow></math>, dot products can be in the range of tens, pushing softmax into regions where gradients vanish. The fix: divide by <math><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></math>.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Scaled scores</mtext><mo>=</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi class=\"tml-sml-pad\">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac></mrow></math>",
+      "lines": [
+        114,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This keeps values in a range where softmax produces useful gradients.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Softmax Turns Scores into Weights</h3>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Softmax converts raw scores into a probability distribution across each row:</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Raw scores for q1:   [2.1, 0.3, 0.1, 0.8, 0.2]\n                            |\n                         softmax\n                            |\nAttention weights:   [0.52, 0.09, 0.07, 0.14, 0.08]   (sums to ~1.0)\n</code></pre>",
+      "lines": [
+        124,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now each token has a set of weights saying how much to attend to every other token.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Weighted Sum of Values</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The final output for each token is a weighted sum of all value vectors:</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>output_i = sum( attention_weight[i][j] * v_j  for all j )\n\nFor token 1:\n  output_1 = 0.52 * v1 + 0.09 * v2 + 0.07 * v3 + 0.14 * v4 + 0.08 * v5\n</code></pre>",
+      "lines": [
+        138,
+        143
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Full Pipeline</h3>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  X[&quot;X (input)&quot;] --&gt; Q[&quot;Q = X · Wq&quot;]\n  X --&gt; K[&quot;K = X · Wk&quot;]\n  X --&gt; V[&quot;V = X · Wv&quot;]\n  Q --&gt; S[&quot;Q · Kᵀ / √dk&quot;]\n  K --&gt; S\n  S --&gt; SM[&quot;softmax&quot;]\n  SM --&gt; WS[&quot;weighted sum&quot;]\n  V --&gt; WS\n  WS --&gt; O[&quot;output&quot;]\n</code></pre>",
+      "lines": [
+        147,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Formula in one line:</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Attention</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Q</mi><mo separator=\"true\">,</mo><mi>K</mi><mo separator=\"true\">,</mo><mi>V</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi class=\"tml-sml-pad\">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mi>V</mi></mrow></math>",
+      "lines": [
+        162,
+        164
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-02/p07-U011--softmax-attention-scaling.webp\" width=\"1280\" height=\"800\" alt=\"softmax-attention-scaling\" loading=\"lazy\"><figcaption>softmax-attention-scaling</figcaption></figure>",
+      "lines": [
+        166,
+        168
+      ],
+      "asset": "book/assets/p07-02/p07-U011--softmax-attention-scaling.webp"
+    }
+  ]
+}

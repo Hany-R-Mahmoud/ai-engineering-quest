@@ -1,0 +1,263 @@
+{
+  "id": "p17-U146",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>A gateway sits between your apps and model providers. Core features are provider routing, fallback, retries, rate limiting, secret references, observability, guardrails. Market split in 2026: <strong>LiteLLM</strong> is MIT OSS with 100+ providers, OpenAI-compatible, but breaks down around ~2000 RPS (8 GB memory, cascading failures in published benchmarks); best for Python, &lt;500 RPS, dev/prototyping. <strong>Portkey</strong> is control-plane-positioned (guardrails, PII redaction, jailbreak detection, audit trails), went Apache 2.0 open-source March 2026, 20-40 ms latency overhead, $49/mo production tier. <strong>Kong AI Gateway</strong> built on Kong Gateway — Kong's own benchmark on same 12 CPUs: 228% faster than Portkey, 859% faster than LiteLLM; $100/model/month pricing (max 5 on Plus tier); enterprise-fit if you're already on Kong. <strong>Bifrost</strong> (Maxim AI) — automatic retries with configurable backoff, fallback to Anthropic on OpenAI 429. <strong>Cloudflare / Vercel AI Gateways</strong> — managed, zero-ops, basic retry. Data residency drives the self-host decision; Portkey and Kong sit in the middle with OSS + optional managed.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, toy gateway-routing simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 16 (Model Routing)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Seven core features</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Provider routing</strong> — OpenAI, Anthropic, Gemini, self-hosted, etc. behind one API.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Fallback</strong> — on 429, 5xx, or quality failure, retry elsewhere.</li></ol>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Retries</strong> — exponential backoff, bounded attempts.</li></ol>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Rate limits</strong> — per-tenant, per-key, per-model.</li></ol>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Secret references</strong> — pull credentials from vault at runtime (never in app).</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Observability</strong> — OTel + GenAI attributes (Phase 17 · 13) + cost attribution.</li></ol>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Guardrails</strong> — PII redaction, jailbreak detection, allowed-topics filters.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LiteLLM — MIT OSS, Python</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>100+ providers, OpenAI-compatible, router config, fallback, basic observability.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Breaks down around 2000 RPS in Kong's benchmark; 8 GB memory footprint, cascading failures under sustained load.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Best fit: Python app, &lt;500 RPS, dev/staging gateways, experimental routing.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost: $0 for OSS; cloud free tier exists.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Portkey — control plane positioning</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Apache 2.0 OSS as of March 2026. Guardrails, PII redaction, jailbreak detection, audit trails.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>20-40 ms per-request latency overhead.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>$49/mo for production tier with retention + SLA.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Best fit: regulated industries needing guardrails + observability bundled.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Kong AI Gateway — the scale play</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Built on Kong Gateway (mature API gateway product, lua+OpenResty).</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Kong's own benchmark on 12-CPU equivalent: 228% faster than Portkey, 859% faster than LiteLLM.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pricing: $100/model/month, max 5 on Plus tier.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Best fit: already on Kong; &gt;1000 RPS; willing to license.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bifrost (Maxim AI)</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Automatic retries with configurable backoff.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fallback to Anthropic on OpenAI 429 is a canonical recipe.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Newer entrant; commercial.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cloudflare AI Gateway / Vercel AI Gateway</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Managed, zero-ops. Basic retry and observability.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Best fit: Edge-serving JavaScript apps on Cloudflare/Vercel.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Limited compared to Kong/Portkey on guardrails and rate limits.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    }
+  ]
+}

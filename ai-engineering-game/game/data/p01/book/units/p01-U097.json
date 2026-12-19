@@ -1,0 +1,39 @@
+{
+  "id": "p01-U097",
+  "heading": "The Problem",
+  "header": "<p>Floating point is a leaky abstraction. It will bite you during training, and you will not see it coming.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Your model trains for three hours, then the loss becomes NaN. You add a print statement. The logits are fine at step 9,000. At step 9,001 they are <code>inf</code>. By step 9,002 every gradient is <code>nan</code> and training is dead.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or: your model trains to completion but accuracy is 2% worse than the paper claims. You check everything. Architecture matches. Hyperparameters match. Data matches. The problem is that the paper used float32 and you used float16 without the right scaling. Thirty-two bits of accumulated rounding error quietly ate your accuracy.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or: you implement cross-entropy loss from scratch. It works on small logits. When logits exceed 100, it returns <code>inf</code>. The softmax overflowed because <code>exp(100)</code> is larger than float32 can represent. Every ML framework handles this with a two-line trick. You did not know the trick existed.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Numerical stability is not a theoretical concern. It is the difference between a training run that succeeds and one that silently fails. Every serious ML bug you will debug eventually comes down to floating point.</p>",
+      "lines": [
+        25,
+        25
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p13-U010",
+  "heading": "The Problem",
+  "header": "<p>The three frontier providers converged on the same tool-call loop in 2024 and then diverged on everything else. OpenAI uses <code>tools</code> and <code>tool_calls</code>. Anthropic uses <code>tool_use</code> and <code>tool_result</code> blocks. Gemini uses <code>functionDeclarations</code> and unique-id correlation. This lesson diffs the three side by side so code that ships on one provider does not break when you port it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, schema translators)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 01 (the tool interface)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The shape of a function-calling request differs by provider. Three concrete examples from 2026 production stacks:</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>OpenAI Chat Completions / Responses API.</strong> You pass <code>tools: [{type: &quot;function&quot;, function: {name, description, parameters, strict}}]</code>. The model's response contains <code>choices[0].message.tool_calls: [{id, type: &quot;function&quot;, function: {name, arguments}}]</code> where <code>arguments</code> is a JSON string you must parse. Strict mode (<code>strict: true</code>) enforces schema compliance via constrained decoding.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Anthropic Messages API.</strong> You pass <code>tools: [{name, description, input_schema}]</code>. The response comes back as <code>content: [{type: &quot;text&quot;}, {type: &quot;tool_use&quot;, id, name, input}]</code>. <code>input</code> is already parsed (an object, not a string). You reply with a new <code>user</code> message containing a <code>{type: &quot;tool_result&quot;, tool_use_id, content}</code> block.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Google Gemini API.</strong> You pass <code>tools: [{functionDeclarations: [{name, description, parameters}]}]</code> (nested under <code>functionDeclarations</code>). The response arrives as <code>candidates[0].content.parts: [{functionCall: {name, args, id}}]</code> where <code>id</code> is unique in Gemini 3 and up for parallel-call correlation. You reply with <code>{functionResponse: {name, id, response}}</code>.</p>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same loop. Different field names, different nesting, different string-vs-object conventions, different correlation mechanisms. A team that writes a weather agent on OpenAI pays a two-day port to Anthropic and another day to Gemini just for the plumbing.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This lesson builds a translator that unifies the three formats into one canonical tool declaration and routes at the edge. Phase 13 · 17 generalizes the same pattern into an LLM gateway.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    }
+  ]
+}

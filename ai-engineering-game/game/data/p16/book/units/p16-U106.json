@@ -1,0 +1,96 @@
+{
+  "id": "p16-U106",
+  "heading": "Concept (continued)",
+  "header": "<p>Classical distributed-systems BFT meets stochastic LLMs. In 2025-2026 three research directions emerged: <strong>CP-WBFT</strong> (arXiv:2511.10400) weighs each vote by a confidence probe; <strong>DecentLLMs</strong> (arXiv:2507.14928) goes leaderless with parallel worker proposals and geometric-median aggregation; <strong>WBFT</strong> (arXiv:2505.05103) combines weighted voting with Hierarchical Structure Clustering to split Core and Edge nodes. The honest empirical result from &quot;Can AI Agents Agree?&quot; (arXiv:2603.01213) is that even scalar agreement is fragile today — a single deceptive agent can compromise a Mixture-of-Agents. BFT is necessary but not sufficient. This lesson builds a minimal BFT protocol, injects three agent-specific attacks (byzantine lie, sycophantic conformity, correlated-error monoculture), and measures how each consensus variant copes.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 13 (Shared Memory)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The core protocol, stripped down</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A minimal BFT round for LLM agents:</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. task arrives; each agent i produces answer a_i\n2. each agent attaches confidence probe c_i in [0, 1]\n3. aggregator collects (a_i, c_i) from all n agents\n4. aggregator groups by semantic cluster (equivalent answers)\n5. aggregator computes weight for each cluster C:\n     w(C) = sum_{i in C} c_i\n6. winner = cluster with max weight, if max &gt; threshold * sum(c_i)\n   else: retry or escalate\n7. minority clusters logged with provenance for post-hoc audit\n</code></pre>",
+      "lines": [
+        62,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The semantic clustering step is the LLM-specific twist. Two answers &quot;the study reports 4.2%&quot; and &quot;4.2% improvement&quot; are the same cluster. A naive string-equality check would miss this. In production, use a cheap embedding model or explicit canonicalization.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Threshold tuning</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>threshold</code> parameter decides when to accept and when to retry. Too low: you accept weak majorities. Too high: you never accept anything. Empirical range: 0.5-0.67 for <code>n=5-7</code> agents, higher for smaller <code>n</code>. Below a threshold, escalate to a human or to a different agent ensemble.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where consensus does not help</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Ambiguous questions.</strong> If the question has no ground truth, consensus is an opinion. Call it that.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Compound questions.</strong> &quot;Write code and explain it&quot; — two answers. Vote on each independently.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Adversarial multi-round.</strong> If agents can observe prior rounds and mimic (Du 2023 debate), they start agreeing with each other regardless of truth. Bound the rounds (2-3 typically).</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-14/bft.svg\" width=\"960\" height=\"520\" alt=\"Consensus and Byzantine Fault Tolerance for Agents\" loading=\"lazy\"><figcaption>Consensus and Byzantine Fault Tolerance for Agents</figcaption></figure>",
+      "lines": [
+        86,
+        88
+      ],
+      "asset": "book/assets/p16-14/bft.svg"
+    }
+  ]
+}

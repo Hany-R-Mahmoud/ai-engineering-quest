@@ -1,0 +1,39 @@
+{
+  "id": "p07-U048",
+  "heading": "Use It",
+  "header": "<p>BERT sees both sides. GPT sees only the past. The triangle mask is the most consequential single line of code in modern AI.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch, 2026 idiom:</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained(&quot;meta-llama/Llama-3.2-3B-Instruct&quot;)\ntok = AutoTokenizer.from_pretrained(&quot;meta-llama/Llama-3.2-3B-Instruct&quot;)\n\nprompt = &quot;Attention is all you need because&quot;\ninputs = tok(prompt, return_tensors=&quot;pt&quot;)\nout = model.generate(\n    **inputs,\n    max_new_tokens=64,\n    temperature=0.7,\n    top_p=0.9,\n    do_sample=True,\n)\nprint(tok.decode(out[0]))\n</code></pre>",
+      "lines": [
+        149,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Under the hood, <code>generate()</code> runs the forward pass, pulls the final-position logits, samples the next token, appends it, and repeats. Every production LLM inference stack (vLLM, TensorRT-LLM, llama.cpp, Ollama, MLX) implements the same loop with heavy optimization — batched prefill, continuous batching, KV cache paging, speculative decoding.</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>GPT vs BERT, one line each:</strong> GPT predicts <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mrow><mo lspace=\"0em\" rspace=\"0em\">&lt;</mo><mi>t</mi></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. BERT predicts <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mtext>masked</mtext></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mtext>unmasked</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The loss determines whether the model can generate.</p>",
+      "lines": [
+        168,
+        168
+      ]
+    }
+  ]
+}

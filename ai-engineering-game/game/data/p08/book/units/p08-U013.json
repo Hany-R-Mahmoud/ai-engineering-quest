@@ -1,0 +1,81 @@
+{
+  "id": "p08-U013",
+  "heading": "The Concept",
+  "header": "<p>A plain autoencoder compresses then reconstructs. It memorizes. It does not generate. Add one trick — force the code to look Gaussian — and you get a sampler. That single trick, the reparameterization of <math><mrow><mi>z</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>σ</mi><mo>⋅</mo><mi>ϵ</mi></mrow></math>, is why every latent-diffusion and flow-matching image model you use in 2026 has a VAE at the input.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 3 · 07 (CNNs), Phase 8 · 01 (Taxonomy)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-02/vae.svg\" width=\"900\" height=\"480\" alt=\"Autoencoder vs VAE: the reparameterization trick\" loading=\"lazy\"><figcaption>Autoencoder vs VAE: the reparameterization trick</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p08-02/vae.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Autoencoder.</strong> <math><mrow><mi>z</mi><mo>=</mo><mtext>encoder</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, <math><mrow><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>=</mo><mtext>decoder</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, loss = <math><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup></math>. Code space unstructured.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>VAE encoder.</strong> Outputs two vectors: <math><mrow><mi>μ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and <math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msup><mi>σ</mi><mn>2</mn></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. These define <math><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>μ</mi><mo separator=\"true\">,</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>diag</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>σ</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Reparameterization trick.</strong> Sampling from <math><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is not differentiable. Rewrite the sample as <math><mrow><mi>z</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>σ</mi><mo>⋅</mo><mi>ϵ</mi></mrow></math> where <math><mrow><mi>ϵ</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Now <math><mi>z</mi></math> is a deterministic function of <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>μ</mi><mo separator=\"true\">,</mo><mi>σ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> plus a non-parameter noise — gradients flow through <code>μ</code> and <math><mi>σ</mi></math>.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loss.</strong> Evidence Lower BOund (ELBO), two terms:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>loss</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>reconstruction</mtext><mo>+</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>β</mi><mo>⋅</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mfrac><mrow><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>μ</mi><mi>i</mi><mn>2</mn></msubsup><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo>−</mo><mn>1</mn></mrow><mn>2</mn></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        32,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reconstruction pushes <math><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></math> toward <math><mi>x</mi></math>. KL pushes <math><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> toward the prior. They trade off. Small <math><mi>β</mi></math> (<math><mrow><mo>&lt;</mo><mn>1</mn></mrow></math>) = sharper samples, code space less Gaussian. Large <math><mi>β</mi></math> (<math><mrow><mo>&gt;</mo><mn>1</mn></mrow></math>) = cleaner code space, blurrier samples. β-VAE (Higgins 2017) made this knob famous and kicked off disentanglement research.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sampling.</strong> At inference: draw <math><mrow><mi>z</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>I</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, forward through decoder. One forward pass — no iterative sampling like diffusion.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-02/vae.svg\" width=\"900\" height=\"480\" alt=\"vae-latent-grid\" loading=\"lazy\"><figcaption>vae-latent-grid</figcaption></figure>",
+      "lines": [
+        43,
+        45
+      ],
+      "asset": "book/assets/p08-02/vae.svg"
+    }
+  ]
+}

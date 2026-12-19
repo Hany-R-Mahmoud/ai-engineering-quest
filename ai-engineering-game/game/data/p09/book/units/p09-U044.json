@@ -1,0 +1,39 @@
+{
+  "id": "p09-U044",
+  "heading": "The Problem",
+  "header": "<p>REINFORCE is noisy. Add a critic that learns <math><mrow><mover><mi>V</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, subtract it from the return, and you get an advantage that has the same expectation but far lower variance. That is actor-critic. A2C runs it synchronously; A3C runs it across threads. Both are the mental model for every modern deep-RL method.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 04 (TD Learning), Phase 9 · 06 (REINFORCE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Vanilla REINFORCE works, but its variance is terrible. Monte Carlo returns <math><msub><mi>G</mi><mi>t</mi></msub></math> can swing over a factor of 10 between episodes. Multiplying that noise by <math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>π</mi></mrow></math> and averaging produces a gradient estimator that takes thousands of episodes to move the policy the same distance you could move it with far fewer DQN updates.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The variance comes from using raw returns. If you subtract a baseline <math><mrow><mi>b</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> — any function of state, including a learned value — the expectation is unchanged and the variance drops. The best tractable baseline is <math><mrow><mover><mi>V</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Now the quantity multiplying <math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>π</mi></mrow></math> is the <em>advantage</em>:</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>A</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>G</mi><mo>−</mo><mover><mi>V</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        16,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An action is good if it produced above-average return; bad if below. REINFORCE with a learned critic is <em>actor-critic</em>. The critic gives the actor a low-variance teacher. This is every deep-policy method after 2015 (A2C, A3C, PPO, SAC, IMPALA).</p>",
+      "lines": [
+        20,
+        20
+      ]
+    }
+  ]
+}

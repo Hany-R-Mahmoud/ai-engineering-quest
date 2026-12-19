@@ -1,0 +1,128 @@
+{
+  "id": "p13-U190",
+  "heading": "Build It",
+  "header": "<p>A skill is not a long prompt with a better filename. It is a discoverable package of instructions, resources, and executable helpers that enters an agent's context through a runtime contract.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 01 (The Tool Interface), Phase 13 · 05 (Tool Schema Design)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a small standards-oriented validator and an artifact chooser. It stays stdlib-only so every rule is visible.</p>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The validator exposes:</p>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>parse_frontmatter(text)</code> to separate metadata from the body.</li></ul>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>validate_skill_text(text, directory_name, allowed_runtime_extensions=())</code> to check required fields, naming, unknown extensions, body presence, and portable limits.</li></ul>",
+      "lines": [
+        353,
+        353
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>ValidationIssue</code> and <code>SkillReport</code> to return structured evidence instead of one opaque boolean.</li></ul>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>FrontmatterSyntaxError</code> for input that cannot be interpreted safely.</li></ul>",
+      "lines": [
+        355,
+        355
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The chooser exposes <code>TaskShape</code> and <code>select_primitives(task)</code>. It maps a task's needs to ordinary code, repository instructions, a skill, a hook, a subagent, or an MCP tool.</p>",
+      "lines": [
+        357,
+        357
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run the lab:</p>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>cd &quot;$(git rev-parse --show-toplevel)&quot;\ncd phases/13-tools-and-protocols/22-skills-and-agent-sdks\npython3 code/main.py\nnpx tsx code/main.ts\npython3 -m unittest discover -s code/tests -v\n</code></pre>",
+      "lines": [
+        361,
+        367
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This command block requires a local clone and must start from anywhere inside\nthat clone so <code>git rev-parse --show-toplevel</code> can resolve the repository root.</p>",
+      "lines": [
+        369,
+        370
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The demo prints JSON for one valid portable skill, one host-extended skill, one invalid package, and several task-shape decisions. Inspect the issue codes. A package validator should explain how to fix an artifact without guessing on the author's behalf.</p>",
+      "lines": [
+        372,
+        372
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Validation order matters</h3>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Validate cheap structural facts before deeper content rules:</p>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-22/p13-U190--skill-validation-order.webp\" width=\"1280\" height=\"800\" alt=\"skill-validation-order\" loading=\"lazy\"><figcaption>skill-validation-order</figcaption></figure>",
+      "lines": [
+        378,
+        380
+      ],
+      "asset": "book/assets/p13-22/p13-U190--skill-validation-order.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>This order prevents secondary errors from obscuring the first broken invariant.</p>",
+      "lines": [
+        382,
+        382
+      ]
+    }
+  ]
+}

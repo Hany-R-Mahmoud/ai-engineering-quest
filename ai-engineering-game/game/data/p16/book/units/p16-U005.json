@@ -1,0 +1,151 @@
+{
+  "id": "p16-U005",
+  "heading": "Build It",
+  "header": "<p>One agent hits a wall. The smart move is not a bigger agent - it is more agents.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The Overloaded Single Agent</h3>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is a single agent trying to do everything. It has one massive system prompt and one context window holding research, code, and reviews:</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type AgentResult = {\n  content: string;\n  tokensUsed: number;\n  toolCalls: number;\n};\n\nasync function singleAgentApproach(task: string): Promise&lt;AgentResult&gt; {\n  const systemPrompt = `You are a full-stack developer. You must:\n1. Research the requirements\n2. Write the code\n3. Review the code for bugs\n4. Write tests\nDo ALL of these in a single conversation.`;\n\n  const contextWindow: string[] = [];\n  let totalTokens = 0;\n  let totalToolCalls = 0;\n\n  const research = await fakeLLMCall(systemPrompt, `Research: ${task}`);\n  contextWindow.push(research.output);\n  totalTokens += research.tokens;\n  totalToolCalls += research.calls;\n\n  const code = await fakeLLMCall(\n    systemPrompt,\n    `Given this research:\\n${contextWindow.join(&quot;\\n&quot;)}\\n\\nNow write code for: ${task}`\n  );\n  contextWindow.push(code.output);\n  totalTokens += code.tokens;\n  totalToolCalls += code.calls;\n\n  const review = await fakeLLMCall(\n    systemPrompt,\n    `Given all previous context:\\n${contextWindow.join(&quot;\\n&quot;)}\\n\\nReview the code.`\n  );\n  contextWindow.push(review.output);\n  totalTokens += review.tokens;\n  totalToolCalls += review.calls;\n\n  return {\n    content: contextWindow.join(&quot;\\n---\\n&quot;),\n    tokensUsed: totalTokens,\n    toolCalls: totalToolCalls,\n  };\n}\n</code></pre>",
+      "lines": [
+        232,
+        278
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Problems with this approach:</p>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The context window grows with every stage. By the review step, it contains research notes AND code AND prior reasoning.</li></ul>",
+      "lines": [
+        281,
+        281
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The system prompt is generic. It cannot be tuned for each stage.</li></ul>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Nothing runs in parallel.</li></ul>",
+      "lines": [
+        283,
+        283
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Specialist Agents</h3>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now split it. Each agent gets one job:</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type SpecialistAgent = {\n  name: string;\n  systemPrompt: string;\n  run: (input: string) =&gt; Promise&lt;AgentResult&gt;;\n};\n\nfunction createSpecialist(name: string, systemPrompt: string): SpecialistAgent {\n  return {\n    name,\n    systemPrompt,\n    run: async (input: string) =&gt; {\n      const result = await fakeLLMCall(systemPrompt, input);\n      return {\n        content: result.output,\n        tokensUsed: result.tokens,\n        toolCalls: result.calls,\n      };\n    },\n  };\n}\n\nconst researcher = createSpecialist(\n  &quot;researcher&quot;,\n  &quot;You are a technical researcher. Read documentation, find patterns, and summarize findings. Output only the facts needed for implementation.&quot;\n);\n\nconst coder = createSpecialist(\n  &quot;coder&quot;,\n  &quot;You are a senior TypeScript developer. Given requirements and research notes, write clean, tested code. Nothing else.&quot;\n);\n\nconst reviewer = createSpecialist(\n  &quot;reviewer&quot;,\n  &quot;You are a code reviewer. Find bugs, security issues, and logic errors. Be specific. Cite line numbers.&quot;\n);\n</code></pre>",
+      "lines": [
+        289,
+        325
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each specialist has a focused prompt. Each gets a clean context window with only the input it needs.</p>",
+      "lines": [
+        327,
+        327
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Coordinate Through Messages</h3>",
+      "lines": [
+        329,
+        329
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wire the specialists together with explicit message passing:</p>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type AgentMessage = {\n  from: string;\n  to: string;\n  content: string;\n  timestamp: number;\n};\n\nasync function multiAgentApproach(task: string): Promise&lt;AgentResult&gt; {\n  const messages: AgentMessage[] = [];\n  let totalTokens = 0;\n  let totalToolCalls = 0;\n\n  const researchResult = await researcher.run(task);\n  messages.push({\n    from: &quot;researcher&quot;,\n    to: &quot;coder&quot;,\n    content: researchResult.content,\n    timestamp: Date.now(),\n  });\n  totalTokens += researchResult.tokensUsed;\n  totalToolCalls += researchResult.toolCalls;\n\n  const coderInput = messages\n    .filter((m) =&gt; m.to === &quot;coder&quot;)\n    .map((m) =&gt; `[From ${m.from}]: ${m.content}`)\n    .join(&quot;\\n&quot;);\n\n  const codeResult = await coder.run(coderInput);\n  messages.push({\n    from: &quot;coder&quot;,\n    to: &quot;reviewer&quot;,\n    content: codeResult.content,\n    timestamp: Date.now(),\n  });\n  totalTokens += codeResult.tokensUsed;\n  totalToolCalls += codeResult.toolCalls;\n\n  const reviewerInput = messages\n    .filter((m) =&gt; m.to === &quot;reviewer&quot;)\n    .map((m) =&gt; `[From ${m.from}]: ${m.content}`)\n    .join(&quot;\\n&quot;);\n\n  const reviewResult = await reviewer.run(reviewerInput);\n  messages.push({\n    from: &quot;reviewer&quot;,\n    to: &quot;orchestrator&quot;,\n    content: reviewResult.content,\n    timestamp: Date.now(),\n  });\n  totalTokens += reviewResult.tokensUsed;\n  totalToolCalls += reviewResult.toolCalls;\n\n  return {\n    content: messages.map((m) =&gt; `[${m.from} -&gt; ${m.to}]: ${m.content}`).join(&quot;\\n\\n&quot;),\n    tokensUsed: totalTokens,\n    toolCalls: totalToolCalls,\n  };\n}\n</code></pre>",
+      "lines": [
+        333,
+        392
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each agent receives only the messages addressed to it. No context pollution. The researcher's 50k tokens of documentation reading never enter the reviewer's context.</p>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compare</h3>",
+      "lines": [
+        396,
+        396
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>async function compare() {\n  const task = &quot;Build a rate limiter middleware for an Express.js API&quot;;\n\n  console.log(&quot;=== Single Agent ===&quot;);\n  const single = await singleAgentApproach(task);\n  console.log(`Tokens: ${single.tokensUsed}`);\n  console.log(`Tool calls: ${single.toolCalls}`);\n\n  console.log(&quot;\\n=== Multi-Agent ===&quot;);\n  const multi = await multiAgentApproach(task);\n  console.log(`Tokens: ${multi.tokensUsed}`);\n  console.log(`Tool calls: ${multi.toolCalls}`);\n}\n</code></pre>",
+      "lines": [
+        398,
+        412
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The multi-agent version uses more total tokens (three agents, three separate LLM calls) but each agent's context stays clean. The quality of each stage improves because the system prompt is specialized.</p>",
+      "lines": [
+        414,
+        414
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "p05-U199",
+  "heading": "The Concept",
+  "header": "<p>Exact-match and F1 miss semantic equivalence. Human review does not scale. LLM-as-judge is the production answer — with enough calibration to trust the number.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 13 (Question Answering), Phase 5 · 14 (Information Retrieval)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-27/llm-evaluation.svg\" width=\"900\" height=\"460\" alt=\"Four evaluation dimensions, LLM-as-judge architecture\" loading=\"lazy\"><figcaption>Four evaluation dimensions, LLM-as-judge architecture</figcaption></figure>",
+      "lines": [
+        28,
+        28
+      ],
+      "asset": "book/assets/p05-27/llm-evaluation.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>LLM-as-judge.</strong> Replace a static metric with an LLM that scores outputs given a rubric. Given <code>(query, context, answer)</code>, prompt a judge LLM: &quot;Score 0-1 on faithfulness.&quot; Return the score.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why it works: LLMs approximate human judgment at a tiny fraction of the cost. GPT-4o-mini at ~$0.003 per scored case enables 1000-sample regression eval runs for under $5.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why it fails silently:</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Judge bias.</strong> Judges prefer longer answers, answers from their own model family, answers that match the prompt style.</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>JSON parsing failures.</strong> Bad JSON → NaN score → silently excluded from the aggregate. RAGAS users know this pain. Gate with try/except + explicit failure mode.</li></ol>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Drift over model versions.</strong> Upgrading the judge changes every metric. Freeze judge model + version.</li></ol>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The RAG four.</strong></p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Metric</th>\n<th>Question</th>\n<th>Backend</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Faithfulness</td>\n<td>Does each claim in the answer come from the retrieved context?</td>\n<td>NLI-based entailment</td>\n</tr>\n<tr>\n<td>Answer relevance</td>\n<td>Does the answer address the question?</td>\n<td>Generate hypothetical questions from answer; compare to real question</td>\n</tr>\n<tr>\n<td>Context precision</td>\n<td>Of retrieved chunks, what fraction were relevant?</td>\n<td>LLM-judge</td>\n</tr>\n<tr>\n<td>Context recall</td>\n<td>Did retrieval return everything needed?</td>\n<td>LLM-judge against gold answer</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        42,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>G-Eval.</strong> Define a custom criterion: &quot;Did the answer cite the correct source?&quot; The framework auto-expands into chain-of-thought evaluation steps, then scores 0-1. Good for domain-specific quality dimensions RAGAS does not cover.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Calibration.</strong> Never trust the raw judge score until you have a correlation against human labels. Run 100 hand-labeled examples. Plot judge vs human. Compute Spearman rho. If rho &lt; 0.7, your judge rubric needs work.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-27/llm-evaluation.svg\" width=\"900\" height=\"460\" alt=\"n5-judge-gauge\" loading=\"lazy\"><figcaption>n5-judge-gauge</figcaption></figure>",
+      "lines": [
+        53,
+        55
+      ],
+      "asset": "book/assets/p05-27/llm-evaluation.svg"
+    }
+  ]
+}

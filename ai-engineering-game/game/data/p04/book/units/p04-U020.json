@@ -1,0 +1,312 @@
+{
+  "id": "p04-U020",
+  "heading": "The Concept",
+  "header": "<p>Every major CNN of the last thirty years is the same conv–nonlinearity–downsample recipe with one new idea bolted on. Learn the ideas in order.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 Lesson 11 (PyTorch), Phase 4 Lesson 01 (Image Fundamentals), Phase 4 Lesson 02 (Convolutions from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The four ideas that changed vision</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>timeline\n    title Four ideas, four families\n    1998 : LeNet-5 : Conv + pool + FC for digits, trained on CPU, 60k params\n    2012 : AlexNet : Deeper + ReLU + dropout + two GPUs, won ImageNet by 10 points\n    2014 : VGG / Inception : 3x3 stacks (VGG), parallel filter sizes (Inception)\n    2015 : ResNet : Identity skip connections unlock 100+ layer training\n</code></pre>",
+      "lines": [
+        27,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Nothing else in classical vision mattered as much as these four jumps.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LeNet-5 (1998)</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Yann LeCun's digit recogniser. 60,000 parameters. Two conv-pool blocks, two fully connected layers, tanh activations. It defined the template every CNN inherits:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>input (1, 32, 32)\n  conv 5x5 -&gt; (6, 28, 28)\n  avg pool 2x2 -&gt; (6, 14, 14)\n  conv 5x5 -&gt; (16, 10, 10)\n  avg pool 2x2 -&gt; (16, 5, 5)\n  flatten -&gt; 400\n  dense -&gt; 120\n  dense -&gt; 84\n  dense -&gt; 10\n</code></pre>",
+      "lines": [
+        42,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everything the modern world calls a CNN — alternating convolutions and downsampling feeding a small classifier head — is LeNet with more layers, bigger channels, and better activations.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AlexNet (2012)</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three changes that together broke ImageNet:</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>ReLU</strong> instead of tanh. Gradients stop vanishing. Training speeds up by a factor of six.</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Dropout</strong> in the fully connected head. Regularisation becomes a layer, not a trick.</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Depth and width</strong>. Five conv layers, three dense layers, 60M parameters, trained on two GPUs with the model split across them.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The paper's Figure 2 still shows the GPU split as two parallel streams. That parallelism was a hardware workaround, not an architectural insight — but the three ideas above are still in every model you use.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>VGG (2014)</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VGG asked: what happens if you only use 3x3 convolutions and you go deep?</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>stack:   conv 3x3 -&gt; conv 3x3 -&gt; pool 2x2\nrepeat:  16 or 19 conv layers\n</code></pre>",
+      "lines": [
+        70,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two 3x3 convs see the same 5x5 input area as one 5x5 conv but with fewer parameters (<math><mrow><mn>2</mn><mo>⋅</mo><mn>9</mn><mo>⋅</mo><msup><mi>C</mi><mn class=\"tml-med-pad\">2</mn></msup><mo>=</mo><mn>18</mn><msup><mi>C</mi><mn class=\"tml-med-pad\">2</mn></msup></mrow></math> vs <math><mrow><mn>25</mn><mo>⋅</mo><msup><mi>C</mi><mn class=\"tml-med-pad\">2</mn></msup></mrow></math>) and an extra ReLU in between. VGG turned this observation into an entire architecture. The simplicity — one block type, repeated — made it the reference point for everything that came after.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cost: 138M parameters, slow to train, expensive at inference.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Inception (2014, same year)</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Google's answer to &quot;what kernel size should I use?&quot; was: all of them, in parallel.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IN[&quot;Input feature map&quot;] --&gt; A[&quot;1x1 conv&quot;]\n    IN --&gt; B[&quot;3x3 conv&quot;]\n    IN --&gt; C[&quot;5x5 conv&quot;]\n    IN --&gt; D[&quot;3x3 max pool&quot;]\n    A --&gt; CAT[&quot;Concatenate&lt;br/&gt;along channel axis&quot;]\n    B --&gt; CAT\n    C --&gt; CAT\n    D --&gt; CAT\n    CAT --&gt; OUT[&quot;Next block&quot;]\n\n    style IN fill:#dbeafe,stroke:#2563eb\n    style CAT fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        83,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each branch specialises — 1x1 for channel mixing, 3x3 for local texture, 5x5 for larger patterns, pooling for shift-invariant features — and the concat lets the next layer pick whichever branch is useful. Inception v1 used 1x1 convolutions inside each branch as a bottleneck to keep parameter counts sane.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The degradation problem</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>By 2015, VGG-19 worked and VGG-32 did not. Depth was supposed to help, but past ~20 layers both training and test loss got worse. That is not overfitting. That is the optimiser failing to find useful weights because gradients shrink multiplicatively through every layer.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Plain deep network:\n  y = f_L( f_{L-1}( ... f_1(x) ... ) )\n\nGradient wrt early layer:\n  dL/dW_1 = dL/dy * df_L/df_{L-1} * ... * df_2/df_1 * df_1/dW_1\n\nEach multiplicative term has magnitude roughly (weight magnitude) * (activation gain).\nStack 100 of them with gains &lt; 1 and the gradient is effectively zero.\n</code></pre>",
+      "lines": [
+        106,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VGG worked at 19 layers because batch norm (published simultaneously) kept activations well-scaled. But even batch norm could not rescue depth beyond 30-ish layers.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ResNet (2015)</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>He, Zhang, Ren, Sun proposed one change that fixed everything:</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>standard block:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>y</mi><mo>=</mo><mi>F</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>residual block:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>y</mi><mo>=</mo><mi>F</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>x</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        123,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>+ x</code> means the layer can always choose to do nothing by driving <code>F(x)</code> to zero. A 1,000-layer ResNet is now at most as bad as a 1-layer network, because every extra block has a trivial escape hatch. With that guarantee, the optimiser is willing to make every block <em>slightly</em> useful — and slightly useful, stacked 100 times, is state-of-the-art.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    X[&quot;Input x&quot;] --&gt; F[&quot;F(x)&lt;br/&gt;conv + BN + ReLU&lt;br/&gt;conv + BN&quot;]\n    X -.-&gt;|identity skip| PLUS([&quot;+&quot;])\n    F --&gt; PLUS\n    PLUS --&gt; RELU[&quot;ReLU&quot;]\n    RELU --&gt; OUT[&quot;y&quot;]\n\n    style X fill:#dbeafe,stroke:#2563eb\n    style PLUS fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        132,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two variants of the block show up everywhere:</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>BasicBlock</strong> (ResNet-18, ResNet-34): two 3x3 convs, skip around both.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Bottleneck</strong> (ResNet-50, -101, -152): 1x1 down, 3x3 middle, 1x1 up, skip around the trio. Cheaper when channel counts are high.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the skip has to cross a downsample (stride=2), the identity path is replaced with a 1x1 stride=2 conv to match shapes.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why residuals matter beyond vision</h3>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The idea was not really about image classification. It was about turning deep networks from &quot;cross-your-fingers and hope gradients survive&quot; into a reliable, scalable engineering tool. Every transformer you will read about next phase has the exact same skip connection in every block. Without ResNet, there is no GPT.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-03/p04-U020--pooling.webp\" width=\"1280\" height=\"800\" alt=\"pooling\" loading=\"lazy\"><figcaption>pooling</figcaption></figure>",
+      "lines": [
+        156,
+        158
+      ],
+      "asset": "book/assets/p04-03/p04-U020--pooling.webp"
+    }
+  ]
+}

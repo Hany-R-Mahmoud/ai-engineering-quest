@@ -1,0 +1,144 @@
+{
+  "id": "p14-U284",
+  "heading": "The Concept",
+  "header": "<p>Chat history is volatile. The repo is durable. The workbench stores agent state in versioned files so the next session, the next agent, and the next reviewer all read from the same source of truth.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib + <code>jsonschema</code> optional), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  Agent[Agent Loop] --&gt; Manager[StateManager]\n  Manager --&gt; Schema[agent_state.schema.json]\n  Schema --&gt; Validate{valid?}\n  Validate -- yes --&gt; Write[agent_state.json]\n  Validate -- no --&gt; Reject[refuse + raise]\n  Write --&gt; Manager\n</code></pre>",
+      "lines": [
+        25,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What belongs in repo memory</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Belongs</th>\n<th>Does not belong</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Active task id</td>\n<td>Raw chat transcripts</td>\n</tr>\n<tr>\n<td>Touched files this session</td>\n<td>Token-level reasoning traces</td>\n</tr>\n<tr>\n<td>Assumptions the agent made</td>\n<td>&quot;The user seemed frustrated&quot;</td>\n</tr>\n<tr>\n<td>Open blockers</td>\n<td>Sampled completions</td>\n</tr>\n<tr>\n<td>Next action</td>\n<td>Vendor-specific model ids</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        37,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The test is durability: would this be useful three months from now in a CI rerun? If yes, repo. If no, telemetry.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Schema-first state</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>JSON Schema is the contract. Without it, every agent invents new fields, every reviewer learns a new shape, and every CI script has to special-case past versions. With it, a bad write is a refused write.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The schema covers:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Required keys.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Allowed <code>status</code> values.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Forbidden values (e.g. <code>null</code> for arrays).</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pattern constraints (task ids match <code>T-\\d{3,}</code>).</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Version field for migrations.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Atomic writes</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>State writes need to survive partial failures: write to a tempfile, fsync, rename over the target. The state file is the source of truth; a half-written one is worse than no file at all.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Migrations</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the schema changes, ship a migration script next to the schema bump. The state file carries a <code>schema_version</code> field; the manager refuses to load a file from a version it cannot migrate.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-34/p14-U284--wb-state-persist.webp\" width=\"1280\" height=\"800\" alt=\"wb-state-persist\" loading=\"lazy\"><figcaption>wb-state-persist</figcaption></figure>",
+      "lines": [
+        67,
+        69
+      ],
+      "asset": "book/assets/p14-34/p14-U284--wb-state-persist.webp"
+    }
+  ]
+}

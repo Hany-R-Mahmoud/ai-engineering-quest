@@ -1,0 +1,79 @@
+{
+  "id": "p01-U052",
+  "heading": "Build It",
+  "header": "<p>Probability is about what you expect. Bayes' theorem is about what you learn.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 06 (Probability Fundamentals)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Bayes theorem function</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def bayes(prior, likelihood, false_positive_rate):\n    evidence = likelihood * prior + false_positive_rate * (1 - prior)\n    posterior = likelihood * prior / evidence\n    return posterior\n\nresult = bayes(prior=0.0001, likelihood=0.99, false_positive_rate=0.01)\nprint(f&quot;P(sick|positive) = {result:.4f}&quot;)\n</code></pre>",
+      "lines": [
+        206,
+        214
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Naive Bayes classifier</h3>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nfrom collections import defaultdict\n\nclass NaiveBayes:\n    def __init__(self, smoothing=1.0):\n        self.smoothing = smoothing\n        self.class_counts = defaultdict(int)\n        self.word_counts = defaultdict(lambda: defaultdict(int))\n        self.class_word_totals = defaultdict(int)\n        self.vocab = set()\n\n    def train(self, documents, labels):\n        for doc, label in zip(documents, labels):\n            self.class_counts[label] += 1\n            words = doc.lower().split()\n            for word in words:\n                self.word_counts[label][word] += 1\n                self.class_word_totals[label] += 1\n                self.vocab.add(word)\n\n    def predict(self, document):\n        words = [word for word in document.lower().split() if word in self.vocab]\n        total_docs = sum(self.class_counts.values())\n        vocab_size = len(self.vocab)\n        best_class = None\n        best_score = float(&quot;-inf&quot;)\n        for cls in self.class_counts:\n            score = math.log(self.class_counts[cls] / total_docs)\n            for word in words:\n                count = self.word_counts[cls].get(word, 0)\n                total = self.class_word_totals[cls]\n                score += math.log((count + self.smoothing) / (total + self.smoothing * vocab_size))\n            if score &gt; best_score:\n                best_score = score\n                best_class = cls\n        return best_class\n</code></pre>",
+      "lines": [
+        218,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Log probabilities prevent underflow. Multiplying many small probabilities produces numbers too tiny for floating point. Summing log-probabilities is numerically stable and mathematically equivalent.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Train on spam data</h3>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>train_docs = [\n    &quot;win free money now&quot;,\n    &quot;free lottery ticket winner&quot;,\n    &quot;claim your prize today free&quot;,\n    &quot;urgent offer free cash&quot;,\n    &quot;congratulations you won free&quot;,\n    &quot;meeting tomorrow at noon&quot;,\n    &quot;project update attached&quot;,\n    &quot;can we schedule a call&quot;,\n    &quot;quarterly report review&quot;,\n    &quot;lunch on thursday sounds good&quot;,\n    &quot;team standup notes attached&quot;,\n    &quot;please review the pull request&quot;,\n]\n\ntrain_labels = [\n    &quot;spam&quot;, &quot;spam&quot;, &quot;spam&quot;, &quot;spam&quot;, &quot;spam&quot;,\n    &quot;ham&quot;, &quot;ham&quot;, &quot;ham&quot;, &quot;ham&quot;, &quot;ham&quot;, &quot;ham&quot;, &quot;ham&quot;,\n]\n\nclassifier = NaiveBayes()\nclassifier.train(train_docs, train_labels)\n\ntest_messages = [\n    &quot;free money waiting for you&quot;,\n    &quot;meeting rescheduled to friday&quot;,\n    &quot;you won a free prize&quot;,\n    &quot;please review the attached report&quot;,\n]\n\nfor msg in test_messages:\n    print(f&quot;  '{msg}' -&gt; {classifier.predict(msg)}&quot;)\n</code></pre>",
+      "lines": [
+        261,
+        294
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Inspect the learned probabilities</h3>",
+      "lines": [
+        296,
+        296
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def show_top_words(classifier, cls, n=5):\n    vocab_size = len(classifier.vocab)\n    total = classifier.class_word_totals[cls]\n    probs = {}\n    for word in classifier.vocab:\n        count = classifier.word_counts[cls].get(word, 0)\n        probs[word] = (count + classifier.smoothing) / (total + classifier.smoothing * vocab_size)\n    sorted_words = sorted(probs.items(), key=lambda x: x[1], reverse=True)\n    for word, prob in sorted_words[:n]:\n        print(f&quot;    {word}: {prob:.4f}&quot;)\n\nprint(&quot;\\nTop spam words:&quot;)\nshow_top_words(classifier, &quot;spam&quot;)\nprint(&quot;\\nTop ham words:&quot;)\nshow_top_words(classifier, &quot;ham&quot;)\n</code></pre>",
+      "lines": [
+        298,
+        314
+      ]
+    }
+  ]
+}

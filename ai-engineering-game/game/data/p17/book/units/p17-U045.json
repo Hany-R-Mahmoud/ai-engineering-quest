@@ -1,0 +1,120 @@
+{
+  "id": "p17-U045",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Treat the KV cache as a first-class, reusable resource stored in a radix tree, and scheduling changes with it: instead of FCFS (first-come, first-served), vLLM's default policy, a cache-aware scheduler prioritizes requests with longer shared prefixes — effectively a depth-first radix traversal so hot branches stay resident in HBM. SGLang is the engine that built serving around this idea, though its shipped default policy is <code>fcfs</code> and longest-prefix scheduling needs <code>--schedule-policy lpm</code> (checked against SGLang v1.0.0, December 2026). Its paper reports up to 6.4x higher throughput than the 2023 baseline systems across its benchmark tasks, with cache hit rates from 50% to 99%. SGLang's documentation says it runs on more than 400,000 GPUs. The gotcha is that the gain evaporates when prefix ordering is inconsistent — ordering is the engineer's lever.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy radix-tree cache + cache-aware scheduler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Where RadixAttention wins and loses</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wins:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>RAG (same retrieval preamble, varying question).</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Agents (same tool schemas, varying query).</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Chat with long system prompt.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Voice / vision workloads with repeated preambles.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Loses (no shared prefix to reuse):</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Single-shot generation with unique prompts (code completion, open-ended chat without system prompt).</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Dynamic prompts where every request interleaves unique content into the prefix.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this is a scheduler problem, not just a kernel problem</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You can implement KV reuse as a kernel trick. SGLang's insight is that reuse only pays if the scheduler keeps the hot branch resident. A naive &quot;reuse if available&quot; policy will churn the cache under mixed load. The radix-tree-indexed scheduler is what turns the kernel trick into a production gain.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Interplay with vLLM</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The two systems are not strict competitors, and both cache prefixes. vLLM added Automatic Prefix Caching in v0.4.0 (March 2024) behind <code>--enable-prefix-caching</code>; in current vLLM it is on by default for models that support it (checked against v0.34.0, November 2026; <code>--no-enable-prefix-caching</code> turns it off). The designs differ. vLLM hashes each KV block together with everything before it and reuses the longest run of full blocks at the start of a prompt; its default scheduler is first-come, first-served. SGLang indexes the cache as a radix tree. Its default <code>--schedule-policy</code> is also <code>fcfs</code> (checked against v1.0.0, December 2026); <code>--schedule-policy lpm</code> schedules requests by longest shared prefix. For workloads dominated by prefix reuse, test SGLang with <code>--schedule-policy lpm</code> first. For general-purpose serving without strong prefix patterns, vLLM is the usual default. Measure both on your own traffic.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-06/p17-U045--roofline.webp\" width=\"1280\" height=\"800\" alt=\"roofline\" loading=\"lazy\"><figcaption>roofline</figcaption></figure>",
+      "lines": [
+        93,
+        95
+      ],
+      "asset": "book/assets/p17-06/p17-U045--roofline.webp"
+    }
+  ]
+}

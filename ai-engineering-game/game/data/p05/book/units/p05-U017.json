@@ -1,0 +1,80 @@
+{
+  "id": "p05-U017",
+  "heading": "The Concept",
+  "header": "<p>A word is the company it keeps. Train a shallow net on that idea and geometry falls out.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 3 · 03 (Backpropagation from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><strong>Distributional hypothesis</strong> (Firth, 1957): &quot;You shall know a word by the company it keeps.&quot; If two words appear in similar contexts, they probably mean similar things.</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Word2Vec comes in two flavors, both exploiting that idea.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Skip-gram.</strong> Given a center word, predict the surrounding words. <code>cat -&gt; (the, sat, on)</code> with window size 2.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CBOW (continuous bag of words).</strong> Given surrounding words, predict the center. <code>(the, sat, on) -&gt; cat</code>.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Skip-gram is slower to train but handles rare words better. It became the default.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The network has one hidden layer with no nonlinearity. Input is a one-hot vector over the vocabulary. Output is a softmax over the vocabulary. After training, you throw away the output layer. The hidden layer weights are the embeddings.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>one-hot(center) ── W ──▶ hidden (d-dim) ── W' ──▶ softmax(vocab)\n                          ^\n                          this is the embedding\n</code></pre>",
+      "lines": [
+        31,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trick: softmax over 100k words is prohibitively expensive. Word2Vec uses <strong>negative sampling</strong> to turn it into a binary classification task. Predict &quot;did this context word appear near this center word, yes or no&quot;. Sample a handful of negative (non-co-occurring) words per training pair instead of computing softmax over the whole vocabulary.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-03/word2vec.svg\" width=\"900\" height=\"380\" alt=\"word-vector-arithmetic\" loading=\"lazy\"><figcaption>word-vector-arithmetic</figcaption></figure>",
+      "lines": [
+        39,
+        41
+      ],
+      "asset": "book/assets/p05-03/word2vec.svg"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "p09-U025",
+  "heading": "Build It",
+  "header": "<p>Monte Carlo waits until the episode ends. TD updates after every step by bootstrapping the next value estimate. Q-learning is off-policy and optimistic; SARSA is on-policy and cautious. Both are one line of code. Both underpin every deep-RL method in this phase.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming), Phase 9 · 03 (Monte Carlo)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: SARSA on ε-greedy policy</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sarsa(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):\n    Q = defaultdict(lambda: {a: 0.0 for a in ACTIONS})\n\n    def choose(s):\n        if random() &lt; epsilon:\n            return choice(ACTIONS)\n        return max(Q[s], key=Q[s].get)\n\n    for _ in range(episodes):\n        s = env.reset()\n        a = choose(s)\n        while True:\n            s_next, r, done = env.step(s, a)\n            a_next = choose(s_next) if not done else None\n            target = r + (gamma * Q[s_next][a_next] if not done else 0.0)\n            Q[s][a] += alpha * (target - Q[s][a])\n            if done:\n                break\n            s, a = s_next, a_next\n    return Q\n</code></pre>",
+      "lines": [
+        68,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Eight lines. The <em>only</em> difference from Q-learning is the target line.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Q-learning</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def q_learning(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):\n    Q = defaultdict(lambda: {a: 0.0 for a in ACTIONS})\n    for _ in range(episodes):\n        s = env.reset()\n        while True:\n            a = choose(s, Q, epsilon)\n            s_next, r, done = env.step(s, a)\n            target = r + (gamma * max(Q[s_next].values()) if not done else 0.0)\n            Q[s][a] += alpha * (target - Q[s][a])\n            if done:\n                break\n            s = s_next\n    return Q\n</code></pre>",
+      "lines": [
+        95,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>max</code> decouples target from behavior. That one symbol is the difference between on-policy and off-policy.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: learning curves</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Track mean return per 100 episodes. Q-learning converges faster on simple deterministic GridWorld; SARSA is more conservative on cliff-walking. On the 4×4 GridWorld in <code>code/main.py</code>, both are near-optimal after ~2,000 episodes with <math><mrow><mi>α</mi><mo>=</mo><mn>0.1</mn><mo separator=\"true\">,</mo><mi>ϵ</mi><mo>=</mo><mn>0.1</mn></mrow></math>.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: compare to DP truth</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run value iteration (Lesson 02) to get <math><msup><mi>Q</mi><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\" class=\"tml-med-pad\">∗</mo></msup></math>. Check <math><mrow><msub><mi>max</mi><mrow><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi></mrow></msub><mo>⁡</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mi>Q</mi><mtext>learned</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msup><mi>Q</mi><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\" class=\"tml-med-pad\">∗</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow></mrow></math>. A healthy tabular TD agent lands within <code>~0.5</code> on the 4×4 GridWorld after 10,000 episodes.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    }
+  ]
+}

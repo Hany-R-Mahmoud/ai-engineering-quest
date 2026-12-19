@@ -1,0 +1,151 @@
+{
+  "id": "p05-U068",
+  "heading": "Build It",
+  "header": "<p>The decoder stops squinting at a compressed summary and starts looking at the whole source. Everything after this is attention plus engineering.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 09 (Sequence-to-Sequence Models)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: additive (Bahdanau) attention</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\n\ndef additive_attention(decoder_state, encoder_states, W_a, U_a, v_a):\n    projected_dec = W_a @ decoder_state\n    projected_enc = encoder_states @ U_a.T\n    combined = np.tanh(projected_enc + projected_dec)\n    scores = combined @ v_a\n    weights = softmax(scores)\n    context = weights @ encoder_states\n    return context, weights\n\n\ndef softmax(x):\n    x = x - np.max(x)\n    e = np.exp(x)\n    return e / e.sum()\n</code></pre>",
+      "lines": [
+        67,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Check your shapes against the table above. <code>encoder_states</code> has shape <code>(T_enc, d_h)</code>. <code>projected_enc</code> has shape <code>(T_enc, d_attn)</code>. <code>projected_dec</code> has shape <code>(d_attn,)</code> and broadcasts. <code>combined</code> has shape <code>(T_enc, d_attn)</code>. <code>scores</code> has shape <code>(T_enc,)</code>. <code>weights</code> has shape <code>(T_enc,)</code>. <code>context</code> has shape <code>(d_h,)</code>. Ship it.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Luong dot and general</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dot_attention(decoder_state, encoder_states):\n    scores = encoder_states @ decoder_state\n    weights = softmax(scores)\n    return weights @ encoder_states, weights\n\n\ndef general_attention(decoder_state, encoder_states, W):\n    projected = W.T @ decoder_state\n    scores = encoder_states @ projected\n    weights = softmax(scores)\n    return weights @ encoder_states, weights\n</code></pre>",
+      "lines": [
+        91,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three lines each. This is why Luong's paper landed. Same accuracy on most tasks, a lot less code.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: a worked numerical example</h3>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given three encoder states (roughly &quot;cat&quot;, &quot;sat&quot;, &quot;mat&quot;) and a decoder state that aligns most with the first, the attention distribution concentrates on position 0. If the decoder state shifts to align with the last, attention moves to position 2. The context vector tracks.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>H = np.array([\n    [1.0, 0.0, 0.2],\n    [0.5, 0.5, 0.1],\n    [0.1, 0.9, 0.3],\n])\n\ns_close_to_cat = np.array([0.9, 0.1, 0.2])\nctx, w = dot_attention(s_close_to_cat, H)\nprint(&quot;weights:&quot;, w.round(3))\n</code></pre>",
+      "lines": [
+        111,
+        121
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>weights: [0.464 0.305 0.231]\n</code></pre>",
+      "lines": [
+        123,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>First row wins. Then move the decoder state closer to the third encoder state and watch the weights shift. That is it. Attention is explicit alignment.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: why this is the bridge to transformers</h3>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Translate the language above into Q/K/V:</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Query</strong> = decoder state <code>s_{t-1}</code></li></ul>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Key</strong> = encoder states (what we score against)</li></ul>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Value</strong> = encoder states (what we weight and sum)</li></ul>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In classical attention, keys and values are the same thing. Self-attention separates them: you can query a sequence against itself, with different learned projections for K and V. Multi-head attention runs it in parallel with different learned projections. Transformers stack the whole stage many times and drop RNNs.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The math is the same. The shapes are the same. The pedagogical jump from Bahdanau attention to scaled dot-product attention is mostly notation.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    }
+  ]
+}

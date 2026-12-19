@@ -1,0 +1,616 @@
+{
+  "id": "p02-U89",
+  "heading": "The Concept",
+  "header": "<p>Hyperparameters are the knobs you turn before training starts. Turning them well is the difference between a mediocre model and a great one.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 11 (Ensemble Methods)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Parameters vs Hyperparameters</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Parameters are learned during training (weights, biases, split thresholds). Hyperparameters are set before training starts and control how learning happens.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Hyperparameter</th>\n<th>What it controls</th>\n<th>Typical range</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Learning rate</td>\n<td>Step size per update</td>\n<td>0.001 to 1.0</td>\n</tr>\n<tr>\n<td>Number of trees/epochs</td>\n<td>How long to train</td>\n<td>10 to 10,000</td>\n</tr>\n<tr>\n<td>Max depth</td>\n<td>Model complexity</td>\n<td>1 to 30</td>\n</tr>\n<tr>\n<td>Regularization (<math><mi>λ</mi></math>)</td>\n<td>Overfitting prevention</td>\n<td>0.0001 to 100</td>\n</tr>\n<tr>\n<td>Batch size</td>\n<td>Gradient estimation noise</td>\n<td>16 to 512</td>\n</tr>\n<tr>\n<td>Dropout rate</td>\n<td>Fraction of neurons dropped</td>\n<td>0.0 to 0.5</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        29,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Grid Search</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Grid search evaluates every combination of specified values. It is exhaustive and easy to understand, but scales exponentially with the number of hyperparameters.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Grid for 2 hyperparameters:\n\n  learning_rate: [0.01, 0.1, 1.0]\n  max_depth:     [3, 5, 7]\n\n  Evaluations: 3 x 3 = 9 combinations\n\n  (0.01, 3)  (0.01, 5)  (0.01, 7)\n  (0.1,  3)  (0.1,  5)  (0.1,  7)\n  (1.0,  3)  (1.0,  5)  (1.0,  7)\n</code></pre>",
+      "lines": [
+        42,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Grid search has a fundamental flaw: if one hyperparameter matters and the other does not, most evaluations are wasted. You get only 3 unique values of the important parameter from 9 evaluations.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Random Search</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Random search samples hyperparameters from distributions instead of a grid. With the same budget of 9 evaluations, you get 9 unique values of each hyperparameter.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph Grid Search\n        G1[3 unique learning rates]\n        G2[3 unique max depths]\n        G3[9 total evaluations]\n    end\n\n    subgraph Random Search\n        R1[9 unique learning rates]\n        R2[9 unique max depths]\n        R3[9 total evaluations]\n    end\n</code></pre>",
+      "lines": [
+        61,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why random beats grid (Bergstra &amp; Bengio, 2012):</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Most hyperparameters have low effective dimensionality. Only 1-2 of 6 hyperparameters usually matter for a given problem.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Grid search wastes evaluations on unimportant dimensions.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Random search covers the important dimensions more densely for the same budget.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>At 60 random trials, you have a 95% chance of finding a point within 5% of the optimum (if one exists in the search space).</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bayesian Optimization</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Random search ignores results. It does not learn that high learning rates cause divergence or that depth 3 consistently outperforms depth 10. Bayesian optimization uses past evaluations to decide where to search next.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Define search space] --&gt; B[Evaluate initial random points]\n    B --&gt; C[Fit surrogate model to results]\n    C --&gt; D[Use acquisition function to pick next point]\n    D --&gt; E[Evaluate the model at that point]\n    E --&gt; F{Budget exhausted?}\n    F --&gt;|No| C\n    F --&gt;|Yes| G[Return best hyperparameters found]\n</code></pre>",
+      "lines": [
+        87,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The two key components:</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Surrogate model:</strong> A cheap-to-evaluate model (usually a Gaussian process) that approximates the expensive objective function. It gives both a prediction and an uncertainty estimate at any point in the search space.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Acquisition function:</strong> Decides where to evaluate next by balancing exploitation (search near known good points) and exploration (search where uncertainty is high). Common choices:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Expected Improvement (EI):</strong> How much improvement over the current best do we expect at this point?</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Upper Confidence Bound (UCB):</strong> Prediction plus a multiple of uncertainty. Higher UCB means either promising or unexplored.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Probability of Improvement (PI):</strong> What is the probability this point beats the current best?</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bayesian optimization typically finds better hyperparameters than random search with 2-5x fewer evaluations. The overhead of fitting the surrogate model is negligible compared to training the actual model.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Early Stopping</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not every training run needs to finish. If a configuration is clearly bad after 10 epochs, stop it and move on. This is early stopping in the context of hyperparameter search.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strategies:</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Patience-based:</strong> Stop if validation loss has not improved for N consecutive epochs</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Median pruning:</strong> Stop if the trial's intermediate result is worse than the median of completed trials at the same step</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hyperband:</strong> Allocate small budgets to many configurations, then progressively increase budget for the best ones</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hyperband is particularly effective. It starts 81 configurations with 1 epoch each, keeps the top third, gives them 3 epochs, keeps the top third, and so on. This finds good configurations 10-50x faster than evaluating all configs for the full budget.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning Rate Schedulers</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The learning rate is almost always the most important hyperparameter. Rather than keeping it fixed, schedulers adjust it during training.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scheduler</th>\n<th>Formula</th>\n<th>When to use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Step decay</td>\n<td>Multiply by 0.1 every N epochs</td>\n<td>Classic CNN training</td>\n</tr>\n<tr>\n<td>Cosine annealing</td>\n<td><math><mrow><mtext>lr</mtext><mo>⋅</mo><mn>0.5</mn><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mrow><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>π</mi><mi>t</mi><mi>/</mi><mi>T</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Modern default</td>\n</tr>\n<tr>\n<td>Warmup + decay</td>\n<td>Linear increase then cosine decay</td>\n<td>Transformers</td>\n</tr>\n<tr>\n<td>One-cycle</td>\n<td>Increase then decrease over one cycle</td>\n<td>Fast convergence</td>\n</tr>\n<tr>\n<td>Reduce on plateau</td>\n<td>Reduce by factor when metric stalls</td>\n<td>Safe default</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        125,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hyperparameter Importance</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not all hyperparameters matter equally. Research on random forests (Probst et al., 2019) and gradient boosting shows consistent patterns:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>High importance:</strong></p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Learning rate (always tune first)</li></ul>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Number of estimators / epochs (use early stopping instead of tuning)</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Regularization strength</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Medium importance:</strong></p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Max depth / number of layers</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Min samples per leaf / weight decay</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Subsample ratio</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Low importance:</strong></p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Max features (for random forests)</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Specific activation function choice</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Batch size (within reasonable range)</li></ul>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tune the important ones first, leave the rest at defaults.</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Practical Strategy</h3>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Start with defaults] --&gt; B[Coarse random search: 20-50 trials]\n    B --&gt; C[Identify important hyperparameters]\n    C --&gt; D[Fine random or Bayesian search: 50-100 trials in narrowed space]\n    D --&gt; E[Final model with best hyperparameters]\n    E --&gt; F[Retrain on full training data]\n</code></pre>",
+      "lines": [
+        156,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The concrete workflow:</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Start with library defaults.</strong> They are chosen by experienced practitioners and are often 80% of the way there.</li></ol>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Coarse random search.</strong> Wide ranges, 20-50 trials. Use early stopping to kill bad runs fast.</li></ol>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Analyze results.</strong> Which hyperparameters correlate with performance? Narrow the search space.</li></ol>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Fine search.</strong> Bayesian optimization or focused random search in the narrowed space. 50-100 trials.</li></ol>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Retrain on all training data</strong> with the best hyperparameters found.</li></ol>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cross-Validation Integration</h3>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tuning hyperparameters on a single validation split is risky. The best hyperparameters might overfit to the specific validation fold. Nested cross-validation solves this by using two loops:</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Outer loop</strong> (evaluation): splits data into train+val and test. Reports unbiased performance.</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Inner loop</strong> (tuning): splits train+val into train and val. Finds best hyperparameters.</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    D[Full Dataset] --&gt; O1[Outer Fold 1: Test]\n    D --&gt; O2[Outer Fold 2: Test]\n    D --&gt; O3[Outer Fold 3: Test]\n    D --&gt; O4[Outer Fold 4: Test]\n    D --&gt; O5[Outer Fold 5: Test]\n\n    O1 --&gt; I1[Inner 5-fold CV on remaining data]\n    I1 --&gt; T1[Best hyperparams for fold 1]\n    T1 --&gt; E1[Evaluate on outer test fold 1]\n\n    O2 --&gt; I2[Inner 5-fold CV on remaining data]\n    I2 --&gt; T2[Best hyperparams for fold 2]\n    T2 --&gt; E2[Evaluate on outer test fold 2]\n</code></pre>",
+      "lines": [
+        180,
+        195
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each outer fold finds its own best hyperparameters independently. The outer scores are an unbiased estimate of generalization performance.</p>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With sklearn:</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import cross_val_score, GridSearchCV\nfrom sklearn.ensemble import GradientBoostingRegressor\n\ninner_cv = GridSearchCV(\n    GradientBoostingRegressor(),\n    param_grid={\n        &quot;learning_rate&quot;: [0.01, 0.05, 0.1],\n        &quot;max_depth&quot;: [2, 3, 5],\n        &quot;n_estimators&quot;: [50, 100, 200],\n    },\n    cv=5,\n    scoring=&quot;neg_mean_squared_error&quot;,\n)\n\nouter_scores = cross_val_score(\n    inner_cv, X, y, cv=5, scoring=&quot;neg_mean_squared_error&quot;\n)\n\nprint(f&quot;Nested CV MSE: {-outer_scores.mean():.4f} +/- {outer_scores.std():.4f}&quot;)\n</code></pre>",
+      "lines": [
+        201,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is expensive (5 outer folds x 5 inner folds x 27 grid points = 675 model fits), but it gives you a trustworthy performance estimate. Use it when reporting final results in papers or when the stake of the decision is high.</p>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Practical Tips</h3>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Start with the learning rate.</strong> It is always the most important hyperparameter for gradient-based methods. A bad learning rate makes everything else irrelevant. Fix other hyperparameters at defaults and sweep learning rate first.</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Use log-uniform distributions for learning rate and regularization.</strong> The difference between 0.001 and 0.01 matters as much as the difference between 0.1 and 1.0. Searching linearly wastes budget on the large end.</p>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Use early stopping instead of tuning n_estimators.</strong> For boosting and neural networks, set n_estimators or epochs high and let early stopping decide when to stop. This removes one hyperparameter from the search.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Budget allocation.</strong> Spend 60% of your tuning budget on the top 2 most important hyperparameters. Spend the remaining 40% on everything else. The top 2 account for most of the performance variation.</p>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Scale matters.</strong> Never search batch size on a log scale (16, 32, 64 are fine). Always search learning rate on a log scale. Match the search distribution to how the hyperparameter affects the model.</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model Type</th>\n<th>Top Hyperparameters</th>\n<th>Recommended Search</th>\n<th>Budget</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Random Forest</td>\n<td>n_estimators, max_depth, min_samples_leaf</td>\n<td>Random search, 50 trials</td>\n<td>Low (fast training)</td>\n</tr>\n<tr>\n<td>Gradient Boosting</td>\n<td>learning_rate, n_estimators, max_depth</td>\n<td>Bayesian, 100 trials + early stopping</td>\n<td>Medium</td>\n</tr>\n<tr>\n<td>Neural Network</td>\n<td>learning_rate, weight_decay, batch_size</td>\n<td>Bayesian or random, 100+ trials</td>\n<td>High (slow training)</td>\n</tr>\n<tr>\n<td>SVM</td>\n<td>C, gamma (RBF kernel)</td>\n<td>Grid on log scale, 25-50 trials</td>\n<td>Low (2 params)</td>\n</tr>\n<tr>\n<td>Lasso/Ridge</td>\n<td>alpha</td>\n<td>1D search on log scale, 20 trials</td>\n<td>Very low</td>\n</tr>\n<tr>\n<td>XGBoost</td>\n<td>learning_rate, max_depth, subsample, colsample</td>\n<td>Bayesian, 100-200 trials + early stopping</td>\n<td>Medium</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        237,
+        244
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When in doubt:</strong> random search with 2x the number of hyperparameters as trials (e.g., 6 hyperparameters = 12+ trials minimum). You will be surprised how often random search with 50 trials beats carefully designed grid search.</p>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-12/p02-U89--k-fold-cv.webp\" width=\"1280\" height=\"800\" alt=\"k-fold-cv\" loading=\"lazy\"><figcaption>k-fold-cv</figcaption></figure>",
+      "lines": [
+        248,
+        250
+      ],
+      "asset": "book/assets/p02-12/p02-U89--k-fold-cv.webp"
+    }
+  ]
+}

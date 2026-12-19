@@ -1,0 +1,55 @@
+{
+  "id": "p10-U014",
+  "heading": "Use It",
+  "header": "<p>Lesson 01 gave you a toy. This lesson gives you a weapon.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 01 (Tokenizers: BPE, WordPiece, SentencePiece)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Comparing Real Tokenizers</h3>",
+      "lines": [
+        386,
+        386
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Load the actual tokenizers from Llama 3, GPT-4, and Mistral. See how each handles the same multilingual paragraph.</p>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import tiktoken\n\ngpt4_enc = tiktoken.get_encoding(&quot;cl100k_base&quot;)\n\ntest_paragraph = &quot;Machine learning is powerful. 机器学习很强大。 L'apprentissage automatique est puissant. 🤖💪&quot;\n\ntokens = gpt4_enc.encode(test_paragraph)\npieces = [gpt4_enc.decode([t]) for t in tokens]\nprint(f&quot;GPT-4 ({len(tokens)} tokens): {pieces}&quot;)\n</code></pre>",
+      "lines": [
+        390,
+        400
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoTokenizer\n\nllama_tok = AutoTokenizer.from_pretrained(&quot;meta-llama/Meta-Llama-3-8B&quot;)\nmistral_tok = AutoTokenizer.from_pretrained(&quot;mistralai/Mistral-7B-v0.1&quot;)\n\nfor name, tok in [(&quot;Llama 3&quot;, llama_tok), (&quot;Mistral&quot;, mistral_tok)]:\n    tokens = tok.encode(test_paragraph)\n    pieces = tok.convert_ids_to_tokens(tokens)\n    print(f&quot;{name} ({len(tokens)} tokens): {pieces[:20]}...&quot;)\n</code></pre>",
+      "lines": [
+        402,
+        412
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You will see different token counts for the same text. Llama 3 with 128K vocabulary is more aggressive at merging common patterns. GPT-4 with 100K sits in the middle. Mistral with 32K produces more tokens but has a smaller embedding layer.</p>",
+      "lines": [
+        414,
+        414
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tradeoff is always the same: larger vocabulary means shorter sequences but more parameters.</p>",
+      "lines": [
+        416,
+        416
+      ]
+    }
+  ]
+}

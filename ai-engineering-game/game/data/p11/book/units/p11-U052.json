@@ -1,0 +1,424 @@
+{
+  "id": "p11-U052",
+  "heading": "The Concept",
+  "header": "<p>Basic RAG retrieves the top-k most similar chunks. That works for simple questions. It falls apart for multi-hop reasoning, ambiguous queries, and large corpora. Advanced RAG is the difference between a demo that works on 10 documents and a system that works on 10 million.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11, Lesson 06 (RAG)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Hybrid Search: Semantic + Keyword</h3>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Semantic search (vector similarity) is good at understanding meaning. &quot;How do I cancel my subscription?&quot; matches &quot;Steps to terminate your plan&quot; even though they share no words. But it misses exact matches. &quot;Error code E-4021&quot; might not match a chunk containing &quot;E-4021&quot; if the embedding model treats it as noise.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keyword search (BM25) is the opposite. It excels at exact matches. &quot;E-4021&quot; matches perfectly. But &quot;cancel my subscription&quot; returns zero results if the document says &quot;terminate your plan.&quot;</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hybrid search runs both, then merges the results.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>BM25</strong> (Best Matching 25) is the standard keyword search algorithm. It has been the backbone of search engines since the 1990s. The formula:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>BM25(q, d) = sum over terms t in q:\n    IDF(t) * (tf(t,d) * (k1 + 1)) / (tf(t,d) + k1 * (1 - b + b * |d| / avgdl))\n</code></pre>",
+      "lines": [
+        42,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where tf(t,d) is the term frequency of t in document d, IDF(t) is the inverse document frequency, |d| is the document length, avgdl is the average document length, k1 controls term frequency saturation (default 1.2), and b controls length normalization (default 0.75).</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In plain terms: BM25 scores documents higher when they contain query terms (especially rare ones), but with diminishing returns for repeated terms. A document with the word &quot;revenue&quot; 50 times is not 50x more relevant than one with it once.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reciprocal Rank Fusion (RRF)</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You have two ranked lists: one from vector search, one from BM25. How do you combine them? Reciprocal Rank Fusion is the standard approach.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>RRF_score(d) = sum over rankings R:\n    1 / (k + rank_R(d))\n</code></pre>",
+      "lines": [
+        55,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where k is a constant (typically 60) that prevents the top-ranked result from dominating.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A document ranked #1 in vector search and #5 in BM25 gets: 1/(60+1) + 1/(60+5) = 0.0164 + 0.0154 = 0.0318</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A document ranked #3 in vector search and #2 in BM25 gets: 1/(60+3) + 1/(60+2) = 0.0159 + 0.0161 = 0.0320</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RRF naturally balances the two signals. A document that ranks highly in both lists gets the best score. A document that ranks #1 in one list but is absent from the other gets a moderate score. This is robust because it uses ranks, not raw scores, so differences in score distributions between the two systems do not matter.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reranking</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Retrieval (whether vector, keyword, or hybrid) is fast but imprecise. It uses bi-encoders: the query and each document are embedded independently, then compared. The embeddings are computed once and cached. This scales to millions of documents.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reranking uses cross-encoders: the query and a candidate document are fed together into a model that outputs a relevance score. The model sees both texts simultaneously and can capture fine-grained interactions between them. A cross-encoder can understand that &quot;What were Q3 earnings?&quot; is highly relevant to a chunk containing &quot;$47.2M in Q3&quot; even if a bi-encoder missed the connection.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trade-off: cross-encoders are 100-1000x slower than bi-encoders because they process the query-document pair jointly. You cannot pre-compute cross-encoder scores for a million documents. The solution: retrieve a larger candidate set (top-50 from hybrid search), then rerank with a cross-encoder to get the final top-5.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    Q[&quot;Query&quot;] --&gt; H[&quot;Hybrid Search&quot;]\n    H --&gt; C50[&quot;Top 50 candidates&quot;]\n    C50 --&gt; RR[&quot;Cross-Encoder Reranker&quot;]\n    RR --&gt; C5[&quot;Top 5 final results&quot;]\n    C5 --&gt; P[&quot;Build prompt&quot;]\n    P --&gt; LLM[&quot;Generate answer&quot;]\n</code></pre>",
+      "lines": [
+        76,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common reranking models (2026 lineup):</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cohere Rerank 3.5: managed API, multilingual, best recall gain on mixed corpora</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Voyage rerank-2.5: managed API, lowest latency of the hosted options</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Jina-Reranker-v2 Multilingual: open-weight, 100+ languages</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>bge-reranker-v2-m3: open-weight, strong baseline</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>cross-encoder/ms-marco-MiniLM-L-6-v2: open-weight, runs on CPU for prototyping</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>ColBERTv2 / Jina-ColBERT-v2: late-interaction multi-vector rerankers — <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>tokens</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> not <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>docs</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> at scoring time</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Query Transformation</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sometimes the problem is not retrieval but the query itself. &quot;What was that thing about the new policy change?&quot; is a terrible search query. It contains no specific terms. The embedding is vague. No retrieval system can find the right documents from this.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Query rewriting</strong>: rephrase the user's query into a better search query. An LLM can do this:</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>User: &quot;What was that thing about the new policy change?&quot;\nRewritten: &quot;Recent policy changes and updates&quot;\n</code></pre>",
+      "lines": [
+        100,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>HyDE (Hypothetical Document Embeddings)</strong>: instead of searching with the query, generate a hypothetical answer, embed that, and search for similar real documents.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Query: &quot;What is the refund policy for enterprise?&quot;\nHypothetical answer: &quot;Enterprise customers are eligible for a full refund\nwithin 60 days of purchase. Refunds are pro-rated based on the remaining\nsubscription period and processed within 5-7 business days.&quot;\n</code></pre>",
+      "lines": [
+        107,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Embed the hypothetical answer and search for real documents similar to it. The intuition: the hypothetical answer lives closer in embedding space to the real answer than the original question does. Questions and answers have different linguistic structures. By generating a hypothetical answer, you bridge the gap between &quot;question space&quot; and &quot;answer space&quot; in the embedding.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>HyDE adds one LLM call before retrieval. This increases latency by 500-2000ms. Worth it when retrieval quality is poor on raw queries.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parent-Child Chunking</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard chunking forces a trade-off: small chunks for precise retrieval, large chunks for sufficient context. Parent-child chunking eliminates this trade-off.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Index small chunks (128 tokens) for retrieval. When a small chunk is retrieved, return its parent chunk (512 tokens) for the prompt. The small chunk matches the query precisely. The parent chunk provides enough context for the LLM to generate a good answer.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    P[&quot;Parent chunk (512 tokens)&lt;br/&gt;Full section about refund policy&quot;]\n    C1[&quot;Child chunk (128 tokens)&lt;br/&gt;Standard plan: 30-day refund&quot;]\n    C2[&quot;Child chunk (128 tokens)&lt;br/&gt;Enterprise: 60-day pro-rated&quot;]\n    C3[&quot;Child chunk (128 tokens)&lt;br/&gt;Processing time: 5-7 days&quot;]\n    C4[&quot;Child chunk (128 tokens)&lt;br/&gt;How to submit a request&quot;]\n\n    P --&gt; C1\n    P --&gt; C2\n    P --&gt; C3\n    P --&gt; C4\n\n    Q[&quot;Query: enterprise refund?&quot;] -.-&gt;|&quot;matches child&quot;| C2\n    C2 -.-&gt;|&quot;return parent&quot;| P\n</code></pre>",
+      "lines": [
+        124,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The query &quot;enterprise refund?&quot; matches child chunk C2 precisely. But the prompt receives the full parent chunk P, which includes the surrounding context about processing time and submission process.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Metadata Filtering</h3>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before running vector search, filter the corpus by metadata: date, source, category, author, language. This reduces the search space and prevents irrelevant results.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;What changed in the security policy last month?&quot; should only search documents from the last 30 days in the security category. Without metadata filtering, you search the entire corpus and might retrieve a 2-year-old security document that happens to be semantically similar.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production RAG systems store metadata alongside each chunk: source document, creation date, category, author, version. Vector databases support pre-filtering by metadata before similarity search, which is critical for performance at scale.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You built a RAG system. How do you know if it works? Three metrics:</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Retrieval relevance (Recall@k)</strong>: for a set of test questions with known relevant documents, what percentage of relevant documents appear in the top-k results? If the answer to a question is in chunk #47, does chunk #47 appear in the top-5?</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Faithfulness</strong>: is the generated answer grounded in the retrieved documents? If the retrieved chunks say &quot;60-day refund window&quot; and the model says &quot;90-day refund window,&quot; that is a faithfulness failure. The model hallucinated despite having the correct context.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Answer correctness</strong>: does the generated answer match the expected answer? This is the end-to-end metric. It combines retrieval quality and generation quality.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A simple faithfulness check: take each claim in the generated answer and verify it appears (in substance) in the retrieved chunks. If the answer contains a fact not in any retrieved chunk, it is likely hallucinated.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Evaluation Framework&quot;\n        Q[&quot;Test questions&lt;br/&gt;+ expected answers&lt;br/&gt;+ relevant doc IDs&quot;]\n        Q --&gt; Ret[&quot;Retrieval evaluation&lt;br/&gt;Recall@k: are right&lt;br/&gt;docs retrieved?&quot;]\n        Q --&gt; Faith[&quot;Faithfulness evaluation&lt;br/&gt;Is answer grounded&lt;br/&gt;in retrieved docs?&quot;]\n        Q --&gt; Correct[&quot;Correctness evaluation&lt;br/&gt;Does answer match&lt;br/&gt;expected answer?&quot;]\n    end\n</code></pre>",
+      "lines": [
+        163,
+        171
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-07/p11-U052--agentic-rag-loop.webp\" width=\"1280\" height=\"800\" alt=\"agentic-rag-loop\" loading=\"lazy\"><figcaption>agentic-rag-loop</figcaption></figure>",
+      "lines": [
+        173,
+        175
+      ],
+      "asset": "book/assets/p11-07/p11-U052--agentic-rag-loop.webp"
+    }
+  ]
+}

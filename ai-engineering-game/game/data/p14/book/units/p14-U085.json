@@ -1,0 +1,296 @@
+{
+  "id": "p14-U085",
+  "heading": "The Concept",
+  "header": "<p>Symbolic planning handles the cases where the plan is provably correct. Evolutionary code search handles the cases where the fitness function is machine-checkable. ChatHTN (2025) and AlphaEvolve (2025) show what each unlocks when paired with an LLM.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 02 (ReWOO and Plan-and-Execute)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Hierarchical Task Networks</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An HTN is:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tasks</strong> — compound (to be decomposed) and primitive (directly executable).</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Methods</strong> — ways to decompose a compound task into subtasks, with preconditions.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Operators</strong> — primitive actions with preconditions and effects.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>State</strong> — a set of facts.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Planning: given a goal task and an initial state, find a decomposition into primitive operators whose preconditions are satisfied in sequence.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>HTN is older than LLMs and still the reference for provably-correct plans.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ChatHTN (Gopalakrishnan et al., 2025)</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ChatHTN (arXiv:2505.11814) interleaves symbolic HTN with LLM queries:</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Try to decompose the current compound task with existing methods.</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>If no method applies, ask the LLM: &quot;how would you decompose <code>task</code> in state <code>s</code>?&quot;</li></ol>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Translate the LLM response into candidate subtasks.</li></ol>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Validate against the operator schema; reject invalid decompositions.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Recurse.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The paper's central claim: every plan produced is provably sound because LLM suggestions only enter as candidate decompositions, never as direct plan edits. The symbolic layer owns correctness; the LLM expands the method library.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Online method learning (OpenReview <code>gwYEDY9j2x</code>, 2025 follow-up) adds a learner that generalizes LLM-produced decompositions by regression — cutting LLM query frequency up to 75%.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AlphaEvolve (Novikov et al., 2025)</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AlphaEvolve (arXiv:2506.13131, DeepMind, June 2025) is a different beast: evolutionary code search orchestrated by a Gemini 2.0 Flash/Pro ensemble.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Loop:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Start with a seed program + a programmatic evaluator (returns a fitness score).</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Ensemble of LLMs proposes mutations.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Run mutations through the evaluator.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Keep the best; mutate again.</li></ol>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Published wins:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>First improvement over Strassen for 4x4 complex matrix multiplication in 56 years (48 scalar multiplications).</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>0.7% recovered Google compute via a Borg scheduling heuristic.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>32% FlashAttention speedup on a frontier workload.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The hard constraint: the fitness function must be machine-checkable. Evolutionary search over prose answers does not converge.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to use which</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Problem class</th>\n<th>Use</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Scheduling with hard constraints</td>\n<td>HTN + ChatHTN</td>\n<td>Provable soundness</td>\n</tr>\n<tr>\n<td>Compiler optimization</td>\n<td>AlphaEvolve</td>\n<td>Machine-checkable fitness</td>\n</tr>\n<tr>\n<td>Multi-step task execution</td>\n<td>ReAct / ReWOO</td>\n<td>LLM in the loop, no formal guarantees</td>\n</tr>\n<tr>\n<td>Code improvement with tests</td>\n<td>AlphaEvolve</td>\n<td>Tests are the evaluator</td>\n</tr>\n<tr>\n<td>Policy-bound automation</td>\n<td>HTN</td>\n<td>Preconditions encode policy</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        76,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>HTN without operators.</strong> Without precondition/effect schemas the soundness claim collapses. ChatHTN's &quot;LLM suggests decomposition&quot; requires the schema to reject invalid moves.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AlphaEvolve without a real evaluator.</strong> &quot;Ask the LLM if the code is better&quot; is not a fitness function. The evaluator must be deterministic and fast.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Over-engineering.</strong> Most agent tasks don't need either. Reach for ReAct or ReWOO first.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-11/htn-vs-evolve.svg\" width=\"960\" height=\"560\" alt=\"Planning with HTN and Evolutionary Search\" loading=\"lazy\"><figcaption>Planning with HTN and Evolutionary Search</figcaption></figure>",
+      "lines": [
+        90,
+        92
+      ],
+      "asset": "book/assets/p14-11/htn-vs-evolve.svg"
+    }
+  ]
+}

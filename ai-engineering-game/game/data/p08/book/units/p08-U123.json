@@ -1,0 +1,63 @@
+{
+  "id": "p08-U123",
+  "heading": "Build It",
+  "header": "<p>Diffusion models take 20-50 sampling steps because they walk a curved path from noise to data. Flow matching (Lipman et al., 2023) and rectified flow (Liu et al., 2022) trained straight paths. Straighter paths mean fewer steps mean faster inference. Stable Diffusion 3, Flux.1, and AudioCraft 2 all switched to flow matching in 2024.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 06 (DDPM), Phase 1 · Calculus</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements 1-D flow matching on a two-mode Gaussian mixture. The vector field <math><mrow><msub><mi>v</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is a tiny MLP trained with the straight-line target. At inference, integrate 1, 2, 4, and 20 Euler steps and compare sample quality.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: training loss</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_step(x0, net, rng, lr):\n    x1 = rng.gauss(0, 1)\n    t = rng.random()\n    x_t = t * x1 + (1 - t) * x0\n    target = x1 - x0\n    pred = net_forward(x_t, t)\n    loss = (pred - target) ** 2\n    # backprop + update\n</code></pre>",
+      "lines": [
+        89,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: multi-step inference</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sample(net, num_steps):\n    x = rng.gauss(0, 1)\n    for i in range(num_steps):\n        t = 1.0 - i / num_steps\n        dt = 1.0 / num_steps\n        x -= dt * net_forward(x, t)\n    return x\n</code></pre>",
+      "lines": [
+        102,
+        110
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: compare step counts</h3>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expect the 4-step sampler to already match the 20-step quality — a big deal for latency.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    }
+  ]
+}

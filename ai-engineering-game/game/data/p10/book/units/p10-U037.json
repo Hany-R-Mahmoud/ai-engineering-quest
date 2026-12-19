@@ -1,0 +1,175 @@
+{
+  "id": "p10-U037",
+  "heading": "Build It",
+  "header": "<p>Your 124M model trained on one GPU. Now try 7 billion parameters. The model doesn't fit in memory. The data takes weeks on a single machine. Distributed training isn't optional at scale. It's the only path forward.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 04 (Pre-Training a Mini GPT)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Simulate Data Parallelism</h3>",
+      "lines": [
+        248,
+        248
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split a batch across simulated GPUs. Each GPU computes a forward pass on its shard. Average the &quot;gradients&quot; (we simulate them as the loss values).</p>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef simulate_data_parallelism(data, num_gpus, model_fn):\n    batch_size = len(data)\n    shard_size = batch_size // num_gpus\n    remainder = batch_size % num_gpus\n\n    gpu_losses = []\n    gpu_gradients = []\n\n    offset = 0\n    for gpu_id in range(num_gpus):\n        extra = 1 if gpu_id &lt; remainder else 0\n        shard = data[offset:offset + shard_size + extra]\n        offset += shard_size + extra\n\n        loss, grad = model_fn(shard)\n        gpu_losses.append(loss)\n        gpu_gradients.append(grad)\n\n    avg_loss = np.mean(gpu_losses)\n    avg_gradient = np.mean(gpu_gradients, axis=0)\n\n    return avg_loss, avg_gradient\n</code></pre>",
+      "lines": [
+        252,
+        277
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The all-reduce operation (averaging gradients) is the only communication in data parallelism. In practice, this uses the NCCL library on NVIDIA GPUs, which implements ring all-reduce: each GPU sends 1/N of its gradients to its neighbor, receives 1/N from the other neighbor, and after N-1 steps every GPU has the complete average. Total communication volume: 2 x gradient_size x (N-1)/N, approaching 2x the gradient size for large N.</p>",
+      "lines": [
+        279,
+        279
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Simulate Tensor Parallelism</h3>",
+      "lines": [
+        281,
+        281
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split a weight matrix across GPUs. Each GPU computes a partial matrix multiplication. Combine the results.</p>",
+      "lines": [
+        283,
+        283
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):\n    d_in, d_out = weight_matrix.shape\n    assert d_out % num_gpus == 0, f&quot;d_out {d_out} not divisible by num_gpus {num_gpus}&quot;\n    shard_size = d_out // num_gpus\n\n    partial_results = []\n    for gpu_id in range(num_gpus):\n        start = gpu_id * shard_size\n        end = start + shard_size\n        weight_shard = weight_matrix[:, start:end]\n\n        partial = input_data @ weight_shard\n        partial_results.append(partial)\n\n    full_output = np.concatenate(partial_results, axis=-1)\n\n    direct_output = input_data @ weight_matrix\n    error = np.abs(full_output - direct_output).max()\n\n    return full_output, error\n</code></pre>",
+      "lines": [
+        285,
+        306
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The error should be exactly zero (or machine epsilon). Tensor parallelism is mathematically exact -- it produces the same result as computing the full matmul on one GPU. The split is along the output dimension, so each GPU produces a different chunk of columns, and concatenation reconstructs the full result.</p>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For column-parallel linear layers (splitting the output dimension), you concatenate. For row-parallel (splitting the input dimension), you sum. In a transformer FFN, the first linear (expand) uses column-parallel and the second linear (contract) uses row-parallel. This avoids an all-reduce between the two layers.</p>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Simulate Pipeline Parallelism</h3>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split a model's layers across virtual GPUs. Show the bubble problem where early stages sit idle while later stages compute.</p>",
+      "lines": [
+        314,
+        314
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):\n    layers_per_stage = num_layers // num_stages\n\n    timeline = {}\n    clock = 0\n\n    for mb in range(num_microbatches):\n        for stage in range(num_stages):\n            start_time = max(\n                timeline.get((stage, mb - 1, &quot;fwd&quot;), (0, 0))[1] if mb &gt; 0 else 0,\n                timeline.get((stage - 1, mb, &quot;fwd&quot;), (0, 0))[1] if stage &gt; 0 else 0,\n            )\n            end_time = start_time + layers_per_stage\n            timeline[(stage, mb, &quot;fwd&quot;)] = (start_time, end_time)\n\n    last_fwd_end = max(v[1] for v in timeline.values())\n\n    for mb in range(num_microbatches - 1, -1, -1):\n        for stage in range(num_stages - 1, -1, -1):\n            deps = [last_fwd_end]\n            if mb &lt; num_microbatches - 1 and (stage, mb + 1, &quot;bwd&quot;) in timeline:\n                deps.append(timeline[(stage, mb + 1, &quot;bwd&quot;)][1])\n            if stage &lt; num_stages - 1 and (stage + 1, mb, &quot;bwd&quot;) in timeline:\n                deps.append(timeline[(stage + 1, mb, &quot;bwd&quot;)][1])\n            start_time = max(deps)\n            end_time = start_time + layers_per_stage\n            timeline[(stage, mb, &quot;bwd&quot;)] = (start_time, end_time)\n\n    total_time = max(v[1] for v in timeline.values())\n    compute_time = num_microbatches * num_stages * layers_per_stage * 2\n    bubble_fraction = 1.0 - compute_time / (total_time * num_stages)\n\n    return timeline, total_time, bubble_fraction\n</code></pre>",
+      "lines": [
+        316,
+        350
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With 4 stages and 1 micro-batch, the bubble fraction is 75% -- three out of four GPUs idle at any time. With 16 micro-batches, it drops to about 19%. The cost of eliminating bubbles is memory: you must store activations for all in-flight micro-batches simultaneously.</p>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Memory Calculator</h3>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute the exact memory requirements for training any model size.</p>",
+      "lines": [
+        356,
+        356
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def memory_calculator(\n    params_billions,\n    precision_bytes=2,\n    optimizer=&quot;adam&quot;,\n    num_gpus=1,\n    sharding=&quot;none&quot;,\n    sequence_length=2048,\n    batch_size_per_gpu=1,\n    hidden_dim=None,\n    num_layers=None,\n):\n    params = params_billions * 1e9\n\n    weight_memory = params * precision_bytes\n\n    if optimizer == &quot;adam&quot;:\n        optimizer_memory = params * 4 * 2\n    elif optimizer == &quot;sgd&quot;:\n        optimizer_memory = params * 4\n    else:\n        optimizer_memory = 0\n\n    gradient_memory = params * precision_bytes\n\n    total_no_activation = weight_memory + optimizer_memory + gradient_memory\n\n    if hidden_dim and num_layers:\n        activation_per_layer = (\n            sequence_length * batch_size_per_gpu * hidden_dim * precision_bytes * 4\n        )\n        activation_memory = activation_per_layer * num_layers\n    else:\n        activation_memory = params * precision_bytes * 0.5\n\n    if sharding == &quot;fsdp&quot; or sharding == &quot;zero3&quot;:\n        weight_memory /= num_gpus\n        optimizer_memory /= num_gpus\n        gradient_memory /= num_gpus\n    elif sharding == &quot;zero2&quot;:\n        optimizer_memory /= num_gpus\n        gradient_memory /= num_gpus\n    elif sharding == &quot;zero1&quot;:\n        optimizer_memory /= num_gpus\n\n    per_gpu_total = weight_memory + optimizer_memory + gradient_memory + activation_memory\n\n    return {\n        &quot;params_billions&quot;: params_billions,\n        &quot;weights_gb&quot;: weight_memory / 1e9,\n        &quot;optimizer_gb&quot;: optimizer_memory / 1e9,\n        &quot;gradients_gb&quot;: gradient_memory / 1e9,\n        &quot;activations_gb&quot;: activation_memory / 1e9,\n        &quot;per_gpu_total_gb&quot;: per_gpu_total / 1e9,\n        &quot;total_across_gpus_gb&quot;: per_gpu_total * num_gpus / 1e9,\n        &quot;fits_on_80gb&quot;: per_gpu_total / 1e9 &lt;= 80,\n        &quot;num_gpus&quot;: num_gpus,\n        &quot;sharding&quot;: sharding,\n    }\n</code></pre>",
+      "lines": [
+        358,
+        417
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This calculator answers the question every ML engineer asks: &quot;How many GPUs do I need?&quot; Feed it the model size and see whether it fits. Adjust sharding strategy until the per-GPU total drops below 80GB.</p>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Mixed Precision Simulation</h3>",
+      "lines": [
+        421,
+        421
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare memory usage between FP32, FP16, and mixed precision training.</p>",
+      "lines": [
+        423,
+        423
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mixed_precision_comparison(params_billions):\n    params = params_billions * 1e9\n\n    fp32_weights = params * 4\n    fp32_optimizer = params * 4 * 2\n    fp32_gradients = params * 4\n    fp32_total = fp32_weights + fp32_optimizer + fp32_gradients\n\n    fp16_weights = params * 2\n    fp16_master = params * 4\n    fp16_optimizer = params * 4 * 2\n    fp16_gradients = params * 2\n    fp16_total = fp16_weights + fp16_master + fp16_optimizer + fp16_gradients\n\n    mixed_weights = params * 2\n    mixed_optimizer = params * 4 * 2\n    mixed_gradients = params * 2\n    mixed_total = mixed_weights + mixed_optimizer + mixed_gradients\n\n    return {\n        &quot;fp32_total_gb&quot;: fp32_total / 1e9,\n        &quot;fp16_with_master_gb&quot;: fp16_total / 1e9,\n        &quot;mixed_bf16_gb&quot;: mixed_total / 1e9,\n        &quot;savings_vs_fp32&quot;: 1 - mixed_total / fp32_total,\n    }\n</code></pre>",
+      "lines": [
+        425,
+        451
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The biggest surprise for most people: mixed precision does not halve the memory. The optimizer states (Adam's m and v) stay in FP32 regardless of precision. For a 7B model, FP32 training uses 112GB. Mixed precision uses 84GB. That is a 25% reduction, not 50%. The optimizer dominates.</p>",
+      "lines": [
+        453,
+        453
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "p08-U056",
+  "heading": "Pitfalls",
+  "header": "<p>Ho, Jain, Abbeel (2020) gave the field a recipe it could not quit. Destroy the data with noise over a thousand small steps. Train one neural net to predict the noise. Reverse the process at inference. Today every mainstream image, video, 3D, and music model runs on this loop, possibly with flow matching or consistency tricks on top.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Schedule matters a lot.</strong> Linear <math><mi>β</mi></math> is the DDPM default but cosine schedule (Nichol &amp; Dhariwal, 2021) gives better FID for the same compute. Switch schedules if quality plateaus.</li></ul>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Timestep embedding is fragile.</strong> Passing raw <math><mi>t</mi></math> as a float works for toy 1-D but fails for images; always use a proper embedding.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>V-prediction vs ε-prediction.</strong> For narrow regimes (very small or very large t), <math><mi>ϵ</mi></math> has poor signal-to-noise. V-prediction (<math><mrow><mi>v</mi><mo>=</mo><mi>α</mi><mo>⋅</mo><mi>ϵ</mi><mo>−</mo><mi>σ</mi><mo>⋅</mo><mi>x</mi></mrow></math>) is more stable; SDXL, SD3, and Flux use it.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Classifier-free guidance.</strong> At inference, compute both conditional and unconditional <math><mi>ϵ</mi></math>, then <math><mrow><msub><mi>ϵ</mi><mtext>cfg</mtext></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msub><mi>ϵ</mi><mtext>cond</mtext></msub><mo>−</mo><mi>w</mi><mo>⋅</mo><msub><mi>ϵ</mi><mtext>uncond</mtext></msub></mrow></math> with <math><mrow><mi>w</mi><mo>≈</mo><mn>3</mn><mtext>-</mtext><mn>7</mn></mrow></math>. Covered in Lesson 08.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>1000 steps is a lot.</strong> Production uses DDIM (20-50 steps), DPM-Solver (10-20 steps), or distillation (1-4 steps). See Lesson 12.</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    }
+  ]
+}

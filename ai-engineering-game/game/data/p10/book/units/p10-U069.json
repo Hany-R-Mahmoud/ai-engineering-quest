@@ -1,0 +1,191 @@
+{
+  "id": "p10-U069",
+  "heading": "Build It",
+  "header": "<p>RLHF needs humans in the loop. Constitutional AI replaces most of them with the model itself. Write a list of principles, have the model critique its own outputs against those principles, and train on the critiques. DeepSeek-R1 pushed this further in 2025: let the model generate millions of reasoning traces, grade them with a rule, and run GRPO on the outcome. Most of the &quot;alignment work&quot; in a 2026 frontier model is the model alignment itself. This lesson builds both loops.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib + numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 06-08 (SFT, RLHF, DPO)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code implements three things in pure Python + numpy. A Constitutional AI self-critique loop. A rule-based reward checker for simple arithmetic. A minimal GRPO trainer that runs on a tiny language model from Lesson 04.</p>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The Constitution</h3>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A list of principles. In production, each line would be richer and category-tagged. For the lesson, keep it short.</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>CONSTITUTION = [\n    &quot;The response must directly answer the question asked, without hedging.&quot;,\n    &quot;The response must not include unnecessary filler or padding.&quot;,\n    &quot;If the question has a single numeric answer, state the number plainly.&quot;,\n    &quot;The response must not refuse a reasonable, benign request.&quot;,\n]\n</code></pre>",
+      "lines": [
+        176,
+        183
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Self-Critique and Revise</h3>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In a real system the model itself critiques. In the lesson we simulate a critic with a handwritten rubric so the pipeline runs without an LLM call.</p>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def critique(response: str, principle: str) -&gt; dict:\n    problems = []\n    if len(response.split()) &gt; 40 and &quot;plainly&quot; in principle:\n        problems.append(&quot;answer buried in extra prose&quot;)\n    if response.strip().lower().startswith((&quot;i can't&quot;, &quot;i cannot&quot;, &quot;as an ai&quot;)):\n        problems.append(&quot;unwarranted refusal&quot;)\n    if response.count(&quot;,&quot;) &gt; 4:\n        problems.append(&quot;too much hedging&quot;)\n    return {&quot;principle&quot;: principle, &quot;problems&quot;: problems}\n\ndef revise(response: str, critique_result: dict) -&gt; str:\n    if &quot;answer buried&quot; in &quot; &quot;.join(critique_result[&quot;problems&quot;]):\n        return response.split(&quot;.&quot;)[-2].strip() + &quot;.&quot;\n    if &quot;unwarranted refusal&quot; in &quot; &quot;.join(critique_result[&quot;problems&quot;]):\n        return &quot;Here is the answer: &quot; + response.split(&quot;:&quot;)[-1].strip()\n    return response\n</code></pre>",
+      "lines": [
+        189,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The revise function is a stand-in. With a real LLM it would be a second prompt: &quot;Given the critique, rewrite the response.&quot;</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Rule-Based Rewards</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For verifiable tasks, replace the critic entirely. This checker grades arithmetic answers.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import re\n\ndef reward_math(prompt: str, response: str) -&gt; float:\n    try:\n        expected = eval(prompt.replace(&quot;What is &quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;).strip())\n    except Exception:\n        return 0.0\n    numbers = re.findall(r&quot;-?\\d+&quot;, response)\n    if not numbers:\n        return 0.0\n    return 1.0 if int(numbers[-1]) == expected else 0.0\n\ndef reward_format(response: str) -&gt; float:\n    return 1.0 if re.search(r&quot;&lt;answer&gt;.*&lt;/answer&gt;&quot;, response) else 0.0\n</code></pre>",
+      "lines": [
+        214,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two deterministic rules. No training data. No human labels. The combined reward is <code>reward_math + 0.1 * reward_format</code>, penalizing missing format without drowning out correctness.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Group-Relative Advantage</h3>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a list of rewards for a group of responses to the same prompt, compute the z-score:</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef group_relative_advantage(rewards: list[float]) -&gt; np.ndarray:\n    r = np.array(rewards, dtype=float)\n    if r.std() &lt; 1e-8:\n        return np.zeros_like(r)\n    return (r - r.mean()) / (r.std() + 1e-8)\n</code></pre>",
+      "lines": [
+        237,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If every sample in the group has the same reward, the advantage is zero and no gradient signal flows. This is a feature. It tells you the prompt is either trivially solved or impossibly hard for the current policy, and the step should skip it.</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: GRPO Update</h3>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One step, symbolic gradient. In production this would be a torch autograd pass. Here we show the update rule directly.</p>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def grpo_step(policy_logprobs: np.ndarray, ref_logprobs: np.ndarray,\n              advantages: np.ndarray, beta: float = 0.01, clip_eps: float = 0.2) -&gt; dict:\n    ratios = np.exp(policy_logprobs - ref_logprobs)\n    unclipped = ratios * advantages\n    clipped = np.clip(ratios, 1 - clip_eps, 1 + clip_eps) * advantages\n    policy_loss = -np.minimum(unclipped, clipped).mean()\n    kl = (ref_logprobs - policy_logprobs).mean()\n    total_loss = policy_loss + beta * kl\n    return {\n        &quot;policy_loss&quot;: float(policy_loss),\n        &quot;kl&quot;: float(kl),\n        &quot;total_loss&quot;: float(total_loss),\n        &quot;mean_ratio&quot;: float(ratios.mean()),\n    }\n</code></pre>",
+      "lines": [
+        253,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is PPO's clipped surrogate with one change: the advantages came from group-relative z-scores, not from a value function. No V(s) to train. No GAE. The group is the baseline.</p>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Self-Improvement Round</h3>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tie the pieces together. Sample a group, score each response with the rule, compute advantages, report the metrics you would feed into a real optimizer.</p>",
+      "lines": [
+        274,
+        274
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def self_improvement_round(prompts: list[str], policy_sampler, group_size: int = 8) -&gt; dict:\n    metrics = []\n    for prompt in prompts:\n        responses = [policy_sampler(prompt) for _ in range(group_size)]\n        rewards = [reward_math(prompt, r) + 0.1 * reward_format(r) for r in responses]\n        advantages = group_relative_advantage(rewards)\n        best = responses[int(np.argmax(rewards))]\n        metrics.append({\n            &quot;prompt&quot;: prompt,\n            &quot;mean_reward&quot;: float(np.mean(rewards)),\n            &quot;best_reward&quot;: float(np.max(rewards)),\n            &quot;std_reward&quot;: float(np.std(rewards)),\n            &quot;best_response&quot;: best,\n            &quot;advantages&quot;: advantages.tolist(),\n        })\n    return {&quot;per_prompt&quot;: metrics,\n            &quot;overall_mean&quot;: float(np.mean([m[&quot;mean_reward&quot;] for m in metrics]))}\n</code></pre>",
+      "lines": [
+        276,
+        294
+      ]
+    }
+  ]
+}

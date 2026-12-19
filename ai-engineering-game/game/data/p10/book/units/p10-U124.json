@@ -1,0 +1,224 @@
+{
+  "id": "p10-U124",
+  "heading": "The Concept",
+  "header": "<p>Softmax attention spreads a small amount of probability over every non-matching token. Over 100k tokens that noise adds up and drowns the signal. Differential Transformer (Ye et al., ICLR 2025) fixes it by computing attention as the difference of two softmaxes, subtracting the shared noise floor. DIFF V2 (Microsoft, January 2026) is the production-stack rewrite: matching decode latency to baseline Transformer, no custom kernels, FlashAttention-compatible. This lesson is V1 to V2 end-to-end, with a working toy implementation of the difference operation you can run in stdlib Python.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (self-attention), Phase 7 · 15 (attention variants), Phase 10 · 14 (architecture walkthrough)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The noise floor of softmax</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a query <code>q</code> and keys <code>K = [k_1, ..., k_N]</code>, attention weights are:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mo>⋅</mo><msub><mi>k</mi><mi>i</mi></msub><mi>/</mi><msqrt><mi>d</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>j</mi></msub><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mo>⋅</mo><msub><mi>k</mi><mi>j</mi></msub><mi>/</mi><msqrt><mi>d</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        31,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No <code>w_i</code> is ever zero. If <code>k_i</code> is completely unrelated to <code>q</code>, the score <code>q . k_i</code> is not 0 — it fluctuates around zero with variance <code>||q||^2 / d</code>. After softmax normalization, each unrelated token still contributes <code>O(1/N)</code> to the weighted sum. The total contribution of unrelated tokens is <code>O((N-1)/N) = O(1)</code> — not a small quantity.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>What the model wants is something like a hard top-k: high weight on matching tokens, near-zero weight everywhere else. Softmax is too smooth to do that directly.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The differential idea</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split each head's Q and K projections into two: <math><mrow><mi>Q</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>Q</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>Q</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and <math><mrow><mi>K</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>K</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>K</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Compute two attention maps:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>A</mi><mn>1</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>Q</mi><mn>1</mn></msub><msubsup><mi>K</mi><mn>1</mn><mi class=\"tml-sml-pad\">T</mi></msubsup><mi>/</mi><msqrt><mi>d</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>A</mi><mn>2</mn></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>softmax</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>Q</mi><mn>2</mn></msub><msubsup><mi>K</mi><mn>2</mn><mi class=\"tml-sml-pad\">T</mi></msubsup><mi>/</mi><msqrt><mi>d</mi></msqrt><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        43,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>DiffAttn</mi></mpadded></mo><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>A</mi><mn>1</mn></msub><mo>−</mo><mi>λ</mi><mo>⋅</mo><msub><mi>A</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>V</mi></mrow></math>",
+      "lines": [
+        52,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The subtraction cancels whatever noise distribution the two maps share. If both maps have roughly uniform weight on the 127k unrelated tokens (which they will, at random initialization), those cancel. The signal — peaked weight on the few actually relevant tokens — only cancels if it appears in both maps at the same magnitude, which it will not once the model trains.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>lambda</code> is a learnable scalar per head, parameterized as <code>lambda = exp(lambda_q1 dot lambda_k1) - exp(lambda_q2 dot lambda_k2) + lambda_init</code>. It can be negative. <code>lambda_init</code> defaults to a small positive number like 0.8.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this matches headed noise-canceling</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Think of two noisy microphones recording the same voice. Both pick up the speaker plus correlated background noise. Subtract one from the other and the shared noise drops out. The voice survives because the two signals differ in phase or amplitude by enough to prevent full cancellation. The per-head <code>lambda</code> learns exactly this balance.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>V1 vs V2: the diff</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>V1 kept the parameter count equal to the baseline Transformer. To get two queries per head it halved the head dimension. That cost head expressiveness and — more painfully — halved the value cache per head. Decode had to load the value cache twice per step (once per softmax branch). Result: decode slower than baseline despite matching parameter count.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>V2 doubles the number of query heads and keeps the KV heads the same (borrowing parameters from the up-projection). The head dimension stays the same as baseline. After the subtraction, the extra dimension is projected back down to match baseline Transformer's <math><msub><mi>O</mi><mi>W</mi></msub></math> projection. Three things happen at once:</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Decode speed matches baseline (KV cache is loaded once).</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>FlashAttention runs unchanged (no custom kernel).</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Arithmetic intensity at decode goes up (more compute per byte loaded from HBM).</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>V2 also removes the per-head RMSNorm that V1 used to stabilize the subtraction. At 70B-class pre-training scales, that RMSNorm destabilized late training. V2 replaces it with a simpler initialization scheme that keeps training stable without the extra module.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to reach for it</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Workload</th>\n<th>Benefit</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Long-context RAG (64k+)</td>\n<td>Cleaner attention maps, fewer hallucinated citations</td>\n</tr>\n<tr>\n<td>Needle-in-haystack benchmarks</td>\n<td>Substantial accuracy lift past 32k</td>\n</tr>\n<tr>\n<td>Multi-document QA</td>\n<td>Less cross-document interference</td>\n</tr>\n<tr>\n<td>Code completion at 8k</td>\n<td>Marginal, not worth the architecture change</td>\n</tr>\n<tr>\n<td>Short chat (&lt; 4k)</td>\n<td>Essentially indistinguishable from baseline</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        78,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The value grows with context length. At 4k tokens the noise floor is small enough that standard attention is fine. At 128k it is hurting you.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How it stacks with other 2026 knobs</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Feature</th>\n<th>Compatible with DIFF V2?</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>GQA</td>\n<td>Yes (V2 increases Q heads, not KV heads)</td>\n</tr>\n<tr>\n<td>MLA (DeepSeek)</td>\n<td>Yes in principle, no published paper combining them</td>\n</tr>\n<tr>\n<td>MoE</td>\n<td>Yes (attention is independent of MLP block)</td>\n</tr>\n<tr>\n<td>RoPE</td>\n<td>Yes (unchanged)</td>\n</tr>\n<tr>\n<td>YaRN / long-context scaling</td>\n<td>Yes (exactly where DIFF helps most)</td>\n</tr>\n<tr>\n<td>FlashAttention</td>\n<td>Yes in V2 (was no in V1)</td>\n</tr>\n<tr>\n<td>Speculative decoding</td>\n<td>Yes (attention change is invisible to the spec-decode loop)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        90,
+        98
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-16/diff-attention.svg\" width=\"960\" height=\"540\" alt=\"diff attention\" loading=\"lazy\"><figcaption>diff attention</figcaption></figure>",
+      "lines": [
+        100,
+        102
+      ],
+      "asset": "book/assets/p10-16/diff-attention.svg"
+    }
+  ]
+}

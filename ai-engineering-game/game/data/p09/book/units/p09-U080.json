@@ -1,0 +1,321 @@
+{
+  "id": "p09-U080",
+  "heading": "The Concept",
+  "header": "<p>1992: TD-Gammon beat human champions at backgammon with pure TD. 2016: AlphaGo beat Lee Sedol. 2017: AlphaZero dominated chess, shogi, and Go from scratch. 2025: DeepSeek-R1 proved the same recipe, with GRPO replacing PPO, works on reasoning. Games are the benchmark that drives every breakthrough in this phase.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 05 (DQN), Phase 9 · 08 (PPO), Phase 9 · 09 (RLHF), Phase 9 · 10 (MARL)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-12/rl-games.svg\" width=\"900\" height=\"460\" alt=\"AlphaZero ↔ MuZero ↔ GRPO: same loop, different environments\" loading=\"lazy\"><figcaption>AlphaZero ↔ MuZero ↔ GRPO: same loop, different environments</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p09-12/rl-games.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The unifying loop.</strong></p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>while True:\n    trajectory = self_play(current_policy, search)     # play game against self\n    policy_target = search.improved_policy(trajectory) # search improves raw policy\n    policy_net.update(policy_target, value_target)     # supervised on search output\n</code></pre>",
+      "lines": [
+        24,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AlphaZero (2017).</strong> Silver et al. Given a game (chess, shogi, Go) with known rules:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Policy-value network: one tower <math><mrow><msub><mi>f</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>→</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo separator=\"true\">,</mo><mi>v</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. <math><mi>p</mi></math> is a prior over legal moves. <math><mi>v</mi></math> is the expected game outcome.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Monte Carlo Tree Search (MCTS): at each move, expand a tree of possible continuations. Use <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mo separator=\"true\">,</mo><mi>v</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> as the prior + bootstrap. Select nodes by UCB (PUCT): <math><mrow><msup><mi>a</mi><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">∗</mo></msup><mo>=</mo><mrow><mi>arg</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>max</mi><mi>a</mi></msub><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>c</mi><mo>⋅</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msqrt><mrow><mi>N</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></msqrt><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mi>N</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Self-play: play games agent-vs-agent. At move <math><mi>t</mi></math>, the MCTS visit distribution <math><msub><mi>π</mi><mi>t</mi></msub></math> becomes the policy training target.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Loss: <math><mrow><mi>L</mi><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>v</mi><mo>−</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo>−</mo><mi>π</mi><mo>⋅</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>p</mi><mo>+</mo><mi>c</mi><mo>⋅</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup></mrow></math>. <math><mi>z</mi></math> is the game outcome (+1 / 0 / -1).</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Zero human knowledge. Zero handcrafted heuristics. A single recipe that mastered chess, shogi, and Go after a few tens of millions of self-play games each.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>MuZero (2019).</strong> Schrittwieser et al. Removes the requirement that the rules are known.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Instead of a fixed environment, learn a <em>latent dynamics model</em> <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>h</mi><mo separator=\"true\">,</mo><mi>g</mi><mo separator=\"true\">,</mo><mi>f</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>:</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>h</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>: encode observation to latent state.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>g</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mtext>latent</mtext></msub><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>: predict next latent state + reward.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mtext>latent</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>: predict policy prior + value.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MCTS runs in the <em>learned latent space</em>. Same search, same training loop.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Works on Go, chess, shogi <em>and</em> Atari — one algorithm, no rule knowledge.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stochastic MuZero (2022).</strong> Adds stochastic dynamics and chance nodes; extends to backgammon-class games.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Muesli, Gumbel MuZero (2022-2024).</strong> Improvements on sample efficiency and deterministic search.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>GRPO (2024-2025).</strong> DeepSeek-R1 recipe. Same AlphaZero-shaped loop, applied to language-model reasoning:</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;Game&quot;: answer a math / coding / reasoning problem. &quot;Win&quot; = verifier (test case passes, numerical answer matches) returns 1.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Policy: the LLM. Actions: tokens. State: prompt + response-so-far.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No critic (PPO-style <math><msub><mi>V</mi><mi>ϕ</mi></msub></math>). Instead, for each prompt, sample <math><mi>G</mi></math> completions from the policy. Compute reward for each. Use the <strong>group-relative advantage</strong> <math><mrow><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mtext>mean</mtext><mi>r</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><msub><mtext>std</mtext><mi>r</mi></msub></mrow></math> as the signal for REINFORCE-style update.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>KL penalty to reference policy to prevent drift (like RLHF).</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Full loss:</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><msub><mi>L</mi><mtext>GRPO</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>𝔼</mi><mrow><mi>q</mi><mo separator=\"true\">,</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">{</mo><msub><mi>o</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">}</mo></mrow></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mfrac><mn>1</mn><mi>G</mi></mfrac><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>A</mi><mi>i</mi></msub><mo>⋅</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>o</mi><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>+</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>π</mi><mi>θ</mi></msub><mi>‖</mi><msub><mi>π</mi><mtext>ref</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No learned reward model, no critic, no MCTS. A rule-based verifier supplies the reward, the group-relative baseline replaces the critic, and the search step is dropped. Matches or exceeds PPO-RLHF quality on reasoning benchmarks at a fraction of the compute.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The R1 recipe in full.</strong> DeepSeek-R1 (DeepSeek 2025) is two models in one paper:</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>R1-Zero.</strong> Start from the DeepSeek-V3 base model. No SFT. Apply GRPO directly with two reward components: <em>accuracy reward</em> (rule-based — did the final answer parse to the correct number / did the code pass unit tests) and <em>format reward</em> (did the completion wrap its chain-of-thought in <code>&lt;think&gt;…&lt;/think&gt;</code> tags). Over thousands of steps, average response length grows from ~100 to ~10,000 tokens and math benchmark scores climb to near-o1-preview levels. The model learns to reason from scratch. The downside: its chains of thought are often unreadable, mix languages, and lack stylistic polish.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>R1.</strong> Fix R1-Zero's readability problems with a four-stage pipeline:</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Cold-start SFT.</strong> Collect a few thousand long-CoT demonstrations with clean formatting. Supervised-finetune the base model on them. This gives a readable starting point.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Reasoning-oriented GRPO.</strong> Apply GRPO with the accuracy+format rewards plus a <em>language-consistency</em> reward to prevent code-switching.</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Rejection sampling + SFT round 2.</strong> Sample ~600K reasoning trajectories from the RL checkpoint, keep only those with correct final answers and readable CoT, and combine with ~200K non-reasoning SFT examples (writing, QA, self-cognition). Fine-tune the base again.</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Full-spectrum GRPO.</strong> One more RL round covering both reasoning (rule-based rewards) and general alignment (helpfulness/harmlessness preference-based rewards).</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The result matches o1 on AIME and MATH-500 at open weights, and is small enough to distill. The same paper also releases six distilled dense models (Qwen-1.5B through Llama-70B) by SFT'ing on R1's reasoning traces — no RL at the student. Distillation of a strong RL teacher consistently beats RL from scratch at the student's scale.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why GRPO instead of PPO for reasoning.</strong> Three reasons in the DeepSeekMath paper (Feb 2024): (1) no value network to train, halving memory; (2) the group baseline naturally handles the sparse end-of-trajectory reward that reasoning tasks produce; (3) per-prompt normalization makes advantages comparable across problems of wildly different difficulty, which PPO's single critic cannot.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Search-free vs search-based.</strong> Games have branched:</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><em>Perfect-information games with long horizons</em> (Go, chess): still search-based. AlphaZero / MuZero dominate.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><em>LLM reasoning</em>: no MCTS yet in production; GRPO on full rollouts, best-of-N for inference compute. Process reward models (PRMs) hint at step-level search being added back.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-12/rl-games.svg\" width=\"900\" height=\"460\" alt=\"AlphaZero ↔ MuZero ↔ GRPO: same loop, different environments\" loading=\"lazy\"><figcaption>AlphaZero ↔ MuZero ↔ GRPO: same loop, different environments</figcaption></figure>",
+      "lines": [
+        83,
+        85
+      ],
+      "asset": "book/assets/p09-12/rl-games.svg"
+    }
+  ]
+}

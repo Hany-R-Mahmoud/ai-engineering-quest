@@ -1,0 +1,79 @@
+{
+  "id": "p08-U034",
+  "heading": "Build It",
+  "header": "<p>The first big unlock of 2014-2017 was controlling what a GAN makes. Attach a label, or an image, or a sentence. Pix2Pix did the image version and it still beats every generic text-to-image model on narrow image-to-image tasks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 06 (U-Net), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a tiny conditional GAN on 1-D data. The condition <math><mi>c</mi></math> is a class label (0 or 1). The task: produce a sample from the conditional distribution for the given class.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: append condition to both G and D inputs</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def G(z, c, params):\n    return mlp(concat([z, one_hot(c)]), params)\n\ndef D(x, c, params):\n    return mlp(concat([x, one_hot(c)]), params)\n</code></pre>",
+      "lines": [
+        55,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One-hot encoding is the simplest way. Larger models use learned embeddings, FiLM modulation, or cross-attention.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: train conditional</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for step in range(steps):\n    x, c = sample_real_conditional()\n    noise = sample_noise()\n    update_D(x_real=x, x_fake=G(noise, c), c=c)\n    update_G(noise, c)\n</code></pre>",
+      "lines": [
+        67,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The generator must match the real distribution <em>for the given condition</em>, not the marginal.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: verify per-class output</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for c in [0, 1]:\n    samples = [G(noise, c) for noise in batch]\n    mean_c = mean(samples)\n    assert_near(mean_c, real_mean_for_class_c)\n</code></pre>",
+      "lines": [
+        79,
+        84
+      ]
+    }
+  ]
+}

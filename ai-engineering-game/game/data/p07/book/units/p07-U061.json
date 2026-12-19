@@ -1,0 +1,87 @@
+{
+  "id": "p07-U061",
+  "heading": "Build It",
+  "header": "<p>An image is a grid of patches. A sentence is a grid of tokens. The same transformer eats both.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 4 · 03 (CNNs), Phase 4 · 14 (Vision Transformers intro)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. Pure-stdlib patchify + linear embedding + sanity checks. No training — ViT at any realistic scale needs PyTorch and hours of GPU time.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: fake image</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 24 × 24 RGB image as a list of rows of <code>(R, G, B)</code> tuples. We use 6×6 patches → 16 patches, 108-d embedding vector each.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: patchify</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def patchify(image, P):\n    H = len(image)\n    W = len(image[0])\n    patches = []\n    for i in range(0, H, P):\n        for j in range(0, W, P):\n            patch = []\n            for di in range(P):\n                for dj in range(P):\n                    patch.extend(image[i + di][j + dj])\n            patches.append(patch)\n    return patches\n</code></pre>",
+      "lines": [
+        82,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Raster order: row-major across the grid. Every ViT uses this ordering.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: linear embed</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multiply each flat patch by a random <code>(patch_flat_size, d_model)</code> matrix. Verify output shape is <code>(N_patches + 1, d_model)</code> after prepending <code>[CLS]</code>.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: count parameters for a realistic ViT</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print the param count for ViT-Base: 12 layers, 12 heads, d=768, patch=16. Compare to ResNet-50 (~25M). ViT-Base lands at ~86M. ViT-Large ~307M. ViT-Huge ~632M.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    }
+  ]
+}

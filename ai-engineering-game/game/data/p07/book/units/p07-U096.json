@@ -1,0 +1,167 @@
+{
+  "id": "p07-U096",
+  "heading": "Build It",
+  "header": "<p>Thirteen lessons. One model. No shortcuts.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 01 through 13. Don't skip.</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>This lesson uses PyTorch. Install <code>torch</code> (CPU build is fine). See <code>code/main.py</code>. The script handles:</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Downloading <code>tinyshakespeare.txt</code> if missing (or reading a local copy).</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Byte-level char tokenizer.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Train/val split at 90/10.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training loop with bf16 autocast on supported hardware.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sampling after training completes.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: data</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>text = open(&quot;tinyshakespeare.txt&quot;).read()\nchars = sorted(set(text))\nstoi = {c: i for i, c in enumerate(chars)}\nitos = {i: c for c, i in stoi.items()}\nencode = lambda s: [stoi[c] for c in s]\ndecode = lambda xs: &quot;&quot;.join(itos[x] for x in xs)\n</code></pre>",
+      "lines": [
+        94,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>65 unique characters. Tiny vocabulary. Fits a 4-byte vocab_size. No BPE, no tokenizer drama.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: model</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. The block is textbook from Lesson 05 — pre-norm, RMSNorm, SwiGLU, causal MHA. Parameter count for 4/4/128: ~800K.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: training loop</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Get a random batch of length-256 token windows. Forward. Shift-by-one cross-entropy. Backward. AdamW step. Log. Repeat.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for step in range(max_steps):\n    x, y = get_batch(&quot;train&quot;)\n    logits = model(x)\n    loss = F.cross_entropy(logits.view(-1, vocab_size), y.view(-1))\n    loss.backward()\n    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)\n    opt.step()\n    opt.zero_grad()\n</code></pre>",
+      "lines": [
+        113,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: sample</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a prompt, repeatedly forward, sample from top-p logits, append, and continue. Stop after 500 tokens.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: read the output</h3>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After 2,000 steps:</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>ROMEO:\nAway and mild will not thy friend, that thou shalt wit:\nThe chief that well shame and hath been his friends,\n...\n</code></pre>",
+      "lines": [
+        132,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not Shakespeare. But Shakespeare-shaped. A clear win for ~800K parameters and 6 minutes on a laptop.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    }
+  ]
+}

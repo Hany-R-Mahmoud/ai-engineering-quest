@@ -1,0 +1,248 @@
+{
+  "id": "p04-U060",
+  "heading": "The Concept",
+  "header": "<p>Add a tiny mask branch to a Faster R-CNN detector and you have instance segmentation. The hard part is RoIAlign, and it is harder than it looks.</p><dl><div><dt>Type</dt><dd>Build + Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (YOLO), Phase 4 Lesson 07 (U-Net)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The architecture</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Input&quot;] --&gt; BB[&quot;ResNet&lt;br/&gt;backbone&quot;]\n    BB --&gt; FPN[&quot;Feature&lt;br/&gt;Pyramid Network&quot;]\n    FPN --&gt; RPN[&quot;Region&lt;br/&gt;Proposal&lt;br/&gt;Network&quot;]\n    FPN --&gt; RA[&quot;RoIAlign&quot;]\n    RPN --&gt;|&quot;top-K proposals&quot;| RA\n    RA --&gt; BH[&quot;Box head&lt;br/&gt;(class + refine)&quot;]\n    RA --&gt; MH[&quot;Mask head&lt;br/&gt;(14x14 conv)&quot;]\n    BH --&gt; NMS[&quot;NMS&quot;]\n    MH --&gt; NMS\n    NMS --&gt; OUT[&quot;boxes +&lt;br/&gt;classes + masks&quot;]\n\n    style BB fill:#dbeafe,stroke:#2563eb\n    style FPN fill:#fef3c7,stroke:#d97706\n    style RPN fill:#fecaca,stroke:#dc2626\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five pieces to understand:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Backbone</strong> — ResNet-50 or ResNet-101 trained on ImageNet. Produces a hierarchy of feature maps at strides 4, 8, 16, 32.</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>FPN (Feature Pyramid Network)</strong> — top-down + lateral connections that give every level C channels of semantic-rich features. Detection queries the FPN level matching the object size.</li></ol>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>RPN (Region Proposal Network)</strong> — a small conv head that, at every anchor position, predicts &quot;is there an object here?&quot; and &quot;how do I refine the box?&quot;. Produces ~1000 proposals per image.</li></ol>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>RoIAlign</strong> — samples a fixed-size (e.g. 7x7) feature patch from any box on any FPN level. Bilinear sampling, no quantisation.</li></ol>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Heads</strong> — two-layer box head that refines the box and picks a class, plus a small conv head that outputs a <code>28x28</code> binary mask for each proposal.</li></ol>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why RoIAlign, not RoIPool</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original Fast R-CNN used RoIPool, which splits a proposal box into a grid, takes the maximum feature in each cell, and rounds all coordinates to integers. That rounding misaligns the feature map from the input pixel coordinates by up to a full feature-map pixel — small on a 224x224 image, catastrophic when the feature map is stride 32.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>RoIPool:\n  box (34.7, 51.3, 98.2, 142.9)\n  round -&gt; (34, 51, 98, 142)\n  split grid -&gt; round each cell boundary\n  misalignment accumulates at every step\n\nRoIAlign:\n  box (34.7, 51.3, 98.2, 142.9)\n  sample at exact float coordinates using bilinear interpolation\n  no rounding anywhere\n</code></pre>",
+      "lines": [
+        60,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RoIAlign lifts mask AP by 3-4 points on COCO for free. Every detector that cares about localisation now uses it — YOLOv7 seg, RT-DETR, Mask2Former alike.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The RPN in one paragraph</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At every position of a feature map, place K anchor boxes of different sizes and shapes. Predict an objectness score for each anchor and a regression offset to turn the anchor into a better-fitting box. Keep the top ~1,000 boxes by score, apply NMS at IoU 0.7, and hand the survivors to the heads. The RPN is trained with its own mini-loss — the same structure as the YOLO loss from Lesson 6, just with two classes (object / no object).</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The mask head</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For each proposal (after RoIAlign) the mask head is a tiny FCN: four 3x3 convs, a 2x deconv, a final 1x1 conv that produces <code>num_classes</code> output channels at <code>28x28</code> resolution. Only the channel corresponding to the predicted class is kept; the others are ignored. This decouples mask prediction from classification.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Upsample the 28x28 mask to the proposal's original pixel size to produce the final binary mask.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Losses</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mask R-CNN has five losses added together:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mo>=</mo><msub><mi>L</mi><mtext>rpn_cls</mtext></msub><mo>+</mo><msub><mi>L</mi><mtext>rpn_box</mtext></msub><mo>+</mo><msub><mi>L</mi><mtext>box_cls</mtext></msub><mo>+</mo><msub><mi>L</mi><mtext>box_reg</mtext></msub><mo>+</mo><msub><mi>L</mi><mtext>mask</mtext></msub></mrow></math>",
+      "lines": [
+        89,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>L_rpn_cls</code>, <code>L_rpn_box</code> — objectness + box regression for the RPN proposals.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>L_box_cls</code> — cross-entropy over (C+1) classes (including background) on the head's classifier.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>L_box_reg</code> — smooth L1 on the head's box refinement.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>L_mask</code> — per-pixel binary cross-entropy on the 28x28 mask output.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each loss has its own default weight; the torchvision implementation exposes them as constructor arguments.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Output format</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>torchvision.models.detection.maskrcnn_resnet50_fpn_v2</code> returns a list of dicts, one per image:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>{\n    &quot;boxes&quot;:  (N, 4) in (x1, y1, x2, y2) pixel coordinates,\n    &quot;labels&quot;: (N,) class IDs, 0 = background so indices are 1-based,\n    &quot;scores&quot;: (N,) confidence scores,\n    &quot;masks&quot;:  (N, 1, H, W) float masks in [0, 1] — threshold at 0.5 for binary,\n}\n</code></pre>",
+      "lines": [
+        104,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The mask is full image resolution already. The 28x28 head output has been upsampled internally.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-08/p04-U060--cv3-roialign-sampling.webp\" width=\"1280\" height=\"800\" alt=\"cv3-roialign-sampling\" loading=\"lazy\"><figcaption>cv3-roialign-sampling</figcaption></figure>",
+      "lines": [
+        115,
+        117
+      ],
+      "asset": "book/assets/p04-08/p04-U060--cv3-roialign-sampling.webp"
+    }
+  ]
+}

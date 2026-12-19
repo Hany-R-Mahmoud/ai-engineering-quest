@@ -1,0 +1,696 @@
+{
+  "id": "p10-U108",
+  "heading": "The Concept",
+  "header": "<p>You built a GPT-2 Small from scratch in Lesson 04. Frontier open models in 2026 are the same family with five or six concrete changes. RMSNorm instead of LayerNorm. SwiGLU instead of GELU. RoPE instead of learned positions. GQA or MLA instead of full MHA. Mixture-of-Experts at scale. The math you already know covers 95% of them. This lesson reads Llama 3, DeepSeek-V3, Mixtral, Qwen, and Gemma side by side and names the exact line where each architecture diverges.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 04, 05, 12 (Pre-training, Scaling, Inference)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Invariant Core</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All autoregressive open models share:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Token embedding matrix (vocab_size x hidden_dim).</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Stack of N decoder blocks: norm, self-attention, residual, norm, MLP, residual.</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Final norm and linear head projecting to vocab_size (often weight-tied with embeddings).</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Causal mask, next-token cross-entropy loss.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the shape. The rest is knobs.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Six Knobs That Actually Move</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Across every 2024-2026 frontier open model, the same six design choices get picked over and over:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Normalization.</strong> LayerNorm -&gt; RMSNorm.</li></ol>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Positional encoding.</strong> Learned absolute -&gt; RoPE (plus variants: YaRN, NTK).</li></ol>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Activation.</strong> GELU -&gt; SwiGLU (or GeGLU).</li></ol>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Attention head sharing.</strong> MHA -&gt; GQA -&gt; MQA -&gt; MLA.</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Dense vs sparse MLP.</strong> Dense -&gt; Mixture-of-Experts.</li></ol>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Pre-norm placement.</strong> Pre-norm stays. Post-norm is gone.</li></ol>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everything else (learning rate schedule, data mix, batch size, context length) lives in the training config, not the architecture. Six knobs.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Knob 1: RMSNorm</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LayerNorm subtracts mean, divides by std, scales, and shifts. RMSNorm keeps only the scale:</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>RMSNorm</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mi>x</mi><msqrt><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>mean</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>ϵ</mi></mrow></msqrt></mfrac><mo>⋅</mo><mi>γ</mi></mrow></math>",
+      "lines": [
+        55,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No mean subtraction. No bias. One matmul fewer per token. Zhang and Sennrich (2019) argued it matched LayerNorm on machine translation while being 10% faster. Every modern open model runs it.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cost: none. Benefit: small throughput win, simpler code.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Knob 2: RoPE</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Learned position embeddings were a 1024-slot lookup table in GPT-2. Context 1025 is off the end of the table. Models cannot extrapolate beyond their training length.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rotary Position Embedding (RoPE, Su et al. 2021) injects position by rotating each Q and K vector in pairs before the attention dot product. The angle of rotation is a deterministic function of position, so there is nothing learned and nothing to run out of. With scaling tricks (NTK-aware interpolation, YaRN), a model trained on 8k context can stretch to 128k at inference with modest accuracy loss.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>q_rotated = rotate(q, angle(pos))\nk_rotated = rotate(k, angle(pos))\nscore = q_rotated . k_rotated\n</code></pre>",
+      "lines": [
+        69,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every Llama, Mistral, Qwen, DeepSeek, and Gemma uses RoPE. Gemma 2 uses a hybrid (RoPE on most layers, local sliding-window attention on others).</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Knob 3: SwiGLU</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2's MLP is <code>x -&gt; gelu(xW1 + b1) -&gt; (...)W2 + b2</code>. SwiGLU (Shazeer 2020) replaces the activation with a gated product:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>SwiGLU</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><msub><mi>W</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><msub><mi>W</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>x</mi><mi>V</mi></mrow></math>",
+      "lines": [
+        81,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two projections in parallel instead of one, gated by the Swish activation. Empirically stronger on perplexity per parameter. Llama 2 adopted it, everyone followed. The MLP's hidden size is usually set so that total parameter count matches the original dense MLP: if GPT-2 used <code>ff_dim = 4 * hidden</code>, SwiGLU uses <code>ff_dim = (2/3) * 4 * hidden = 8/3 * hidden</code>.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Knob 4: Attention Head Sharing</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPT-2 used <strong>Multi-Head Attention (MHA)</strong>: every head has its own Q, K, V projection.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Multi-Query Attention (MQA, Shazeer 2019)</strong> shares one K and one V across all heads. Cuts the KV cache by num_heads, which is a 12x to 32x reduction on a typical model. Accuracy drops slightly on hard benchmarks.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Grouped-Query Attention (GQA, Ainslie et al. 2023)</strong> is the middle ground: <math><mi>G</mi></math> groups of Q heads share one K and one V. Llama 3 8B uses GQA with 32 Q heads and 8 KV heads (<math><mrow><mi>G</mi><mo>=</mo><mn>8</mn></mrow></math>), so the KV cache shrinks 4x versus full MHA.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Multi-Head Latent Attention (MLA, DeepSeek 2024)</strong> compresses K and V into a shared low-rank latent, projecting them back up per head. Further reduces KV cache while preserving per-head expressiveness. DeepSeek-V2 and V3 rely on this for their long-context performance.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scheme</th>\n<th>KV Heads</th>\n<th>KV Cache</th>\n<th>Accuracy</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>MHA</td>\n<td>num_heads</td>\n<td>full</td>\n<td>best</td>\n</tr>\n<tr>\n<td>GQA</td>\n<td>num_groups (G &lt; num_heads)</td>\n<td>num_heads / G reduction</td>\n<td>near-MHA</td>\n</tr>\n<tr>\n<td>MQA</td>\n<td>1</td>\n<td>num_heads reduction</td>\n<td>small hit</td>\n</tr>\n<tr>\n<td>MLA</td>\n<td>latent, per-head decompression</td>\n<td>smaller than MQA</td>\n<td>near-MHA</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        97,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For any model above ~13B parameters, GQA or MLA is effectively mandatory. Full MHA at scale is a KV cache disaster.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Knob 5: Mixture of Experts</h3>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A dense MLP activates all its parameters for every token. An MoE MLP has K experts per block and a router that picks the top-k experts per token (typically top-2). Only those experts' weights see a forward pass for that token.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>router_logits = xW_r\nindices, weights = top_k(router_logits, k=2)\noutput = sum_i weights[i] * expert[indices[i]](x)\n</code></pre>",
+      "lines": [
+        110,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The appeal: you can have 64 experts of size 7B each (so total param count is huge) while only running 2 of them per token (so per-token compute matches a dense 7B model). Mixtral 8x7B has 47B total parameters but activates only 13B per token. DeepSeek-V3 has 671B total parameters but activates only 37B per token.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    I[&quot;Token hidden state&quot;] --&gt; R[&quot;Router\\n(linear -&gt; softmax)&quot;]\n    R --&gt; T[&quot;Top-k selection&quot;]\n    T --&gt; E1[&quot;Expert 1\\n(MLP)&quot;]\n    T --&gt; E2[&quot;Expert 2\\n(MLP)&quot;]\n    T --&gt; EN[&quot;Expert 64\\n(MLP, unused)&quot;]\n    E1 --&gt; S[&quot;Weighted sum&quot;]\n    E2 --&gt; S\n    S --&gt; O[&quot;Output&quot;]\n\n    style EN fill:#eeeeee,stroke:#999,color:#999\n    style E1 fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style E2 fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style R fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        118,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros: same compute, more parameters, better capacity. Cons: the expert memory still has to live somewhere (so serving needs more VRAM than a dense equivalent), load-balancing the router is hard, and fine-tuning the router during alignment is its own research area.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Knob 6: Pre-norm stays</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original transformer applied layer norm after each sublayer. Every open model since GPT-2 puts it <em>before</em> each sublayer. Pre-norm is strictly easier to train at depth. Nothing to argue about.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model-by-Model Diff</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is the table that makes all of this concrete.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Year</th>\n<th>Total Params</th>\n<th>Active Params</th>\n<th>Norm</th>\n<th>Activation</th>\n<th>Position</th>\n<th>Attention</th>\n<th>MoE</th>\n<th>Context</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>GPT-2 Small</td>\n<td>2019</td>\n<td>124M</td>\n<td>124M</td>\n<td>LayerNorm</td>\n<td>GELU</td>\n<td>Learned</td>\n<td>MHA (12 heads)</td>\n<td>no</td>\n<td>1k</td>\n</tr>\n<tr>\n<td>Llama 3 8B</td>\n<td>2024</td>\n<td>8B</td>\n<td>8B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>GQA (32/8)</td>\n<td>no</td>\n<td>128k</td>\n</tr>\n<tr>\n<td>Llama 3 70B</td>\n<td>2024</td>\n<td>70B</td>\n<td>70B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>GQA (64/8)</td>\n<td>no</td>\n<td>128k</td>\n</tr>\n<tr>\n<td>Llama 3 405B</td>\n<td>2024</td>\n<td>405B</td>\n<td>405B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>GQA (128/16)</td>\n<td>no</td>\n<td>128k</td>\n</tr>\n<tr>\n<td>Mistral 7B</td>\n<td>2023</td>\n<td>7.2B</td>\n<td>7.2B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>GQA</td>\n<td>no</td>\n<td>32k</td>\n</tr>\n<tr>\n<td>Mixtral 8x7B</td>\n<td>2023</td>\n<td>47B</td>\n<td>13B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>GQA</td>\n<td>yes (8 experts, top-2)</td>\n<td>32k</td>\n</tr>\n<tr>\n<td>Gemma 2 9B</td>\n<td>2024</td>\n<td>9B</td>\n<td>9B</td>\n<td>RMSNorm (pre+post)</td>\n<td>GeGLU</td>\n<td>RoPE + sliding</td>\n<td>GQA</td>\n<td>no</td>\n<td>8k</td>\n</tr>\n<tr>\n<td>Qwen 2.5 72B</td>\n<td>2024</td>\n<td>72B</td>\n<td>72B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE (YaRN)</td>\n<td>GQA (64/8)</td>\n<td>no</td>\n<td>128k</td>\n</tr>\n<tr>\n<td>DeepSeek V2 236B</td>\n<td>2024</td>\n<td>236B</td>\n<td>21B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>MLA</td>\n<td>yes (160 experts, top-6)</td>\n<td>128k</td>\n</tr>\n<tr>\n<td>DeepSeek V3</td>\n<td>2024</td>\n<td>671B</td>\n<td>37B</td>\n<td>RMSNorm</td>\n<td>SwiGLU</td>\n<td>RoPE</td>\n<td>MLA</td>\n<td>yes (256 experts, top-8)</td>\n<td>128k</td>\n</tr>\n<tr>\n<td>Spark-X2.5 4B</td>\n<td>2026</td>\n<td>4.1B</td>\n<td>4.1B</td>\n<td>RMSNorm</td>\n<td>GeGLU</td>\n<td>RoPE + sliding (3:1)</td>\n<td>GQA (16/4), gated output</td>\n<td>no</td>\n<td>1M</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        145,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Scan the columns. RMSNorm is universal. SwiGLU or its GeGLU cousin is universal. RoPE is universal. GQA is universal above 7B except when replaced by MLA. MoE is the differentiator at the top end.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reading a config.json</h3>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3 8B config:</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>{\n  &quot;hidden_size&quot;: 4096,\n  &quot;intermediate_size&quot;: 14336,\n  &quot;num_hidden_layers&quot;: 32,\n  &quot;num_attention_heads&quot;: 32,\n  &quot;num_key_value_heads&quot;: 8,\n  &quot;max_position_embeddings&quot;: 131072,\n  &quot;rope_theta&quot;: 500000.0,\n  &quot;rms_norm_eps&quot;: 1e-5,\n  &quot;vocab_size&quot;: 128256\n}\n</code></pre>",
+      "lines": [
+        165,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every field corresponds to something you have already implemented.\nNewer configs add a few fields that change the arithmetic, so the calculator\nreads them when they are present:</p>",
+      "lines": [
+        179,
+        181
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>head_dim</code>: set explicitly when it is not <code>hidden_size / num_attention_heads</code>. Gemma 2 9B has hidden 3584 and 16 heads but <code>head_dim</code> 256, so its Q projection is 3584 x 4096, not square.</li></ul>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tie_word_embeddings</code>: whether the LM head reuses the embedding matrix. Llama 3 8B does not tie, which is 525M parameters you miss if you only count the embedding once.</li></ul>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>layer_types</code> and <code>sliding_window</code>: which layers attend to the full context and which only to the last W tokens.</li></ul>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>hidden_size</code>: embedding dimension.</li></ul>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>intermediate_size</code>: MLP hidden size (3.5x hidden -- SwiGLU math).</li></ul>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>num_hidden_layers</code>: stack depth.</li></ul>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>num_attention_heads</code>: Q heads.</li></ul>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>num_key_value_heads</code>: KV heads (GQA).</li></ul>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>max_position_embeddings</code>: training context length.</li></ul>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>rope_theta</code>: RoPE base frequency. Meta scaled it from the default 10k to 500k for long-context extrapolation.</li></ul>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>rms_norm_eps</code>: numerical stability.</li></ul>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>vocab_size</code>: tokens.</li></ul>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From these alone you compute total parameters, KV cache, and peak activation memory. See <code>code/main.py</code> for the exact formulas.</p>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Activation memory budget</h3>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Activations dominate training memory above a few billion parameters. The rule of thumb for pre-training (with gradient checkpointing):</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>activation_mem ~ batch_size * seq_len * hidden_size * num_layers * bytes_per_element\n</code></pre>",
+      "lines": [
+        203,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For Llama 3 8B at batch 1, seq 8192, BF16, 32 layers, hidden 4096: roughly 8 GB just for activations with checkpointing, 40 GB without. This is why flash-attention and ring-attention matter -- they rewrite the attention computation so activations fit.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>KV Cache budget</h3>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For inference at max context:</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>kv_cache = 2 * num_layers * num_kv_heads * head_dim * max_seq_len * bytes_per_element\n</code></pre>",
+      "lines": [
+        213,
+        215
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3 8B at 128k context, BF16, head_dim = hidden / num_heads = 128:\n<code>2 * 32 * 8 * 128 * 131072 * 2 = 17.2 GB</code> per sequence.</p>",
+      "lines": [
+        217,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 8B weights are 16 GB in BF16. The KV cache for a single 128k sequence is larger than the weights. This is the memory pressure driving GQA, MLA, and KV cache quantization research.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The formula assumes every layer caches the whole sequence. A sliding-window layer only ever needs the last W tokens, so for hybrid models the sum runs per layer:</p>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>kv_cache = 2 * num_kv_heads * head_dim * bytes_per_element\n           * (full_layers * max_seq_len + sliding_layers * min(W, max_seq_len))\n</code></pre>",
+      "lines": [
+        224,
+        227
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Spark-X2.5 4B runs three sliding-window layers (<math><mrow><mi>W</mi><mo>=</mo><mn>512</mn></mrow></math>) for every full-attention layer: 9 full and 27 sliding out of 36. At its 1M-token context that is about 38.7 GB (36 GiB) per sequence in BF16. If all 36 layers cached the full context it would be 154.6 GB (144 GiB). The full layers carry nearly the whole cost, which is why the ratio of full to sliding layers is the number to read first on a long-context model.</p>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When Each Model Wins</h3>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Single 80GB GPU, no MoE</strong>: Llama 3 8B, Mistral 7B, Gemma 2 9B. Easy to serve, wide tooling.</li></ul>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Single node (8x80GB), big capacity</strong>: Llama 3 70B, Qwen 2.5 72B. Highest dense open capability.</li></ul>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Biggest open capability, accept MoE complexity</strong>: DeepSeek V3, Mixtral 8x22B. Best capability per active FLOP.</li></ul>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Long-context needs</strong>: Llama 3 (128k with RoPE scaling), DeepSeek (MLA advantage).</li></ul>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Low-latency serving</strong>: Gemma 2 9B (sliding window cuts long-context compute).</li></ul>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Long context on a small memory budget</strong>: hybrid sliding-window models such as Spark-X2.5 4B, where only a quarter of the layers pay for the full context.</li></ul>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-14/architecture-knobs.svg\" width=\"960\" height=\"520\" alt=\"architecture knobs\" loading=\"lazy\"><figcaption>architecture knobs</figcaption></figure>",
+      "lines": [
+        240,
+        242
+      ],
+      "asset": "book/assets/p10-14/architecture-knobs.svg"
+    }
+  ]
+}

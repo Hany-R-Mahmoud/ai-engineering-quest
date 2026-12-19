@@ -1,0 +1,199 @@
+{
+  "id": "p10-U085",
+  "heading": "Build It",
+  "header": "<p>A 70B model in FP16 needs 140GB. Two A100s just for weights. Quantize to FP8: one 80GB GPU. INT4: a MacBook.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-10 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Number Format Representations</h3>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build the bit-level representation of each format to see exactly what sign, exponent, and mantissa do.</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\n\ndef float_to_fp32_bits(value):\n    bits = np.float32(value).view(np.uint32)\n    sign = (bits &gt;&gt; 31) &amp; 1\n    exponent = (bits &gt;&gt; 23) &amp; 0xFF\n    mantissa = bits &amp; 0x7FFFFF\n    return {&quot;sign&quot;: int(sign), &quot;exponent&quot;: int(exponent), &quot;mantissa&quot;: int(mantissa),\n            &quot;exponent_bits&quot;: format(int(exponent), '08b'),\n            &quot;mantissa_bits&quot;: format(int(mantissa), '023b'),\n            &quot;value&quot;: float(value),\n            &quot;actual_exponent&quot;: int(exponent) - 127}\n\n\ndef float_to_fp16_bits(value):\n    fp16 = np.float16(value)\n    bits = fp16.view(np.uint16)\n    sign = (bits &gt;&gt; 15) &amp; 1\n    exponent = (bits &gt;&gt; 10) &amp; 0x1F\n    mantissa = bits &amp; 0x3FF\n    return {&quot;sign&quot;: int(sign), &quot;exponent&quot;: int(exponent), &quot;mantissa&quot;: int(mantissa),\n            &quot;exponent_bits&quot;: format(int(exponent), '05b'),\n            &quot;mantissa_bits&quot;: format(int(mantissa), '010b'),\n            &quot;value&quot;: float(fp16),\n            &quot;actual_exponent&quot;: int(exponent) - 15}\n\n\ndef float_to_bf16_bits(value):\n    fp32_bits = np.float32(value).view(np.uint32)\n    bf16_bits = (fp32_bits &gt;&gt; 16).astype(np.uint16)\n    sign = (bf16_bits &gt;&gt; 15) &amp; 1\n    exponent = (bf16_bits &gt;&gt; 7) &amp; 0xFF\n    mantissa = bf16_bits &amp; 0x7F\n    reconstructed = np.uint32(bf16_bits.astype(np.uint32) &lt;&lt; 16).view(np.float32)\n    return {&quot;sign&quot;: int(sign), &quot;exponent&quot;: int(exponent), &quot;mantissa&quot;: int(mantissa),\n            &quot;exponent_bits&quot;: format(int(exponent), '08b'),\n            &quot;mantissa_bits&quot;: format(int(mantissa), '07b'),\n            &quot;value&quot;: float(reconstructed),\n            &quot;actual_exponent&quot;: int(exponent) - 127}\n\n\ndef simulate_fp8_e4m3(value):\n    sign = 1 if value &lt; 0 else 0\n    abs_val = abs(value)\n    max_val = 448.0\n    abs_val = min(abs_val, max_val)\n    if abs_val == 0:\n        return {&quot;sign&quot;: sign, &quot;exponent&quot;: 0, &quot;mantissa&quot;: 0, &quot;value&quot;: 0.0,\n                &quot;exponent_bits&quot;: &quot;0000&quot;, &quot;mantissa_bits&quot;: &quot;000&quot;}\n    exp = int(np.floor(np.log2(abs_val)))\n    exp = max(-6, min(8, exp))\n    mantissa_val = abs_val / (2.0 ** exp) - 1.0\n    mantissa_quant = round(mantissa_val * 8) / 8\n    mantissa_quant = max(0, min(0.875, mantissa_quant))\n    reconstructed = (1.0 + mantissa_quant) * (2.0 ** exp)\n    if sign:\n        reconstructed = -reconstructed\n    mantissa_int = int(round(mantissa_quant * 8))\n    return {&quot;sign&quot;: sign, &quot;exponent&quot;: exp + 7, &quot;mantissa&quot;: mantissa_int,\n            &quot;exponent_bits&quot;: format(exp + 7, '04b'),\n            &quot;mantissa_bits&quot;: format(mantissa_int, '03b'),\n            &quot;value&quot;: float(reconstructed),\n            &quot;actual_exponent&quot;: exp}\n\n\ndef display_format_comparison(value):\n    fp32 = float_to_fp32_bits(value)\n    fp16 = float_to_fp16_bits(value)\n    bf16 = float_to_bf16_bits(value)\n    fp8 = simulate_fp8_e4m3(value)\n\n    print(f&quot;\\n  Value: {value}&quot;)\n    print(f&quot;  {'Format':&lt;8} {'Stored Value':&gt;14} {'Error':&gt;12} {'Sign':&gt;5} {'Exp Bits':&gt;10} {'Man Bits':&gt;25}&quot;)\n    print(f&quot;  {'-'*76}&quot;)\n    print(f&quot;  {'FP32':&lt;8} {fp32['value']:&gt;14.6f} {abs(fp32['value'] - value):&gt;12.8f} {fp32['sign']:&gt;5} {fp32['exponent_bits']:&gt;10} {fp32['mantissa_bits']:&gt;25}&quot;)\n    print(f&quot;  {'FP16':&lt;8} {fp16['value']:&gt;14.6f} {abs(fp16['value'] - value):&gt;12.8f} {fp16['sign']:&gt;5} {fp16['exponent_bits']:&gt;10} {fp16['mantissa_bits']:&gt;25}&quot;)\n    print(f&quot;  {'BF16':&lt;8} {bf16['value']:&gt;14.6f} {abs(bf16['value'] - value):&gt;12.8f} {bf16['sign']:&gt;5} {bf16['exponent_bits']:&gt;10} {bf16['mantissa_bits']:&gt;25}&quot;)\n    print(f&quot;  {'FP8e4m3':&lt;8} {fp8['value']:&gt;14.6f} {abs(fp8['value'] - value):&gt;12.8f} {fp8['sign']:&gt;5} {fp8['exponent_bits']:&gt;10} {fp8['mantissa_bits']:&gt;25}&quot;)\n</code></pre>",
+      "lines": [
+        232,
+        312
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Symmetric Quantization (Per-Tensor and Per-Channel)</h3>",
+      "lines": [
+        314,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fundamental quantization operations. Per-tensor uses one scale for the whole matrix. Per-channel uses one scale per row or column.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def quantize_symmetric(tensor, num_bits=8):\n    qmin = -(2 ** (num_bits - 1))\n    qmax = 2 ** (num_bits - 1) - 1\n    abs_max = np.max(np.abs(tensor))\n    if abs_max == 0:\n        return np.zeros_like(tensor, dtype=np.int32), 1.0\n    scale = abs_max / qmax\n    quantized = np.clip(np.round(tensor / scale), qmin, qmax).astype(np.int32)\n    return quantized, float(scale)\n\n\ndef dequantize_symmetric(quantized, scale):\n    return quantized.astype(np.float64) * scale\n\n\ndef quantize_per_channel(tensor, num_bits=8, axis=0):\n    qmin = -(2 ** (num_bits - 1))\n    qmax = 2 ** (num_bits - 1) - 1\n\n    if axis == 0:\n        abs_max = np.max(np.abs(tensor), axis=1, keepdims=True)\n    else:\n        abs_max = np.max(np.abs(tensor), axis=0, keepdims=True)\n\n    abs_max = np.where(abs_max == 0, 1.0, abs_max)\n    scales = abs_max / qmax\n    quantized = np.clip(np.round(tensor / scales), qmin, qmax).astype(np.int32)\n    return quantized, scales.squeeze()\n\n\ndef dequantize_per_channel(quantized, scales, axis=0):\n    if axis == 0:\n        return quantized.astype(np.float64) * scales.reshape(-1, 1)\n    else:\n        return quantized.astype(np.float64) * scales.reshape(1, -1)\n\n\ndef quantize_asymmetric(tensor, num_bits=8):\n    qmin = 0\n    qmax = 2 ** num_bits - 1\n    t_min = np.min(tensor)\n    t_max = np.max(tensor)\n    if t_max == t_min:\n        return np.zeros_like(tensor, dtype=np.int32), 1.0, 0\n    scale = (t_max - t_min) / (qmax - qmin)\n    zero_point = int(np.round(qmin - t_min / scale))\n    zero_point = max(qmin, min(qmax, zero_point))\n    quantized = np.clip(np.round(tensor / scale + zero_point), qmin, qmax).astype(np.int32)\n    return quantized, float(scale), int(zero_point)\n\n\ndef dequantize_asymmetric(quantized, scale, zero_point):\n    return (quantized.astype(np.float64) - zero_point) * scale\n</code></pre>",
+      "lines": [
+        318,
+        372
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Quality Measurement</h3>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Measure how much information quantization destroys. Mean squared error, signal-to-noise ratio, and cosine similarity between original and reconstructed tensors.</p>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def quantization_error(original, reconstructed):\n    diff = original - reconstructed\n    mse = float(np.mean(diff ** 2))\n    rmse = float(np.sqrt(mse))\n    max_error = float(np.max(np.abs(diff)))\n    signal_power = float(np.mean(original ** 2))\n    snr_db = 10 * np.log10(signal_power / max(mse, 1e-20))\n\n    orig_flat = original.flatten()\n    recon_flat = reconstructed.flatten()\n    norm_orig = np.linalg.norm(orig_flat)\n    norm_recon = np.linalg.norm(recon_flat)\n    if norm_orig == 0 or norm_recon == 0:\n        cosine_sim = 0.0\n    else:\n        cosine_sim = float(np.dot(orig_flat, recon_flat) / (norm_orig * norm_recon))\n\n    return {&quot;mse&quot;: mse, &quot;rmse&quot;: rmse, &quot;max_error&quot;: max_error,\n            &quot;snr_db&quot;: float(snr_db), &quot;cosine_similarity&quot;: cosine_sim}\n\n\ndef compare_quantization_methods(tensor, num_bits=8):\n    q_pt, s_pt = quantize_symmetric(tensor, num_bits)\n    recon_pt = dequantize_symmetric(q_pt, s_pt)\n    err_pt = quantization_error(tensor, recon_pt)\n\n    q_pc, s_pc = quantize_per_channel(tensor, num_bits, axis=0)\n    recon_pc = dequantize_per_channel(q_pc, s_pc, axis=0)\n    err_pc = quantization_error(tensor, recon_pc)\n\n    q_asym, s_asym, zp = quantize_asymmetric(tensor, num_bits)\n    recon_asym = dequantize_asymmetric(q_asym, s_asym, zp)\n    err_asym = quantization_error(tensor, recon_asym)\n\n    print(f&quot;\\n  Quantization Comparison ({num_bits}-bit, tensor shape {tensor.shape}):&quot;)\n    print(f&quot;  {'Method':&lt;20} {'MSE':&gt;12} {'SNR (dB)':&gt;10} {'Cosine Sim':&gt;12} {'Max Error':&gt;12}&quot;)\n    print(f&quot;  {'-'*68}&quot;)\n    print(f&quot;  {'Per-tensor sym':&lt;20} {err_pt['mse']:&gt;12.8f} {err_pt['snr_db']:&gt;10.2f} {err_pt['cosine_similarity']:&gt;12.8f} {err_pt['max_error']:&gt;12.8f}&quot;)\n    print(f&quot;  {'Per-channel sym':&lt;20} {err_pc['mse']:&gt;12.8f} {err_pc['snr_db']:&gt;10.2f} {err_pc['cosine_similarity']:&gt;12.8f} {err_pc['max_error']:&gt;12.8f}&quot;)\n    print(f&quot;  {'Asymmetric':&lt;20} {err_asym['mse']:&gt;12.8f} {err_asym['snr_db']:&gt;10.2f} {err_asym['cosine_similarity']:&gt;12.8f} {err_asym['max_error']:&gt;12.8f}&quot;)\n\n    return {&quot;per_tensor&quot;: err_pt, &quot;per_channel&quot;: err_pc, &quot;asymmetric&quot;: err_asym}\n</code></pre>",
+      "lines": [
+        378,
+        421
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Bit-Width Sweep</h3>",
+      "lines": [
+        423,
+        423
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Quantize the same tensor at different bit widths (2, 3, 4, 8, 16) and measure quality at each level. This shows exactly where the quality cliff is.</p>",
+      "lines": [
+        425,
+        425
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def bit_width_sweep(tensor):\n    print(f&quot;\\n  Bit-Width Sweep (tensor shape {tensor.shape}):&quot;)\n    print(f&quot;  {'Bits':&gt;6} {'Levels':&gt;8} {'MSE':&gt;14} {'SNR (dB)':&gt;10} {'Cosine Sim':&gt;12} {'Compression':&gt;12}&quot;)\n    print(f&quot;  {'-'*64}&quot;)\n\n    results = []\n    for bits in [2, 3, 4, 8, 16]:\n        q, s = quantize_per_channel(tensor, bits, axis=0)\n        recon = dequantize_per_channel(q, s, axis=0)\n        err = quantization_error(tensor, recon)\n        levels = 2 ** bits\n        compression = 32.0 / bits\n\n        print(f&quot;  {bits:&gt;6} {levels:&gt;8} {err['mse']:&gt;14.8f} {err['snr_db']:&gt;10.2f} {err['cosine_similarity']:&gt;12.8f} {compression:&gt;11.1f}x&quot;)\n        results.append({&quot;bits&quot;: bits, &quot;levels&quot;: levels, &quot;error&quot;: err, &quot;compression&quot;: compression})\n\n    return results\n</code></pre>",
+      "lines": [
+        427,
+        445
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Sensitivity Experiment</h3>",
+      "lines": [
+        447,
+        447
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simulate quantizing different parts of a transformer and measure which components are most sensitive. This demonstrates the sensitivity hierarchy: weights &lt; activations &lt; KV cache &lt; attention.</p>",
+      "lines": [
+        449,
+        449
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulate_transformer_layer(input_data, weights, kv_scale=1.0):\n    hidden = input_data @ weights[&quot;qkv&quot;]\n    seq_len = hidden.shape[1]\n    d_model = weights[&quot;qkv&quot;].shape[1] // 3\n    q, k, v = hidden[:, :, :d_model], hidden[:, :, d_model:2*d_model], hidden[:, :, 2*d_model:]\n\n    attn_scores = (q @ k.transpose(0, 2, 1)) / np.sqrt(d_model) * kv_scale\n    attn_max = np.max(attn_scores, axis=-1, keepdims=True)\n    attn_exp = np.exp(attn_scores - attn_max)\n    attn_weights = attn_exp / np.sum(attn_exp, axis=-1, keepdims=True)\n\n    attn_output = attn_weights @ v\n    output = attn_output @ weights[&quot;out&quot;]\n    return output, {&quot;q&quot;: q, &quot;k&quot;: k, &quot;v&quot;: v, &quot;attn_scores&quot;: attn_scores,\n                    &quot;attn_weights&quot;: attn_weights, &quot;attn_output&quot;: attn_output}\n\n\ndef sensitivity_experiment(batch_size=2, seq_len=16, d_model=64, num_bits=8):\n    np.random.seed(42)\n    input_data = np.random.randn(batch_size, seq_len, d_model) * 0.1\n\n    weights = {\n        &quot;qkv&quot;: np.random.randn(d_model, 3 * d_model) * (2.0 / d_model) ** 0.5,\n        &quot;out&quot;: np.random.randn(d_model, d_model) * (2.0 / d_model) ** 0.5,\n    }\n\n    baseline_output, baseline_internals = simulate_transformer_layer(input_data, weights)\n\n    experiments = {}\n\n    q_qkv, s_qkv = quantize_per_channel(weights[&quot;qkv&quot;], num_bits, axis=0)\n    q_out, s_out = quantize_per_channel(weights[&quot;out&quot;], num_bits, axis=0)\n    quantized_weights = {\n        &quot;qkv&quot;: dequantize_per_channel(q_qkv, s_qkv, axis=0),\n        &quot;out&quot;: dequantize_per_channel(q_out, s_out, axis=0),\n    }\n    weight_quant_output, _ = simulate_transformer_layer(input_data, quantized_weights)\n    experiments[&quot;Weights only&quot;] = quantization_error(baseline_output, weight_quant_output)\n\n    _, fresh_internals = simulate_transformer_layer(input_data, weights)\n    q_act, s_act = quantize_per_channel(\n        fresh_internals[&quot;attn_output&quot;].reshape(-1, d_model), num_bits, axis=0\n    )\n    quant_attn_out = dequantize_per_channel(q_act, s_act, axis=0).reshape(batch_size, seq_len, d_model)\n    act_quant_output = quant_attn_out @ weights[&quot;out&quot;]\n    experiments[&quot;Activations only&quot;] = quantization_error(baseline_output, act_quant_output)\n\n    q_k, s_k = quantize_per_channel(fresh_internals[&quot;k&quot;].reshape(-1, d_model), num_bits, axis=0)\n    q_v, s_v = quantize_per_channel(fresh_internals[&quot;v&quot;].reshape(-1, d_model), num_bits, axis=0)\n    quant_k = dequantize_per_channel(q_k, s_k, axis=0).reshape(batch_size, seq_len, d_model)\n    quant_v = dequantize_per_channel(q_v, s_v, axis=0).reshape(batch_size, seq_len, d_model)\n    attn_scores_kv = (fresh_internals[&quot;q&quot;] @ quant_k.transpose(0, 2, 1)) / np.sqrt(d_model)\n    attn_max_kv = np.max(attn_scores_kv, axis=-1, keepdims=True)\n    attn_exp_kv = np.exp(attn_scores_kv - attn_max_kv)\n    attn_weights_kv = attn_exp_kv / np.sum(attn_exp_kv, axis=-1, keepdims=True)\n    kv_quant_output = (attn_weights_kv @ quant_v) @ weights[&quot;out&quot;]\n    experiments[&quot;KV cache only&quot;] = quantization_error(baseline_output, kv_quant_output)\n\n    noise_scale = np.std(fresh_internals[&quot;attn_scores&quot;]) * 0.05\n    noisy_scores = fresh_internals[&quot;attn_scores&quot;] + np.random.randn(*fresh_internals[&quot;attn_scores&quot;].shape) * noise_scale\n    noisy_max = np.max(noisy_scores, axis=-1, keepdims=True)\n    noisy_exp = np.exp(noisy_scores - noisy_max)\n    noisy_weights = noisy_exp / np.sum(noisy_exp, axis=-1, keepdims=True)\n    attn_quant_output = (noisy_weights @ fresh_internals[&quot;v&quot;]) @ weights[&quot;out&quot;]\n    experiments[&quot;Attention logits (5% noise)&quot;] = quantization_error(baseline_output, attn_quant_output)\n\n    print(f&quot;\\n  Sensitivity Experiment ({num_bits}-bit quantization):&quot;)\n    print(f&quot;  {'Component':&lt;30} {'MSE':&gt;14} {'SNR (dB)':&gt;10} {'Cosine Sim':&gt;12}&quot;)\n    print(f&quot;  {'-'*68}&quot;)\n    for name, err in sorted(experiments.items(), key=lambda x: x[1][&quot;mse&quot;]):\n        print(f&quot;  {name:&lt;30} {err['mse']:&gt;14.8f} {err['snr_db']:&gt;10.2f} {err['cosine_similarity']:&gt;12.8f}&quot;)\n\n    return experiments\n</code></pre>",
+      "lines": [
+        451,
+        525
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Simulated GPTQ</h3>",
+      "lines": [
+        527,
+        527
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GPTQ quantizes one column at a time, using the Hessian to decide how to distribute the rounding error. This is a simplified version that captures the core idea: use calibration data to measure weight importance, then quantize the least important weights more aggressively.</p>",
+      "lines": [
+        529,
+        529
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulated_gptq(weight_matrix, calibration_inputs, num_bits=4):\n    n_in, n_out = weight_matrix.shape\n    qmin = -(2 ** (num_bits - 1))\n    qmax = 2 ** (num_bits - 1) - 1\n\n    H = np.zeros((n_in, n_in))\n    for x in calibration_inputs:\n        x = x.reshape(-1, 1) if x.ndim == 1 else x\n        for row in range(x.shape[0]):\n            xi = x[row].reshape(-1, 1)\n            H += xi @ xi.T\n    H /= len(calibration_inputs)\n    H += np.eye(n_in) * 1e-4\n\n    weight_importance = np.diag(H)\n\n    quantized = np.zeros_like(weight_matrix, dtype=np.int32)\n    scales = np.zeros(n_out)\n    errors = np.zeros(n_out)\n\n    W = weight_matrix.copy()\n\n    for col in range(n_out):\n        w_col = W[:, col]\n        abs_max = np.max(np.abs(w_col))\n        if abs_max == 0:\n            scales[col] = 1.0\n            continue\n        scale = abs_max / qmax\n        scales[col] = scale\n\n        q_col = np.clip(np.round(w_col / scale), qmin, qmax).astype(np.int32)\n        quantized[:, col] = q_col\n\n        quant_error = w_col - q_col * scale\n        errors[col] = np.sqrt(np.mean(quant_error ** 2))\n\n        if col &lt; n_out - 1:\n            importance_weights = weight_importance / (np.max(weight_importance) + 1e-10)\n            for next_col in range(col + 1, min(col + 4, n_out)):\n                compensation = quant_error * importance_weights * 0.1\n                W[:, next_col] += compensation\n\n    return quantized, scales, {&quot;column_errors&quot;: errors,\n                               &quot;mean_error&quot;: float(np.mean(errors)),\n                               &quot;max_error&quot;: float(np.max(errors))}\n\n\ndef dequantize_gptq(quantized, scales):\n    result = np.zeros_like(quantized, dtype=np.float64)\n    for col in range(quantized.shape[1]):\n        result[:, col] = quantized[:, col] * scales[col]\n    return result\n</code></pre>",
+      "lines": [
+        531,
+        585
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: AWQ Simulation</h3>",
+      "lines": [
+        587,
+        587
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AWQ identifies salient weights (those that multiply with large activations) and protects them by scaling before quantization.</p>",
+      "lines": [
+        589,
+        589
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fraction=0.01):\n    n_in, n_out = weight_matrix.shape\n    qmin = -(2 ** (num_bits - 1))\n    qmax = 2 ** (num_bits - 1) - 1\n\n    activation_magnitudes = np.zeros(n_in)\n    for x in calibration_inputs:\n        if x.ndim == 1:\n            activation_magnitudes += np.abs(x)\n        else:\n            activation_magnitudes += np.mean(np.abs(x), axis=0)\n    activation_magnitudes /= len(calibration_inputs)\n\n    n_salient = max(1, int(n_in * salient_fraction))\n    salient_indices = np.argsort(activation_magnitudes)[-n_salient:]\n\n    scale_factors = np.ones(n_in)\n    for idx in salient_indices:\n        col_max = np.max(np.abs(weight_matrix[idx, :]))\n        if col_max &gt; 0:\n            scale_factors[idx] = min(4.0, 1.0 / (col_max + 1e-8) * np.mean(np.abs(weight_matrix)))\n\n    scaled_weights = weight_matrix * scale_factors.reshape(-1, 1)\n\n    quantized, scales = quantize_per_channel(scaled_weights, num_bits, axis=0)\n    dequantized = dequantize_per_channel(quantized, scales, axis=0)\n\n    result = dequantized / scale_factors.reshape(-1, 1)\n\n    err = quantization_error(weight_matrix, result)\n\n    return result, {&quot;salient_indices&quot;: salient_indices,\n                    &quot;scale_factors&quot;: scale_factors[salient_indices],\n                    &quot;error&quot;: err,\n                    &quot;n_salient&quot;: n_salient}\n</code></pre>",
+      "lines": [
+        591,
+        627
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Full Pipeline</h3>",
+      "lines": [
+        629,
+        629
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wire everything together. Compare naive quantization, per-channel, GPTQ, and AWQ on the same weight matrix.</p>",
+      "lines": [
+        631,
+        631
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def full_quantization_comparison(d_in=256, d_out=512, num_bits=4, n_calibration=32):\n    np.random.seed(42)\n\n    weight = np.random.randn(d_in, d_out) * 0.02\n    outlier_rows = np.random.choice(d_in, size=5, replace=False)\n    weight[outlier_rows] *= 10\n\n    calibration = [np.random.randn(8, d_in) * 0.1 for _ in range(n_calibration)]\n\n    q_naive, s_naive = quantize_symmetric(weight, num_bits)\n    recon_naive = dequantize_symmetric(q_naive, s_naive)\n    err_naive = quantization_error(weight, recon_naive)\n\n    q_pc, s_pc = quantize_per_channel(weight, num_bits, axis=0)\n    recon_pc = dequantize_per_channel(q_pc, s_pc, axis=0)\n    err_pc = quantization_error(weight, recon_pc)\n\n    q_gptq, s_gptq, gptq_info = simulated_gptq(weight, calibration, num_bits)\n    recon_gptq = dequantize_gptq(q_gptq, s_gptq)\n    err_gptq = quantization_error(weight, recon_gptq)\n\n    recon_awq, awq_info = simulated_awq(weight, calibration, num_bits)\n    err_awq = awq_info[&quot;error&quot;]\n\n    print(f&quot;\\n  Full Quantization Comparison ({num_bits}-bit, {d_in}x{d_out} matrix)&quot;)\n    print(f&quot;  Matrix has {len(outlier_rows)} outlier rows (10x scale)&quot;)\n    print()\n    print(f&quot;  {'Method':&lt;20} {'MSE':&gt;14} {'SNR (dB)':&gt;10} {'Cosine Sim':&gt;12}&quot;)\n    print(f&quot;  {'-'*58}&quot;)\n    print(f&quot;  {'Naive per-tensor':&lt;20} {err_naive['mse']:&gt;14.8f} {err_naive['snr_db']:&gt;10.2f} {err_naive['cosine_similarity']:&gt;12.8f}&quot;)\n    print(f&quot;  {'Per-channel':&lt;20} {err_pc['mse']:&gt;14.8f} {err_pc['snr_db']:&gt;10.2f} {err_pc['cosine_similarity']:&gt;12.8f}&quot;)\n    print(f&quot;  {'Simulated GPTQ':&lt;20} {err_gptq['mse']:&gt;14.8f} {err_gptq['snr_db']:&gt;10.2f} {err_gptq['cosine_similarity']:&gt;12.8f}&quot;)\n    print(f&quot;  {'Simulated AWQ':&lt;20} {err_awq['mse']:&gt;14.8f} {err_awq['snr_db']:&gt;10.2f} {err_awq['cosine_similarity']:&gt;12.8f}&quot;)\n\n    test_input = np.random.randn(4, d_in) * 0.1\n    baseline = test_input @ weight\n    output_naive = test_input @ recon_naive\n    output_pc = test_input @ recon_pc\n    output_gptq = test_input @ recon_gptq\n    output_awq = test_input @ recon_awq\n\n    print(f&quot;\\n  End-to-End Output Error (matmul with test input):&quot;)\n    print(f&quot;  {'Method':&lt;20} {'Output MSE':&gt;14} {'Output Cosine':&gt;14}&quot;)\n    print(f&quot;  {'-'*50}&quot;)\n    for name, output in [(&quot;Naive&quot;, output_naive), (&quot;Per-channel&quot;, output_pc),\n                          (&quot;GPTQ&quot;, output_gptq), (&quot;AWQ&quot;, output_awq)]:\n        out_err = quantization_error(baseline, output)\n        print(f&quot;  {name:&lt;20} {out_err['mse']:&gt;14.8f} {out_err['cosine_similarity']:&gt;14.8f}&quot;)\n\n    return {&quot;naive&quot;: err_naive, &quot;per_channel&quot;: err_pc, &quot;gptq&quot;: err_gptq, &quot;awq&quot;: err_awq}\n\n\ndef memory_calculator(num_params_billions, bits_per_param):\n    bytes_per_param = bits_per_param / 8\n    total_bytes = num_params_billions * 1e9 * bytes_per_param\n    total_gb = total_bytes / (1024 ** 3)\n    return total_gb\n\n\ndef print_memory_table():\n    print(&quot;\\n  Memory Requirements by Model and Precision:&quot;)\n    print(f&quot;  {'Model':&lt;15} {'FP32':&gt;8} {'FP16':&gt;8} {'FP8':&gt;8} {'INT8':&gt;8} {'INT4':&gt;8} {'INT2':&gt;8}&quot;)\n    print(f&quot;  {'-'*64}&quot;)\n    for name, params in [(&quot;7B&quot;, 7), (&quot;13B&quot;, 13), (&quot;34B&quot;, 34), (&quot;70B&quot;, 70), (&quot;405B&quot;, 405)]:\n        fp32 = memory_calculator(params, 32)\n        fp16 = memory_calculator(params, 16)\n        fp8 = memory_calculator(params, 8)\n        int8 = memory_calculator(params, 8)\n        int4 = memory_calculator(params, 4)\n        int2 = memory_calculator(params, 2)\n        print(f&quot;  {name:&lt;15} {fp32:&gt;7.1f}G {fp16:&gt;7.1f}G {fp8:&gt;7.1f}G {int8:&gt;7.1f}G {int4:&gt;7.1f}G {int2:&gt;7.1f}G&quot;)\n\n\nif __name__ == &quot;__main__&quot;:\n    np.random.seed(42)\n\n    print(&quot;=&quot; * 70)\n    print(&quot;QUANTIZATION: MAKING MODELS FIT&quot;)\n    print(&quot;=&quot; * 70)\n\n    print(&quot;\\nSTEP 1: Number Format Comparison&quot;)\n    print(&quot;-&quot; * 50)\n    for val in [0.1, 3.14159, -0.00073, 42.5, 0.0000012]:\n        display_format_comparison(val)\n\n    print(&quot;\\n\\nSTEP 2: Memory Requirements&quot;)\n    print(&quot;-&quot; * 50)\n    print_memory_table()\n\n    print(&quot;\\n\\nSTEP 3: Quantization Methods Comparison&quot;)\n    print(&quot;-&quot; * 50)\n    weight_matrix = np.random.randn(128, 256) * 0.02\n    weight_matrix[0] *= 15\n    weight_matrix[42] *= 8\n    compare_quantization_methods(weight_matrix, num_bits=8)\n    compare_quantization_methods(weight_matrix, num_bits=4)\n\n    print(&quot;\\n\\nSTEP 4: Bit-Width Sweep&quot;)\n    print(&quot;-&quot; * 50)\n    sweep_tensor = np.random.randn(64, 128) * 0.05\n    bit_width_sweep(sweep_tensor)\n\n    print(&quot;\\n\\nSTEP 5: Sensitivity Experiment&quot;)\n    print(&quot;-&quot; * 50)\n    print(&quot;\\n  INT8:&quot;)\n    sensitivity_experiment(num_bits=8)\n    print(&quot;\\n  INT4:&quot;)\n    sensitivity_experiment(num_bits=4)\n\n    print(&quot;\\n\\nSTEP 6: GPTQ vs AWQ vs Naive (INT4)&quot;)\n    print(&quot;-&quot; * 50)\n    full_quantization_comparison(d_in=256, d_out=512, num_bits=4)\n\n    print(&quot;\\n\\nSTEP 7: Distribution Analysis&quot;)\n    print(&quot;-&quot; * 50)\n    np.random.seed(0)\n    simulated_weights = np.random.randn(1000) * 0.02\n    abs_vals = np.abs(simulated_weights)\n    pct_in_range = np.mean(abs_vals &lt; 0.1) * 100\n    print(f&quot;\\n  Simulated weight distribution (1000 params, std=0.02):&quot;)\n    print(f&quot;  Weights in [-0.1, 0.1]: {pct_in_range:.1f}%&quot;)\n    print(f&quot;  Weights in [-0.05, 0.05]: {np.mean(abs_vals &lt; 0.05) * 100:.1f}%&quot;)\n    print(f&quot;  Weights in [-0.01, 0.01]: {np.mean(abs_vals &lt; 0.01) * 100:.1f}%&quot;)\n    print(f&quot;  Max absolute value: {np.max(abs_vals):.6f}&quot;)\n    print(f&quot;  Mean absolute value: {np.mean(abs_vals):.6f}&quot;)\n\n    histogram = np.histogram(simulated_weights, bins=20)\n    print(f&quot;\\n  Weight histogram:&quot;)\n    max_count = max(histogram[0])\n    for i in range(len(histogram[0])):\n        bar_len = int(histogram[0][i] / max_count * 40)\n        lo = histogram[1][i]\n        hi = histogram[1][i + 1]\n        print(f&quot;  [{lo:&gt;7.4f}, {hi:&gt;7.4f}] {'#' * bar_len} ({histogram[0][i]})&quot;)\n\n    print(&quot;\\n\\n&quot; + &quot;=&quot; * 70)\n    print(&quot;DONE&quot;)\n    print(&quot;=&quot; * 70)\n</code></pre>",
+      "lines": [
+        633,
+        772
+      ]
+    }
+  ]
+}

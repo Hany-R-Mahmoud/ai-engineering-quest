@@ -1,0 +1,103 @@
+{
+  "id": "p03-U094",
+  "heading": "Use It",
+  "header": "<p>PyTorch mutates tensors. TensorFlow builds graphs. JAX compiles pure functions. That last one changes how you think about deep learning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 03 Lessons 01-10, basic NumPy</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Flax: The Google Standard</h3>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flax is the most common JAX neural network library. It adds <code>nn.Module</code> back, but with explicit state management:</p>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import flax.linen as nn\n\nclass MLP(nn.Module):\n    @nn.compact\n    def __call__(self, x):\n        x = nn.Dense(256)(x)\n        x = nn.relu(x)\n        x = nn.Dense(128)(x)\n        x = nn.relu(x)\n        x = nn.Dense(10)(x)\n        return x\n\nmodel = MLP()\nparams = model.init(jax.random.PRNGKey(0), jnp.ones((1, 784)))\nlogits = model.apply(params, x_batch)\n</code></pre>",
+      "lines": [
+        380,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same structure as PyTorch, but <code>params</code> is separate from the model. <code>model.init()</code> creates params. <code>model.apply(params, x)</code> runs the forward pass. The model object has no state.</p>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Equinox: The Pythonic Alternative</h3>",
+      "lines": [
+        400,
+        400
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Equinox (by Patrick Kidger) represents models as pytrees:</p>",
+      "lines": [
+        402,
+        402
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import equinox as eqx\n\nmodel = eqx.nn.MLP(\n    in_size=784, out_size=10, width_size=256, depth=2,\n    activation=jax.nn.relu, key=jax.random.PRNGKey(0)\n)\nlogits = model(x)\n</code></pre>",
+      "lines": [
+        404,
+        412
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model itself is a pytree. No <code>.apply()</code> needed. Parameters are just the model's leaves. This is closer to how JAX thinks.</p>",
+      "lines": [
+        414,
+        414
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Optax: Composable Optimizers</h3>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Optax decouples the gradient transformation from the update:</p>",
+      "lines": [
+        418,
+        418
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>schedule = optax.warmup_cosine_decay_schedule(\n    init_value=0.0, peak_value=1e-3,\n    warmup_steps=1000, decay_steps=50000\n)\n\noptimizer = optax.chain(\n    optax.clip_by_global_norm(1.0),\n    optax.adamw(learning_rate=schedule, weight_decay=0.01),\n)\n</code></pre>",
+      "lines": [
+        420,
+        430
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient clipping, learning rate warmup, weight decay -- all composed as a chain of transforms. Each transform sees the gradients, modifies them, and passes them to the next. No monolithic optimizer class.</p>",
+      "lines": [
+        432,
+        432
+      ]
+    }
+  ]
+}

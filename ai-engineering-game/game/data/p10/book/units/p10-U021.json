@@ -1,0 +1,159 @@
+{
+  "id": "p10-U021",
+  "heading": "Build It",
+  "header": "<p>The model is a mirror. It reflects whatever data you feed it. Feed it garbage, it reflects garbage with perfect fluency.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-02 (Tokenizers, Building a Tokenizer)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Text Cleaning</h3>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strip HTML, normalize whitespace, remove non-text content. We will use a public domain text (Project Gutenberg) as our small corpus.</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import re\n\ndef clean_text(text):\n    text = re.sub(r&quot;&lt;[^&gt;]+&gt;&quot;, &quot;&quot;, text)\n    text = re.sub(r&quot;http\\S+&quot;, &quot;&quot;, text)\n    text = re.sub(r&quot;[^\\x20-\\x7E\\n]&quot;, &quot;&quot;, text)\n    text = re.sub(r&quot;\\n{3,}&quot;, &quot;\\n\\n&quot;, text)\n    text = re.sub(r&quot; {2,}&quot;, &quot; &quot;, text)\n    return text.strip()\n\ndef quality_filter(text, min_words=50, max_ratio_caps=0.3, max_ratio_special=0.1):\n    words = text.split()\n    if len(words) &lt; min_words:\n        return False\n    caps_ratio = sum(1 for w in words if w.isupper()) / len(words)\n    if caps_ratio &gt; max_ratio_caps:\n        return False\n    special_chars = sum(1 for c in text if not c.isalnum() and not c.isspace())\n    if special_chars / max(len(text), 1) &gt; max_ratio_special:\n        return False\n    return True\n</code></pre>",
+      "lines": [
+        194,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The quality filter catches SEO spam (ALL CAPS), machine-generated noise (high special character ratio), and stub pages (too short). These three checks alone remove a surprising amount of garbage from web crawls.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: MinHash Deduplication</h3>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implement MinHash from scratch. No external libraries required -- just <code>hashlib</code>.</p>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import hashlib\nfrom collections import defaultdict\n\ndef get_shingles(text, k=5):\n    words = text.lower().split()\n    if len(words) &lt; k:\n        return set()\n    return {&quot; &quot;.join(words[i:i+k]) for i in range(len(words) - k + 1)}\n\ndef minhash_signature(shingles, num_hashes=128):\n    signature = []\n    for i in range(num_hashes):\n        min_hash = float(&quot;inf&quot;)\n        for shingle in shingles:\n            h = int(hashlib.sha256(f&quot;{i}:{shingle}&quot;.encode()).hexdigest(), 16)\n            min_hash = min(min_hash, h)\n        signature.append(min_hash)\n    return signature\n\ndef lsh_buckets(signature, bands=16):\n    rows_per_band = len(signature) // bands\n    buckets = []\n    for b in range(bands):\n        start = b * rows_per_band\n        band_data = tuple(signature[start:start + rows_per_band])\n        bucket_hash = hashlib.md5(str(band_data).encode()).hexdigest()\n        buckets.append((b, bucket_hash))\n    return buckets\n\ndef deduplicate(documents, threshold=0.8, num_hashes=128, bands=16):\n    signatures = []\n    shingle_sets = []\n    for doc in documents:\n        shingles = get_shingles(doc)\n        shingle_sets.append(shingles)\n        signatures.append(minhash_signature(shingles, num_hashes))\n\n    bucket_map = defaultdict(list)\n    for doc_idx, sig in enumerate(signatures):\n        for band_id, bucket_hash in lsh_buckets(sig, bands):\n            bucket_map[(band_id, bucket_hash)].append(doc_idx)\n\n    duplicate_pairs = set()\n    for bucket_docs in bucket_map.values():\n        if len(bucket_docs) &lt; 2:\n            continue\n        for i in range(len(bucket_docs)):\n            for j in range(i + 1, len(bucket_docs)):\n                duplicate_pairs.add((bucket_docs[i], bucket_docs[j]))\n\n    removed = set()\n    for i, j in duplicate_pairs:\n        if i in removed or j in removed:\n            continue\n        s1, s2 = shingle_sets[i], shingle_sets[j]\n        if not s1 or not s2:\n            continue\n        jaccard = len(s1 &amp; s2) / len(s1 | s2)\n        if jaccard &gt;= threshold:\n            removed.add(j)\n\n    return [doc for idx, doc in enumerate(documents) if idx not in removed], len(removed)\n</code></pre>",
+      "lines": [
+        224,
+        287
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>num_hashes=128</code> and <code>bands=16</code> parameters control the precision-recall tradeoff. More hashes give more accurate similarity estimates. More bands increase recall (catch more duplicates) at the cost of more false positives. These values work well for typical web text.</p>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Tokenize and Pack Sequences</h3>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take the clean, deduplicated text, tokenize it, and pack into fixed-length sequences for training.</p>",
+      "lines": [
+        293,
+        293
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def tokenize_corpus(documents, tokenizer):\n    all_tokens = []\n    for doc in documents:\n        tokens = tokenizer.encode(doc)\n        all_tokens.extend(tokens)\n        all_tokens.append(tokenizer.eos_id)\n    return all_tokens\n\ndef pack_sequences(token_ids, seq_length, pad_id=0):\n    sequences = []\n    attention_masks = []\n    for i in range(0, len(token_ids), seq_length):\n        seq = token_ids[i:i + seq_length]\n        mask = [1] * len(seq)\n        if len(seq) &lt; seq_length:\n            pad_count = seq_length - len(seq)\n            seq = seq + [pad_id] * pad_count\n            mask = mask + [0] * pad_count\n        sequences.append(seq)\n        attention_masks.append(mask)\n    return sequences, attention_masks\n</code></pre>",
+      "lines": [
+        295,
+        317
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: DataLoader for Training</h3>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Yield randomized batches of packed sequences. This is what the training loop consumes.</p>",
+      "lines": [
+        321,
+        321
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\nclass PreTrainingDataLoader:\n    def __init__(self, sequences, attention_masks, batch_size, shuffle=True):\n        self.sequences = sequences\n        self.attention_masks = attention_masks\n        self.batch_size = batch_size\n        self.shuffle = shuffle\n\n    def __len__(self):\n        return (len(self.sequences) + self.batch_size - 1) // self.batch_size\n\n    def __iter__(self):\n        indices = list(range(len(self.sequences)))\n        if self.shuffle:\n            random.shuffle(indices)\n        for start in range(0, len(indices), self.batch_size):\n            batch_idx = indices[start:start + self.batch_size]\n            batch_seqs = [self.sequences[i] for i in batch_idx]\n            batch_masks = [self.attention_masks[i] for i in batch_idx]\n            yield batch_seqs, batch_masks\n</code></pre>",
+      "lines": [
+        323,
+        345
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Dataset Statistics</h3>",
+      "lines": [
+        347,
+        347
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute the numbers that matter: total tokens, unique tokens, compression ratio, document length distribution.</p>",
+      "lines": [
+        349,
+        349
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from collections import Counter\n\ndef compute_statistics(documents, token_ids, sequences, tokenizer_vocab_size):\n    total_chars = sum(len(d) for d in documents)\n    total_tokens = len(token_ids)\n    unique_tokens = len(set(token_ids))\n    compression_ratio = total_chars / total_tokens\n\n    doc_lengths = [len(d.split()) for d in documents]\n    avg_doc_length = sum(doc_lengths) / max(len(doc_lengths), 1)\n    max_doc_length = max(doc_lengths) if doc_lengths else 0\n    min_doc_length = min(doc_lengths) if doc_lengths else 0\n\n    token_counts = Counter(token_ids)\n    top_tokens = token_counts.most_common(10)\n\n    non_pad_tokens = sum(sum(1 for t in seq if t != 0) for seq in sequences)\n    total_positions = sum(len(seq) for seq in sequences)\n    utilization = non_pad_tokens / max(total_positions, 1)\n\n    stats = {\n        &quot;total_documents&quot;: len(documents),\n        &quot;total_characters&quot;: total_chars,\n        &quot;total_tokens&quot;: total_tokens,\n        &quot;unique_tokens&quot;: unique_tokens,\n        &quot;vocab_utilization&quot;: unique_tokens / tokenizer_vocab_size,\n        &quot;compression_ratio&quot;: compression_ratio,\n        &quot;avg_doc_length_words&quot;: avg_doc_length,\n        &quot;max_doc_length_words&quot;: max_doc_length,\n        &quot;min_doc_length_words&quot;: min_doc_length,\n        &quot;num_sequences&quot;: len(sequences),\n        &quot;sequence_utilization&quot;: utilization,\n        &quot;top_10_tokens&quot;: top_tokens,\n    }\n    return stats\n</code></pre>",
+      "lines": [
+        351,
+        387
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compression ratio tells you how efficient the tokenizer is on this corpus. English text typically compresses to about 3-4 characters per token. If you see 1.5 characters per token, your tokenizer is splitting too aggressively. If you see 8+, it has learned very domain-specific merges.</p>",
+      "lines": [
+        389,
+        389
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sequence utilization tells you how much of your packed sequences is real data versus padding. Below 90% means your packing is inefficient -- you are wasting compute on padding tokens.</p>",
+      "lines": [
+        391,
+        391
+      ]
+    }
+  ]
+}

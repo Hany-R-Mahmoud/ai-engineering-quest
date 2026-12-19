@@ -1,0 +1,71 @@
+{
+  "id": "p06-U033",
+  "heading": "Use It",
+  "header": "<p>Whisper is a 30-second-window transformer encoder-decoder, trained on 680k hours of multilingual weakly-supervised audio-text pairs. One architecture, multiple tasks, robust across 99 languages. The 2026 reference ASR.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The 2026 stack:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>Pick</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>General English, offline</td>\n<td>Large-v3-turbo via <code>whisperx</code></td>\n</tr>\n<tr>\n<td>Mobile / edge</td>\n<td>Whisper-Tiny quantized (int8) or Moonshine</td>\n</tr>\n<tr>\n<td>Multilingual long-form</td>\n<td>Large-v3 via <code>whisperx</code> + diarization</td>\n</tr>\n<tr>\n<td>Low-resource language</td>\n<td>Fine-tune Medium or Turbo with LoRA</td>\n</tr>\n<tr>\n<td>Streaming (2 s latency)</td>\n<td>Whisper-Streaming or Parakeet-TDT</td>\n</tr>\n<tr>\n<td>Word-level timestamps</td>\n<td>WhisperX (forced alignment via wav2vec 2.0)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        145,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>faster-whisper</code> (CTranslate2 backend) is the fastest CPU+GPU inference runtime in 2026 — 4× faster than vanilla with identical output.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h2>Pitfalls that still ship in 2026</h2>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hallucinated text on silence.</strong> Whisper trained on captions includes &quot;Thanks for watching!&quot;, &quot;Subscribe!&quot;, song lyrics. Always VAD-gate before calling.</li></ul>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><code>condition_on_previous_text</code> cascade.</strong> One hallucination pollutes subsequent windows. Set <code>False</code> unless you need fluency across chunks.</li></ul>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Short-clip padding.</strong> A 2-second clip padded to 30 seconds can hallucinate in the trailing silence. Use <code>pad=False</code> or VAD-gate.</li></ul>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Wrong mel stats.</strong> Using librosa's mels instead of Whisper's produces near-random output. Use <code>whisper.audio.log_mel_spectrogram</code>.</li></ul>",
+      "lines": [
+        161,
+        161
+      ]
+    }
+  ]
+}

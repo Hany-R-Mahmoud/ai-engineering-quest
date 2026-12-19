@@ -1,0 +1,111 @@
+{
+  "id": "p13-U266",
+  "heading": "Request Cancellation Is Transport-Specific",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The intent is the same on every transport: the client no longer needs an in-flight result. The wire signal is different.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>stdio</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>stdio uses one shared bidirectional channel. A client sends a notification:</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;method&quot;: &quot;notifications/cancelled&quot;,\n  &quot;params&quot;: {\n    &quot;requestId&quot;: 41,\n    &quot;reason&quot;: &quot;User closed the operation&quot;\n  }\n}\n</code></pre>",
+      "lines": [
+        49,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The notification is fire-and-forget. The server emits no JSON-RPC response to it.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server should stop work, free resources, and avoid sending a response for the cancelled request. It may ignore cancellation when the request is unknown, already finished, or cannot be stopped safely.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Malformed, unknown, and already completed cancellation notifications are ignored. Turning those races into new errors would create more races.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Streamable HTTP</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern Streamable HTTP gives each request its own HTTP response or SSE response stream. The client cancels by closing that request's response stream.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not POST <code>notifications/cancelled</code> for an ordinary HTTP request. Stream closure is the cancellation signal.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once the server observes the disconnect, it should stop work and must not send more messages for that request.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Server-sent cancellation is narrow</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A server does not use <code>notifications/cancelled</code> to cancel arbitrary client calls. On stdio, server-sent cancellation is reserved for terminating a <code>subscriptions/listen</code> request. Keep that path separate from ordinary client-request cancellation.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    }
+  ]
+}

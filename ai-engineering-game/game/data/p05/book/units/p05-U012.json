@@ -1,0 +1,167 @@
+{
+  "id": "p05-U012",
+  "heading": "Use It",
+  "header": "<p>Count first, think later. TF-IDF still beats embeddings on well-defined tasks in 2026.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 01 (Text Processing), Phase 2 · 02 (Linear Regression from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>scikit-learn ships the production version.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer\n\ndocs = [&quot;the cat sat on the mat&quot;, &quot;the dog sat on the mat&quot;, &quot;the cat ran&quot;]\n\nbow_vectorizer = CountVectorizer()\nbow = bow_vectorizer.fit_transform(docs)\nprint(bow_vectorizer.get_feature_names_out())\nprint(bow.toarray())\n\ntfidf_vectorizer = TfidfVectorizer()\ntfidf = tfidf_vectorizer.fit_transform(docs)\nprint(tfidf.toarray().round(3))\n</code></pre>",
+      "lines": [
+        148,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>CountVectorizer</code> does tokenization, vocabulary, and BoW in one call. <code>TfidfVectorizer</code> adds IDF weighting and L2 normalization. Both return sparse matrices. For 100k documents, the dense version does not fit in memory; stay sparse until the classifier demands dense.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Knobs that change everything:</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Arg</th>\n<th>Effect</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>ngram_range=(1, 2)</code></td>\n<td>Include bigrams. Usually boosts classification.</td>\n</tr>\n<tr>\n<td><code>min_df=2</code></td>\n<td>Drop words in fewer than 2 docs. Trims vocabulary on noisy data.</td>\n</tr>\n<tr>\n<td><code>max_df=0.95</code></td>\n<td>Drop words in more than 95% of docs. Approximates stopword removal without a hardcoded list.</td>\n</tr>\n<tr>\n<td><code>stop_words=&quot;english&quot;</code></td>\n<td>scikit-learn's builtin stopword list. Task-dependent — sentiment analysis should <em>not</em> drop negations.</td>\n</tr>\n<tr>\n<td><code>sublinear_tf=True</code></td>\n<td>Use <code>1 + log(tf)</code> instead of raw <code>tf</code>. Helps when a term repeats many times in one doc.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        167,
+        173
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When TF-IDF still wins (as of 2026)</h3>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Spam detection, topic labeling, log anomaly flagging. Word presence is what matters; semantic nuance does not.</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Low-data regimes (hundreds of labeled examples). TF-IDF plus logistic regression has no pretraining cost.</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Anywhere latency matters. TF-IDF plus a linear model answers in microseconds. Embedding a document through a transformer takes 10-100ms.</li></ul>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Systems that must explain their predictions. Inspect the classifier's coefficients. Top positive words are the reason.</li></ul>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When TF-IDF fails</h3>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The semantic blindness failure. Consider these two documents:</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;The movie was not good at all.&quot;</li></ul>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;The movie was excellent.&quot;</li></ul>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One is a negative review. One is positive. Their TF-IDF overlap is exactly <code>{the, movie, was}</code>. A bag-of-words classifier has to memorize that the word <code>not</code> near <code>good</code> flips the label. It can learn this on enough data, but never as gracefully as a model that understands syntax.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The other failure: out-of-vocabulary words at inference. A BoW model trained on IMDb reviews has no idea what to do with <code>Zoomer-approved</code> if that token never appeared in training. Subword embeddings (lesson 04) handle this. TF-IDF cannot.</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hybrid: TF-IDF weighted embeddings</h3>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2026 pragmatic default for medium-data classification: use TF-IDF weights as attention over word embeddings.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):\n    vec = [0.0] * dim\n    total_weight = 0.0\n    for token in doc:\n        if token not in embedding_table or token not in tfidf_scores:\n            continue\n        weight = tfidf_scores[token]\n        emb = embedding_table[token]\n        for i in range(dim):\n            vec[i] += weight * emb[i]\n        total_weight += weight\n    if total_weight == 0:\n        return vec\n    return [v / total_weight for v in vec]\n</code></pre>",
+      "lines": [
+        197,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You get semantic capacity from embeddings, and rare-word emphasis from TF-IDF. Classifier trains on the pooled vector. This outperforms either on its own for sentiment, topic, and intent classification below about 50k labeled examples.</p>",
+      "lines": [
+        214,
+        214
+      ]
+    }
+  ]
+}

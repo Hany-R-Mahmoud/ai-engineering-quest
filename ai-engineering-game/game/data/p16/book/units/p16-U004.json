@@ -1,0 +1,440 @@
+{
+  "id": "p16-U004",
+  "heading": "The Concept",
+  "header": "<p>One agent hits a wall. The smart move is not a bigger agent - it is more agents.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Single-Agent Ceiling</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single agent is one loop, one context window, one system prompt. Picture it:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>┌─────────────────────────────────────────┐\n│            SINGLE AGENT                 │\n│                                         │\n│  ┌───────────────────────────────────┐  │\n│  │         Context Window            │  │\n│  │                                   │  │\n│  │  research notes                   │  │\n│  │  + code files                     │  │\n│  │  + test output                    │  │\n│  │  + review feedback                │  │\n│  │  + API docs                       │  │\n│  │  + ...                            │  │\n│  │                                   │  │\n│  │  ██████████████████████ FULL ███  │  │\n│  └───────────────────────────────────┘  │\n│                                         │\n│  One system prompt tries to cover       │\n│  research + coding + review + testing   │\n│                                         │\n│  Result: mediocre at everything         │\n└─────────────────────────────────────────┘\n</code></pre>",
+      "lines": [
+        35,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three things break:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Context saturation</strong> - tool results pile up. By turn 30, the agent has consumed 150k tokens of file contents, command outputs, and prior reasoning. Critical details from turn 5 get lost.</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Role confusion</strong> - a system prompt that says &quot;you are a researcher, coder, reviewer, and tester&quot; produces an agent that half-researches, half-codes, and never finishes reviewing.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Sequential bottleneck</strong> - the agent reads file A, then file B, then file C. Three serial LLM calls. Three serial tool executions. No parallelism.</li></ol>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Multi-Agent Solution</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split the work. Give each agent one job, one context window, and one system prompt tuned for that job:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>┌──────────────────────────────────────────────────────────┐\n│                    ORCHESTRATOR                          │\n│                                                          │\n│  &quot;Build a REST API for user management&quot;                  │\n│                                                          │\n│         ┌──────────┬──────────┬──────────┐               │\n│         │          │          │          │               │\n│         ▼          ▼          ▼          ▼               │\n│   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │\n│   │RESEARCHER│ │  CODER   │ │ REVIEWER │ │  TESTER  │  │\n│   │          │ │          │ │          │ │          │  │\n│   │ Reads    │ │ Writes   │ │ Checks   │ │ Runs     │  │\n│   │ docs,    │ │ code     │ │ code     │ │ tests,   │  │\n│   │ finds    │ │ based on │ │ quality, │ │ reports  │  │\n│   │ patterns │ │ research │ │ finds    │ │ results  │  │\n│   │          │ │ + spec   │ │ bugs     │ │          │  │\n│   └─────┬────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘  │\n│         │           │            │             │         │\n│         └───────────┴────────────┴─────────────┘         │\n│                          │                               │\n│                     Merge results                        │\n└──────────────────────────────────────────────────────────┘\n</code></pre>",
+      "lines": [
+        71,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each agent has:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A focused system prompt (&quot;You are a code reviewer. Your only job is finding bugs.&quot;)</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Its own context window (not polluted by other agents' work)</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A clear input/output contract (receives research notes, outputs code)</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Real Systems That Do This</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Claude Code subagents</strong> - when Claude Code spawns a subagent with <code>Task</code>, it creates a child agent with a scoped task. The parent keeps its context clean. The child does focused work and returns a summary.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Devin</strong> - runs a planner agent, a coder agent, and a browser agent. The planner breaks work into steps. The coder writes code. The browser researches documentation. Each has separate context.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Multi-agent coding teams (SWE-bench)</strong> - top-performing systems on SWE-bench use a researcher that reads the codebase, a planner that designs the fix, and a coder that implements it. Single-agent systems score lower.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>ChatGPT Deep Research</strong> - spawns multiple search agents in parallel, each exploring a different angle, then synthesizes results.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Spectrum</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-agent is not binary. It is a spectrum:</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>SIMPLE ──────────────────────────────────────────── COMPLEX\n\n Single        Sub-         Pipeline      Team         Swarm\n Agent         agents\n\n ┌───┐       ┌───┐        ┌───┐───┐    ┌───┐───┐    ┌─┐┌─┐┌─┐\n │ A │       │ A │        │ A │ B │    │ A │ B │    │ ││ ││ │\n └───┘       └─┬─┘        └───┘─┬─┘    └─┬─┘─┬─┘    └┬┘└┬┘└┬┘\n               │                │        │   │       ┌┴──┴──┴┐\n             ┌─┴─┐          ┌───┘───┐    │   │       │shared │\n             │ a │          │ C │ D │  ┌─┴───┴─┐    │ state │\n             └───┘          └───┘───┘  │  msg   │    └───────┘\n                                       │  bus   │\n 1 loop      Parent +      Stage by    │       │    N peers,\n 1 context   child tasks   stage       └───────┘    emergent\n                                       Explicit      behavior\n                                       roles\n</code></pre>",
+      "lines": [
+        115,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Single agent</strong> - one loop, one prompt. Good for simple tasks.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Subagents</strong> - a parent spawns children for focused subtasks. The parent maintains the plan. Children report back. This is what Claude Code does.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Pipeline</strong> - agents run in sequence. Agent A's output becomes Agent B's input. Good for staged workflows: research -&gt; code -&gt; review -&gt; test.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Team</strong> - agents run in parallel with a shared message bus. Each has a role. An orchestrator coordinates. Good when different skills are needed simultaneously.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Swarm</strong> - many identical or near-identical agents with shared state. No fixed orchestrator. Agents pick up work from a queue. Good for high-throughput parallel tasks.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Four Multi-Agent Patterns</h3>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Pattern 1: Pipeline</h4>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Input ──▶ Agent A ──▶ Agent B ──▶ Agent C ──▶ Output\n          (research)  (code)      (review)\n</code></pre>",
+      "lines": [
+        149,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each agent transforms the data and passes it forward. Simple to reason about. Failure in one stage blocks the rest.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Pattern 2: Fan-out / Fan-in</h4>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>                ┌──▶ Agent A ──┐\n                │              │\nInput ──▶ Split ├──▶ Agent B ──├──▶ Merge ──▶ Output\n                │              │\n                └──▶ Agent C ──┘\n</code></pre>",
+      "lines": [
+        158,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split work across parallel agents, then merge results. Good for tasks that decompose into independent subtasks.</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Pattern 3: Orchestrator-Worker</h4>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>                    ┌──────────┐\n                    │  Orch.   │\n                    └──┬───┬───┘\n                  task │   │ task\n                 ┌─────┘   └─────┐\n                 ▼               ▼\n           ┌──────────┐   ┌──────────┐\n           │ Worker A │   │ Worker B │\n           └──────────┘   └──────────┘\n</code></pre>",
+      "lines": [
+        170,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A smart orchestrator decides what to do, delegates to workers, and synthesizes results. The orchestrator is itself an agent with tools for spawning workers.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Pattern 4: Peer Swarm</h4>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>         ┌───┐ ◄──── msg ────▶ ┌───┐\n         │ A │                  │ B │\n         └─┬─┘                  └─┬─┘\n           │                      │\n      msg  │    ┌───────────┐     │ msg\n           └───▶│  Shared   │◄────┘\n                │  State    │\n           ┌───▶│  / Queue  │◄────┐\n           │    └───────────┘     │\n      msg  │                      │ msg\n         ┌─┴─┐                  ┌─┴─┐\n         │ C │ ◄──── msg ────▶ │ D │\n         └───┘                  └───┘\n</code></pre>",
+      "lines": [
+        186,
+        200
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No central orchestrator. Agents communicate peer-to-peer. Decisions emerge from interaction. Harder to debug, but scales to many agents.</p>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When NOT to Use Multi-Agent</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-agent adds complexity. Every message between agents is a potential failure point. Debugging goes from &quot;read one conversation&quot; to &quot;trace messages across five agents.&quot;</p>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stay single-agent when:</strong></p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The task fits in one context window (under ~100k tokens of working data)</li></ul>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You do not need different system prompts for different stages</li></ul>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sequential execution is fast enough</li></ul>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The task is simple enough that splitting it adds more overhead than value</li></ul>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The complexity cost:</strong></p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Every agent boundary is a lossy compression step: agent A's full context gets summarized into a message for agent B</li></ul>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Coordination logic (who does what, when, in what order) is its own source of bugs</li></ul>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Latency increases: N agents means N serial LLM calls minimum, more if they need to talk back and forth</li></ul>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost multiplies: each agent burns tokens independently</li></ul>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: if a task takes fewer than 20 tool calls and fits in 100k tokens, keep it single-agent.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-01/p16-U004--swarm-messages.webp\" width=\"1280\" height=\"800\" alt=\"swarm-messages\" loading=\"lazy\"><figcaption>swarm-messages</figcaption></figure>",
+      "lines": [
+        222,
+        224
+      ],
+      "asset": "book/assets/p16-01/p16-U004--swarm-messages.webp"
+    }
+  ]
+}

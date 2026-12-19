@@ -1,0 +1,71 @@
+{
+  "id": "p14-U054",
+  "heading": "Build It",
+  "header": "<p>Context windows are finite. Conversations, documents, and tool traces are not. The fix is OS virtual memory restated — main context is RAM, external store is disk, the agent pages between them. MemGPT (Packer et al., 2023) named the pattern; many production memory systems build on it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements MemGPT's two-tier pattern in stdlib:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>MainContext</code> — fixed-size prompt buffer with a <code>core</code> dict and a <code>messages</code> list; auto-compacts oldest messages when over cap.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>ArchivalStore</code> — in-memory BM25-esque store (token-overlap scoring) of (id, text, tags, session, turn) records.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Five memory tools mapping to the MemGPT surface.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A scripted agent that fills archival with facts, then answers a question by calling <code>archival_memory_search</code>.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run it:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>python3 code/main.py\nnpx tsx code/main.ts\n</code></pre>",
+      "lines": [
+        92,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trace shows the agent writing three facts, filling main context to the cap (forcing eviction), then answering a follow-up question by retrieving from archival — reproducing the MemGPT workflow without any real LLM.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    }
+  ]
+}

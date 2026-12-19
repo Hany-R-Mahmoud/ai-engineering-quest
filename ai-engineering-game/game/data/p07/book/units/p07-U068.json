@@ -1,0 +1,103 @@
+{
+  "id": "p07-U068",
+  "heading": "Build It",
+  "header": "<p>Audio is an image of frequency over time. Whisper is a ViT that eats mel spectrograms and speaks back.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 08 (Encoder-Decoder), Phase 7 · 09 (ViT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. We don't train Whisper — we build the log-mel spectrogram pipeline + task-token prompt formatter. Those are the parts you actually touch in production.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: synthesize audio</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generate a 1-second sine wave at 440 Hz sampled at 16 kHz. 16,000 samples.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: log-mel spectrogram (simplified)</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full mel spectrogram needs FFT. We do a simplified framing + per-frame energy version that shows the pipeline without requiring <code>librosa</code>:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def frame_signal(x, frame_size=400, hop=160):\n    frames = []\n    for start in range(0, len(x) - frame_size + 1, hop):\n        frames.append(x[start:start + frame_size])\n    return frames\n</code></pre>",
+      "lines": [
+        108,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Frame = 25 ms, hop = 10 ms. Matches Whisper's windowing. Per-frame energy stands in for mel bins for pedagogy.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: pad to 30 s</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Whisper always processes 30-second chunks. Pad (or clip) the spectrogram to 3,000 frames.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: build the prompt tokens</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def whisper_prompt(lang=&quot;en&quot;, task=&quot;transcribe&quot;, timestamps=True):\n    tokens = [&quot;&lt;|startoftranscript|&gt;&quot;, f&quot;&lt;|{lang}|&gt;&quot;, f&quot;&lt;|{task}|&gt;&quot;]\n    if not timestamps:\n        tokens.append(&quot;&lt;|notimestamps|&gt;&quot;)\n    return tokens\n</code></pre>",
+      "lines": [
+        124,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the whole task-control surface. A 4-token prefix.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    }
+  ]
+}

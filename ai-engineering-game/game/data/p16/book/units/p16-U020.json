@@ -1,0 +1,304 @@
+{
+  "id": "p16-U020",
+  "heading": "The Concept (continued)",
+  "header": "<p>Agents that can't speak the same language aren't a team. They're strangers shouting into the void.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering), Lesson 16.01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>ANP (Agent Network Protocol)</h3>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Created by:</strong> Open-source community (founded by GaoWei Chang)\n<strong>Repo:</strong> <a href=\"https://github.com/agent-network-protocol/AgentNetworkProtocol\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/agent-network-protocol/AgentNetworkProtocol</a>\n<strong>Problem:</strong> How do agents from different organizations trust each other without a central authority?</p>",
+      "lines": [
+        412,
+        414
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ANP is the <strong>decentralized identity protocol</strong>. It builds trust using W3C Decentralized Identifiers (DIDs) and end-to-end encryption. Unlike A2A where you discover agents through known endpoints, ANP lets agents prove their identity cryptographically.</p>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ANP has three layers:</p>",
+      "lines": [
+        418,
+        418
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TB\n    subgraph Layer3[&quot;Layer 3: Application Protocol&quot;]\n        AD[Agent Description Documents]\n        DISC[Discovery endpoints]\n    end\n    subgraph Layer2[&quot;Layer 2: Meta-Protocol&quot;]\n        NEG[AI-powered protocol negotiation]\n        CODE[Dynamic code generation]\n    end\n    subgraph Layer1[&quot;Layer 1: Identity &amp; Secure Communication&quot;]\n        DID[&quot;did:wba (W3C DID)&quot;]\n        HPKE[HPKE E2EE - RFC 9180]\n        SIG[Signature verification]\n    end\n\n    Layer3 --&gt; Layer2\n    Layer2 --&gt; Layer1\n\n    style Layer1 fill:#d1fae5,stroke:#059669\n    style Layer2 fill:#dbeafe,stroke:#2563eb\n    style Layer3 fill:#f3e8ff,stroke:#7c3aed\n</code></pre>",
+      "lines": [
+        420,
+        442
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>DID Documents (Real Structure)</h4>",
+      "lines": [
+        444,
+        444
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ANP uses a custom DID method called <code>did:wba</code> (Web-Based Agent). The DID <code>did:wba:example.com:user:alice</code> resolves to <code>https://example.com/user/alice/did.json</code>:</p>",
+      "lines": [
+        446,
+        446
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;@context&quot;: [\n    &quot;https://www.w3.org/ns/did/v1&quot;,\n    &quot;https://w3id.org/security/suites/jws-2020/v1&quot;,\n    &quot;https://w3id.org/security/suites/secp256k1-2019/v1&quot;\n  ],\n  &quot;id&quot;: &quot;did:wba:example.com:user:alice&quot;,\n  &quot;verificationMethod&quot;: [\n    {\n      &quot;id&quot;: &quot;did:wba:example.com:user:alice#key-1&quot;,\n      &quot;type&quot;: &quot;EcdsaSecp256k1VerificationKey2019&quot;,\n      &quot;controller&quot;: &quot;did:wba:example.com:user:alice&quot;,\n      &quot;publicKeyJwk&quot;: {\n        &quot;crv&quot;: &quot;secp256k1&quot;,\n        &quot;x&quot;: &quot;NtngWpJUr-rlNNbs0u-Aa8e16OwSJu6UiFf0Rdo1oJ4&quot;,\n        &quot;y&quot;: &quot;qN1jKupJlFsPFc1UkWinqljv4YE0mq_Ickwnjgasvmo&quot;,\n        &quot;kty&quot;: &quot;EC&quot;\n      }\n    },\n    {\n      &quot;id&quot;: &quot;did:wba:example.com:user:alice#key-x25519-1&quot;,\n      &quot;type&quot;: &quot;X25519KeyAgreementKey2019&quot;,\n      &quot;controller&quot;: &quot;did:wba:example.com:user:alice&quot;,\n      &quot;publicKeyMultibase&quot;: &quot;z9hFgmPVfmBZwRvFEyniQDBkz9LmV7gDEqytWyGZLmDXE&quot;\n    }\n  ],\n  &quot;authentication&quot;: [\n    &quot;did:wba:example.com:user:alice#key-1&quot;\n  ],\n  &quot;keyAgreement&quot;: [\n    &quot;did:wba:example.com:user:alice#key-x25519-1&quot;\n  ],\n  &quot;humanAuthorization&quot;: [\n    &quot;did:wba:example.com:user:alice#key-1&quot;\n  ],\n  &quot;service&quot;: [\n    {\n      &quot;id&quot;: &quot;did:wba:example.com:user:alice#agent-description&quot;,\n      &quot;type&quot;: &quot;AgentDescription&quot;,\n      &quot;serviceEndpoint&quot;: &quot;https://example.com/agents/alice/ad.json&quot;\n    }\n  ]\n}\n</code></pre>",
+      "lines": [
+        448,
+        492
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key things to notice:</p>",
+      "lines": [
+        494,
+        494
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Key separation</strong> is enforced. Signing keys (secp256k1) are separate from encryption keys (X25519).</li></ul>",
+      "lines": [
+        495,
+        495
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><code>humanAuthorization</code></strong> is unique to ANP. These keys require explicit human approval (biometric, password, HSM) before use. High-risk operations like fund transfers go through this path.</li></ul>",
+      "lines": [
+        496,
+        496
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong><code>keyAgreement</code></strong> keys are used for HPKE end-to-end encryption (RFC 9180).</li></ul>",
+      "lines": [
+        497,
+        497
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The <strong>service</strong> section links to the Agent Description document.</li></ul>",
+      "lines": [
+        498,
+        498
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>How Trust Works in ANP</h4>",
+      "lines": [
+        500,
+        500
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ANP does <strong>not</strong> use a web-of-trust or endorsement graph. Trust is bilateral and verified per-interaction:</p>",
+      "lines": [
+        502,
+        502
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant A as Agent A\n    participant Domain as Agent A's Domain\n    participant B as Agent B\n\n    A-&gt;&gt;B: HTTP request + DID + signature\n    B-&gt;&gt;Domain: Fetch DID document (HTTPS)\n    Domain--&gt;&gt;B: DID document + public key\n    B-&gt;&gt;B: Verify signature with public key\n    B--&gt;&gt;A: Issue access token\n    A-&gt;&gt;B: Subsequent requests use token\n    Note over A,B: Trust = TLS domain verification&lt;br/&gt;+ DID signature verification&lt;br/&gt;+ Principle of least trust\n</code></pre>",
+      "lines": [
+        504,
+        517
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Trust comes from three sources:</p>",
+      "lines": [
+        519,
+        519
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Domain-level TLS</strong> verifies the DID document host</li></ol>",
+      "lines": [
+        520,
+        520
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>DID cryptographic signatures</strong> verify the agent's identity</li></ol>",
+      "lines": [
+        521,
+        521
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Principle of least trust</strong> grants only minimum permissions</li></ol>",
+      "lines": [
+        522,
+        522
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There's no gossip-based trust propagation or PageRank scoring. You verify each agent directly through its DID.</p>",
+      "lines": [
+        524,
+        524
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Meta-Protocol Negotiation</h4>",
+      "lines": [
+        526,
+        526
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is ANP's most novel feature. When two agents from different ecosystems meet, they don't need pre-agreed data formats. They negotiate in natural language:</p>",
+      "lines": [
+        528,
+        528
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;action&quot;: &quot;protocolNegotiation&quot;,\n  &quot;sequenceId&quot;: 0,\n  &quot;candidateProtocols&quot;: &quot;I can communicate using:\\n1. JSON-RPC with hotel booking schema\\n2. REST with OpenAPI 3.1 spec\\n3. Natural language over HTTP&quot;,\n  &quot;modificationSummary&quot;: &quot;Initial proposal&quot;,\n  &quot;status&quot;: &quot;negotiating&quot;\n}\n</code></pre>",
+      "lines": [
+        530,
+        538
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant A as Agent A\n    participant B as Agent B\n\n    A-&gt;&gt;B: protocolNegotiation (candidateProtocols)\n    B-&gt;&gt;A: protocolNegotiation (counter-proposal)\n    A-&gt;&gt;B: protocolNegotiation (accepted)\n    Note over A,B: Agents dynamically generate code&lt;br/&gt;to handle the agreed format.&lt;br/&gt;Max 10 rounds, then timeout.\n</code></pre>",
+      "lines": [
+        540,
+        549
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The agents go back and forth (max 10 rounds) until they agree on a format, then dynamically generate code to handle it. Status values: <code>negotiating</code>, <code>rejected</code>, <code>accepted</code>, <code>timeout</code>.</p>",
+      "lines": [
+        551,
+        551
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This means two agents that have never seen each other before can figure out how to communicate without anyone pre-defining a shared schema.</p>",
+      "lines": [
+        553,
+        553
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Comparison (Corrected)</h3>",
+      "lines": [
+        555,
+        555
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th></th>\n<th>MCP</th>\n<th>A2A</th>\n<th>ACP</th>\n<th>ANP</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Created by</strong></td>\n<td>Anthropic</td>\n<td>Google / Linux Foundation</td>\n<td>IBM / BeeAI</td>\n<td>Community</td>\n</tr>\n<tr>\n<td><strong>Spec format</strong></td>\n<td>JSON-RPC</td>\n<td>JSON-RPC / REST / gRPC</td>\n<td>OpenAPI 3.1 (REST)</td>\n<td>JSON-RPC</td>\n</tr>\n<tr>\n<td><strong>Primary use</strong></td>\n<td>Agent to Tool</td>\n<td>Agent to Agent</td>\n<td>Agent to Agent</td>\n<td>Agent to Agent</td>\n</tr>\n<tr>\n<td><strong>Discovery</strong></td>\n<td>Tool listing</td>\n<td><code>/.well-known/agent-card.json</code></td>\n<td><code>GET /agents</code>, <code>/.well-known/agent.yml</code></td>\n<td><code>/.well-known/agent-descriptions</code>, DID service endpoints</td>\n</tr>\n<tr>\n<td><strong>Identity</strong></td>\n<td>Implicit (local)</td>\n<td>Security schemes (OAuth, mTLS)</td>\n<td>Server-level</td>\n<td>W3C DID (<code>did:wba</code>) with E2EE</td>\n</tr>\n<tr>\n<td><strong>Audit trail</strong></td>\n<td>N/A</td>\n<td>Basic (task history)</td>\n<td>TrajectoryMetadata (tool calls, reasoning)</td>\n<td>Not formally specified</td>\n</tr>\n<tr>\n<td><strong>State machine</strong></td>\n<td>N/A</td>\n<td>9 task states</td>\n<td>7 run states</td>\n<td>N/A</td>\n</tr>\n<tr>\n<td><strong>Streaming</strong></td>\n<td>N/A</td>\n<td>SSE</td>\n<td>SSE</td>\n<td>Transport-agnostic</td>\n</tr>\n<tr>\n<td><strong>Unique feature</strong></td>\n<td>Tool schemas</td>\n<td>Agent Cards + Skills</td>\n<td>Trajectory audit trail</td>\n<td>Meta-protocol negotiation</td>\n</tr>\n<tr>\n<td><strong>Best for</strong></td>\n<td>Tools &amp; data</td>\n<td>Dynamic collaboration</td>\n<td>Regulated industries</td>\n<td>Cross-org trust</td>\n</tr>\n<tr>\n<td><strong>Status</strong></td>\n<td>Stable</td>\n<td>Stable (v1.0)</td>\n<td>Merging into A2A</td>\n<td>Active development</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        557,
+        569
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How They Work Together</h3>",
+      "lines": [
+        571,
+        571
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These protocols are not mutually exclusive. A realistic enterprise system uses multiple:</p>",
+      "lines": [
+        573,
+        573
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TB\n    subgraph org[&quot;Your Organization&quot;]\n        RA[Research Agent] &lt;--&gt;|A2A| CA[Coding Agent]\n        RA --&gt;|MCP| SS[Search Server]\n        CA --&gt;|MCP| GS[GitHub Server]\n        AUDIT[&quot;All agent responses carry&lt;br/&gt;ACP TrajectoryMetadata&quot;]\n    end\n\n    subgraph ext[&quot;External (DID verified via ANP)&quot;]\n        EA[External Agent]\n        PA[Partner Agent]\n    end\n\n    RA &lt;--&gt;|ANP + A2A| EA\n    CA &lt;--&gt;|ANP + A2A| PA\n\n    style org fill:#f8fafc,stroke:#334155\n    style ext fill:#fef2f2,stroke:#991b1b\n    style AUDIT fill:#fef3c7,stroke:#d97706\n</code></pre>",
+      "lines": [
+        575,
+        595
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MCP</strong> connects each agent to its tools</li></ul>",
+      "lines": [
+        597,
+        597
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>A2A</strong> handles collaboration between agents (internal and external)</li></ul>",
+      "lines": [
+        598,
+        598
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ACP</strong> wraps responses in trajectory metadata for auditability</li></ul>",
+      "lines": [
+        599,
+        599
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ANP</strong> provides identity verification for agents you don't control</li></ul>",
+      "lines": [
+        600,
+        600
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-03/p16-U020--swarm-message-bus.webp\" width=\"1280\" height=\"800\" alt=\"swarm-message-bus\" loading=\"lazy\"><figcaption>swarm-message-bus</figcaption></figure>",
+      "lines": [
+        602,
+        604
+      ],
+      "asset": "book/assets/p16-03/p16-U020--swarm-message-bus.webp"
+    }
+  ]
+}

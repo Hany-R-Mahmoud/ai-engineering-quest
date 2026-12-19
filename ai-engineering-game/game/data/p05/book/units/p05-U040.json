@@ -1,0 +1,215 @@
+{
+  "id": "p05-U040",
+  "heading": "Use It",
+  "header": "<p>Pull the names out. Sounds easy until you deal with ambiguous boundaries, nested entities, and domain jargon.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>spaCy ships production-grade NER out of the box.</p>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import spacy\n\nnlp = spacy.load(&quot;en_core_web_sm&quot;)\ndoc = nlp(&quot;Apple sued Google over its iPhone search deal in the US.&quot;)\nfor ent in doc.ents:\n    print(f&quot;{ent.text:20s} {ent.label_}&quot;)\n</code></pre>",
+      "lines": [
+        212,
+        219
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Apple                ORG\nGoogle               ORG\niPhone               ORG\nUS                   GPE\n</code></pre>",
+      "lines": [
+        221,
+        226
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Notice <code>iPhone</code> labeled <code>ORG</code> rather than <code>PRODUCT</code> — spaCy's small model has weak product-entity coverage. The large model (<code>en_core_web_lg</code>) does better. The transformer model (<code>en_core_web_trf</code>) does better still.</p>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hugging Face for BERT-based NER:</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import pipeline\n\nner = pipeline(&quot;ner&quot;, model=&quot;dslim/bert-base-NER&quot;, aggregation_strategy=&quot;simple&quot;)\nprint(ner(&quot;Apple sued Google over its iPhone in the US.&quot;))\n</code></pre>",
+      "lines": [
+        232,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[{'entity_group': 'ORG', 'word': 'Apple', ...},\n {'entity_group': 'ORG', 'word': 'Google', ...},\n {'entity_group': 'MISC', 'word': 'iPhone', ...},\n {'entity_group': 'LOC', 'word': 'US', ...}]\n</code></pre>",
+      "lines": [
+        239,
+        244
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>aggregation_strategy=&quot;simple&quot;</code> merges contiguous B-X, I-X tokens into a span. Without it, you get token-level labels and have to merge yourself.</p>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LLM-based NER (the 2026 option)</h3>",
+      "lines": [
+        248,
+        248
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Zero-shot and few-shot LLM NER is now competitive with fine-tuned models on many domains, and dramatically better when labeled data is scarce.</p>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Zero-shot prompting.</strong> Give the LLM a list of entity types and an example schema. Ask for JSON output. Works out of the box; accuracy is moderate on novel domains.</li></ul>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ZeroTuneBio-style prompting.</strong> Decompose the task into candidate extraction → meaning explanation → judgment → re-check. A multi-stage prompt (not one-shot) lifts accuracy substantially on biomedical NER. The same pattern works for legal, financial, and scientific domains.</li></ul>",
+      "lines": [
+        253,
+        253
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dynamic prompting with RAG.</strong> Retrieve the most similar labeled examples from a small annotated seed set for every inference call; build the few-shot prompt on the fly. In 2026 benchmarks, this lifts GPT-4 biomedical NER F1 by 11-12% over static prompting.</li></ul>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Per-entity-type decomposition.</strong> For long documents, a single call that extracts all entity types at once loses recall as length grows. Run one extraction pass per entity type. Higher inference cost, substantially higher accuracy. This is the standard pattern for clinical notes and legal contracts.</li></ul>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production recommendation as of 2026: start with an LLM zero-shot baseline before you collect training data. Often the F1 is good enough that you never need to fine-tune.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where classical NER still wins</h3>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Even with LLMs available, classical NER wins when:</p>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Latency budget is under 50ms.</li></ul>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You have thousands of labeled examples and need 98%+ F1.</li></ul>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The domain has a stable ontology where a pretrained CRF or BiLSTM transfers well.</li></ul>",
+      "lines": [
+        265,
+        265
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Regulatory constraints require an on-prem, non-generative model.</li></ul>",
+      "lines": [
+        266,
+        266
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where it falls apart</h3>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Domain shift.</strong> CoNLL-trained NER on legal contracts performs worse than a gazetteer. Fine-tune on your domain.</li></ul>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Nested entities.</strong> &quot;Bank of America Tower&quot; is simultaneously an ORG and a FACILITY. Standard BIO cannot represent overlapping spans. You need nested NER (multi-pass or span-based models).</li></ul>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Long entities.</strong> &quot;United States Federal Deposit Insurance Corporation.&quot; Token-level models sometimes split this. Use <code>aggregation_strategy</code> or post-process.</li></ul>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sparse types.</strong> Medical NER labels like DRUG_BRAND, ADVERSE_EVENT, DOSE. General-purpose models have no idea. Scispacy and BioBERT are the starting points there.</li></ul>",
+      "lines": [
+        273,
+        273
+      ]
+    }
+  ]
+}

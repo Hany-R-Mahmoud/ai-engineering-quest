@@ -1,0 +1,55 @@
+{
+  "id": "p13-U110",
+  "heading": "Capability Negotiation",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The client advertises support on every eligible request:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;_meta&quot;: {\n    &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n    &quot;io.modelcontextprotocol/clientCapabilities&quot;: {\n      &quot;extensions&quot;: {\n        &quot;io.modelcontextprotocol/tasks&quot;: {}\n      }\n    },\n    &quot;io.modelcontextprotocol/clientInfo&quot;: {\n      &quot;name&quot;: &quot;lesson-client&quot;,\n      &quot;version&quot;: &quot;1.0.0&quot;\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        65,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server returns exact <code>supportedVersions</code>, capabilities, <code>ttlMs</code>, and <code>cacheScope</code> from <code>server/discover</code>, with the same extension under capabilities. Because it advertises tools, it also implements mandatory <code>tools/list</code>. That result returns a deterministic <code>generate_report</code> descriptor, valid object <code>inputSchema</code>, <code>resultType: &quot;complete&quot;</code>, server identity metadata, and public cache hints.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A task method from a client that did not declare the extension returns <code>-32021</code>, Missing Required Client Capability, with <code>data.requiredCapabilities</code> set to <code>{&quot;extensions&quot;:{&quot;io.modelcontextprotocol/tasks&quot;:{}}}</code>. An unsupported protocol string returns <code>-32022</code> with exact <code>supported</code> and <code>requested</code> data; a missing or non-string version returns <code>-32602</code>.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An envelope without a JSON-RPC <code>id</code> is a notification. The receiver may process it, but it emits no JSON-RPC result or error. A Streamable HTTP adapter returns <code>202 Accepted</code> with no body for an accepted notification.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At present, only <code>tools/call</code> supports task-augmented execution. Design your internal abstraction so future request types do not require rewriting storage.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    }
+  ]
+}

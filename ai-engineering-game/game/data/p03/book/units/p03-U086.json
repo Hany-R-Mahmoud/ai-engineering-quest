@@ -1,0 +1,79 @@
+{
+  "id": "p03-U086",
+  "heading": "Use It",
+  "header": "<p>You built the engine from pistons and crankshafts. Now learn the one everyone actually drives.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.10 (Build Your Own Mini Framework)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Quick Comparison: Mini Framework vs PyTorch</h3>",
+      "lines": [
+        458,
+        458
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Mini Framework (Lesson 10)</th>\n<th>PyTorch</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>model = Sequential(Linear(784, 256), ReLU(), ...)</code></td>\n<td><code>model = nn.Sequential(nn.Linear(784, 256), nn.ReLU(), ...)</code></td>\n</tr>\n<tr>\n<td><code>pred = model.forward(x)</code></td>\n<td><code>pred = model(x)</code></td>\n</tr>\n<tr>\n<td><code>optimizer.zero_grad()</code></td>\n<td><code>optimizer.zero_grad()</code></td>\n</tr>\n<tr>\n<td><code>grad = criterion.backward()</code> then <code>model.backward(grad)</code></td>\n<td><code>loss.backward()</code></td>\n</tr>\n<tr>\n<td><code>optimizer.step()</code></td>\n<td><code>optimizer.step()</code></td>\n</tr>\n<tr>\n<td>No GPU</td>\n<td><code>model.to(&quot;cuda&quot;)</code></td>\n</tr>\n<tr>\n<td>Manual backward for every module</td>\n<td>Autograd handles everything</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        460,
+        468
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The interface is nearly identical. The difference is everything under the hood.</p>",
+      "lines": [
+        470,
+        470
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Saving and Loading Models</h3>",
+      "lines": [
+        472,
+        472
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>torch.save(model.state_dict(), &quot;model.pt&quot;)\n\nmodel = MNISTModel()\nmodel.load_state_dict(torch.load(&quot;model.pt&quot;, weights_only=True))\nmodel.eval()\n</code></pre>",
+      "lines": [
+        474,
+        480
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always save <code>state_dict()</code> (the parameter dictionary), not the model object. Saving the model object uses pickle, which breaks when you refactor code. State dicts are portable.</p>",
+      "lines": [
+        482,
+        482
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning Rate Scheduling</h3>",
+      "lines": [
+        484,
+        484
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(\n    optimizer, T_max=10\n)\nfor epoch in range(10):\n    train_one_epoch(model, train_loader, criterion, optimizer, device)\n    scheduler.step()\n</code></pre>",
+      "lines": [
+        486,
+        493
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch ships 15+ schedulers: StepLR, ExponentialLR, CosineAnnealingLR, OneCycleLR, ReduceLROnPlateau. All plug into the same optimizer interface.</p>",
+      "lines": [
+        495,
+        495
+      ]
+    }
+  ]
+}

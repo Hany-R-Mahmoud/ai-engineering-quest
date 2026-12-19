@@ -1,0 +1,584 @@
+{
+  "id": "p02-U103",
+  "heading": "The Concept",
+  "header": "<p>The &quot;naive&quot; assumption is wrong, and it works anyway. That's the beauty of it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-07 (classification, Bayes' theorem)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Bayes' Theorem (Quick Review)</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bayes' theorem flips conditional probabilities:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>features</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>features</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>features</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        33,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We want <code>P(class | features)</code> -- the probability that a document belongs to a class given the words in it. We can compute this from:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>P(features | class)</code> -- the likelihood of seeing these words in documents of this class</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>P(class)</code> -- the prior probability of the class (how common is spam in general?)</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>P(features)</code> -- the evidence, same for all classes, so we can ignore it when comparing</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The class with the highest <code>P(class | features)</code> wins.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Naive Independence Assumption</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Computing <code>P(features | class)</code> exactly requires estimating the joint probability of all features together. With a vocabulary of 10,000 words, you would need to estimate a distribution over <math><msup><mn>2</mn><mn>10,000</mn></msup></math> possible combinations. Impossible.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The naive assumption: every feature is conditionally independent given the class.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>w</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>w</mi><mn>2</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>w</mi><mi>n</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>w</mi><mn>1</mn></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>w</mi><mn>2</mn></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>⋯</mi><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>w</mi><mi>n</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        50,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instead of one impossible joint distribution, you estimate <math><mi>n</mi></math> simple per-feature distributions. Each one needs only a count.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This assumption is obviously wrong. The words &quot;machine&quot; and &quot;learning&quot; are not independent in any document. But the classifier does not need correct probability estimates. It needs correct rankings -- which class has the highest probability. The independence assumption introduces systematic errors, but those errors affect all classes similarly, so the ranking stays correct.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why It Still Works</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three reasons:</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Ranking over calibration.</strong> Classification only needs the top-ranked class to be correct. Even if <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.99999</mn></mrow></math> when the true probability is 0.7, the classifier still picks spam correctly. We do not need correct probabilities. We need the correct winner.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>High bias, low variance.</strong> The independence assumption is a strong prior. It constrains the model heavily, which prevents overfitting. With limited training data, a model that is slightly wrong but stable beats a model that is theoretically right but wildly unstable. This is the bias-variance tradeoff in action.</li></ol>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Feature redundancy cancels out.</strong> Correlated features provide redundant evidence. The classifier double-counts this evidence, but it double-counts it for the correct class too. If &quot;machine&quot; and &quot;learning&quot; always appear together, both provide evidence for the &quot;tech&quot; class. NB counts them twice, but it counts them twice for the right class.</li></ol>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A fourth, practical reason: Naive Bayes is extremely fast. Training is a single pass through the data counting frequencies. Prediction is a matrix multiplication. You can train on a million documents in seconds. This speed means you can iterate faster, try more feature sets, and run more experiments than with slower models.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Math Step by Step</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let us trace through a concrete example. Suppose we have two classes: spam and not-spam. Our vocabulary has three words: &quot;free&quot;, &quot;money&quot;, &quot;meeting&quot;.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training data:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Spam emails mention &quot;free&quot; 80 times, &quot;money&quot; 60 times, &quot;meeting&quot; 10 times (150 total words)</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Not-spam emails mention &quot;free&quot; 5 times, &quot;money&quot; 10 times, &quot;meeting&quot; 100 times (115 total words)</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>40% of emails are spam, 60% are not-spam</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With Laplace smoothing (<math><mrow><mi>α</mi><mo>=</mo><mn>1</mn></mrow></math>):</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>free</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>80</mn><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>150</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>81</mn><mi>/</mi><mn>153</mn><mo>=</mo><mn>0.529</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>money</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>60</mn><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>150</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>61</mn><mi>/</mi><mn>153</mn><mo>=</mo><mn>0.399</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>meeting</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>10</mn><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>150</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>11</mn><mi>/</mi><mn>153</mn><mo>=</mo><mn>0.072</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>free</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>not-spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>5</mn><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>115</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>6</mn><mi>/</mi><mn>118</mn><mo>=</mo><mn>0.051</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>money</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>not-spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>10</mn><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>115</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>11</mn><mi>/</mi><mn>118</mn><mo>=</mo><mn>0.093</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>meeting</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>not-spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>100</mn><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>115</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>101</mn><mi>/</mi><mn>118</mn><mo>=</mo><mn>0.856</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        81,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>New email contains: &quot;free&quot; (2 times), &quot;money&quot; (1 time), &quot;meeting&quot; (0 times).</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>spam</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>email</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.4</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>2</mn><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.529</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>1</mn><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.399</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>0</mn><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.072</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>0.916</mn><mo>+</mo><mn>2</mn><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>0.637</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>0.919</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>3.109</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>not-spam</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>email</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.6</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>2</mn><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.051</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>1</mn><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.093</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>0</mn><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0.856</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>0.511</mn><mo>+</mo><mn>2</mn><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>2.976</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>2.375</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>8.838</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        94,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Spam wins by a large margin. The word &quot;free&quot; appearing twice is strong evidence for spam. Note that &quot;meeting&quot; not appearing contributes zero to both log sums (<math><mrow><mn>0</mn><mo>⋅</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi></mrow></math>) -- in Multinomial NB, absent words have no effect. It is Bernoulli NB that explicitly models word absence.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three Variants</h3>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Naive Bayes comes in three flavors. Each models <code>P(feature | class)</code> differently.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Multinomial Naive Bayes</h4>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Models each feature as a count. Best for text data where features are word frequencies or TF-IDF values.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>word</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mtext>count of </mtext><msub><mtext>word</mtext><mi>i</mi></msub><mtext> in class</mtext><mo>+</mo><mi>α</mi></mrow><mrow><mtext>total words in class</mtext><mo>+</mo><mi>α</mi><mo>⋅</mo><mtext>vocab_size</mtext></mrow></mfrac></mrow></math>",
+      "lines": [
+        115,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>alpha</code> is Laplace smoothing (explained below). This variant is the workhorse for text classification.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Gaussian Naive Bayes</h4>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Models each feature as a normal distribution. Best for continuous features.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><msqrt><mrow><mn>2</mn><mi>π</mi><mo>⋅</mo><mtext>var</mtext></mrow></msqrt></mfrac><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mtext>mean</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><mo>⋅</mo><mtext>var</mtext></mrow></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        125,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each class gets its own mean and variance per feature. This works well when features genuinely follow a bell curve within each class.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Bernoulli Naive Bayes</h4>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Models each feature as binary (present or absent). Best for short text or binary feature vectors.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>word</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mtext>docs in class containing </mtext><msub><mtext>word</mtext><mi>i</mi></msub><mo>+</mo><mi>α</mi></mrow><mrow><mtext>total docs in class</mtext><mo>+</mo><mn>2</mn><mi>α</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        135,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Unlike Multinomial, Bernoulli explicitly penalizes the absence of a word. If &quot;free&quot; typically appears in spam but is absent from this email, Bernoulli counts that as evidence against spam.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to Use Each Variant</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Feature Type</th>\n<th>Best For</th>\n<th>Example</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Multinomial</td>\n<td>Counts or frequencies</td>\n<td>Text classification, bag-of-words</td>\n<td>Email spam, topic classification</td>\n</tr>\n<tr>\n<td>Gaussian</td>\n<td>Continuous values</td>\n<td>Tabular data with normal-ish features</td>\n<td>Iris classification, sensor data</td>\n</tr>\n<tr>\n<td>Bernoulli</td>\n<td>Binary (0/1)</td>\n<td>Short text, binary feature vectors</td>\n<td>SMS spam, presence/absence features</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        143,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Laplace Smoothing</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>What happens when a word appears in the test data but never appeared in the training data for a particular class?</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without smoothing: <code>P(word | class) = 0/N = 0</code>. One zero multiplied through the entire product makes <code>P(class | features) = 0</code>, regardless of all other evidence. A single unseen word destroys the entire prediction, no matter how much other evidence supports it.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Laplace smoothing adds a small count <code>alpha</code> (usually 1) to every feature count:</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>word</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mtext>count</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>word</mtext><mi>i</mi></msub><mo separator=\"true\">,</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>α</mi></mrow><mrow><mtext>total_words_in_class</mtext><mo>+</mo><mi>α</mi><mo>⋅</mo><mtext>vocab_size</mtext></mrow></mfrac></mrow></math>",
+      "lines": [
+        157,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <math><mrow><mi>α</mi><mo>=</mo><mn>1</mn></mrow></math>, every word gets at least a tiny probability. The word &quot;discombobulate&quot; appearing in a test email no longer kills the spam probability. The smoothing has a Bayesian interpretation: it is equivalent to placing a uniform Dirichlet prior on the word distributions.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Higher alpha means stronger smoothing (more uniform distributions). Lower alpha means the model trusts the data more. Alpha is a hyperparameter you tune.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The effect of alpha:</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Alpha</th>\n<th>Effect</th>\n<th>When to use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0.001</td>\n<td>Almost no smoothing, trust the data</td>\n<td>Very large training set, no unseen features expected</td>\n</tr>\n<tr>\n<td>0.1</td>\n<td>Light smoothing</td>\n<td>Large training set</td>\n</tr>\n<tr>\n<td>1.0</td>\n<td>Standard Laplace smoothing</td>\n<td>Default starting point</td>\n</tr>\n<tr>\n<td>10.0</td>\n<td>Heavy smoothing, flattens distributions</td>\n<td>Very small training set, many unseen features expected</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        167,
+        172
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Log-Space Computation</h3>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multiplying hundreds of probabilities (each less than 1) causes floating-point underflow. The product becomes zero in floating point even though the true value is a very small positive number.</p>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The solution: work in log space. Instead of multiplying probabilities, add their logarithms:</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mn>2</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>x</mi><mi>n</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        180,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This turns the prediction into a dot product:</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>log_scores = X @ log_feature_probs.T + log_class_priors\nprediction = argmax(log_scores)\n</code></pre>",
+      "lines": [
+        186,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matrix multiplication. That is why Naive Bayes prediction is so fast -- it is the same operation as a single-layer linear model.</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Naive Bayes vs Logistic Regression</h3>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both are linear classifiers for text. The difference is in what they model.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Aspect</th>\n<th>Naive Bayes</th>\n<th>Logistic Regression</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Type</td>\n<td>Generative (models <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow></mrow></mrow></math>)</td>\n<td>Discriminative (models <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>Y</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow></mrow></mrow></math>)</td>\n</tr>\n<tr>\n<td>Training</td>\n<td>Count frequencies</td>\n<td>Optimize loss function</td>\n</tr>\n<tr>\n<td>Small data</td>\n<td>Better (strong prior helps)</td>\n<td>Worse (not enough to estimate weights)</td>\n</tr>\n<tr>\n<td>Large data</td>\n<td>Worse (wrong assumption hurts)</td>\n<td>Better (flexible boundary)</td>\n</tr>\n<tr>\n<td>Features</td>\n<td>Assumes independence</td>\n<td>Handles correlations</td>\n</tr>\n<tr>\n<td>Speed</td>\n<td>Single pass, very fast</td>\n<td>Iterative optimization</td>\n</tr>\n<tr>\n<td>Calibration</td>\n<td>Poor probabilities</td>\n<td>Better probabilities</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        197,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: start with Naive Bayes. If you have enough data and NB plateaus, switch to logistic regression.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Classification Pipeline</h3>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Raw Text] --&gt; B[Tokenize]\n    B --&gt; C[Build Vocabulary]\n    C --&gt; D[Count Word Frequencies]\n    D --&gt; E[Apply Smoothing]\n    E --&gt; F[Compute Log Probabilities]\n    F --&gt; G[Predict: argmax P class given words]\n\n    style A fill:#f9f,stroke:#333\n    style G fill:#9f9,stroke:#333\n</code></pre>",
+      "lines": [
+        211,
+        222
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, we work in log space to avoid floating-point underflow. Instead of multiplying many small probabilities, we add their logarithms:</p>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>features</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>feature</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>class</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        226,
+        228
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-14/p02-U103--naive-bayes.webp\" width=\"1280\" height=\"800\" alt=\"naive-bayes\" loading=\"lazy\"><figcaption>naive-bayes</figcaption></figure>",
+      "lines": [
+        230,
+        232
+      ],
+      "asset": "book/assets/p02-14/p02-U103--naive-bayes.webp"
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "id": "p17-U044",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Treat the KV cache as a first-class, reusable resource stored in a radix tree, and scheduling changes with it: instead of FCFS (first-come, first-served), vLLM's default policy, a cache-aware scheduler prioritizes requests with longer shared prefixes — effectively a depth-first radix traversal so hot branches stay resident in HBM. SGLang is the engine that built serving around this idea, though its shipped default policy is <code>fcfs</code> and longest-prefix scheduling needs <code>--schedule-policy lpm</code> (checked against SGLang v1.0.0, December 2026). Its paper reports up to 6.4x higher throughput than the 2023 baseline systems across its benchmark tasks, with cache hit rates from 50% to 99%. SGLang's documentation says it runs on more than 400,000 GPUs. The gotcha is that the gain evaporates when prefix ordering is inconsistent — ordering is the engineer's lever.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy radix-tree cache + cache-aware scheduler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The radix tree as a KV index</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A radix tree (compact trie) stores token sequences. Each node owns a token range and the KV blocks computed for that range. Children extend the sequence one or more tokens.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>root\n |- &quot;You are a helpful assistant...&quot;  (2,000 tokens, 124 KV blocks)\n      |- &quot;Context: &lt;doc A&gt;...&quot;        (500 tokens, 31 blocks)\n           |- &quot;Question: Alice...&quot;    (80 tokens, 5 blocks)\n           |- &quot;Question: Bob...&quot;      (95 tokens, 6 blocks)\n      |- &quot;Context: &lt;doc B&gt;...&quot;        (520 tokens, 33 blocks)\n</code></pre>",
+      "lines": [
+        33,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A new request comes in with system prompt + &quot;Context: &lt;doc A&gt;&quot; + &quot;Question: Carol&quot;. The scheduler walks: system prefix matches (124 blocks reused), doc-A branch matches (31 blocks reused), then allocates fresh blocks only for &quot;Question: Carol&quot; (4 blocks). Prefill cost: 4 blocks of new tokens. Without the tree: 160 blocks. ~40x savings on prefill.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cache-aware scheduling</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Radix-tree-backed reuse is pointless if the cache churns. Two key policies:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Depth-first dispatch</strong>. When picking the next request from the queue, prefer requests rooted at the same branch as the current running set. This keeps the hot branch pinned.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>LRU at branch level, not block level</strong>. Evict whole branches (starting from shortest-used leaves) rather than individual blocks, so cache shape matches radix shape.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FCFS violates both. A request sharing 2,000 tokens sits behind a request sharing 50, then the 2,000-token branch gets evicted to admit the 50-token one.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Benchmark numbers you should memorize</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All but the last come from the SGLang paper (arXiv:2312.07104), which measured against 2023 baseline systems.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Up to 6.4x higher throughput across the paper's tasks: agent control, logical reasoning, few-shot benchmarks, JSON decoding, RAG pipelines and multi-turn chat.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cache hit rate on those benchmarks: 50% to 99%. Cache-aware scheduling reaches 96% of the optimal hit rate on average.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>One month serving Chatbot Arena: 52.4% hit rate for LLaVA-NeXT-34B and 74.1% for Vicuna-33B, which cut Vicuna-33B's first-token latency by 1.7x on average.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Against current vLLM there is no primary-source figure to memorize. Both engines cache prefixes now, so measure on your own traffic.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>More than 400,000 GPUs run SGLang, according to its documentation (read December 2026).</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The ordering gotcha</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A gain of that size relies on consistent prompt-template ordering. If your client constructs prompts as <code>[system, tools, context, history, question]</code> in some requests and <code>[system, context, tools, history, question]</code> in others, the tree cannot find the shared prefix. What looks like a shared prefix to a human is two distinct sequences to the radix tree.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Engineer's lever: your prompt template is a cache key. Fix the order. Put everything immutable (system, tools, schemas) first. Put retrieval context next. Put user question last. Do not interleave dynamic content into the prefix.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The paper's ablation shows why this matters: a higher cache hit rate leads to a larger batch size, higher throughput and lower latency (Fig. 8).</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One reported case study: ProjectDiscovery wrote that moving dynamic content out of the cacheable prefix took its deployment from a 7% to a 74% cache hit rate in one change. That is the company's own figure for its own traffic, not a measurement made in this course.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    }
+  ]
+}

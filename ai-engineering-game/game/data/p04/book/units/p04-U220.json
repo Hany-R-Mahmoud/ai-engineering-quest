@@ -1,0 +1,320 @@
+{
+  "id": "p04-U220",
+  "heading": "The Concept",
+  "header": "<p>A video model that predicts the next seconds of a scene is a world simulator. Condition that prediction on actions and you have a learned game engine.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 10 (Diffusion), Phase 4 Lesson 12 (Video Understanding), Phase 4 Lesson 23 (DiT + Rectified Flow)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three families of world-modelling</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph GEN[&quot;Pure video generation&quot;]\n        G1[&quot;Text / image prompt&quot;] --&gt; G2[&quot;Video DiT&quot;] --&gt; G3[&quot;Video frames&quot;]\n    end\n    subgraph ACTION[&quot;Action-conditioned world model&quot;]\n        A1[&quot;Past frames + action&quot;] --&gt; A2[&quot;Latent-action video DiT&quot;] --&gt; A3[&quot;Next frames&quot;]\n        A3 --&gt; A1\n    end\n    subgraph RL[&quot;World models for RL (DreamerV3)&quot;]\n        R1[&quot;State + action&quot;] --&gt; R2[&quot;Latent transition model&quot;] --&gt; R3[&quot;Next latent + reward&quot;]\n        R3 --&gt; R1\n    end\n\n    style GEN fill:#dbeafe,stroke:#2563eb\n    style ACTION fill:#fef3c7,stroke:#d97706\n    style RL fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sora 2</strong> is pure video generation conditioned on prompts. No action interface. You cannot &quot;steer&quot; it mid-rollout.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Genie 3</strong>, <strong>GWM-1 Worlds</strong>, <strong>Mirage / Magica</strong> are action-conditioned world models. Infer latent actions from observed video, then condition future frame predictions on actions. Interactive — you press keys or move a camera and the scene responds.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DreamerV3</strong> and the classic RL world-model family predict in a latent space with explicit action conditioning, trained on a reward signal. Less visual; more useful for sample-efficient RL.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Video DiT architecture</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Video latent:          (C, T, H, W)\nPatchify (spatial):    grid of P_h x P_w patches per frame\nPatchify (temporal):   group P_t frames into a temporal patch\nResulting tokens:      (T / P_t) * (H / P_h) * (W / P_w) tokens\n</code></pre>",
+      "lines": [
+        54,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Positional encoding is 3D: a rotary or learned embedding per (t, h, w) coordinate. Attention can be:</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Full joint</strong> — all tokens attend to all tokens. <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> with <math><mi>N</mi></math> tokens. Prohibitive for long videos.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Divided</strong> — alternate temporal attention (same spatial position, across time: <code>(H*W) * T^2</code>) and spatial attention (same timestep, across space: <code>T * (H*W)^2</code>). Used by TimeSformer and most video DiTs.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Window</strong> — local windows in (t, h, w). Used by Video Swin.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every 2026 video diffusion model uses one of these three patterns plus AdaLN conditioning (Lesson 23) and rectified flow.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Conditioning on actions: latent action models</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Genie learns a <strong>latent action</strong> per frame by discriminatively predicting the action between a pair of consecutive frames. The model's decoder then conditions on the inferred latent action — not on explicit keyboard keys. At inference, a user can specify a latent action (or sample one from a fresh prior) and the model generates the next frame consistent with that action.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sora skips the action interface entirely. Its decoder predicts next spacetime tokens from past spacetime tokens. Prompt conditions the start; nothing steers it mid-generation.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Physical plausibility</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sora 2's 2026 release explicitly advertised <strong>physical plausibility</strong>: weight, balance, object permanence, cause-and-effect. Measured by the team via hand-rated plausibility scores; the model visibly improves on dropped objects, characters colliding, and failures-on-purpose (a missed jump) versus Sora 1.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plausibility remains the dominant failure mode. 2024-2025 videos of people eating spaghetti or drinking from glasses revealed the model's lack of persistent object representation. 2026 models (Sora 2, Runway Gen-5, HunyuanVideo) reduce but do not eliminate these.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Autonomous driving world models</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Driving world models generate realistic road scenes conditioned on trajectories, bounding boxes, or navigation maps. Usage:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cosmos-Drive-Dreams</strong> (NVIDIA) — generates minutes of driving video for RL training.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gaia-2</strong> (Wayve) — trajectory-conditioned scene synthesis for policy evaluation.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DrivingWorld</strong> (Tesla) — simulates varied weather, time-of-day, traffic conditions.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Vista</strong> (ByteDance) — reactive driving scene synthesis.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>They replace expensive real-world data collection for corner cases — pedestrian jaywalks at night, icy intersections, unusual vehicle types — that would otherwise require millions of miles of driving.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Robotics stack: VLM + video model + inverse dynamics</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The emerging three-component robotics loop:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>VLM</strong> parses the goal (&quot;pick up the red cup&quot;), plans a high-level action sequence.</li></ol>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Video generation model</strong> simulates what executing each action would look like — predicts observations N frames ahead.</li></ol>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Inverse dynamics model</strong> extracts the concrete motor commands that would produce those observations.</li></ol>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This replaces reward shaping and sample-heavy RL. The world model does the imagination; the inverse dynamics closes the loop on actuation. Genie Envisioner is one instantiation; many research groups are converging on this structure.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Visual quality</strong> — FVD (Fréchet Video Distance), user studies.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Prompt alignment</strong> — CLIPScore per frame, VQA-style evaluation.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Physical plausibility</strong> — hand-rated on a benchmark suite (Sora 2's internal benchmark, VBench).</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Controllability</strong> (for interactive world models) — action → observation consistency; can you go back to a prior state?</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model landscape in 2026</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Use</th>\n<th>Parameters</th>\n<th>Output</th>\n<th>License</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Sora 2</td>\n<td>text-to-video, audio</td>\n<td>—</td>\n<td>1-min 1080p + audio</td>\n<td>API only</td>\n</tr>\n<tr>\n<td>Runway Gen-5</td>\n<td>text/image-to-video</td>\n<td>—</td>\n<td>10s clips</td>\n<td>API</td>\n</tr>\n<tr>\n<td>Runway GWM-1 Worlds</td>\n<td>interactive world</td>\n<td>—</td>\n<td>infinite 3D rollout</td>\n<td>API</td>\n</tr>\n<tr>\n<td>Genie 3</td>\n<td>interactive world from image</td>\n<td>11B+</td>\n<td>playable frames</td>\n<td>research preview</td>\n</tr>\n<tr>\n<td>Wan-Video 2.1</td>\n<td>open text-to-video</td>\n<td>14B</td>\n<td>high-quality clips</td>\n<td>non-commercial</td>\n</tr>\n<tr>\n<td>HunyuanVideo</td>\n<td>open text-to-video</td>\n<td>13B</td>\n<td>10s clips</td>\n<td>permissive</td>\n</tr>\n<tr>\n<td>Cosmos / Cosmos-Drive</td>\n<td>autonomous driving sim</td>\n<td>7-14B</td>\n<td>driving scenes</td>\n<td>NVIDIA open</td>\n</tr>\n<tr>\n<td>Magica / Mirage 2</td>\n<td>AI-native game engine</td>\n<td>—</td>\n<td>modifiable worlds</td>\n<td>product</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        111,
+        120
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-28/p04-U220--v4-world-rollout.webp\" width=\"1280\" height=\"800\" alt=\"v4-world-rollout\" loading=\"lazy\"><figcaption>v4-world-rollout</figcaption></figure>",
+      "lines": [
+        122,
+        124
+      ],
+      "asset": "book/assets/p04-28/p04-U220--v4-world-rollout.webp"
+    }
+  ]
+}

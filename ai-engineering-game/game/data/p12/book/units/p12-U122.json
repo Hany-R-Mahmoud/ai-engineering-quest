@@ -1,0 +1,255 @@
+{
+  "id": "p12-U122",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>GPT-4o ships a product most open models cannot replicate: an agent that hears voice, sees video, and speaks back in real time. The open-ecosystem answer by late 2024 was MIO (Wang et al., September 2024). MIO tokenizes text, image, speech, and music, trains one causal transformer over the interleaved sequences, and generates any modality to any modality. AnyGPT (Zhan et al., February 2024) was the proof of concept; MIO is the scale-up; Unified-IO 2 (Allen AI, December 2023) is the cousin with vision + action grounding. This lesson reads the any-to-any pattern — four tokenizers, one transformer, streaming-friendly decode.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, four-modality token allocator + streaming decode loop)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 11 (Chameleon), Phase 6 (Speech and Audio)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Four tokenizers for four modalities</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MIO's tokenizer stack:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text: standard BPE, vocab ~32000.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image: SEED-Tokenizer (2023), a discrete image tokenizer with an 8192-entry codebook that emits 32 tokens per image.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Speech: SpeechTokenizer residual-VQ (2023), which encodes a 16kHz waveform into 8 hierarchical codebooks; the first level is coarse content, later levels add prosody and speaker identity. MIO keeps the content level plus the first three timbre levels, 1024 codes each, so 4096 speech IDs.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Music: similar residual-VQ (Meta's MusicGen / Encodec family), 4-8 codebooks. MIO itself does not ship a music tokenizer (its fourth modality is video, as frames through the image tokenizer); this lesson's toy adds music to show how a new modality claims an ID range.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each modality produces integer tokens. The tokens get disjoint ID ranges in the shared vocabulary:</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>text:   0..31999\nimage:  32000..40191  (8192 image tokens)\nspeech: 40192..44287  (4 codebooks x 1024 speech tokens)\nmusic:  44288..52479  (8192 music tokens, the toy's extension)\nsep:    52480..52485  (&lt;image&gt;, &lt;speech&gt;, &lt;music&gt;, &lt;/...&gt;)\n</code></pre>",
+      "lines": [
+        41,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Total: ~52k vocabulary. The input embedding and output projection span all of it.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Streaming decode</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Speech generation uses residual-VQ. The transformer predicts the base (layer 0) speech tokens; a parallel-decoded residual quantizer predicts the subsequent layers. Each layer 0 token is roughly 50ms of audio at 16kHz.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The streaming pattern:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>User speaks into mic; real-time audio tokenizer emits speech tokens every 50ms.</li></ol>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>MIO consumes tokens as they arrive (prompt prefill + incremental forward).</li></ol>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Output tokens stream out as generated; a parallel speech decoder converts them to audio samples with ~50-150ms latency.</li></ol>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Time-to-first-audio-byte: the MIO paper reports no latency number. The budget below puts this design at roughly 300ms at best, against GPT-4o's ~250ms.</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mini-Omni (arXiv:2408.16725), GLM-4-Voice (arXiv:2412.02612), and Moshi (arXiv:2410.00037) are complementary streaming speech-LLM designs. Moshi in particular achieves 160ms round-trip on a single GPU.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Four-stage curriculum</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MIO's training curriculum:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Stage 1 — alignment. Large-scale modality-pair corpora: text-image, text-speech, text-music. Each pair uses its own token vocabulary segment. Trains the shared vocabulary.</li></ol>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Stage 2 — interleaved. Multi-modality interleaved documents (blogs with images + video, podcasts with transcripts, etc.). Trains cross-modality context.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Stage 3 — speech-enhanced. Extra audio data to lift speech quality without losing text capability.</li></ol>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Stage 4 — SFT. Instruction tuning across modalities: VQA, captioning, narration, speech-to-speech dialogue.</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Missing a stage degrades specific capabilities: skip stage 2 and the model loses cross-modality context; skip stage 3 and speech is poor.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chain-of-visual-thought</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MIO introduces chain-of-visual-thought: the model emits intermediate image tokens as a reasoning step. For &quot;is the cat climbing a tree?&quot; the model:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Emits <code>&lt;image&gt;</code> tokens rendering the scene (from the input image or a sketch).</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Emits text analyzing the sketch.</li></ol>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Emits the final answer.</li></ol>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The rendered intermediate image serves as a scratchpad. Benchmarks improve on spatial-reasoning tasks. The idea mirrors chain-of-thought for text reasoning.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    }
+  ]
+}

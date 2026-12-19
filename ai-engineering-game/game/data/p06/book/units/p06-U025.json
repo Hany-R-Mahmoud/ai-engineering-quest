@@ -1,0 +1,119 @@
+{
+  "id": "p06-U025",
+  "heading": "Build It",
+  "header": "<p>Speech recognition is audio classification at every timestep, glued together by a sequence model that knows English and silence. CTC, RNN-T, and attention are the three ways to do it. Pick one and understand why.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 08 (CNNs &amp; RNNs for Text), Phase 5 · 10 (Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: greedy CTC decode</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def ctc_greedy(frame_logits, blank=0, vocab=None):\n    # frame_logits: list of per-frame probability vectors\n    preds = [max(range(len(p)), key=lambda i: p[i]) for p in frame_logits]\n    out = []\n    prev = -1\n    for p in preds:\n        if p != prev and p != blank:\n            out.append(p)\n        prev = p\n    return &quot;&quot;.join(vocab[i] for i in out) if vocab else out\n</code></pre>",
+      "lines": [
+        59,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two rules: collapse consecutive repeats, drop blanks. Example: <code>a a _ _ a b b _ c</code> → <code>a a b c</code>.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: beam-search CTC</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def ctc_beam(frame_logits, beam=8, blank=0):\n    import math\n    beams = [([], 0.0)]  # (tokens, log_prob)\n    for p in frame_logits:\n        log_p = [math.log(max(pi, 1e-10)) for pi in p]\n        candidates = []\n        for seq, lp in beams:\n            for t, lpt in enumerate(log_p):\n                new = seq[:] if t == blank else (seq + [t] if not seq or seq[-1] != t else seq)\n                candidates.append((new, lp + lpt))\n        candidates.sort(key=lambda x: -x[1])\n        beams = candidates[:beam]\n    return beams[0][0]\n</code></pre>",
+      "lines": [
+        76,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production uses prefix tree beam search with LM fusion; this is the conceptual skeleton.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: WER</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def wer(ref, hyp):\n    r, h = ref.split(), hyp.split()\n    dp = [[0] * (len(h) + 1) for _ in range(len(r) + 1)]\n    for i in range(len(r) + 1):\n        dp[i][0] = i\n    for j in range(len(h) + 1):\n        dp[0][j] = j\n    for i in range(1, len(r) + 1):\n        for j in range(1, len(h) + 1):\n            cost = 0 if r[i - 1] == h[j - 1] else 1\n            dp[i][j] = min(\n                dp[i - 1][j] + 1,\n                dp[i][j - 1] + 1,\n                dp[i - 1][j - 1] + cost,\n            )\n    return dp[len(r)][len(h)] / max(1, len(r))\n</code></pre>",
+      "lines": [
+        96,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: inference against Whisper</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import whisper\nmodel = whisper.load_model(&quot;large-v3-turbo&quot;)\nresult = model.transcribe(&quot;clip.wav&quot;)\nprint(result[&quot;text&quot;])\n</code></pre>",
+      "lines": [
+        117,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One-liner for the strongest general ASR in 2026. Runs on a 24 GB GPU at ~20× realtime.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: streaming with Parakeet or wav2vec 2.0</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import pipeline\nasr = pipeline(&quot;automatic-speech-recognition&quot;, model=&quot;nvidia/parakeet-tdt-1.1b&quot;)\nfor chunk in streaming_audio():\n    print(asr(chunk, return_timestamps=True))\n</code></pre>",
+      "lines": [
+        128,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Streaming ASR needs chunked encoder attention and carryover state; use a library that supports it (NeMo for Parakeet, <code>transformers</code> pipeline with <code>chunk_length_s</code>).</p>",
+      "lines": [
+        135,
+        135
+      ]
+    }
+  ]
+}

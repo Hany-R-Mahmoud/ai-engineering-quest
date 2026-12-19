@@ -1,0 +1,127 @@
+{
+  "id": "p07-U033",
+  "heading": "Build It",
+  "header": "<p>Attention is the star. Everything else — residuals, normalization, feed-forward, cross-attention — is the scaffolding that lets you stack it deep.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention), Phase 7 · 04 (Positional Encoding)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the building blocks</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Using the tiny <code>Matrix</code> class from Lesson 03 (copied to this file for independence):</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>layer_norm(x, eps=1e-5)</code> — subtract mean, divide by std.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>rms_norm(x, eps=1e-6)</code> — divide by RMS. No mean subtraction.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gelu(x)</code> and <code>silu(x) * W3 x</code> (SwiGLU).</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>ffn_swiglu(x, W1, W2, W3)</code>.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>encoder_block(x, params)</code> and <code>decoder_block(x, enc_out, params)</code>.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for the full wiring.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: wire a 2-layer encoder and a 2-layer decoder</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stack them. Pass the encoder output into every decoder cross-attention. Add a final LN before the output projection.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def encode(tokens, params):\n    x = embed(tokens, params.emb) + sinusoidal(len(tokens), params.d)\n    for block in params.encoder_blocks:\n        x = encoder_block(x, block)\n    return x\n\ndef decode(target_tokens, encoder_out, params):\n    x = embed(target_tokens, params.emb) + sinusoidal(len(target_tokens), params.d)\n    for block in params.decoder_blocks:\n        x = decoder_block(x, encoder_out, block)\n    return x\n</code></pre>",
+      "lines": [
+        103,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: run forward on a toy example</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Feed a 6-token source and a 5-token target through. Verify the output shape is <code>(5, vocab)</code>. No training — this lesson is about the architecture, not the loss.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: swap in RMSNorm + SwiGLU</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace LayerNorm and ReLU-FFN with RMSNorm and SwiGLU. Confirm shapes still match. This is the 2026 modernization with one function substitution.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    }
+  ]
+}

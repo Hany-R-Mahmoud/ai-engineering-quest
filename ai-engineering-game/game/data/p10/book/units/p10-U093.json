@@ -1,0 +1,151 @@
+{
+  "id": "p10-U093",
+  "heading": "Build It",
+  "header": "<p>Two phases define LLM inference. Prefill processes your prompt in parallel -- compute-bound. Decode generates tokens one at a time -- memory-bound. Every optimization targets one or both.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-08 (Transformer architecture, attention)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: KV Cache from Scratch</h3>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We build a multi-head KV cache that stores key and value projections per layer, per head, and demonstrates the memory growth pattern.</p>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nclass KVCache:\n    def __init__(self, num_layers, num_heads, head_dim, max_seq_len, dtype=np.float16):\n        self.num_layers = num_layers\n        self.num_heads = num_heads\n        self.head_dim = head_dim\n        self.max_seq_len = max_seq_len\n        self.dtype = dtype\n\n        self.k_cache = np.zeros(\n            (num_layers, num_heads, max_seq_len, head_dim), dtype=dtype\n        )\n        self.v_cache = np.zeros(\n            (num_layers, num_heads, max_seq_len, head_dim), dtype=dtype\n        )\n        self.seq_len = 0\n\n    def update(self, layer_idx, new_keys, new_values):\n        num_new = new_keys.shape[1]\n        end = self.seq_len + num_new\n        self.k_cache[layer_idx, :, self.seq_len:end, :] = new_keys\n        self.v_cache[layer_idx, :, self.seq_len:end, :] = new_values\n        return (\n            self.k_cache[layer_idx, :, :end, :],\n            self.v_cache[layer_idx, :, :end, :]\n        )\n\n    def advance(self, num_tokens):\n        self.seq_len += num_tokens\n\n    def memory_bytes(self):\n        return self.k_cache.nbytes + self.v_cache.nbytes\n\n    def used_bytes(self):\n        per_token = 2 * self.num_layers * self.num_heads * self.head_dim * np.dtype(self.dtype).itemsize\n        return per_token * self.seq_len\n</code></pre>",
+      "lines": [
+        256,
+        294
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Attention with KV Cache</h3>",
+      "lines": [
+        296,
+        296
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A simplified multi-head attention that uses the KV cache for decode steps.</p>",
+      "lines": [
+        298,
+        298
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def scaled_dot_product_attention(query, keys, values):\n    head_dim = query.shape[-1]\n    scores = np.matmul(query, keys.transpose(0, 1, 3, 2)) / np.sqrt(head_dim)\n    seq_len_q = scores.shape[-2]\n    seq_len_k = scores.shape[-1]\n    if seq_len_q &gt; 1:\n        mask = np.triu(np.ones((seq_len_q, seq_len_k), dtype=np.float32), k=seq_len_k - seq_len_q + 1)\n        scores = scores + mask * (-1e9)\n    max_scores = np.max(scores, axis=-1, keepdims=True)\n    exp_scores = np.exp(scores - max_scores)\n    attn_weights = exp_scores / np.sum(exp_scores, axis=-1, keepdims=True)\n    return np.matmul(attn_weights, values)\n\n\nclass MultiHeadAttention:\n    def __init__(self, d_model, num_heads):\n        self.num_heads = num_heads\n        self.head_dim = d_model // num_heads\n        scale = np.sqrt(2.0 / d_model)\n        self.W_q = np.random.randn(d_model, d_model).astype(np.float32) * scale\n        self.W_k = np.random.randn(d_model, d_model).astype(np.float32) * scale\n        self.W_v = np.random.randn(d_model, d_model).astype(np.float32) * scale\n        self.W_o = np.random.randn(d_model, d_model).astype(np.float32) * scale\n\n    def forward(self, x, kv_cache=None, layer_idx=0):\n        batch, seq_len, d_model = x.shape\n        Q = np.matmul(x, self.W_q).reshape(batch, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)\n        K = np.matmul(x, self.W_k).reshape(batch, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)\n        V = np.matmul(x, self.W_v).reshape(batch, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)\n\n        if kv_cache is not None:\n            K_full, V_full = kv_cache.update(layer_idx, K[0], V[0])\n            K = K_full[np.newaxis, :, :, :]\n            V = V_full[np.newaxis, :, :, :]\n            if seq_len == 1:\n                kv_cache.advance(1)\n\n        attn_out = scaled_dot_product_attention(Q, K, V)\n        attn_out = attn_out.transpose(0, 2, 1, 3).reshape(batch, -1, d_model)\n        return np.matmul(attn_out, self.W_o)\n</code></pre>",
+      "lines": [
+        300,
+        341
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Continuous Batching Simulator</h3>",
+      "lines": [
+        343,
+        343
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This simulates the scheduling difference between static and continuous batching.</p>",
+      "lines": [
+        345,
+        345
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import heapq\n\nclass Request:\n    def __init__(self, request_id, prompt_tokens, output_tokens, arrival_step):\n        self.request_id = request_id\n        self.prompt_tokens = prompt_tokens\n        self.output_tokens = output_tokens\n        self.arrival_step = arrival_step\n        self.tokens_generated = 0\n        self.start_step = None\n        self.end_step = None\n\n    def is_done(self):\n        return self.tokens_generated &gt;= self.output_tokens\n\n\ndef simulate_static_batching(requests, batch_size):\n    step = 0\n    completed = []\n    queue = list(requests)\n    queue.sort(key=lambda r: r.arrival_step)\n\n    while queue:\n        batch = []\n        while queue and len(batch) &lt; batch_size:\n            r = queue.pop(0)\n            r.start_step = max(step, r.arrival_step)\n            batch.append(r)\n\n        if batch:\n            step = max(step, max(r.start_step for r in batch))\n            max_output = max(r.output_tokens for r in batch)\n            for r in batch:\n                r.tokens_generated = r.output_tokens\n                r.end_step = step + max_output\n            step += max_output\n            completed.extend(batch)\n\n    return completed\n\n\ndef simulate_continuous_batching(requests, batch_size):\n    step = 0\n    completed = []\n    queue = sorted(requests, key=lambda r: r.arrival_step)\n    queue_idx = 0\n    active = []\n    waiting = []\n\n    while queue_idx &lt; len(queue) or active or waiting:\n        while queue_idx &lt; len(queue) and queue[queue_idx].arrival_step &lt;= step:\n            waiting.append(queue[queue_idx])\n            queue_idx += 1\n\n        while waiting and len(active) &lt; batch_size:\n            r = waiting.pop(0)\n            r.start_step = step\n            active.append(r)\n\n        if not active:\n            if waiting:\n                step += 1\n                continue\n            elif queue_idx &lt; len(queue):\n                step = queue[queue_idx].arrival_step\n                continue\n            else:\n                break\n\n        for r in active:\n            r.tokens_generated += 1\n\n        done = [r for r in active if r.is_done()]\n        for r in done:\n            r.end_step = step + 1\n            completed.append(r)\n        active = [r for r in active if not r.is_done()]\n\n        step += 1\n\n    return completed\n\n\ndef batching_stats(completed):\n    latencies = [r.end_step - r.arrival_step for r in completed]\n    total_time = max(r.end_step for r in completed) - min(r.arrival_step for r in completed)\n    total_tokens = sum(r.output_tokens for r in completed)\n    return {\n        &quot;avg_latency&quot;: np.mean(latencies),\n        &quot;p50_latency&quot;: np.median(latencies),\n        &quot;p99_latency&quot;: np.percentile(latencies, 99),\n        &quot;total_time&quot;: total_time,\n        &quot;throughput&quot;: total_tokens / total_time if total_time &gt; 0 else 0,\n    }\n</code></pre>",
+      "lines": [
+        347,
+        442
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Prefix Cache</h3>",
+      "lines": [
+        444,
+        444
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A trie-based prefix cache that stores KV entries for shared prefixes.</p>",
+      "lines": [
+        446,
+        446
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TrieNode:\n    def __init__(self):\n        self.children = {}\n        self.kv_data = None\n        self.hit_count = 0\n\n\nclass PrefixCache:\n    def __init__(self, max_entries=1000):\n        self.root = TrieNode()\n        self.max_entries = max_entries\n        self.total_entries = 0\n        self.hits = 0\n        self.misses = 0\n\n    def _walk(self, token_ids):\n        node = self.root\n        depth = 0\n        for tid in token_ids:\n            if tid not in node.children:\n                break\n            node = node.children[tid]\n            depth += 1\n        return node, depth\n\n    def lookup(self, token_ids):\n        node, depth = self._walk(token_ids)\n        if depth &gt; 0:\n            self.hits += 1\n            current = self.root\n            for tid in token_ids[:depth]:\n                current = current.children[tid]\n                current.hit_count += 1\n            kv_entries = []\n            current = self.root\n            for tid in token_ids[:depth]:\n                current = current.children[tid]\n                if current.kv_data is not None:\n                    kv_entries.append(current.kv_data)\n            return depth, kv_entries\n        self.misses += 1\n        return 0, []\n\n    def insert(self, token_ids, kv_per_token):\n        node = self.root\n        for i, tid in enumerate(token_ids):\n            if tid not in node.children:\n                if self.total_entries &gt;= self.max_entries:\n                    return i\n                node.children[tid] = TrieNode()\n                self.total_entries += 1\n            node = node.children[tid]\n            if i &lt; len(kv_per_token):\n                node.kv_data = kv_per_token[i]\n        return len(token_ids)\n\n    def hit_rate(self):\n        total = self.hits + self.misses\n        return self.hits / total if total &gt; 0 else 0.0\n</code></pre>",
+      "lines": [
+        448,
+        508
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Speculative Decoding Simulator</h3>",
+      "lines": [
+        510,
+        510
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We simulate draft-target speculative decoding with configurable acceptance rates.</p>",
+      "lines": [
+        512,
+        512
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class DraftModel:\n    def __init__(self, vocab_size, acceptance_rate=0.8):\n        self.vocab_size = vocab_size\n        self.acceptance_rate = acceptance_rate\n\n    def generate(self, context, num_tokens):\n        tokens = np.random.randint(0, self.vocab_size, size=num_tokens)\n        return tokens\n\n    def get_probs(self, context, token):\n        probs = np.random.dirichlet(np.ones(self.vocab_size))\n        return probs\n\n\nclass TargetModel:\n    def __init__(self, vocab_size):\n        self.vocab_size = vocab_size\n\n    def get_probs(self, context, tokens=None):\n        if tokens is not None:\n            return [np.random.dirichlet(np.ones(self.vocab_size)) for _ in tokens]\n        return np.random.dirichlet(np.ones(self.vocab_size))\n\n\ndef speculative_decode(draft_model, target_model, context, num_speculative=5,\n                       draft_cost=1.0, target_cost=10.0, verify_cost=12.0):\n    total_tokens = 0\n    total_cost = 0.0\n    accepted_counts = []\n    context = list(context)\n\n    max_tokens = 100\n\n    while total_tokens &lt; max_tokens:\n        draft_tokens = draft_model.generate(context, num_speculative)\n        total_cost += draft_cost * num_speculative\n\n        target_probs = target_model.get_probs(context, draft_tokens)\n        total_cost += verify_cost\n\n        accepted = 0\n        for i, token in enumerate(draft_tokens):\n            draft_p = draft_model.get_probs(context + list(draft_tokens[:i]), token)\n            target_p = target_probs[i]\n\n            r = np.random.random()\n            acceptance_prob = min(1.0, target_p[token] / (draft_p[token] + 1e-10))\n\n            if r &lt; draft_model.acceptance_rate:\n                accepted += 1\n                context.append(token)\n                total_tokens += 1\n            else:\n                new_token = np.random.choice(draft_model.vocab_size, p=target_p)\n                context.append(new_token)\n                total_tokens += 1\n                break\n\n        accepted_counts.append(accepted)\n\n        if accepted == num_speculative:\n            bonus_probs = target_model.get_probs(context)\n            bonus_token = np.random.choice(draft_model.vocab_size, p=bonus_probs)\n            context.append(bonus_token)\n            total_tokens += 1\n\n    sequential_cost = total_tokens * target_cost\n    return {\n        &quot;total_tokens&quot;: total_tokens,\n        &quot;speculative_cost&quot;: total_cost,\n        &quot;sequential_cost&quot;: sequential_cost,\n        &quot;speedup&quot;: sequential_cost / total_cost if total_cost &gt; 0 else 1.0,\n        &quot;avg_accepted&quot;: np.mean(accepted_counts),\n        &quot;acceptance_rate&quot;: np.mean(accepted_counts) / num_speculative,\n    }\n\n\ndef compare_speculation_strategies(vocab_size=1000, num_trials=20):\n    results = {}\n\n    for name, acceptance_rate, spec_tokens in [\n        (&quot;Draft-target (8B-&gt;70B)&quot;, 0.78, 5),\n        (&quot;EAGLE&quot;, 0.85, 6),\n        (&quot;N-gram&quot;, 0.50, 4),\n        (&quot;No speculation&quot;, 0.0, 0),\n    ]:\n        if spec_tokens == 0:\n            results[name] = {\n                &quot;speedup&quot;: 1.0,\n                &quot;acceptance_rate&quot;: 0.0,\n                &quot;avg_accepted&quot;: 0.0,\n            }\n            continue\n\n        trial_results = []\n        for _ in range(num_trials):\n            draft = DraftModel(vocab_size, acceptance_rate=acceptance_rate)\n            target = TargetModel(vocab_size)\n            context = list(np.random.randint(0, vocab_size, size=10))\n            result = speculative_decode(draft, target, context, num_speculative=spec_tokens)\n            trial_results.append(result)\n\n        results[name] = {\n            &quot;speedup&quot;: np.mean([r[&quot;speedup&quot;] for r in trial_results]),\n            &quot;acceptance_rate&quot;: np.mean([r[&quot;acceptance_rate&quot;] for r in trial_results]),\n            &quot;avg_accepted&quot;: np.mean([r[&quot;avg_accepted&quot;] for r in trial_results]),\n        }\n\n    return results\n</code></pre>",
+      "lines": [
+        514,
+        624
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: KV Cache Memory Profiler</h3>",
+      "lines": [
+        626,
+        626
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute KV cache memory requirements for real model configurations.</p>",
+      "lines": [
+        628,
+        628
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>MODEL_CONFIGS = {\n    &quot;Llama-3-8B&quot;: {\n        &quot;num_layers&quot;: 32, &quot;num_kv_heads&quot;: 8, &quot;head_dim&quot;: 128,\n        &quot;model_params_b&quot;: 8, &quot;gqa&quot;: True,\n    },\n    &quot;Llama-3-70B&quot;: {\n        &quot;num_layers&quot;: 80, &quot;num_kv_heads&quot;: 8, &quot;head_dim&quot;: 128,\n        &quot;model_params_b&quot;: 70, &quot;gqa&quot;: True,\n    },\n    &quot;Llama-3-405B&quot;: {\n        &quot;num_layers&quot;: 126, &quot;num_kv_heads&quot;: 8, &quot;head_dim&quot;: 128,\n        &quot;model_params_b&quot;: 405, &quot;gqa&quot;: True,\n    },\n    &quot;Mistral-7B&quot;: {\n        &quot;num_layers&quot;: 32, &quot;num_kv_heads&quot;: 8, &quot;head_dim&quot;: 128,\n        &quot;model_params_b&quot;: 7, &quot;gqa&quot;: True,\n    },\n    &quot;GPT-4-est&quot;: {\n        &quot;num_layers&quot;: 120, &quot;num_kv_heads&quot;: 96, &quot;head_dim&quot;: 128,\n        &quot;model_params_b&quot;: 1800, &quot;gqa&quot;: False,\n    },\n}\n\n\ndef kv_cache_memory(config, seq_len, dtype_bytes=2):\n    per_token = 2 * config[&quot;num_layers&quot;] * config[&quot;num_kv_heads&quot;] * config[&quot;head_dim&quot;] * dtype_bytes\n    total = per_token * seq_len\n    return {\n        &quot;per_token_bytes&quot;: per_token,\n        &quot;per_token_kb&quot;: per_token / 1024,\n        &quot;total_bytes&quot;: total,\n        &quot;total_mb&quot;: total / (1024 ** 2),\n        &quot;total_gb&quot;: total / (1024 ** 3),\n    }\n\n\ndef memory_budget(config, gpu_memory_gb, model_dtype_bytes=2, kv_dtype_bytes=2):\n    model_memory_gb = config[&quot;model_params_b&quot;] * 1e9 * model_dtype_bytes / (1024 ** 3)\n    overhead_gb = gpu_memory_gb * 0.1\n    available_for_kv = gpu_memory_gb - model_memory_gb - overhead_gb\n\n    if available_for_kv &lt;= 0:\n        return {&quot;error&quot;: &quot;Model does not fit in GPU memory&quot;, &quot;model_memory_gb&quot;: model_memory_gb}\n\n    per_token = 2 * config[&quot;num_layers&quot;] * config[&quot;num_kv_heads&quot;] * config[&quot;head_dim&quot;] * kv_dtype_bytes\n    max_tokens = int(available_for_kv * (1024 ** 3) / per_token)\n\n    return {\n        &quot;gpu_memory_gb&quot;: gpu_memory_gb,\n        &quot;model_memory_gb&quot;: round(model_memory_gb, 1),\n        &quot;overhead_gb&quot;: round(overhead_gb, 1),\n        &quot;available_for_kv_gb&quot;: round(available_for_kv, 1),\n        &quot;max_total_tokens&quot;: max_tokens,\n        &quot;max_users_at_2k&quot;: max_tokens // 2048,\n        &quot;max_users_at_4k&quot;: max_tokens // 4096,\n        &quot;max_users_at_32k&quot;: max_tokens // 32768,\n    }\n</code></pre>",
+      "lines": [
+        630,
+        688
+      ]
+    }
+  ]
+}

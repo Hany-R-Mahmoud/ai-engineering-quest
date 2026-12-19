@@ -1,0 +1,71 @@
+{
+  "id": "p05-U026",
+  "heading": "Use It",
+  "header": "<p>Word2Vec trained one embedding per word. GloVe factorized the co-occurrence matrix. FastText embedded the pieces. BPE bridged to transformers.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 03 (Word2Vec from Scratch)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>In practice, you rarely train any of these yourself. You load pre-trained checkpoints.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import fasttext.util\nfasttext.util.download_model(&quot;en&quot;, if_exists=&quot;ignore&quot;)\nft = fasttext.load_model(&quot;cc.en.300.bin&quot;)\nprint(ft.get_word_vector(&quot;whereupon&quot;).shape)\nprint(ft.get_word_vector(&quot;zoomerapproved&quot;).shape)\n</code></pre>",
+      "lines": [
+        183,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For BPE-style subword tokenization in the transformer era:</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoTokenizer\n\ntok = AutoTokenizer.from_pretrained(&quot;gpt2&quot;)\nprint(tok.tokenize(&quot;unbelievably tokenized&quot;))\n</code></pre>",
+      "lines": [
+        193,
+        198
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>['un', 'bel', 'iev', 'ably', 'Ġtoken', 'ized']\n</code></pre>",
+      "lines": [
+        200,
+        202
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>Ġ</code> prefix marks word boundaries (a GPT-2 convention). Every modern tokenizer is a BPE variant, WordPiece (BERT), or SentencePiece (T5, LLaMA).</p>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to pick which</h3>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>Pick</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Pretrained general-purpose word vectors, no OOV tolerance needed</td>\n<td>GloVe 300d</td>\n</tr>\n<tr>\n<td>Pretrained general-purpose word vectors, must handle misspellings / neologisms / morphologically rich languages</td>\n<td>FastText</td>\n</tr>\n<tr>\n<td>Anything going into a transformer (training or inference)</td>\n<td>Whatever tokenizer the model shipped with. Never swap.</td>\n</tr>\n<tr>\n<td>Training your own language model from scratch</td>\n<td>Train a BPE or SentencePiece tokenizer on your corpus first</td>\n</tr>\n<tr>\n<td>Production text classification with a linear model</td>\n<td>Still TF-IDF. Lesson 02.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        208,
+        214
+      ]
+    }
+  ]
+}

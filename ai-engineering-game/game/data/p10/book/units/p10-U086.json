@@ -1,0 +1,95 @@
+{
+  "id": "p10-U086",
+  "heading": "Use It",
+  "header": "<p>A 70B model in FP16 needs 140GB. Two A100s just for weights. Quantize to FP8: one 80GB GPU. INT4: a MacBook.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-10 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Quantizing with GPTQModel</h3>",
+      "lines": [
+        776,
+        776
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># pip install gptqmodel\n# from gptqmodel import GPTQConfig, GPTQModel\n#\n# model_id = &quot;meta-llama/Llama-3.1-8B&quot;\n# quant_config = GPTQConfig(bits=4, group_size=128)\n#\n# model = GPTQModel.load(model_id, quant_config)\n# model.quantize(calibration_texts[:128], batch_size=1)\n# model.save(&quot;llama-8b-gptq-int4&quot;)\n</code></pre>",
+      "lines": [
+        778,
+        788
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Quantizing to AWQ with LLM Compressor</h3>",
+      "lines": [
+        790,
+        790
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># pip install llmcompressor\n# from transformers import AutoModelForCausalLM, AutoTokenizer\n# from llmcompressor import oneshot\n# from llmcompressor.modifiers.quantization import QuantizationModifier\n# from llmcompressor.modifiers.transform.awq import AWQModifier\n#\n# model_id = &quot;meta-llama/Llama-3.1-8B&quot;\n# model = AutoModelForCausalLM.from_pretrained(model_id)\n# tokenizer = AutoTokenizer.from_pretrained(model_id)\n#\n# recipe = [\n#     AWQModifier(duo_scaling=&quot;both&quot;),\n#     QuantizationModifier(ignore=[&quot;lm_head&quot;], scheme=&quot;W4A16_ASYM&quot;, targets=[&quot;Linear&quot;]),\n# ]\n# oneshot(\n#     model=model,\n#     dataset=&quot;perfectblend&quot;,\n#     splits=&quot;train[:512]&quot;,\n#     recipe=recipe,\n#     max_seq_length=512,\n#     num_calibration_samples=256,\n# )\n# model.save_pretrained(&quot;llama-8b-awq-int4&quot;, save_compressed=True)\n# tokenizer.save_pretrained(&quot;llama-8b-awq-int4&quot;)\n</code></pre>",
+      "lines": [
+        792,
+        817
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AutoGPTQ and AutoAWQ, the original tools for these two methods, are archived. GPTQModel and LLM Compressor are the maintained successors.</p>",
+      "lines": [
+        819,
+        819
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Converting to GGUF</h3>",
+      "lines": [
+        821,
+        821
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># git clone https://github.com/ggml-org/llama.cpp\n# cmake -S llama.cpp -B llama.cpp/build &amp;&amp; cmake --build llama.cpp/build --config Release\n# pip install -r llama.cpp/requirements.txt\n# hf download meta-llama/Llama-3.1-8B --local-dir Llama-3.1-8B\n# python llama.cpp/convert_hf_to_gguf.py Llama-3.1-8B --outtype f16 --outfile llama-8b-f16.gguf\n# llama.cpp/build/bin/llama-quantize llama-8b-f16.gguf llama-8b-q4km.gguf Q4_K_M\n# llama.cpp/build/bin/llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99\n</code></pre>",
+      "lines": [
+        823,
+        831
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The converter has no K-quant output (<code>--outtype</code> accepts <code>f32</code>, <code>f16</code>, <code>bf16</code>, <code>q8_0</code>, <code>tq1_0</code>, <code>tq2_0</code>, or <code>auto</code>), so <code>llama-quantize</code> produces the Q4_K_M file.</p>",
+      "lines": [
+        833,
+        833
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Serving quantized models</h3>",
+      "lines": [
+        835,
+        835
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># pip install vllm\n# vllm serve llama-8b-awq-int4 --max-model-len 8192\n</code></pre>",
+      "lines": [
+        837,
+        840
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>vLLM natively supports AWQ and GPTQ models and reads the quantization method from the checkpoint's config, so no <code>--quantization</code> flag is needed. It handles the dequantization during matrix multiplication and uses paged attention for the KV cache. For FP8 on H100, add <code>--quantization fp8_per_tensor</code> to quantize a 16-bit checkpoint's weights at load time.</p>",
+      "lines": [
+        842,
+        842
+      ]
+    }
+  ]
+}

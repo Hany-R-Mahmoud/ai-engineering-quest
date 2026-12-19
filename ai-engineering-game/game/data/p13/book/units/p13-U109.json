@@ -1,0 +1,95 @@
+{
+  "id": "p13-U109",
+  "heading": "Stateless Core, Stateful Application",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>MCP 2026-07-28 removes <code>initialize</code>, <code>notifications/initialized</code>, protocol sessions, and <code>Mcp-Session-Id</code>. That does not prohibit stateful products.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A task id is explicit application state:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The server persists it before returning it.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The client can store it and poll again after restart.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The id can route to any replica backed by the same durable store.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Authorization is checked on every task method.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Expiry and deletion are defined by task fields, not a transport lifetime.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is operationally different from hidden state attached to a connection.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keep four lifetimes separate:</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>State</th>\n<th>Lifetime</th>\n<th>Where it belongs</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Protocol metadata</td>\n<td>One request</td>\n<td><code>params._meta</code>, validated again on every call</td>\n</tr>\n<tr>\n<td>Transport work</td>\n<td>One stdio request or HTTP response</td>\n<td>In-flight coordinator with a bounded deadline</td>\n</tr>\n<tr>\n<td>MRTR continuation</td>\n<td>One retry sequence</td>\n<td>Integrity-protected <code>requestState</code>, plus replay controls when needed</td>\n</tr>\n<tr>\n<td>Durable task</td>\n<td>Across requests, replicas, restarts, and reconnects</td>\n<td>Shared application store keyed by an authorized <code>taskId</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        52,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Moving a task record into process memory does not make MCP stateful. It makes the application unreliable. The protocol stays stateless, but a later <code>tasks/get</code> routed to another replica cannot recover the record. Persist before returning the handle, then make every task method resolve the same shared record under tenant and principal checks.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    }
+  ]
+}

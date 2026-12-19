@@ -1,0 +1,39 @@
+{
+  "id": "p03-U038",
+  "heading": "Use It",
+  "header": "<p>Your network makes a prediction. The ground truth says otherwise. How wrong is it? That number is the loss. Pick the wrong loss function and your model optimizes for the wrong thing entirely.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.04 (Activation Functions)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch provides all standard loss functions with numerical stability built in:</p>",
+      "lines": [
+        397,
+        397
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\npredictions = torch.tensor([0.9, 0.1, 0.7], requires_grad=True)\ntargets = torch.tensor([1.0, 0.0, 1.0])\n\nmse_loss = F.mse_loss(predictions, targets)\nbce_loss = F.binary_cross_entropy(predictions, targets)\n\nlogits = torch.randn(4, 10)\nlabels = torch.tensor([3, 7, 1, 9])\nce_loss = F.cross_entropy(logits, labels)\nce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)\n</code></pre>",
+      "lines": [
+        399,
+        414
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use <code>F.cross_entropy</code> (not <code>F.nll_loss</code> plus manual softmax). It combines log-softmax and negative log-likelihood in one numerically stable operation. Applying softmax separately then taking the log is less stable -- you lose precision in the subtraction of large exponentials.</p>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For contrastive learning, most teams use custom implementations or libraries like <code>lightly</code> or <code>pytorch-metric-learning</code>. The core loop is always the same: compute pairwise similarities, create the softmax over positives and negatives, backpropagate.</p>",
+      "lines": [
+        418,
+        418
+      ]
+    }
+  ]
+}

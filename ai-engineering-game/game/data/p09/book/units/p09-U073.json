@@ -1,0 +1,161 @@
+{
+  "id": "p09-U073",
+  "heading": "The Concept",
+  "header": "<p>A policy trained in a simulator that fails on hardware is a policy that memorized the simulator. Domain randomization, domain adaptation, and system identification are the three tools to make learned controllers cross the reality gap.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 08 (PPO), Phase 2 · 10 (Bias/Variance)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-11/sim-to-real.svg\" width=\"900\" height=\"460\" alt=\"Three sim-to-real regimes: domain randomization, adaptation, system identification\" loading=\"lazy\"><figcaption>Three sim-to-real regimes: domain randomization, adaptation, system identification</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p09-11/sim-to-real.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Domain Randomization (DR).</strong> Tobin et al. 2017, Peng et al. 2018. During training, randomize every sim parameter that might differ on the real robot: masses, friction coefficients, motor PD gains, sensor noise, camera position, lighting, textures, contact models. The policy learns a conditional distribution over &quot;which sim it is in today&quot; and generalizes across the full span. If the real robot falls within the training envelope, the policy works.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Upside:</strong> no real data needed. One recipe, many robots.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Downside:</strong> over-randomized training produces a &quot;universal&quot; but overly cautious policy. Too much noise ≈ too much regularization.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>System Identification (SI).</strong> Fit the simulator's parameters to real-world data before training. If you can measure arm-joint friction on the real robot, plug that into the sim. Then train a policy that expects those values. Needs access to the real system but reduces the reality gap directly.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Upside:</strong> precise, low-noise training target.</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Downside:</strong> residual model error is invisible to the policy; small un-identified effects (e.g., motor deadband) still break deployment.</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Domain Adaptation.</strong> Train in sim, fine-tune with a small amount of real data. Two flavors:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Real2Sim2Real:</strong> learn a residual simulator <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>f</mi><mtext>sim</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> using real rollouts, train in the corrected sim. Closes the gap without much real data.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Observation adaptation:</strong> train a policy that maps real obs → sim-like obs via a learned feature extractor (e.g., GAN pixel-to-pixel). The controller stays in sim.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Privileged learning / teacher-student.</strong> Miki et al. 2022 (ANYmal quadruped). Train a <em>teacher</em> in simulation that has access to privileged information (ground truth friction, terrain height, IMU drift). Distill a <em>student</em> that only sees real-sensor observations. The student learns to infer privileged features from history, robust across physical parameters.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Massively parallel simulation.</strong> 2024–2026. Isaac Lab, Mujoco MJX, Brax all run thousands of parallel robots on a single GPU. PPO with 4,096 parallel humanoids collects years of experience in hours. The &quot;reality gap&quot; shrinks as training distribution widens; DR becomes almost free when each of those 4,096 envs has different randomized parameters.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The real-world 2026 recipe (quadruped walking example):</strong></p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Massively parallel sim with domain-randomized gravity, friction, motor gains, payload.</li></ol>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Teacher policy trained with privileged info (terrain map, body velocity ground truth).</li></ol>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Student policy distilled from teacher using only proprioception (leg joint encoders).</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Optional observation adaptation via autoencoder on real IMU.</li></ol>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Deploy. Zero-shot on 10+ environments. If it fails, do minutes of real-world fine-tuning with safety-constrained PPO.</li></ol>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-11/sim-to-real.svg\" width=\"900\" height=\"460\" alt=\"Three sim-to-real regimes: domain randomization, adaptation, system identification\" loading=\"lazy\"><figcaption>Three sim-to-real regimes: domain randomization, adaptation, system identification</figcaption></figure>",
+      "lines": [
+        49,
+        51
+      ],
+      "asset": "book/assets/p09-11/sim-to-real.svg"
+    }
+  ]
+}

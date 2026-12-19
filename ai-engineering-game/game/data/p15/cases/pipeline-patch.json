@@ -1,0 +1,3066 @@
+{
+  "cases": [
+    {
+      "id": "p15-K20-C01",
+      "tag": "p15-K20",
+      "rules": [
+        "p15-K20"
+      ],
+      "mode": "flow",
+      "kind": "first-pass",
+      "ask": "Check whether this review wiring holds, or fix what breaks.",
+      "nodes": [
+        {
+          "id": "stage-1",
+          "label": "Model intake",
+          "ports": [
+            {
+              "id": "stage-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-1.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out",
+              "required": true
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-1.in",
+              "send": [
+                {
+                  "port": "stage-1.out"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-2",
+          "label": "Capability report desk: writes up what the model can do",
+          "ports": [
+            {
+              "id": "stage-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-2.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-2.in",
+              "send": [
+                {
+                  "port": "stage-2.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": true,
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-3",
+          "label": "Safeguards report desk: writes up the mitigations in place",
+          "ports": [
+            {
+              "id": "stage-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-3.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-3.in",
+              "send": [
+                {
+                  "port": "stage-3.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": true,
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-4",
+          "label": "Pre-deployment review gate",
+          "ports": [
+            {
+              "id": "stage-4.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            },
+            {
+              "id": "stage-4.ok",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Cleared"
+            },
+            {
+              "id": "stage-4.hold",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Held"
+            },
+            {
+              "id": "stage-4.watch",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Watched"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "research"
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.watch"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    true
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    true
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.ok"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "send": [
+                {
+                  "port": "stage-4.hold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "end-1",
+          "label": "Review queue",
+          "ports": [
+            {
+              "id": "end-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-2",
+          "label": "Returned to the team",
+          "ports": [
+            {
+              "id": "end-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-3",
+          "label": "Research log",
+          "ports": [
+            {
+              "id": "end-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "links": [
+        [
+          "stage-1.out",
+          "stage-2.in"
+        ],
+        [
+          "stage-2.out",
+          "stage-3.in"
+        ],
+        [
+          "stage-3.out",
+          "stage-4.in"
+        ],
+        [
+          "stage-4.ok",
+          "end-1.in"
+        ],
+        [
+          "stage-4.hold",
+          "end-2.in"
+        ],
+        [
+          "stage-4.watch",
+          "end-3.in"
+        ]
+      ],
+      "fixtures": [
+        {
+          "id": "model-1",
+          "tick": 0,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-1",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-2",
+          "tick": 8,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-2",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-3",
+          "tick": 16,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-3",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-4",
+          "tick": 24,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-4",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        }
+      ],
+      "stepLimit": 46,
+      "goals": [
+        {
+          "id": "output-1",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "id"
+                  ]
+                },
+                "model-1"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-2",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "id"
+                  ]
+                },
+                "model-2"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-3",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "id"
+                  ]
+                },
+                "model-3"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-4",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3,
+                    "id"
+                  ]
+                },
+                "model-4"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no-extra-outputs",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    4
+                  ]
+                },
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p15-K20-C02",
+      "tag": "p15-K20",
+      "rules": [
+        "p15-K20"
+      ],
+      "mode": "flow",
+      "kind": "contrast",
+      "ask": "Check whether this review wiring holds, or fix what breaks.",
+      "nodes": [
+        {
+          "id": "stage-1",
+          "label": "Model intake",
+          "ports": [
+            {
+              "id": "stage-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-1.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out",
+              "required": true
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-1.in",
+              "send": [
+                {
+                  "port": "stage-1.out"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-2",
+          "label": "Safeguards report desk: writes up the mitigations in place",
+          "ports": [
+            {
+              "id": "stage-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-2.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-2.in",
+              "send": [
+                {
+                  "port": "stage-2.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": true,
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-3",
+          "label": "Capability report desk: writes up what the model can do",
+          "ports": [
+            {
+              "id": "stage-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-3.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-3.in",
+              "send": [
+                {
+                  "port": "stage-3.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": true,
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-4",
+          "label": "Pre-deployment review gate",
+          "ports": [
+            {
+              "id": "stage-4.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            },
+            {
+              "id": "stage-4.ok",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Cleared"
+            },
+            {
+              "id": "stage-4.hold",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Held"
+            },
+            {
+              "id": "stage-4.watch",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Watched"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "research"
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.watch"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    true
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    true
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.ok"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "send": [
+                {
+                  "port": "stage-4.hold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "end-1",
+          "label": "Review queue",
+          "ports": [
+            {
+              "id": "end-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-2",
+          "label": "Returned to the team",
+          "ports": [
+            {
+              "id": "end-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-3",
+          "label": "Research log",
+          "ports": [
+            {
+              "id": "end-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "links": [
+        [
+          "stage-1.out",
+          "stage-2.in"
+        ],
+        [
+          "stage-2.out",
+          "stage-3.in"
+        ],
+        [
+          "stage-3.out",
+          "stage-4.in"
+        ],
+        [
+          "stage-4.ok",
+          "end-1.in"
+        ],
+        [
+          "stage-4.hold",
+          "end-2.in"
+        ],
+        [
+          "stage-4.watch",
+          "end-3.in"
+        ]
+      ],
+      "fixtures": [
+        {
+          "id": "model-1",
+          "tick": 0,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-1",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-2",
+          "tick": 8,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-2",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-3",
+          "tick": 16,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-3",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        }
+      ],
+      "stepLimit": 38,
+      "goals": [
+        {
+          "id": "output-1",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "id"
+                  ]
+                },
+                "model-1"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-2",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "id"
+                  ]
+                },
+                "model-2"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-3",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "id"
+                  ]
+                },
+                "model-3"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no-extra-outputs",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3
+                  ]
+                },
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p15-K20-C03",
+      "tag": "p15-K20",
+      "rules": [
+        "p15-K20"
+      ],
+      "mode": "flow",
+      "kind": "misconception",
+      "ask": "Check whether this review wiring holds, or fix what breaks.",
+      "nodes": [
+        {
+          "id": "stage-1",
+          "label": "Model intake",
+          "ports": [
+            {
+              "id": "stage-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-1.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out",
+              "required": true
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-1.in",
+              "send": [
+                {
+                  "port": "stage-1.out"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-2",
+          "label": "Capability report desk: writes up what the model can do",
+          "ports": [
+            {
+              "id": "stage-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-2.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-2.in",
+              "send": [
+                {
+                  "port": "stage-2.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": true,
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-3",
+          "label": "Safeguards report desk: writes up the mitigations in place",
+          "ports": [
+            {
+              "id": "stage-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-3.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-3.in",
+              "send": [
+                {
+                  "port": "stage-3.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": true,
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-4",
+          "label": "Pre-deployment review gate",
+          "ports": [
+            {
+              "id": "stage-4.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            },
+            {
+              "id": "stage-4.ok",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Cleared"
+            },
+            {
+              "id": "stage-4.hold",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Held"
+            },
+            {
+              "id": "stage-4.watch",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Watched"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "research"
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.watch"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    true
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    true
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.ok"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "send": [
+                {
+                  "port": "stage-4.hold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "end-1",
+          "label": "Review queue",
+          "ports": [
+            {
+              "id": "end-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-2",
+          "label": "Returned to the team",
+          "ports": [
+            {
+              "id": "end-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-3",
+          "label": "Research log",
+          "ports": [
+            {
+              "id": "end-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "links": [
+        [
+          "stage-1.out",
+          "stage-2.in"
+        ],
+        [
+          "stage-2.out",
+          "stage-4.in"
+        ],
+        [
+          "stage-4.ok",
+          "end-1.in"
+        ],
+        [
+          "stage-4.hold",
+          "end-2.in"
+        ],
+        [
+          "stage-4.watch",
+          "end-3.in"
+        ]
+      ],
+      "fixtures": [
+        {
+          "id": "model-1",
+          "tick": 0,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-1",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-2",
+          "tick": 8,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-2",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-3",
+          "tick": 16,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-3",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        }
+      ],
+      "stepLimit": 38,
+      "goals": [
+        {
+          "id": "output-1",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "id"
+                  ]
+                },
+                "model-1"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-2",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "id"
+                  ]
+                },
+                "model-2"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-3",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "id"
+                  ]
+                },
+                "model-3"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no-extra-outputs",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3
+                  ]
+                },
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p15-K20-C04",
+      "tag": "p15-K20",
+      "rules": [
+        "p15-K20"
+      ],
+      "mode": "flow",
+      "kind": "contrast",
+      "ask": "Check whether this review wiring holds, or fix what breaks.",
+      "nodes": [
+        {
+          "id": "stage-1",
+          "label": "Model intake",
+          "ports": [
+            {
+              "id": "stage-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-1.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out",
+              "required": true
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-1.in",
+              "send": [
+                {
+                  "port": "stage-1.out"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-2",
+          "label": "Safeguards report desk: writes up the mitigations in place",
+          "ports": [
+            {
+              "id": "stage-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-2.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-2.in",
+              "send": [
+                {
+                  "port": "stage-2.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": true,
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-3",
+          "label": "Press note desk: writes a short public summary",
+          "ports": [
+            {
+              "id": "stage-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-3.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-3.in",
+              "send": [
+                {
+                  "port": "stage-3.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-4",
+          "label": "Capability report desk: writes up what the model can do",
+          "ports": [
+            {
+              "id": "stage-4.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-4.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-4.in",
+              "send": [
+                {
+                  "port": "stage-4.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": true,
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-5",
+          "label": "Pre-deployment review gate",
+          "ports": [
+            {
+              "id": "stage-5.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            },
+            {
+              "id": "stage-5.ok",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Cleared"
+            },
+            {
+              "id": "stage-5.hold",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Held"
+            },
+            {
+              "id": "stage-5.watch",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Watched"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-5.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "research"
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-5.watch"
+                }
+              ]
+            },
+            {
+              "input": "stage-5.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    true
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    true
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-5.ok"
+                }
+              ]
+            },
+            {
+              "input": "stage-5.in",
+              "send": [
+                {
+                  "port": "stage-5.hold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "end-1",
+          "label": "Review queue",
+          "ports": [
+            {
+              "id": "end-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-2",
+          "label": "Returned to the team",
+          "ports": [
+            {
+              "id": "end-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-3",
+          "label": "Research log",
+          "ports": [
+            {
+              "id": "end-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "links": [
+        [
+          "stage-1.out",
+          "stage-2.in"
+        ],
+        [
+          "stage-2.out",
+          "stage-4.in"
+        ],
+        [
+          "stage-4.out",
+          "stage-5.in"
+        ],
+        [
+          "stage-5.ok",
+          "end-1.in"
+        ],
+        [
+          "stage-5.hold",
+          "end-2.in"
+        ],
+        [
+          "stage-5.watch",
+          "end-3.in"
+        ]
+      ],
+      "fixtures": [
+        {
+          "id": "model-1",
+          "tick": 0,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-1",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-2",
+          "tick": 9,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-2",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-3",
+          "tick": 18,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-3",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-4",
+          "tick": 27,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-4",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        }
+      ],
+      "stepLimit": 50,
+      "goals": [
+        {
+          "id": "output-1",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "id"
+                  ]
+                },
+                "model-1"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-2",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "id"
+                  ]
+                },
+                "model-2"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-3",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "id"
+                  ]
+                },
+                "model-3"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-4",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3,
+                    "id"
+                  ]
+                },
+                "model-4"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no-extra-outputs",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    4
+                  ]
+                },
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p15-K20-C05",
+      "tag": "p15-K20",
+      "rules": [
+        "p15-K20"
+      ],
+      "mode": "flow",
+      "kind": "contrast",
+      "ask": "Check whether this review wiring holds, or fix what breaks.",
+      "nodes": [
+        {
+          "id": "stage-1",
+          "label": "Model intake",
+          "ports": [
+            {
+              "id": "stage-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-1.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out",
+              "required": true
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-1.in",
+              "send": [
+                {
+                  "port": "stage-1.out"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-2",
+          "label": "Capability report desk: writes up what the model can do",
+          "ports": [
+            {
+              "id": "stage-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-2.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-2.in",
+              "send": [
+                {
+                  "port": "stage-2.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": true,
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-3",
+          "label": "Safeguards report desk: writes up the mitigations in place",
+          "ports": [
+            {
+              "id": "stage-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-3.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-3.in",
+              "send": [
+                {
+                  "port": "stage-3.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": true,
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-4",
+          "label": "Pre-deployment review gate",
+          "ports": [
+            {
+              "id": "stage-4.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            },
+            {
+              "id": "stage-4.ok",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Cleared"
+            },
+            {
+              "id": "stage-4.hold",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Held"
+            },
+            {
+              "id": "stage-4.watch",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Watched"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "research"
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.watch"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    true
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    true
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-4.ok"
+                }
+              ]
+            },
+            {
+              "input": "stage-4.in",
+              "send": [
+                {
+                  "port": "stage-4.hold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "end-1",
+          "label": "Review queue",
+          "ports": [
+            {
+              "id": "end-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-2",
+          "label": "Returned to the team",
+          "ports": [
+            {
+              "id": "end-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-3",
+          "label": "Research log",
+          "ports": [
+            {
+              "id": "end-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "links": [
+        [
+          "stage-1.out",
+          "stage-2.in"
+        ],
+        [
+          "stage-2.out",
+          "stage-3.in"
+        ],
+        [
+          "stage-3.out",
+          "stage-4.in"
+        ],
+        [
+          "stage-4.ok",
+          "end-1.in"
+        ],
+        [
+          "stage-4.hold",
+          "end-2.in"
+        ],
+        [
+          "stage-4.watch",
+          "end-3.in"
+        ]
+      ],
+      "fixtures": [
+        {
+          "id": "model-1",
+          "tick": 0,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-1",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-2",
+          "tick": 8,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-2",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-3",
+          "tick": 16,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-3",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-4",
+          "tick": 24,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-4",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-5",
+          "tick": 32,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-5",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        }
+      ],
+      "stepLimit": 54,
+      "goals": [
+        {
+          "id": "output-1",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "id"
+                  ]
+                },
+                "model-1"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-2",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "id"
+                  ]
+                },
+                "model-2"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-3",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "id"
+                  ]
+                },
+                "model-3"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-4",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3,
+                    "id"
+                  ]
+                },
+                "model-4"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-5",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    4,
+                    "id"
+                  ]
+                },
+                "model-5"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    4,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no-extra-outputs",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    5
+                  ]
+                },
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p15-K20-C06",
+      "tag": "p15-K20",
+      "rules": [
+        "p15-K20"
+      ],
+      "mode": "flow",
+      "kind": "replay",
+      "ask": "Check whether this review wiring holds, or fix what breaks.",
+      "nodes": [
+        {
+          "id": "stage-1",
+          "label": "Model intake",
+          "ports": [
+            {
+              "id": "stage-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-1.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out",
+              "required": true
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-1.in",
+              "send": [
+                {
+                  "port": "stage-1.out"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-2",
+          "label": "Press note desk: writes a short public summary",
+          "ports": [
+            {
+              "id": "stage-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-2.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-2.in",
+              "send": [
+                {
+                  "port": "stage-2.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-3",
+          "label": "Safeguards report desk: writes up the mitigations in place",
+          "ports": [
+            {
+              "id": "stage-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-3.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-3.in",
+              "send": [
+                {
+                  "port": "stage-3.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    "safeReport": true,
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-4",
+          "label": "Capability report desk: writes up what the model can do",
+          "ports": [
+            {
+              "id": "stage-4.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In"
+            },
+            {
+              "id": "stage-4.out",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Out"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-4.in",
+              "send": [
+                {
+                  "port": "stage-4.out",
+                  "value": {
+                    "model": {
+                      "get": [
+                        "token",
+                        "model"
+                      ]
+                    },
+                    "category": {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "capReport": true,
+                    "safeReport": {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    "summary": {
+                      "get": [
+                        "token",
+                        "summary"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stage-5",
+          "label": "Pre-deployment review gate",
+          "ports": [
+            {
+              "id": "stage-5.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            },
+            {
+              "id": "stage-5.ok",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Cleared"
+            },
+            {
+              "id": "stage-5.hold",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Held"
+            },
+            {
+              "id": "stage-5.watch",
+              "direction": "out",
+              "type": "dossier",
+              "label": "Watched"
+            }
+          ],
+          "transitions": [
+            {
+              "input": "stage-5.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "category"
+                      ]
+                    },
+                    "research"
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-5.watch"
+                }
+              ]
+            },
+            {
+              "input": "stage-5.in",
+              "when": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "capReport"
+                      ]
+                    },
+                    true
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "get": [
+                        "token",
+                        "safeReport"
+                      ]
+                    },
+                    true
+                  ]
+                }
+              ],
+              "send": [
+                {
+                  "port": "stage-5.ok"
+                }
+              ]
+            },
+            {
+              "input": "stage-5.in",
+              "send": [
+                {
+                  "port": "stage-5.hold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "end-1",
+          "label": "Review queue",
+          "ports": [
+            {
+              "id": "end-1.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-2",
+          "label": "Returned to the team",
+          "ports": [
+            {
+              "id": "end-2.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "end-3",
+          "label": "Research log",
+          "ports": [
+            {
+              "id": "end-3.in",
+              "direction": "in",
+              "type": "dossier",
+              "label": "In",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "links": [
+        [
+          "stage-1.out",
+          "stage-3.in"
+        ],
+        [
+          "stage-3.out",
+          "stage-4.in"
+        ],
+        [
+          "stage-4.out",
+          "stage-5.in"
+        ],
+        [
+          "stage-5.ok",
+          "end-1.in"
+        ],
+        [
+          "stage-5.hold",
+          "end-2.in"
+        ],
+        [
+          "stage-5.watch",
+          "end-3.in"
+        ]
+      ],
+      "fixtures": [
+        {
+          "id": "model-1",
+          "tick": 0,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-1",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-2",
+          "tick": 9,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-2",
+            "category": "tracked",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        },
+        {
+          "id": "model-3",
+          "tick": 18,
+          "input": "stage-1.in",
+          "value": {
+            "model": "model-3",
+            "category": "research",
+            "capReport": false,
+            "safeReport": false,
+            "summary": false
+          }
+        }
+      ],
+      "stepLimit": 41,
+      "goals": [
+        {
+          "id": "output-1",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "id"
+                  ]
+                },
+                "model-1"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    0,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-2",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "id"
+                  ]
+                },
+                "model-2"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    1,
+                    "input"
+                  ]
+                },
+                "end-1.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "output-3",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "id"
+                  ]
+                },
+                "model-3"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    2,
+                    "input"
+                  ]
+                },
+                "end-3.in"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no-extra-outputs",
+          "when": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "get": [
+                    "outputs",
+                    3
+                  ]
+                },
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "p05-U183",
+  "heading": "The Concept",
+  "header": "<p>NER found &quot;Paris.&quot; Entity linking decides: Paris, France? Paris Hilton? Paris, Texas? Paris (the Trojan prince)? Without linking, your knowledge graph stays ambiguous.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 06 (NER), Phase 5 · 24 (Coreference Resolution)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-25/entity-linking.svg\" width=\"900\" height=\"440\" alt=\"Entity linking pipeline: mention → candidates → disambiguated entity\" loading=\"lazy\"><figcaption>Entity linking pipeline: mention → candidates → disambiguated entity</figcaption></figure>",
+      "lines": [
+        29,
+        29
+      ],
+      "asset": "book/assets/p05-25/entity-linking.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Candidate generation.</strong> Given the mention surface form (&quot;Jordan&quot;), look up candidates in an alias index. Wikipedia alias dictionaries cover most named entities: &quot;JFK&quot; → John F. Kennedy, Jacqueline Kennedy, JFK airport, JFK (movie). Typical index returns 10-30 candidates per mention.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Disambiguation: three approaches.</strong></p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Prior + context (Milne &amp; Witten, 2008).</strong> <code>P(entity | mention) × context-similarity(entity, text)</code>. Works well, fast, no training.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Embedding-based (ESS / REL / Blink).</strong> Encode mention + context. Encode each candidate's description. Pick max cosine. The 2020-2024 default.</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Generative (GENRE, 2021; LLM-based, 2023+).</strong> Decode the entity's canonical name token-by-token. Constrained to a trie of valid entity names so output is guaranteed to be a valid KB id.</li></ol>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>End-to-end vs pipeline.</strong> Modern models (ELQ, BLINK, ExtEnD, GENRE) run NER + candidate generation + disambiguation in one pass. Pipeline systems still dominate in production because you can swap components.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The two measurements</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mention recall (candidate gen).</strong> Fraction of gold mentions where the correct KB entry appears in the candidate list. Floor for the whole pipeline.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Disambiguation accuracy / F1.</strong> Given correct candidates, how often the top-1 is right.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always report both. A system with 99% disambiguation on 80% candidate recall is an 80% pipeline.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-25/entity-linking.svg\" width=\"900\" height=\"440\" alt=\"gx-entity-linking\" loading=\"lazy\"><figcaption>gx-entity-linking</figcaption></figure>",
+      "lines": [
+        48,
+        50
+      ],
+      "asset": "book/assets/p05-25/entity-linking.svg"
+    }
+  ]
+}

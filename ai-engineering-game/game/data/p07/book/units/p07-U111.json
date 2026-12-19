@@ -1,0 +1,79 @@
+{
+  "id": "p07-U111",
+  "heading": "Use It",
+  "header": "<p>Autoregressive decoding is serial. Each token waits for the previous one. Speculative decoding breaks the chain: a cheap model drafts N tokens, the expensive model verifies all N in one forward pass. When the draft is right you paid one big forward for N generations.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 07 (GPT Causal LM), Phase 7 · 12 (KV Cache &amp; Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Production:</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># vLLM with EAGLE\nvllm serve meta-llama/Llama-3.1-70B-Instruct \\\n    --speculative-config '{&quot;method&quot;: &quot;eagle&quot;, &quot;model&quot;: &quot;/models/llama-3.1-eagle-70b&quot;, &quot;draft_tensor_parallel_size&quot;: 1, &quot;num_speculative_tokens&quot;: 5}'\n\n# vLLM with vanilla draft model\nvllm serve meta-llama/Llama-3.1-70B-Instruct \\\n    --speculative-config '{&quot;method&quot;: &quot;draft_model&quot;, &quot;model&quot;: &quot;meta-llama/Llama-3.2-1B-Instruct&quot;, &quot;num_speculative_tokens&quot;: 5}'\n</code></pre>",
+      "lines": [
+        167,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>TensorRT-LLM has the fastest Medusa path as of mid-2026. <code>faster-whisper</code> wraps speculative decoding for Whisper-large with a small draft.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Picking a draft:</strong></p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Strategy</th>\n<th>When to pick</th>\n<th>Speedup</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Vanilla draft (1B/3B Llama family)</td>\n<td>Fast prototype, no training</td>\n<td>1.8–2.3×</td>\n</tr>\n<tr>\n<td>Medusa heads</td>\n<td>You can fine-tune the verifier</td>\n<td>2–3×</td>\n</tr>\n<tr>\n<td>EAGLE-2 / 3</td>\n<td>Production, max speed</td>\n<td>3–4×</td>\n</tr>\n<tr>\n<td>Lookahead</td>\n<td>No draft, no training, no extra params</td>\n<td>1.3–1.6×</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        181,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When NOT to spec-decode:</strong></p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Single-sequence generation of 1–5 tokens. Overhead dominates.</li></ul>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Wildly creative / high-temperature sampling (<math><mi>α</mi></math> drops).</li></ul>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Memory-constrained deployments (draft model adds VRAM).</li></ul>",
+      "lines": [
+        192,
+        192
+      ]
+    }
+  ]
+}

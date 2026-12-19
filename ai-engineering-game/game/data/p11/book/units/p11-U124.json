@@ -1,0 +1,209 @@
+{
+  "id": "p11-U124",
+  "heading": "The Concept",
+  "header": "<p>A ReAct loop written by hand is a <code>while True</code>. The same loop written as an explicit graph is something you can checkpoint, interrupt, branch, and time-travel through. The agent hasn't changed. The harness around it has.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-16/langgraph-stategraph.svg\" width=\"720\" height=\"340\" alt=\"LangGraph StateGraph: nodes, edges, and the checkpointer\" loading=\"lazy\"><figcaption>LangGraph StateGraph: nodes, edges, and the checkpointer</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p11-16/langgraph-stategraph.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p>A <code>StateGraph</code> has three things.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>State.</strong> A typed dict (TypedDict or Pydantic model) that flows through the graph. Every node receives the full state and returns a partial update, which LangGraph merges using a <em>reducer</em> per field — <code>operator.add</code> for lists that should accumulate, overwrite by default.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Nodes.</strong> Python functions <code>state -&gt; partial_state</code>. Each is a discrete step: &quot;call the model,&quot; &quot;run tools,&quot; &quot;summarize.&quot;</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Edges.</strong> Transitions between nodes. Static edges go one place. Conditional edges take a router function <code>state -&gt; next_node_name</code> so the graph can branch on model output.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You compile the graph. Compile binds the topology, attaches a checkpointer (optional but essential for production), and returns a runnable. You invoke it with an initial state and a <code>thread_id</code>. Every step of execution persists a checkpoint keyed on <code>(thread_id, checkpoint_id)</code>.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The four superpowers</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Checkpointing.</strong> Every node transition writes the new state to a store (in-memory for tests, Postgres/Redis/SQLite for prod). Resume by calling the graph again with the same <code>thread_id</code>. The graph picks up where it paused.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Interrupts.</strong> Mark a node with <code>interrupt_before=[&quot;human_review&quot;]</code> and execution stops before that node runs. The state persists. Your API responds to the user with &quot;awaiting approval.&quot; A later request to the same <code>thread_id</code> with <code>Command(resume=...)</code> resumes execution. Current LangGraph docs also describe a dynamic <code>interrupt()</code> call placed inside a node, and write the in-memory saver as <code>InMemorySaver</code>; <code>MemorySaver</code>, used below, is the same class under its older name.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Streaming.</strong> <code>graph.stream(state, mode=&quot;updates&quot;)</code> yields state deltas as they happen. <code>mode=&quot;messages&quot;</code> streams the LLM tokens inside model nodes. <code>mode=&quot;values&quot;</code> yields full snapshots. You pick what to surface in your UI.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Time-travel.</strong> <code>graph.get_state_history(thread_id)</code> returns the full checkpoint log. Pass any prior <code>checkpoint_id</code> to <code>graph.invoke</code> and you fork from that point. Great for debugging (&quot;what if the model had picked tool B instead?&quot;) and for regression tests that replay production traces.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reducers are the point</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every state field has a reducer. Most defaults are fine — a new value overwrites the old. But message lists need <code>operator.add</code> so new messages append instead of replacing. Parallel edges merge their updates through the reducer. If two nodes both update <code>messages</code> and you forgot the <code>Annotated[list, add_messages]</code>, the second wins silently and you lose half the turn. The reducer is the only subtle thing in the library; get it right and the rest composes.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The ReAct graph in four nodes</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A production ReAct agent is four nodes and two edges:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><code>agent</code> — calls the LLM with the current message history. Returns the assistant message (which may contain tool_calls).</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><code>tools</code> — executes any tool_calls in the last assistant message, appends the tool results as tool messages.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>A conditional edge from <code>agent</code> that routes to <code>tools</code> if the last message has tool_calls, else to <code>END</code>.</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>A static edge from <code>tools</code> back to <code>agent</code>.</li></ol>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is it. You get the full ReAct loop (Thought → Action → Observation → Thought → …) with checkpointing, interrupts, and streaming, in roughly 40 lines of code.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>StateGraph vs Send (fanout)</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>Send(node_name, state)</code> lets a node dispatch parallel subgraphs. Example: the agent decides to query three retrievers at once. Each <code>Send</code> spawns a parallel execution of the target node; their outputs merge through the state reducer. This is how LangGraph expresses the orchestrator-workers pattern without threading primitives.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Subgraphs</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A compiled graph can be a node in another graph. The outer graph sees a single node; the inner graph has its own state and its own checkpoints. This is how teams build supervisor-worker agents: the supervisor graph routes user intent to a per-domain worker subgraph.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-16/langgraph-stategraph.svg\" width=\"720\" height=\"340\" alt=\"LangGraph StateGraph: nodes, edges, and the checkpointer\" loading=\"lazy\"><figcaption>LangGraph StateGraph: nodes, edges, and the checkpointer</figcaption></figure>",
+      "lines": [
+        63,
+        65
+      ],
+      "asset": "book/assets/p11-16/langgraph-stategraph.svg"
+    }
+  ]
+}

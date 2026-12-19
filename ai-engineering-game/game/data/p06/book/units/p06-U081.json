@@ -1,0 +1,87 @@
+{
+  "id": "p06-U081",
+  "heading": "Build It",
+  "header": "<p>Everything from lessons 01-11, stitched together. Build a voice assistant that listens, reasons, and talks back. In 2026 that is a solved engineering problem, not a research problem — but the integration details decide whether it ships.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04, 05, 06, 07, 11; Phase 11 · 09 (Function Calling); Phase 14 · 01 (Agent Loop)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: mic capture with chunking (pseudocode)</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sounddevice as sd\n\ndef mic_stream(chunk_ms=20, sr=16000):\n    q = queue.Queue()\n    def cb(indata, frames, time, status):\n        q.put(indata.copy().flatten())\n    with sd.InputStream(channels=1, samplerate=sr, blocksize=int(sr * chunk_ms/1000), callback=cb):\n        while True:\n            yield q.get()\n</code></pre>",
+      "lines": [
+        62,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: VAD-gated turn capture</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def capture_turn(stream, vad, pre_roll_ms=300, silence_ms=500):\n    buf, pre, triggered = [], collections.deque(maxlen=pre_roll_ms // 20), False\n    silent = 0\n    for chunk in stream:\n        pre.append(chunk)\n        if vad(chunk):\n            if not triggered:\n                buf = list(pre)\n                triggered = True\n            buf.append(chunk)\n            silent = 0\n        elif triggered:\n            silent += 20\n            buf.append(chunk)\n            if silent &gt;= silence_ms:\n                return b&quot;&quot;.join(buf)\n</code></pre>",
+      "lines": [
+        76,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: streaming STT → LLM → TTS</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>async def turn(audio_bytes):\n    transcript = await stt.transcribe(audio_bytes)\n    async for token in llm.stream(transcript):\n        async for audio in tts.stream(token):\n            await speaker.play(audio)\n</code></pre>",
+      "lines": [
+        97,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: tool calling inside the LLM loop</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>tools = [\n    {&quot;name&quot;: &quot;get_weather&quot;, &quot;parameters&quot;: {&quot;location&quot;: &quot;string&quot;}},\n    {&quot;name&quot;: &quot;set_timer&quot;, &quot;parameters&quot;: {&quot;seconds&quot;: &quot;int&quot;}},\n]\n\nasync for chunk in llm.stream(user_text, tools=tools):\n    if chunk.type == &quot;tool_call&quot;:\n        result = dispatch(chunk.name, chunk.args)\n        continue_streaming(result)\n    if chunk.type == &quot;text&quot;:\n        await tts.stream(chunk.text)\n</code></pre>",
+      "lines": [
+        107,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: interruption handling</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>tts_task = asyncio.create_task(tts_loop())\nwhile True:\n    chunk = await mic.get()\n    if vad(chunk):\n        tts_task.cancel()\n        await speaker.stop()\n        await new_turn()\n        break\n</code></pre>",
+      "lines": [
+        123,
+        132
+      ]
+    }
+  ]
+}

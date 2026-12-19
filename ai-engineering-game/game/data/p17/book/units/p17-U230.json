@@ -1,0 +1,119 @@
+{
+  "id": "p17-U230",
+  "heading": "Use It",
+  "header": "<p>A model demo has one contract: an input, a model call, and an output. Put a limit on each part before you share the link.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 13 (Building a Production LLM Application), Phase 17 · 08 (Inference Metrics), Phase 17 · 19 (AI Gateways)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Two Python frameworks build the same kind of demo with less code: Gradio and Streamlit. Both examples below import the contract from <code>main.py</code>, so the validator and the model stay the same. You do not need either framework to run <code>main.py</code> or the tests.</p>",
+      "lines": [
+        496,
+        496
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Components around one function</h3>",
+      "lines": [
+        498,
+        498
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradio puts a web interface around one Python function. Input and output components describe the contract, and a generator function sends partial output.</p>",
+      "lines": [
+        500,
+        500
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import os\n\nimport gradio as gr\n\nfrom main import EXAMPLES, MAX_CHARS, DemoError, classify, generate, validate_text\n\n\ndef label_text(text):\n    try:\n        clean = validate_text({&quot;text&quot;: text})\n    except DemoError as err:\n        raise gr.Error(f&quot;{err.message} {err.hint}&quot;)\n    label = classify(clean)[&quot;label&quot;]\n    reply = &quot;&quot;\n    for token in generate(clean):\n        reply += token\n        yield reply, label\n\n\ndemo = gr.Interface(\n    fn=label_text,\n    inputs=gr.Textbox(label=&quot;Text to label&quot;, lines=5, max_length=MAX_CHARS),\n    outputs=[gr.Textbox(label=&quot;Reply&quot;), gr.Textbox(label=&quot;Label&quot;)],\n    examples=list(EXAMPLES),\n    flagging_mode=&quot;never&quot;,\n)\n\nif __name__ == &quot;__main__&quot;:\n    demo.queue(max_size=20).launch(auth=(&quot;demo&quot;, os.environ[&quot;DEMO_PASSWORD&quot;]))\n</code></pre>",
+      "lines": [
+        502,
+        532
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each <code>yield</code> replaces the whole output value. The function therefore yields the full reply so far at each step.</p>",
+      "lines": [
+        534,
+        534
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Set <code>flagging_mode</code> on purpose before you share a link. The default mode shows a flag button. When a user presses it, Gradio writes the input and the output to a CSV file on the server. The value <code>&quot;never&quot;</code> removes the button.</p>",
+      "lines": [
+        536,
+        536
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>queue(max_size=20)</code> limits the number of waiting requests. The default concurrency limit is one running call per event. A slow model then serves one user at a time until you raise the limit. Gradio also creates API endpoints when the app launches, so scripts can call the demo without the page. Your rate limit must apply to those endpoints too.</p>",
+      "lines": [
+        538,
+        538
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A script that reruns on every input</h3>",
+      "lines": [
+        540,
+        540
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Streamlit runs your whole script from top to bottom each time the user changes a widget. A form collects its widget values and sends them in one batch when the user presses the submit button.</p>",
+      "lines": [
+        542,
+        542
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import streamlit as st\n\nfrom main import EXAMPLES, MAX_CHARS, DemoError, classify, generate, validate_text\n\nst.title(&quot;Toy sentiment demo&quot;)\nst.caption(&quot;Do not paste private data.&quot;)\n\nexample = st.selectbox(&quot;Start from an example&quot;, [&quot;&quot;, *EXAMPLES])\nwith st.form(&quot;demo&quot;):\n    text = st.text_area(&quot;Text to label&quot;, value=example, max_chars=MAX_CHARS)\n    submitted = st.form_submit_button(&quot;Run model&quot;)\n\nif submitted:\n    try:\n        clean = validate_text({&quot;text&quot;: text})\n    except DemoError as err:\n        st.error(f&quot;{err.message} {err.hint}&quot;)\n    else:\n        st.write_stream(generate(clean))\n        st.write(f&quot;Label: {classify(clean)['label']}&quot;)\n</code></pre>",
+      "lines": [
+        544,
+        565
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>st.write_stream</code> takes the generator directly and writes each chunk when it arrives. Load a real model with <code>@st.cache_resource</code>, because the script runs again on every submit. The decorator keeps one copy of the model for all sessions.</p>",
+      "lines": [
+        567,
+        567
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What each option does by default</h3>",
+      "lines": [
+        569,
+        569
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Need</th>\n<th>Standard library (this lesson)</th>\n<th>Gradio</th>\n<th>Streamlit</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Form, examples, result area</td>\n<td>You write the HTML</td>\n<td><code>Interface</code> builds them from components and <code>examples</code></td>\n<td>Widgets such as <code>st.text_area</code> and <code>st.selectbox</code></td>\n</tr>\n<tr>\n<td>Input length limit</td>\n<td><code>maxlength</code> on the page and a server check</td>\n<td><code>max_length</code> on <code>Textbox</code></td>\n<td><code>max_chars</code> on <code>st.text_area</code></td>\n</tr>\n<tr>\n<td>Partial output</td>\n<td>You write SSE and the stream reader</td>\n<td>A generator function, where each <code>yield</code> replaces the output</td>\n<td><code>st.write_stream</code> with a generator of chunks</td>\n</tr>\n<tr>\n<td>Progress display</td>\n<td>You write the timer</td>\n<td>A progress display on the output area, set by <code>show_progress</code></td>\n<td><code>st.write_stream</code> shows each chunk when it arrives</td>\n</tr>\n<tr>\n<td>Errors for the user</td>\n<td>JSON with <code>code</code>, <code>message</code>, <code>hint</code>, <code>request_id</code></td>\n<td><code>raise gr.Error(...)</code> shows the message</td>\n<td><code>st.error(...)</code> shows the message</td>\n</tr>\n<tr>\n<td>Concurrency</td>\n<td>One thread per request, no limit</td>\n<td>A queue, with one running call per event by default</td>\n<td>Each interaction runs the script again for that session</td>\n</tr>\n<tr>\n<td>Public link</td>\n<td>You run the server and the domain</td>\n<td><code>launch(share=True)</code> gives a link that expires after one week</td>\n<td>You deploy the app to a server</td>\n</tr>\n<tr>\n<td>Sign-in</td>\n<td>A bearer token check</td>\n<td><code>launch(auth=...)</code> with user names and passwords</td>\n<td><code>st.login()</code> with an OpenID Connect provider</td>\n</tr>\n<tr>\n<td>Rate limit and cost cap</td>\n<td>Token bucket and daily cap</td>\n<td>Your code, with the client address from the request</td>\n<td>Your code</td>\n</tr>\n<tr>\n<td>Input that the tool writes to disk</td>\n<td>Only the input length, in the log</td>\n<td>Flagged samples in a CSV file, unless <code>flagging_mode=&quot;never&quot;</code></td>\n<td>Your code decides</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        571,
+        582
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The frameworks save the most work on the page: the form, the examples, the progress display, and the partial output. They save less work on the risks of a public link. In all three versions, the rate limit, the cost cap, and log privacy are your job. The standard library version shows each of these parts, so you know what to check in a framework.</p>",
+      "lines": [
+        584,
+        584
+      ]
+    }
+  ]
+}

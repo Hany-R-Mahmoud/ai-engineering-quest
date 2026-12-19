@@ -1,0 +1,112 @@
+{
+  "id": "p07-U082",
+  "heading": "Build It",
+  "header": "<p>Training is parallel and FLOP-bound. Inference is serial and memory-bound. Different bottleneck, different tricks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-12/p07-U082--iso-machine--kv-cache.webp\" width=\"1280\" height=\"800\" alt=\"kv cache\" loading=\"lazy\"><figcaption>kv cache</figcaption></figure>",
+      "lines": [
+        127,
+        129
+      ],
+      "asset": "book/assets/p07-12/p07-U082--iso-machine--kv-cache.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>, or its Rust port <code>code/main.rs</code>. To run the Rust version: <code>rustc --edition 2021 -O code/main.rs -o /tmp/lesson &amp;&amp; /tmp/lesson</code>. We implement:</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>A naive <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> incremental decoder.</li></ol>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>A <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> KV-cached decoder.</li></ol>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>A tiled softmax that simulates Flash Attention's running-max algorithm.</li></ol>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: KV cache</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class KVCache:\n    def __init__(self, n_layers, n_heads, d_head):\n        self.K = [[[] for _ in range(n_heads)] for _ in range(n_layers)]\n        self.V = [[[] for _ in range(n_heads)] for _ in range(n_layers)]\n\n    def append(self, layer, head, k, v):\n        self.K[layer][head].append(k)\n        self.V[layer][head].append(v)\n\n    def read(self, layer, head):\n        return self.K[layer][head], self.V[layer][head]\n</code></pre>",
+      "lines": [
+        139,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simple: keep growing per-token K, V vectors in per-layer, per-head lists.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: tiled softmax</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def tiled_softmax_dot(q, K, V, tile=4):\n    &quot;&quot;&quot;Flash-attention-style softmax(qK^T)V with running max/sum.&quot;&quot;&quot;\n    m = float(&quot;-inf&quot;)\n    s = 0.0\n    out = [0.0] * len(V[0])\n    for start in range(0, len(K), tile):\n        k_block = K[start:start + tile]\n        v_block = V[start:start + tile]\n        scores = [sum(qi * ki for qi, ki in zip(q, k)) for k in k_block]\n        new_m = max(m, *scores)\n        exp_old = math.exp(m - new_m) if m != float(&quot;-inf&quot;) else 0.0\n        exp_new = [math.exp(sc - new_m) for sc in scores]\n        s = s * exp_old + sum(exp_new)\n        for j in range(len(out)):\n            out[j] = out[j] * exp_old + sum(e * v[j] for e, v in zip(exp_new, v_block))\n        m = new_m\n    return [o / s for o in out]\n</code></pre>",
+      "lines": [
+        157,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bit-identical output to <code>softmax(qK) V</code> in one shot, but at any time the working set is a <code>tile × d_head</code> block, not the full <code>N × d_head</code>.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: compare naive vs cached decoding</h3>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Count attention operations. Both decoders make the same query-key comparisons: step <code>t</code> attends over <code>t</code> tokens, so the total is 1 + 2 + ... + N = N(N+1)/2. The code uses N = 10 and prints 55 for each decoder. For a 100-token generation, both make 5050 comparisons. The cache saves the K and V projections. Without a cache, every step computes K and V again for the full prefix, so a 100-token generation computes 5050 token states. With the cache, each token's K and V are computed once, so the same generation computes 100 token states.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    }
+  ]
+}

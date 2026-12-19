@@ -1,0 +1,272 @@
+{
+  "id": "p14-U187",
+  "heading": "The Concept",
+  "header": "<p>OpenTelemetry's GenAI SIG (launched April 2024) defines the standard schema for agent telemetry. Span names, attributes, and content-capture rules converge across vendors so agent traces mean the same thing in Datadog, Grafana, Jaeger, and Honeycomb.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 13 (LangGraph), Phase 14 · 24 (Observability Platforms)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Span categories</h3>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Model / client spans.</strong> Cover raw LLM calls. Emitted by provider SDKs (Anthropic, OpenAI, Bedrock) and framework model adapters.</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Agent spans.</strong> <code>create_agent</code> (when the agent is constructed) and <code>invoke_agent</code> (when it runs).</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Tool spans.</strong> One per tool invocation; connected to the agent span by parent-child relation.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Agent span naming</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Span name: <code>invoke_agent {gen_ai.agent.name}</code> if named; fallback to <code>invoke_agent</code>.</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Span kind:</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>CLIENT</strong> — for remote agent services (OpenAI Assistants API, Bedrock Agents).</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>INTERNAL</strong> — for in-process agent frameworks (LangChain, CrewAI, local ReAct).</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Key attributes</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.provider.name</code> — <code>anthropic</code>, <code>openai</code>, <code>aws.bedrock</code>, <code>google.vertex</code>.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.request.model</code> — the model ID.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.response.model</code> — the resolved model (may differ from request due to routing).</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.agent.name</code> — agent identifier.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.operation.name</code> — <code>chat</code>, <code>completion</code>, <code>invoke_agent</code>, <code>tool_call</code>.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.data_source.id</code> — for RAG: which corpus or store was consulted.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Technology-specific conventions exist for Anthropic, Azure AI Inference, AWS Bedrock, OpenAI.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Content capture</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The default rule: instrumentations SHOULD NOT capture inputs/outputs by default. Capture is opt-in via:</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.system_instructions</code></li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.input.messages</code></li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>gen_ai.output.messages</code></li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Recommended production pattern: store content externally (S3, your log store), record references on spans (pointer IDs, not prose). This is the Lesson 27 content-poisoning defense wired into observability.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stability</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most conventions are experimental as of March 2026. Opt in to the stable preview with:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental\n</code></pre>",
+      "lines": [
+        61,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Datadog v1.37+ maps GenAI attributes natively into its LLM Observability schema. Other backends (Grafana, Honeycomb, Jaeger) support the raw attributes.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Capturing full prompts in spans.</strong> PII, secrets, customer data in traces that ops can read. Store externally.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No <code>gen_ai.provider.name</code>.</strong> Multi-provider dashboards break when attribution is missing.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Spans without parent links.</strong> Orphaned tool spans. Always propagate context.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Not setting stability opt-in.</strong> Your attributes may get renamed on backend upgrade.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-23/otel-genai.svg\" width=\"960\" height=\"560\" alt=\"OpenTelemetry GenAI Semantic Conventions\" loading=\"lazy\"><figcaption>OpenTelemetry GenAI Semantic Conventions</figcaption></figure>",
+      "lines": [
+        74,
+        76
+      ],
+      "asset": "book/assets/p14-23/otel-genai.svg"
+    }
+  ]
+}

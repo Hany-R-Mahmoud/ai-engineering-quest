@@ -1,0 +1,63 @@
+{
+  "id": "p07-U027",
+  "heading": "Use It",
+  "header": "<p>Attention is permutation-invariant. &quot;The cat sat on the mat&quot; and &quot;mat the on sat cat the&quot; produce the same output without positional signal. Three algorithms fix it — each with a different bet on what &quot;position&quot; means.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch 2.5+ ships RoPE utilities in <code>torch.nn.functional</code>. Most production code uses <code>flash_attn</code> or <code>xformers</code> where RoPE is applied inside the attention kernel.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModel\nmodel = AutoModel.from_pretrained(&quot;meta-llama/Llama-3.2-3B&quot;)\n# model.config.rope_scaling → {&quot;type&quot;: &quot;yarn&quot;, &quot;factor&quot;: 32.0, &quot;original_max_position_embeddings&quot;: 8192}\n</code></pre>",
+      "lines": [
+        141,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Long-context tricks in 2026:</strong></p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>NTK-aware interpolation.</strong> Rescale <code>base</code> to <code>base * (scale_factor)^(d/(d-2))</code> when extending from 4K to 16K+.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>YaRN.</strong> Smarter interpolation that preserves attention entropy on long contexts. Llama 3.1 128K uses it.</li></ul>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LongRoPE.</strong> Microsoft's 2024 method that uses evolutionary search to pick per-dimension scale factors. Phi-3-Long uses it.</li></ul>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Position interpolation + fine-tuning.</strong> Just shrink positions by the extension factor and fine-tune for 1–5B tokens. Surprisingly effective.</li></ul>",
+      "lines": [
+        152,
+        152
+      ]
+    }
+  ]
+}

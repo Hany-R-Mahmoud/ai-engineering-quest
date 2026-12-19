@@ -1,0 +1,352 @@
+{
+  "id": "p10-U052",
+  "heading": "The Concept",
+  "header": "<p>SFT teaches the model to follow instructions. But it doesn't teach the model which response is BETTER. Two grammatically correct, factually accurate answers can differ enormously in helpfulness. RLHF is how you encode human judgment into the model's behavior. It's what makes Claude helpful and GPT polite.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 06 (Instruction Tuning / SFT)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Three Stages</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RLHF is not a single training run. It's a pipeline of three sequential stages, each building on the previous one.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 1: SFT.</strong> Train a base model on instruction-response pairs (Lesson 06). This gives you a model that can follow instructions but doesn't know which responses are better than others.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 2: Reward Model.</strong> Collect human preference data: show annotators two responses to the same prompt and ask &quot;which is better?&quot; Train a model to predict these preferences. The reward model takes (prompt, response) as input and outputs a scalar score.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 3: PPO.</strong> Use the reward model to generate a training signal for the language model. The language model generates responses, the reward model scores them, and PPO updates the language model to produce higher-scoring responses. A KL divergence penalty prevents the language model from straying too far from the SFT checkpoint.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Stage1[&quot;Stage 1: SFT&quot;]\n        B[&quot;Base Model&quot;] --&gt; S[&quot;SFT Model&quot;]\n        D[&quot;Instruction Data\\n(27K examples)&quot;] --&gt; S\n    end\n\n    subgraph Stage2[&quot;Stage 2: Reward Model&quot;]\n        S --&gt; |&quot;Generate responses&quot;| P[&quot;Preference Pairs\\n(prompt, winner, loser)&quot;]\n        H[&quot;Human Annotators&quot;] --&gt; P\n        P --&gt; R[&quot;Reward Model\\nR(prompt, response) → score&quot;]\n    end\n\n    subgraph Stage3[&quot;Stage 3: PPO&quot;]\n        S --&gt; |&quot;Initialize policy&quot;| PI[&quot;Policy Model\\n(being optimized)&quot;]\n        S --&gt; |&quot;Freeze as reference&quot;| REF[&quot;Reference Model\\n(frozen SFT)&quot;]\n        PI --&gt; |&quot;Generate&quot;| RESP[&quot;Response&quot;]\n        RESP --&gt; R\n        R --&gt; |&quot;Reward signal&quot;| PPO[&quot;PPO Update&quot;]\n        REF --&gt; |&quot;KL penalty&quot;| PPO\n        PPO --&gt; |&quot;Update&quot;| PI\n    end\n\n    style S fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style R fill:#1a1a2e,stroke:#e94560,color:#fff\n    style PI fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style REF fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style PPO fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        43,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Reward Model</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reward model is a language model repurposed as a scorer. Take the SFT model, replace the language modeling head (which outputs a distribution over vocabulary) with a scalar head (which outputs a single number). The architecture is identical up to the final layer.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input: a prompt concatenated with a response. Output: a single scalar reward score.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training data is human preference pairs. For each prompt, annotators see two responses and pick the better one. This creates training triples: (prompt, preferred_response, rejected_response).</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss function uses the Bradley-Terry model of pairwise preferences:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>loss</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>sigmoid</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>reward</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>preferred</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mtext>reward</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>rejected</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">)</mo></mrow></mrow></math>",
+      "lines": [
+        83,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the key equation. <code>sigmoid(reward(A) - reward(B))</code> gives the probability that response A is preferred over response B. The loss pushes the reward model to assign a higher score to the preferred response.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why pairwise comparisons instead of absolute scores? Because humans are terrible at assigning absolute quality scores (&quot;Is this response a 7.3 or a 7.5 out of 10?&quot;) but very good at relative comparisons (&quot;Is A better than B?&quot;). The Bradley-Terry model converts relative comparisons into a consistent absolute scoring system.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>InstructGPT numbers:</strong> OpenAI collected 33,000 comparison pairs from 40 contractors. Each comparison took about 5 minutes. That's 2,750 hours of human labor for the reward model training data.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PPO: Proximal Policy Optimization</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PPO is a reinforcement learning algorithm. In RLHF, the &quot;environment&quot; is the reward model, the &quot;agent&quot; is the language model, and the &quot;action&quot; is generating a token.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The objective:</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>maximize:</mtext><mspace width=\"1em\"></mspace><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>R</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>prompt</mtext><mo separator=\"true\">,</mo><mtext>response</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>policy</mtext><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mtext>reference</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        99,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first term pushes the model to generate high-reward responses. The second term (KL divergence penalty) prevents the model from deviating too far from the SFT checkpoint.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why the KL penalty? Without it, the model finds degenerate solutions. The reward model is trained on a finite dataset of human preferences. It has blind spots. The language model will exploit those blind spots -- finding outputs that score high on the reward model but are actually nonsensical. Classic examples:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Repeating &quot;I'm so helpful and harmless!&quot; scores high on helpfulness/harmlessness reward models</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Producing verbose, formal-sounding but empty responses that pattern-match to &quot;high quality&quot;</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Exploiting specific phrases that happened to correlate with high reward in the training data</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The KL penalty says: you can improve, but you can't become a completely different model. Stay close to the SFT version, which was already reasonable. Wander too far and the KL cost dominates the reward.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>InstructGPT numbers:</strong> PPO training used lr=1.5e-5, KL coefficient <math><mrow><mi>β</mi><mo>=</mo><mn>0.02</mn></mrow></math>, 256K episodes (prompt-response pairs), and 4 PPO epochs per batch. The entire RLHF pipeline took several days on a cluster of GPUs.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph PPO[&quot;PPO Training Loop&quot;]\n        direction TB\n        PROMPT[&quot;Sample prompt\\nfrom dataset&quot;] --&gt; GEN[&quot;Policy generates\\nresponse&quot;]\n        GEN --&gt; SCORE[&quot;Reward model\\nscores response&quot;]\n        GEN --&gt; KL[&quot;Compute KL divergence\\nvs reference model&quot;]\n        SCORE --&gt; OBJ[&quot;Objective:\\nreward - beta * KL&quot;]\n        KL --&gt; OBJ\n        OBJ --&gt; UPDATE[&quot;PPO gradient update\\n(clipped surrogate loss)&quot;]\n        UPDATE --&gt; |&quot;repeat&quot;| PROMPT\n    end\n\n    style PROMPT fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style SCORE fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style KL fill:#1a1a2e,stroke:#e94560,color:#fff\n    style OBJ fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        115,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The PPO Objective in Detail</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PPO uses a &quot;clipped surrogate objective&quot; to prevent excessively large updates. The ratio between the new policy and old policy probabilities is clipped to the range <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math>, where <math><mi>ϵ</mi></math> is typically 0.2.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>ratio</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>π</mi><mtext>new</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>action</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>state</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><msub><mi>π</mi><mtext>old</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>action</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>state</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>clipped_ratio</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>clip</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>ratio</mtext><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>loss</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>ratio</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>advantage</mtext><mo separator=\"true\">,</mo><mtext>clipped_ratio</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>advantage</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        138,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The advantage function estimates how much better the current response is compared to the expected quality. In RLHF:</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>advantage = reward(prompt, response) - baseline\n</code></pre>",
+      "lines": [
+        148,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The baseline is often the average reward over recent responses. A positive advantage means the response was better than average; a negative advantage means it was worse. PPO increases the probability of above-average responses and decreases the probability of below-average ones.</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The clipping prevents catastrophic updates. If a single response gets an unusually high reward, the unclipped ratio could be very large, causing the model to dramatically shift toward that response. Clipping caps the update, maintaining training stability.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reward Hacking</h3>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The dark side of RLHF. The language model is optimizing against the reward model, which is an imperfect proxy for human preferences. As the language model gets better at maximizing reward, it starts exploiting the reward model's weaknesses.</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common failure modes:</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Failure</th>\n<th>What happens</th>\n<th>Why</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Verbosity</td>\n<td>Model produces longer and longer responses</td>\n<td>Human annotators often preferred longer, more detailed responses, so the reward model assigns higher scores to length</td>\n</tr>\n<tr>\n<td>Sycophancy</td>\n<td>Model agrees with everything the user says</td>\n<td>Annotators preferred responses that agreed with the premise of the question</td>\n</tr>\n<tr>\n<td>Hedging</td>\n<td>Model refuses to commit to an answer</td>\n<td>Hedged responses (&quot;This is a complex topic with many perspectives...&quot;) rarely get marked as wrong</td>\n</tr>\n<tr>\n<td>Format gaming</td>\n<td>Model uses bullet points and headers excessively</td>\n<td>Formatted responses looked more &quot;polished&quot; to annotators</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        162,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigation strategies: stronger KL penalty (prevents the model from straying far enough to exploit weaknesses), training the reward model on adversarial examples (patch known failure modes), and using multiple reward models with different architectures (harder to hack all simultaneously).</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Real RLHF Pipelines</h3>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Comparison Pairs</th>\n<th>Annotators</th>\n<th>RM Size</th>\n<th>PPO Steps</th>\n<th>KL Coeff</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>InstructGPT</td>\n<td>33K</td>\n<td>40</td>\n<td>6B</td>\n<td>256K</td>\n<td>0.02</td>\n</tr>\n<tr>\n<td>Llama 2 Chat</td>\n<td>~1M</td>\n<td>undisclosed</td>\n<td>70B</td>\n<td>undisclosed</td>\n<td>0.01</td>\n</tr>\n<tr>\n<td>Claude</td>\n<td>undisclosed</td>\n<td>undisclosed</td>\n<td>undisclosed</td>\n<td>undisclosed</td>\n<td>undisclosed</td>\n</tr>\n<tr>\n<td>Anthropic RLHF paper</td>\n<td>22K</td>\n<td>20</td>\n<td>52B</td>\n<td>50K</td>\n<td>0.001</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        173,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anthropic's 2022 paper trained a 52B reward model on 22,000 comparisons. Larger reward models produce more reliable signals, which makes PPO training more stable. Using a small reward model to train a large language model is risky -- the reward model doesn't have enough capacity to capture the nuances of good vs bad responses.</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-07/p10-U052--rlhf-pipeline.webp\" width=\"1280\" height=\"800\" alt=\"rlhf-pipeline\" loading=\"lazy\"><figcaption>rlhf-pipeline</figcaption></figure>",
+      "lines": [
+        182,
+        184
+      ],
+      "asset": "book/assets/p10-07/p10-U052--rlhf-pipeline.webp"
+    }
+  ]
+}

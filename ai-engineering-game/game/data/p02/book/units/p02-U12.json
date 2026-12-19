@@ -1,0 +1,392 @@
+{
+  "id": "p02-U12",
+  "heading": "The Concept",
+  "header": "<p>Linear regression draws the best straight line through your data. It is the &quot;hello world&quot; of machine learning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Model</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Linear regression assumes a linear relationship between input (<math><mi>x</mi></math>) and output (<math><mi>y</mi></math>):</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math>",
+      "lines": [
+        31,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>w</code> (weight/slope): how much <math><mi>y</mi></math> changes when <math><mi>x</mi></math> increases by 1</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>b</code> (bias/intercept): the value of <math><mi>y</mi></math> when <math><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow></math></li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For multiple inputs (features), this extends to:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>w</mi><mi>n</mi></msub><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mi>b</mi></mrow></math>",
+      "lines": [
+        40,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or in vector form: <math><mrow><mi>y</mi><mo>=</mo><msup><mi>w</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math></p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The goal: find the values of <math><mi>w</mi></math> and <math><mi>b</mi></math> that make the predicted <math><mi>y</mi></math> as close as possible to the actual <math><mi>y</mi></math> across all training examples.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Cost Function (Mean Squared Error)</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How do you measure &quot;as close as possible&quot;? You need a single number that captures how wrong your predictions are. The most common choice is Mean Squared Error (MSE):</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>MSE</mtext><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>y</mi><mtext>predicted</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext>actual</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></math>",
+      "lines": [
+        52,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why squared? Two reasons. First, it penalizes large errors more than small errors (an error of 10 is 100x worse than an error of 1, not 10x). Second, the squared function is smooth and differentiable everywhere, which makes optimization straightforward.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The cost function creates a surface. For a single weight <math><mi>w</mi></math> and bias <math><mi>b</mi></math>, the MSE surface looks like a bowl (a convex paraboloid). The bottom of the bowl is where MSE is minimized. Training means finding that bottom.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient Descent</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient descent finds the bottom of the bowl by taking steps downhill.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Initialize w and b randomly] --&gt; B[Compute predictions: y_hat = wx + b]\n    B --&gt; C[Compute cost: MSE]\n    C --&gt; D[Compute gradients: dMSE/dw, dMSE/db]\n    D --&gt; E[Update parameters]\n    E --&gt; F{Cost low enough?}\n    F --&gt;|No| B\n    F --&gt;|Yes| G[Done: optimal w and b found]\n</code></pre>",
+      "lines": [
+        64,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradients tell you two things: which direction to move each parameter, and how much to move.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For MSE with <math><mrow><mover><mi>y</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math>:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mtext>MSE</mtext></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>2</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mover><mi>y</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>x</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mtext>MSE</mtext></mrow><mrow><mi>∂</mi><mi>b</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>2</mn><mi>n</mi></mfrac><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mover><mi>y</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        79,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The update rule:</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>w</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>w</mi><mo>−</mo><mtext>learning_rate</mtext><mo>⋅</mo><mfrac><mrow><mi>∂</mi><mtext>MSE</mtext></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>b</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>b</mi><mo>−</mo><mtext>learning_rate</mtext><mo>⋅</mo><mfrac><mrow><mi>∂</mi><mtext>MSE</mtext></mrow><mrow><mi>∂</mi><mi>b</mi></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        88,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The learning rate controls step size. Too large: you overshoot the minimum and diverge. Too small: training takes forever. Typical starting values: 0.01, 0.001, or 0.0001.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Normal Equation (Closed-Form Solution)</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For linear regression specifically, there is a direct formula that gives the optimal weights without any iteration:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>w</mi><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><msup><mi>X</mi><mi class=\"tml-med-pad\">T</mi></msup><mi>y</mi></mrow></math>",
+      "lines": [
+        101,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This inverts a matrix to solve for <math><mi>w</mi></math> in one step. It works perfectly for small datasets. For large datasets (millions of rows or thousands of features), gradient descent is preferred because matrix inversion is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> in the number of features.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multiple Linear Regression</h3>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With multiple features, the model becomes:</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>w</mi><mi>n</mi></msub><msub><mi>x</mi><mi>n</mi></msub><mo>+</mo><mi>b</mi></mrow></math>",
+      "lines": [
+        111,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everything works the same: MSE is the cost function, gradient descent updates all weights simultaneously. The only difference is that you are fitting a hyperplane instead of a line.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Feature scaling matters here. If one feature ranges from 0 to 1 and another ranges from 0 to 1,000,000, gradient descent will struggle because the cost surface becomes elongated. Standardize features (subtract mean, divide by standard deviation) before training.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Polynomial Regression</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>What if the relationship is not linear? You can still use linear regression by creating polynomial features:</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><msub><mi>w</mi><mn>3</mn></msub><msup><mi>x</mi><mn class=\"tml-sml-pad\">3</mn></msup><mo>+</mo><mi>b</mi></mrow></math>",
+      "lines": [
+        123,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is still &quot;linear&quot; regression because the model is linear in the weights (<math><mrow><msub><mi>w</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>w</mi><mn>2</mn></msub><mo separator=\"true\">,</mo><msub><mi>w</mi><mn>3</mn></msub></mrow></math>). You are just using nonlinear features of <math><mi>x</mi></math>.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Higher-degree polynomials can fit more complex curves but risk overfitting. A degree-10 polynomial will pass through every point in a 10-point dataset but predict poorly on new data.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>R-Squared Score</h3>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MSE tells you how wrong you are, but the number depends on the scale of <math><mi>y</mi></math>. R-squared (<math><msup><mi>R</mi><mn class=\"tml-med-pad\">2</mn></msup></math>) gives a scale-independent measure:</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msup><mi>R</mi><mn class=\"tml-med-pad\">2</mn></msup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mtext>sum of squared residuals</mtext><mtext>sum of squared deviations from mean</mtext></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi>S</mi><msub><mi>S</mi><mtext>res</mtext></msub></mrow><mrow><mi>S</mi><msub><mi>S</mi><mtext>tot</mtext></msub></mrow></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        135,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><msup><mi>R</mi><mn class=\"tml-med-pad\">2</mn></msup><mo>=</mo><mn>1.0</mn></mrow></math>: perfect predictions</li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><msup><mi>R</mi><mn class=\"tml-med-pad\">2</mn></msup><mo>=</mo><mn>0.0</mn></mrow></math>: the model is no better than predicting the mean every time</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><msup><mi>R</mi><mn class=\"tml-med-pad\">2</mn></msup><mo>&lt;</mo><mn>0.0</mn></mrow></math>: the model is worse than predicting the mean</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Regularization Preview (Ridge Regression)</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you have many features, the model can overfit by assigning large weights. Ridge regression (L2 regularization) adds a penalty:</p>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Cost</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>MSE</mtext><mo>+</mo><mi>λ</mi><mo movablelimits=\"false\">∑</mo><msubsup><mi>w</mi><mi>i</mi><mn class=\"tml-med-pad\">2</mn></msubsup></mrow></math>",
+      "lines": [
+        150,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The penalty term discourages large weights. The hyperparameter <math><mi>λ</mi></math> controls the tradeoff: higher <math><mi>λ</mi></math> means smaller weights and more regularization. This is covered in depth in a later lesson. For now, know that it exists and why it helps.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-02/p02-U12--linear-regression-fit.webp\" width=\"1280\" height=\"800\" alt=\"linear-regression-fit\" loading=\"lazy\"><figcaption>linear-regression-fit</figcaption></figure>",
+      "lines": [
+        156,
+        158
+      ],
+      "asset": "book/assets/p02-02/p02-U12--linear-regression-fit.webp"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "p11-U046",
+  "heading": "Use It",
+  "header": "<p>Your LLM knows everything up to its training cutoff. It knows nothing about your company's docs, your codebase, or last week's meeting notes. RAG solves this by retrieving relevant documents and stuffing them into the prompt. It's the most deployed pattern in production AI. If you build one thing from this course, build a RAG pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 (LLMs from Scratch), Phase 11 Lessons 01-05</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With a real embedding model and LLM, the code barely changes:</p>",
+      "lines": [
+        333,
+        333
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from openai import OpenAI\n\nclient = OpenAI()\n\ndef embed(text):\n    response = client.embeddings.create(\n        model=&quot;text-embedding-3-small&quot;,\n        input=text\n    )\n    return response.data[0].embedding\n\ndef generate(prompt):\n    response = client.chat.completions.create(\n        model=&quot;gpt-4o-mini&quot;,\n        messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}],\n        temperature=0\n    )\n    return response.choices[0].message.content\n</code></pre>",
+      "lines": [
+        335,
+        354
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or with Anthropic:</p>",
+      "lines": [
+        356,
+        356
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import anthropic\n\nclient = anthropic.Anthropic()\n\ndef generate(prompt):\n    response = client.messages.create(\n        model=&quot;claude-sonnet-5&quot;,\n        max_tokens=1024,\n        messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}]\n    )\n    return response.content[0].text\n</code></pre>",
+      "lines": [
+        358,
+        370
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pipeline is the same. Swap the embedding function. Swap the generation function. The retrieval logic, chunking, prompt construction -- all identical regardless of which models you use.</p>",
+      "lines": [
+        372,
+        372
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For vector storage at scale, replace the brute-force search with a proper vector database:</p>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import chromadb\n\nclient = chromadb.Client()\ncollection = client.create_collection(&quot;my_docs&quot;)\n\ncollection.add(\n    documents=chunks,\n    ids=[f&quot;chunk_{i}&quot; for i in range(len(chunks))]\n)\n\nresults = collection.query(\n    query_texts=[&quot;What is the refund policy?&quot;],\n    n_results=5\n)\n</code></pre>",
+      "lines": [
+        376,
+        391
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chroma handles the embedding internally (it uses all-MiniLM-L6-v2 by default) and stores the vectors in a local database. Same pattern, different plumbing.</p>",
+      "lines": [
+        393,
+        393
+      ]
+    }
+  ]
+}

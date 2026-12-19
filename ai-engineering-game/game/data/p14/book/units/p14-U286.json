@@ -1,0 +1,55 @@
+{
+  "id": "p14-U286",
+  "heading": "Production patterns in the wild",
+  "header": "<p>Chat history is volatile. The repo is durable. The workbench stores agent state in versioned files so the next session, the next agent, and the next reviewer all read from the same source of truth.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib + <code>jsonschema</code> optional), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Four patterns turn the lesson's minimum into something a multi-agent monorepo can survive.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Atomic temp-and-rename is not optional.</strong> A March 2026 Hive project bug report documents the failure mode cleanly: <code>state.json</code> was written via <code>write_text()</code> and exceptions were caught and silenced. Partial writes left sessions resuming against corrupt state with no signal. The fix is always: <code>tempfile.mkstemp</code> in the same directory as the target, write, <code>fsync</code>, <code>os.replace</code> (atomic rename on POSIX and Windows). This lesson's <code>atomic_write</code> does exactly that.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Idempotency keys on every non-idempotent tool call.</strong> If an agent crashes after calling a tool but before checkpointing the result, recovery retries the tool call. Safe for reads; dangerous for emails, DB inserts, file uploads. The pattern: log every tool call ID before execution into a <code>pending_calls.jsonl</code>. On retry, check for the ID; if present, skip the call and use the cached result. Anthropic and LangChain both call this out in 2026 guidance; LangGraph's checkpointer persists pending writes for the same reason.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Separate large artifacts from state.</strong> Don't store CSVs, long transcripts, or generated files in <code>agent_state.json</code>. Save the artifact as a separate file (or upload to object storage) and keep only the path in state. Checkpoints stay small and fast; the artifacts grow independently.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Event sourcing for audit, snapshots for resume.</strong> Append to an event log (<code>state.events.jsonl</code>) on every mutation; periodically snapshot to <code>state.json</code>. Resume reads the snapshot, then replays any events after the snapshot's timestamp. This costs more disk but lets you replay agent decisions verbatim — essential when debugging long-horizon runs. Postgres uses the same log plus checkpoint idea at the storage layer with its WAL, though at a much lower level than application events.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Schema migrations or refuse to load.</strong> The <code>schema_version</code> integer is the contract. When the manager loads a file at an unknown version, it refuses to read. Ship a migration script next to the schema bump; <code>tools/migrate_state.py</code> runs idempotently on every startup.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    }
+  ]
+}

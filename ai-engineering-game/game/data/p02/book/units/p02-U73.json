@@ -1,0 +1,600 @@
+{
+  "id": "p02-U73",
+  "heading": "The Concept",
+  "header": "<p>Every model error comes from one of three sources: bias, variance, or noise. You can only control the first two.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09 (ML basics, regression, classification, evaluation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Bias: Systematic Error</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bias measures how far off your model's average prediction is from the true value. If you trained the same model on many different training sets drawn from the same distribution and averaged the predictions, bias is the gap between that average and the truth.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>High bias means the model is too rigid to capture the real pattern. A straight line fit to a parabola will always miss the curve, no matter how much data you give it. This is underfitting.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>High bias (underfitting):\n  Model always predicts roughly the same wrong thing.\n  Training error: HIGH\n  Test error: HIGH\n  Gap between them: SMALL\n</code></pre>",
+      "lines": [
+        33,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Variance: Sensitivity to Training Data</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Variance measures how much your predictions change when you train on different subsets of data. If small changes in the training set cause large changes in the model, variance is high.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>High variance means the model is fitting noise in the training data, not the underlying signal. A degree-20 polynomial will thread through every training point but oscillate wildly between them. This is overfitting.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>High variance (overfitting):\n  Model fits training data perfectly but fails on new data.\n  Training error: LOW\n  Test error: HIGH\n  Gap between them: LARGE\n</code></pre>",
+      "lines": [
+        47,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Decomposition</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For any point <math><mi>x</mi></math>, the expected prediction error under squared loss decomposes exactly:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Expected Error</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><msup><mtext>Bias</mtext><mn>2</mn></msup><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>Variance</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>Irreducible Noise</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>where:</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><msup><mtext>Bias</mtext><mn>2</mn></msup><mo>=</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mover><mi>f</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><mtext>Variance</mtext><mo>=</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mover><mi>f</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mover><mi>f</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mspace width=\"1em\"></mspace><mtext>Noise</mtext><mo>=</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mspace width=\"1em\"></mspace><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>σ</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        59,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is the true function</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mover><mi>f</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is your model's prediction</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>…</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> is the expectation over different training sets</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mi>y</mi></math> is the observed label (true function plus noise)</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The noise term is irreducible. No model can do better than <math><msup><mi>σ</mi><mn>2</mn></msup></math> on noisy data. Your job is to find the right balance between <math><msup><mtext>bias</mtext><mn>2</mn></msup></math> and variance.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model Complexity vs Error</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[Simple Model] --&gt;|increase complexity| B[Sweet Spot]\n    B --&gt;|increase complexity| C[Complex Model]\n\n    style A fill:#f9f,stroke:#333\n    style B fill:#9f9,stroke:#333\n    style C fill:#f99,stroke:#333\n</code></pre>",
+      "lines": [
+        78,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The classic U-shaped curve:</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Complexity</th>\n<th>Bias</th>\n<th>Variance</th>\n<th>Total Error</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Too low</td>\n<td>HIGH</td>\n<td>LOW</td>\n<td>HIGH (underfitting)</td>\n</tr>\n<tr>\n<td>Just right</td>\n<td>MODERATE</td>\n<td>MODERATE</td>\n<td>LOWEST</td>\n</tr>\n<tr>\n<td>Too high</td>\n<td>LOW</td>\n<td>HIGH</td>\n<td>HIGH (overfitting)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        90,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Regularization as Bias-Variance Control</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Regularization deliberately increases bias to reduce variance. It constrains the model so it cannot chase noise.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>L2 (Ridge):</strong> Shrinks all weights toward zero. Keeps all features but reduces their influence.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>L1 (Lasso):</strong> Pushes some weights exactly to zero. Performs feature selection.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dropout:</strong> Randomly disables neurons during training. Forces redundant representations.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Early stopping:</strong> Stops training before the model fully fits the training data.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The regularization strength (lambda, dropout rate, number of epochs) directly controls where you sit on the bias-variance curve. More regularization means more bias, less variance.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Double Descent: The Modern Perspective</h3>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Classical theory says: after the sweet spot, more complexity always hurts. But research since 2019 has shown something unexpected. If you keep increasing model capacity far past the interpolation threshold (where the model has enough parameters to perfectly fit training data), test error can decrease again.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[Underfit Zone] --&gt; B[Classical Sweet Spot]\n    B --&gt; C[Interpolation Threshold]\n    C --&gt; D[Double Descent - Error Drops Again]\n\n    style A fill:#fdd,stroke:#333\n    style B fill:#dfd,stroke:#333\n    style C fill:#fdd,stroke:#333\n    style D fill:#dfd,stroke:#333\n</code></pre>",
+      "lines": [
+        111,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This &quot;double descent&quot; phenomenon explains why massively overparameterized neural networks (with far more parameters than training examples) still generalize well. The classical bias-variance tradeoff is not wrong, but it is incomplete for the modern regime.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key observations about double descent:</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>It happens in linear models, decision trees, and neural networks</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>More data can actually hurt in the interpolation region (sample-wise double descent)</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>More training epochs can cause it too (epoch-wise double descent)</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Regularization smooths out the peak but does not eliminate it</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why does this happen? At the interpolation threshold, the model has just enough capacity to fit all training points. It is forced into a very specific solution that threads through every point, and small perturbations in the data cause large changes in the fit. This is where variance peaks. Past the threshold, the model has many possible solutions that fit the data perfectly. The learning algorithm (e.g., gradient descent with implicit regularization) tends to pick the simplest one among them. This implicit bias toward simple solutions is why overparameterized models generalize.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Regime</th>\n<th>Parameters vs Samples</th>\n<th>Behavior</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Underparameterized</td>\n<td><math><mrow><mi>p</mi><mo>≪</mo><mi>n</mi></mrow></math></td>\n<td>Classical tradeoff applies</td>\n</tr>\n<tr>\n<td>Interpolation threshold</td>\n<td><math><mrow><mi>p</mi><mo>∼</mo><mi>n</mi></mrow></math></td>\n<td>Variance peaks, test error spikes</td>\n</tr>\n<tr>\n<td>Overparameterized</td>\n<td><math><mrow><mi>p</mi><mo>≫</mo><mi>n</mi></mrow></math></td>\n<td>Implicit regularization kicks in, test error drops</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        133,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For practical purposes: if you are using neural networks or large tree ensembles, do not stop at the interpolation threshold. Either stay well below it (with explicit regularization) or go well past it. The worst place to be is right at the threshold.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Diagnosing Your Model</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Compare train error vs test error] --&gt; B{Large gap?}\n    B --&gt;|Yes| C[High variance - overfitting]\n    B --&gt;|No| D{Both errors high?}\n    D --&gt;|Yes| E[High bias - underfitting]\n    D --&gt;|No| F[Good fit]\n\n    C --&gt; G[More data / Regularize / Simpler model]\n    E --&gt; H[More features / Complex model / Less regularization]\n    F --&gt; I[Deploy]\n</code></pre>",
+      "lines": [
+        143,
+        154
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Symptom</th>\n<th>Diagnosis</th>\n<th>Fix</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>High train error, high test error</td>\n<td>Bias</td>\n<td>More features, complex model, less regularization</td>\n</tr>\n<tr>\n<td>Low train error, high test error</td>\n<td>Variance</td>\n<td>More data, regularization, simpler model, dropout</td>\n</tr>\n<tr>\n<td>Low train error, low test error</td>\n<td>Good fit</td>\n<td>Ship it</td>\n</tr>\n<tr>\n<td>Train error decreasing, test error increasing</td>\n<td>Overfitting in progress</td>\n<td>Early stopping</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        156,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Practical Strategies</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When bias is the problem:</strong></p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Add polynomial or interaction features</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Use a more flexible model (tree ensemble instead of linear)</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reduce regularization strength</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Train longer (if not yet converged)</li></ul>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When variance is the problem:</strong></p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Get more training data</li></ul>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Use bagging (random forests)</li></ul>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Increase regularization (higher lambda, more dropout)</li></ul>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Feature selection (remove noisy features)</li></ul>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Use cross-validation to detect it early</li></ul>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Ensemble Methods and Variance Reduction</h3>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ensemble methods are the most practical tool for fighting variance.</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bagging (Bootstrap Aggregating)</strong> trains multiple models on different bootstrap samples of the training data, then averages their predictions. Each individual model has high variance, but the average has much lower variance. Random forests are bagging applied to decision trees.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why it works mathematically: if you average <math><mi>N</mi></math> independent predictions, each with variance <math><msup><mi>σ</mi><mn>2</mn></msup></math>, the variance of the average is <math><mrow><msup><mi>σ</mi><mn>2</mn></msup><mi>/</mi><mi>N</mi></mrow></math>. The models are not truly independent (they all see similar data), so the reduction is less than <math><mrow><mn>1</mn><mi>/</mi><mi>N</mi></mrow></math>, but it is still substantial.</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Boosting</strong> reduces bias by building models sequentially, where each new model focuses on the errors of the ensemble so far. Gradient boosting and AdaBoost are the main examples. Boosting can overfit if you add too many models, so you need early stopping or regularization.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Primary Effect</th>\n<th>Bias Change</th>\n<th>Variance Change</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Bagging</td>\n<td>Reduces variance</td>\n<td>No change</td>\n<td>Decreases</td>\n</tr>\n<tr>\n<td>Boosting</td>\n<td>Reduces bias</td>\n<td>Decreases</td>\n<td>Can increase</td>\n</tr>\n<tr>\n<td>Stacking</td>\n<td>Reduces both</td>\n<td>Depends on meta-learner</td>\n<td>Depends on base models</td>\n</tr>\n<tr>\n<td>Dropout</td>\n<td>Implicit bagging</td>\n<td>Slight increase</td>\n<td>Decreases</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        188,
+        193
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Practical rule:</strong> if your base model has high variance (deep trees, high-degree polynomials), use bagging. If your base model has high bias (shallow stumps, simple linear models), use boosting.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning Curves</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Learning curves plot training and validation error as a function of training set size. They are the most practical diagnostic tool you have. Unlike a single train/test comparison, learning curves show you the trajectory of your model and tell you whether more data will help.</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    subgraph HB[&quot;High Bias Learning Curve&quot;]\n        direction LR\n        HB1[&quot;Small N: both errors high&quot;]\n        HB2[&quot;Large N: both errors converge to HIGH error&quot;]\n        HB1 --&gt; HB2\n    end\n\n    subgraph HV[&quot;High Variance Learning Curve&quot;]\n        direction LR\n        HV1[&quot;Small N: train low, test high (big gap)&quot;]\n        HV2[&quot;Large N: gap shrinks but slowly&quot;]\n        HV1 --&gt; HV2\n    end\n\n    subgraph GF[&quot;Good Fit Learning Curve&quot;]\n        direction LR\n        GF1[&quot;Small N: some gap&quot;]\n        GF2[&quot;Large N: both converge to LOW error&quot;]\n        GF1 --&gt; GF2\n    end\n</code></pre>",
+      "lines": [
+        201,
+        223
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How to read them:</p>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scenario</th>\n<th>Training Error</th>\n<th>Validation Error</th>\n<th>Gap</th>\n<th>What It Means</th>\n<th>What to Do</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>High bias</td>\n<td>High</td>\n<td>High</td>\n<td>Small</td>\n<td>Model cannot capture the pattern</td>\n<td>More features, complex model, less regularization</td>\n</tr>\n<tr>\n<td>High variance</td>\n<td>Low</td>\n<td>High</td>\n<td>Large</td>\n<td>Model memorizes training data</td>\n<td>More data, regularization, simpler model</td>\n</tr>\n<tr>\n<td>Good fit</td>\n<td>Moderate</td>\n<td>Moderate</td>\n<td>Small</td>\n<td>Model generalizes well</td>\n<td>Ship it</td>\n</tr>\n<tr>\n<td>High variance, improving</td>\n<td>Low</td>\n<td>Decreasing with more data</td>\n<td>Shrinking</td>\n<td>Variance problem that data can fix</td>\n<td>Collect more data</td>\n</tr>\n<tr>\n<td>High bias, flat</td>\n<td>High</td>\n<td>High and flat</td>\n<td>Small and flat</td>\n<td>More data will NOT help</td>\n<td>Change model architecture</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        227,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The critical insight: if both curves have plateaued and the gap is small but both errors are high, more data is useless. You need a better model. If the gap is large and still shrinking, more data will help.</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How to Generate Learning Curves</h3>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are two approaches:</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Approach 1: Vary training set size, fixed model.</strong> Hold the model and hyperparameters constant. Train on increasingly large subsets of the training data. Measure training error and validation error at each size. This is the standard learning curve.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Approach 2: Vary model complexity, fixed data.</strong> Hold the data constant. Sweep a complexity parameter (polynomial degree, tree depth, number of layers). Measure training error and validation error at each complexity. This is a validation curve and shows the bias-variance tradeoff directly.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both approaches complement each other. The first tells you if more data will help. The second tells you if a different model will help. Run both before making decisions about your next step.</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Model underperforming] --&gt; B[Generate learning curve]\n    B --&gt; C{Gap between train and val?}\n    C --&gt;|Large gap, val still decreasing| D[More data will help]\n    C --&gt;|Small gap, both high| E[More data will NOT help]\n    C --&gt;|Large gap, val flat| F[Regularize or simplify]\n    E --&gt; G[Generate validation curve]\n    G --&gt; H[Try more complex model]\n</code></pre>",
+      "lines": [
+        247,
+        256
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-10/p02-U73--bias-variance.webp\" width=\"1280\" height=\"800\" alt=\"bias-variance\" loading=\"lazy\"><figcaption>bias-variance</figcaption></figure>",
+      "lines": [
+        258,
+        260
+      ],
+      "asset": "book/assets/p02-10/p02-U73--bias-variance.webp"
+    }
+  ]
+}

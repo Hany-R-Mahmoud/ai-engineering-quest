@@ -1,0 +1,2860 @@
+{
+  "terms": [
+    {
+      "id": "p10-T001",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        462,
+        462
+      ],
+      "term": "Token",
+      "common": "\"A word\"",
+      "definition": "A unit in the model's vocabulary -- could be a character, subword, word, or multi-word chunk"
+    },
+    {
+      "id": "p10-T002",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        463,
+        463
+      ],
+      "term": "BPE",
+      "common": "\"Some compression thing\"",
+      "definition": "Byte Pair Encoding -- iteratively merge the most frequent adjacent pair of tokens until the target vocabulary size is reached"
+    },
+    {
+      "id": "p10-T003",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        464,
+        464
+      ],
+      "term": "WordPiece",
+      "common": "\"BERT's tokenizer\"",
+      "definition": "Like BPE but merges maximize the likelihood ratio count(AB)/(count(A)*count(B)) instead of raw frequency"
+    },
+    {
+      "id": "p10-T004",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        465,
+        465
+      ],
+      "term": "SentencePiece",
+      "common": "\"A tokenizer library\"",
+      "definition": "A language-agnostic tokenizer that operates on raw Unicode without pre-tokenization, supporting BPE and Unigram algorithms"
+    },
+    {
+      "id": "p10-T005",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        466,
+        466
+      ],
+      "term": "Vocabulary size",
+      "common": "\"How many words it knows\"",
+      "definition": "The total number of unique tokens: GPT-2 has 50,257, BERT has 30,522, Llama 3 has 128,256"
+    },
+    {
+      "id": "p10-T006",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        467,
+        467
+      ],
+      "term": "Fertility",
+      "common": "\"Not a tokenizer term\"",
+      "definition": "Average number of tokens per word -- measures tokenizer efficiency across languages (1.0 is perfect, 3.0 means the model works three times harder)"
+    },
+    {
+      "id": "p10-T007",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        468,
+        468
+      ],
+      "term": "Byte-level BPE",
+      "common": "\"GPT's tokenizer\"",
+      "definition": "BPE operating on raw bytes (0-255) instead of Unicode characters, guaranteeing no unknown tokens for any input"
+    },
+    {
+      "id": "p10-T008",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        469,
+        469
+      ],
+      "term": "Merge table",
+      "common": "\"The tokenizer file\"",
+      "definition": "Ordered list of pair merges learned during training -- this IS the tokenizer, and order matters"
+    },
+    {
+      "id": "p10-T009",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        470,
+        470
+      ],
+      "term": "Pre-tokenization",
+      "common": "\"Splitting on spaces\"",
+      "definition": "Rules applied before subword tokenization: whitespace splitting, digit separation, punctuation handling"
+    },
+    {
+      "id": "p10-T010",
+      "lesson": "p10-01",
+      "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+      "lines": [
+        471,
+        471
+      ],
+      "term": "Compression ratio",
+      "common": "\"How efficient the tokenizer is\"",
+      "definition": "Tokens produced divided by input bytes -- lower means better compression and faster inference"
+    },
+    {
+      "id": "p10-T011",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        432,
+        432
+      ],
+      "term": "Byte-level BPE",
+      "common": "\"Tokenizer that works on bytes\"",
+      "definition": "BPE with a base vocabulary of 256 byte values -- handles any input without unknown tokens"
+    },
+    {
+      "id": "p10-T012",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        433,
+        433
+      ],
+      "term": "Pre-tokenization",
+      "common": "\"Splitting before BPE\"",
+      "definition": "Regex or rule-based splitting that prevents BPE from merging across word boundaries"
+    },
+    {
+      "id": "p10-T013",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        434,
+        434
+      ],
+      "term": "NFKC normalization",
+      "common": "\"Unicode cleanup\"",
+      "definition": "Canonical decomposition followed by compatibility composition -- \"fi\" ligature becomes \"fi\", fullwidth \"A\" becomes \"A\""
+    },
+    {
+      "id": "p10-T014",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        435,
+        435
+      ],
+      "term": "Chat template",
+      "common": "\"How messages become tokens\"",
+      "definition": "The exact format for converting a list of role/content messages into a flat token sequence -- model-specific and must match training format"
+    },
+    {
+      "id": "p10-T015",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        436,
+        436
+      ],
+      "term": "Special tokens",
+      "common": "\"Control tokens\"",
+      "definition": "Reserved token IDs that bypass BPE -- [BOS], [EOS], [PAD], chat markers -- matched exactly before merge"
+    },
+    {
+      "id": "p10-T016",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        437,
+        437
+      ],
+      "term": "Fertility",
+      "common": "\"Tokens per word\"",
+      "definition": "Ratio of output tokens to input words -- 1.3 for English in GPT-4, 2-3 for Korean, higher means wasted context"
+    },
+    {
+      "id": "p10-T017",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        438,
+        438
+      ],
+      "term": "tiktoken",
+      "common": "\"OpenAI tokenizer\"",
+      "definition": "Rust BPE implementation with Python bindings -- 10-100x faster than pure Python"
+    },
+    {
+      "id": "p10-T018",
+      "lesson": "p10-02",
+      "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+      "lines": [
+        439,
+        439
+      ],
+      "term": "Merge table",
+      "common": "\"The vocabulary\"",
+      "definition": "Ordered list of byte-pair merges learned during training -- this IS the tokenizer's learned knowledge"
+    },
+    {
+      "id": "p10-T019",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        435,
+        435
+      ],
+      "term": "Common Crawl",
+      "common": "\"The internet\"",
+      "definition": "A non-profit that crawls the web monthly -- ~250TB raw, the starting point for most LLM training data"
+    },
+    {
+      "id": "p10-T020",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        436,
+        436
+      ],
+      "term": "MinHash",
+      "common": "\"Some hashing trick\"",
+      "definition": "A technique to estimate Jaccard similarity between sets using fixed-size signatures -- enables near-duplicate detection at scale"
+    },
+    {
+      "id": "p10-T021",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        437,
+        437
+      ],
+      "term": "LSH",
+      "common": "\"Locality-Sensitive Hashing\"",
+      "definition": "A method to group similar items into the same bucket -- reduces pairwise comparisons from $O(n^2)$ to near-linear"
+    },
+    {
+      "id": "p10-T022",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        438,
+        438
+      ],
+      "term": "Sequence packing",
+      "common": "\"Concatenating documents\"",
+      "definition": "Fitting multiple documents into fixed-length sequences with proper attention masks -- eliminates padding waste"
+    },
+    {
+      "id": "p10-T023",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        439,
+        439
+      ],
+      "term": "Chinchilla scaling",
+      "common": "\"Train on more data\"",
+      "definition": "For a fixed compute budget, optimal performance requires scaling model size and training tokens roughly equally"
+    },
+    {
+      "id": "p10-T024",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        440,
+        440
+      ],
+      "term": "Fertility",
+      "common": "\"Tokens per word\"",
+      "definition": "Average number of tokens per word -- 1.3 for English in GPT-4, higher for non-Latin scripts"
+    },
+    {
+      "id": "p10-T025",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        441,
+        441
+      ],
+      "term": "Data mixing",
+      "common": "\"Choosing training data\"",
+      "definition": "The ratio of code vs text vs math vs multilingual data -- no formula, requires experimentation"
+    },
+    {
+      "id": "p10-T026",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        442,
+        442
+      ],
+      "term": "Perplexity filter",
+      "common": "\"Quality scoring\"",
+      "definition": "Use a small language model to score documents -- high perplexity means the text is unlike clean reference data"
+    },
+    {
+      "id": "p10-T027",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        443,
+        443
+      ],
+      "term": "Deduplication",
+      "common": "\"Removing copies\"",
+      "definition": "Eliminating exact and near-duplicate documents -- typically removes 30-40% of raw web data"
+    },
+    {
+      "id": "p10-T028",
+      "lesson": "p10-03",
+      "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+      "lines": [
+        444,
+        444
+      ],
+      "term": "Attention mask",
+      "common": "\"Which tokens to look at\"",
+      "definition": "A binary mask that prevents attention across document boundaries in packed sequences"
+    },
+    {
+      "id": "p10-T029",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        523,
+        523
+      ],
+      "term": "Autoregressive",
+      "common": "\"It generates one word at a time\"",
+      "definition": "Each output token is conditioned on all previous tokens -- the model predicts P(token_n \\| token_0, ..., token_{n-1})"
+    },
+    {
+      "id": "p10-T030",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        524,
+        524
+      ],
+      "term": "Causal mask",
+      "common": "\"It can't see the future\"",
+      "definition": "An upper-triangular matrix of -infinity values that prevents attention to future positions during training"
+    },
+    {
+      "id": "p10-T031",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        525,
+        525
+      ],
+      "term": "Multi-head attention",
+      "common": "\"Multiple attention patterns\"",
+      "definition": "Splitting Q, K, V into parallel heads (e.g., 12 heads of 64 dims each for GPT-2) so each head can learn different relationship types"
+    },
+    {
+      "id": "p10-T032",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        526,
+        526
+      ],
+      "term": "KV Cache",
+      "common": "\"Caching for speed\"",
+      "definition": "Storing computed Key and Value tensors from previous tokens to avoid redundant computation during autoregressive generation"
+    },
+    {
+      "id": "p10-T033",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        527,
+        527
+      ],
+      "term": "Prefill",
+      "common": "\"Processing the prompt\"",
+      "definition": "The first inference phase where all prompt tokens are processed in parallel -- compute-bound on GPU FLOPS"
+    },
+    {
+      "id": "p10-T034",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        528,
+        528
+      ],
+      "term": "Decode",
+      "common": "\"Generating tokens\"",
+      "definition": "The second inference phase where tokens are generated one at a time -- memory-bound on GPU bandwidth"
+    },
+    {
+      "id": "p10-T035",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        529,
+        529
+      ],
+      "term": "Weight tying",
+      "common": "\"Sharing embeddings\"",
+      "definition": "Using the same matrix for input token embeddings and the output projection head -- saves 38M params in GPT-2"
+    },
+    {
+      "id": "p10-T036",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        530,
+        530
+      ],
+      "term": "Residual connection",
+      "common": "\"Skip connection\"",
+      "definition": "Adding the input directly to the output of a sublayer (x + sublayer(x)) -- enables gradient flow in deep networks"
+    },
+    {
+      "id": "p10-T037",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        531,
+        531
+      ],
+      "term": "Layer normalization",
+      "common": "\"Normalizing activations\"",
+      "definition": "Normalizing across the feature dimension to mean 0 and variance 1, with learnable scale and bias parameters"
+    },
+    {
+      "id": "p10-T038",
+      "lesson": "p10-04",
+      "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+      "lines": [
+        532,
+        532
+      ],
+      "term": "Cross-entropy loss",
+      "common": "\"How wrong the predictions are\"",
+      "definition": "$-\\log(\\text{probability assigned to the correct next token})$, averaged over all positions -- the standard LLM training objective"
+    },
+    {
+      "id": "p10-T039",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        554,
+        554
+      ],
+      "term": "Data parallelism",
+      "common": "\"Copy the model to every GPU\"",
+      "definition": "Each GPU processes a different data shard; gradients are averaged via all-reduce after each step"
+    },
+    {
+      "id": "p10-T040",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        555,
+        555
+      ],
+      "term": "Tensor parallelism",
+      "common": "\"Split a layer across GPUs\"",
+      "definition": "Partition weight matrices so each GPU computes part of the matmul; requires fast NVLink interconnect"
+    },
+    {
+      "id": "p10-T041",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        556,
+        556
+      ],
+      "term": "Pipeline parallelism",
+      "common": "\"Split layers across GPUs\"",
+      "definition": "Each GPU runs a different group of layers; data flows through the pipeline with micro-batches to reduce bubbles"
+    },
+    {
+      "id": "p10-T042",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        557,
+        557
+      ],
+      "term": "FSDP",
+      "common": "\"Shard everything\"",
+      "definition": "Fully Sharded Data Parallel -- each GPU holds 1/N of weights, gradients, and optimizer states; all-gather before compute"
+    },
+    {
+      "id": "p10-T043",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        558,
+        558
+      ],
+      "term": "ZeRO",
+      "common": "\"DeepSpeed's version of FSDP\"",
+      "definition": "Zero Redundancy Optimizer with 3 stages: shard optimizer (Stage 1), + gradients (Stage 2), + parameters (Stage 3)"
+    },
+    {
+      "id": "p10-T044",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        559,
+        559
+      ],
+      "term": "All-reduce",
+      "common": "\"Average across GPUs\"",
+      "definition": "Collective operation where every GPU ends with the sum (or average) of all GPUs' inputs -- typically implemented as ring all-reduce"
+    },
+    {
+      "id": "p10-T045",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        560,
+        560
+      ],
+      "term": "All-gather",
+      "common": "\"Collect from all GPUs\"",
+      "definition": "Collective operation where every GPU ends with the concatenation of all GPUs' data -- used in FSDP to reconstruct full parameters"
+    },
+    {
+      "id": "p10-T046",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        561,
+        561
+      ],
+      "term": "Reduce-scatter",
+      "common": "\"Sum and distribute\"",
+      "definition": "Collective operation that reduces (sums) data and scatters different chunks to different GPUs -- used in FSDP for gradient sharding"
+    },
+    {
+      "id": "p10-T047",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        562,
+        562
+      ],
+      "term": "Mixed precision",
+      "common": "\"Train in half precision\"",
+      "definition": "Use FP16/BF16 for forward/backward and FP32 for optimizer states -- saves ~25% memory, not 50%, because the optimizer dominates"
+    },
+    {
+      "id": "p10-T048",
+      "lesson": "p10-05",
+      "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+      "lines": [
+        563,
+        563
+      ],
+      "term": "Pipeline bubble",
+      "common": "\"Idle time in the pipeline\"",
+      "definition": "Fraction of time GPUs sit idle waiting for data from the previous stage -- reduced by using more micro-batches"
+    },
+    {
+      "id": "p10-T049",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        589,
+        589
+      ],
+      "term": "SFT",
+      "common": "\"Fine-tuning on conversations\"",
+      "definition": "Supervised Fine-Tuning: continuing training on (instruction, response) pairs with loss computed only on response tokens"
+    },
+    {
+      "id": "p10-T050",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        590,
+        590
+      ],
+      "term": "Instruction tuning",
+      "common": "\"Teaching the model to follow instructions\"",
+      "definition": "Training on explicit instruction-response pairs so the base model learns the conversation pattern, not new knowledge"
+    },
+    {
+      "id": "p10-T051",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        591,
+        591
+      ],
+      "term": "Loss masking",
+      "common": "\"Ignoring the prompt\"",
+      "definition": "Setting loss to zero for instruction tokens so gradients only flow from response token predictions"
+    },
+    {
+      "id": "p10-T052",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        592,
+        592
+      ],
+      "term": "ChatML",
+      "common": "\"Chat Markup Language\"",
+      "definition": "A token format using `<\\|im_start\\|>` and `<\\|im_end\\|>` delimiters to mark speaker roles in conversation data"
+    },
+    {
+      "id": "p10-T053",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        593,
+        593
+      ],
+      "term": "Alpaca format",
+      "common": "\"Stanford's format\"",
+      "definition": "A JSON format with instruction/input/output fields, used for 52K GPT-3.5-generated examples that cost $600"
+    },
+    {
+      "id": "p10-T054",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        594,
+        594
+      ],
+      "term": "Catastrophic forgetting",
+      "common": "\"The model gets dumber\"",
+      "definition": "Fine-tuning destroys pre-trained capabilities because gradient updates overwrite general knowledge with task-specific patterns"
+    },
+    {
+      "id": "p10-T055",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        595,
+        595
+      ],
+      "term": "Weight tying",
+      "common": "\"Shared embeddings\"",
+      "definition": "Using the same matrix for input token embeddings and output prediction head, saving parameters and improving coherence"
+    },
+    {
+      "id": "p10-T056",
+      "lesson": "p10-06",
+      "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+      "lines": [
+        596,
+        596
+      ],
+      "term": "Chat template",
+      "common": "\"How you format the prompt\"",
+      "definition": "The specific token sequence (role markers, delimiters) that structures a conversation for the model"
+    },
+    {
+      "id": "p10-T057",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        619,
+        619
+      ],
+      "term": "RLHF",
+      "common": "\"Training with human feedback\"",
+      "definition": "Reinforcement Learning from Human Feedback: a three-stage pipeline (SFT, reward model, PPO) that optimizes language model outputs using human preference signals"
+    },
+    {
+      "id": "p10-T058",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        620,
+        620
+      ],
+      "term": "Reward model",
+      "common": "\"A model that scores responses\"",
+      "definition": "A transformer with a scalar output head, trained on pairwise human preferences using the Bradley-Terry loss"
+    },
+    {
+      "id": "p10-T059",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        621,
+        621
+      ],
+      "term": "Bradley-Terry",
+      "common": "\"The comparison model\"",
+      "definition": "A probabilistic model where $P(A > B) = \\mathop{\\mathrm{sigmoid}}(\\text{score}(A) - \\text{score}(B))$, converting pairwise preferences into a consistent scoring function"
+    },
+    {
+      "id": "p10-T060",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        622,
+        622
+      ],
+      "term": "PPO",
+      "common": "\"The RL algorithm\"",
+      "definition": "Proximal Policy Optimization: updates the policy to maximize reward while clipping the update magnitude to prevent instability"
+    },
+    {
+      "id": "p10-T061",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        623,
+        623
+      ],
+      "term": "KL divergence",
+      "common": "\"How different two distributions are\"",
+      "definition": "A measure of the difference between the policy model's token distribution and the reference model's -- used as a penalty to prevent reward hacking"
+    },
+    {
+      "id": "p10-T062",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        624,
+        624
+      ],
+      "term": "KL penalty",
+      "common": "\"The leash on the model\"",
+      "definition": "$\\beta \\cdot \\mathrm{KL}(\\text{policy} \\Vert \\text{reference})$ subtracted from the reward signal -- prevents the policy from diverging too far from the SFT checkpoint"
+    },
+    {
+      "id": "p10-T063",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        625,
+        625
+      ],
+      "term": "Reward hacking",
+      "common": "\"Gaming the reward\"",
+      "definition": "When the policy finds degenerate high-reward outputs by exploiting weaknesses in the reward model instead of genuinely improving"
+    },
+    {
+      "id": "p10-T064",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        626,
+        626
+      ],
+      "term": "Preference pair",
+      "common": "\"Which is better, A or B?\"",
+      "definition": "A training example consisting of (prompt, preferred_response, rejected_response) -- the fundamental unit of RLHF training data"
+    },
+    {
+      "id": "p10-T065",
+      "lesson": "p10-07",
+      "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+      "lines": [
+        627,
+        627
+      ],
+      "term": "Reference model",
+      "common": "\"The frozen SFT checkpoint\"",
+      "definition": "A copy of the SFT model whose weights never change -- used as the anchor for KL divergence computation"
+    },
+    {
+      "id": "p10-T066",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        643,
+        643
+      ],
+      "term": "DPO",
+      "common": "\"RLHF without RL\"",
+      "definition": "Direct Preference Optimization: a supervised learning algorithm that optimizes the language model directly on preference pairs, bypassing the reward model and PPO"
+    },
+    {
+      "id": "p10-T067",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        644,
+        644
+      ],
+      "term": "Implicit reward",
+      "common": "\"The reward is in the model\"",
+      "definition": "The reward function is determined by the log-probability ratio between the policy and reference models -- no separate reward model needed"
+    },
+    {
+      "id": "p10-T068",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        645,
+        645
+      ],
+      "term": "Beta (DPO)",
+      "common": "\"The temperature\"",
+      "definition": "Controls how far the policy can deviate from the reference model -- small beta allows large deviations, large beta keeps the model close"
+    },
+    {
+      "id": "p10-T069",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        646,
+        646
+      ],
+      "term": "Log-probability ratio",
+      "common": "\"How much the model changed\"",
+      "definition": "$\\log \\pi(y \\mid x) - \\log \\pi_{\\text{ref}}(y \\mid x)$ -- positive means the current model assigns higher probability than the reference"
+    },
+    {
+      "id": "p10-T070",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        647,
+        647
+      ],
+      "term": "Reference model",
+      "common": "\"The frozen checkpoint\"",
+      "definition": "A copy of the SFT model whose weights never change -- serves as the anchor for computing probability ratios"
+    },
+    {
+      "id": "p10-T071",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        648,
+        648
+      ],
+      "term": "KTO",
+      "common": "\"DPO without pairs\"",
+      "definition": "Kahneman-Tversky Optimization: works with unpaired \"good\" or \"bad\" labels instead of requiring preference pairs"
+    },
+    {
+      "id": "p10-T072",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        649,
+        649
+      ],
+      "term": "ORPO",
+      "common": "\"One-step alignment\"",
+      "definition": "Odds Ratio Preference Optimization: combines SFT and alignment into a single training loop by adding a preference term to the SFT loss"
+    },
+    {
+      "id": "p10-T073",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        650,
+        650
+      ],
+      "term": "SimPO",
+      "common": "\"No reference needed\"",
+      "definition": "Simple Preference Optimization: eliminates the reference model by using length-normalized average log-probability as the implicit reward"
+    },
+    {
+      "id": "p10-T074",
+      "lesson": "p10-08",
+      "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+      "lines": [
+        651,
+        651
+      ],
+      "term": "Alignment tax",
+      "common": "\"The cost of making models safe\"",
+      "definition": "The additional compute, data, and complexity required to go from a base model to an aligned model -- DPO reduces this significantly"
+    },
+    {
+      "id": "p10-T075",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        322,
+        322
+      ],
+      "term": "Constitutional AI",
+      "common": "\"The model aligns itself\"",
+      "definition": "A two-stage pipeline (self-critique + RLAIF) that replaces most human preference labels with model self-judgments against a written constitution"
+    },
+    {
+      "id": "p10-T076",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        323,
+        323
+      ],
+      "term": "RLAIF",
+      "common": "\"RLHF without humans\"",
+      "definition": "Reinforcement Learning from AI Feedback -- PPO or DPO on preferences generated by the model itself"
+    },
+    {
+      "id": "p10-T077",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        324,
+        324
+      ],
+      "term": "GRPO",
+      "common": "\"PPO without a value function\"",
+      "definition": "Group-Relative Policy Optimization -- sample G responses per prompt, use z-scored group rewards as advantages"
+    },
+    {
+      "id": "p10-T078",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        325,
+        325
+      ],
+      "term": "ORM",
+      "common": "\"Reward the answer\"",
+      "definition": "Outcome Reward Model -- a single scalar reward on the final answer only"
+    },
+    {
+      "id": "p10-T079",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        326,
+        326
+      ],
+      "term": "PRM",
+      "common": "\"Reward each step\"",
+      "definition": "Process Reward Model -- reward on every intermediate reasoning step, often trained from step-labeled data"
+    },
+    {
+      "id": "p10-T080",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        327,
+        327
+      ],
+      "term": "Rule-based reward",
+      "common": "\"Deterministic grader\"",
+      "definition": "A verifier (regex, sympy, test suite) that returns a binary or numeric score without a learned model"
+    },
+    {
+      "id": "p10-T081",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        328,
+        328
+      ],
+      "term": "Rejection sampling FT",
+      "common": "\"Keep the winners, retrain\"",
+      "definition": "Sample many responses, filter to the highest-reward ones, add to SFT data, retrain"
+    },
+    {
+      "id": "p10-T082",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        329,
+        329
+      ],
+      "term": "Mode collapse",
+      "common": "\"The model stopped being diverse\"",
+      "definition": "Post-training policy concentrates on a narrow region of the response space; measured as falling reward std across a group"
+    },
+    {
+      "id": "p10-T083",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        330,
+        330
+      ],
+      "term": "KL budget",
+      "common": "\"How far you can drift\"",
+      "definition": "The total KL divergence from the reference model that the optimizer is allowed to accumulate before training stops"
+    },
+    {
+      "id": "p10-T084",
+      "lesson": "p10-09",
+      "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+      "lines": [
+        331,
+        331
+      ],
+      "term": "R1 moment",
+      "common": "\"The model learned to backtrack\"",
+      "definition": "DeepSeek's reported behavior where a policy trained only on outcome rewards spontaneously developed self-checking and backtracking in its chain-of-thought"
+    },
+    {
+      "id": "p10-T085",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        503,
+        503
+      ],
+      "term": "MMLU",
+      "common": "\"The benchmark\"",
+      "definition": "Massive Multitask Language Understanding -- 15,908 multiple choice questions across 57 subjects, saturated above 88% by 2025"
+    },
+    {
+      "id": "p10-T086",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        504,
+        504
+      ],
+      "term": "HumanEval",
+      "common": "\"Code eval\"",
+      "definition": "164 Python function-completion problems from OpenAI, tests only isolated function generation"
+    },
+    {
+      "id": "p10-T087",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        505,
+        505
+      ],
+      "term": "SWE-bench",
+      "common": "\"Real coding eval\"",
+      "definition": "2,294 GitHub issues from 12 Python repos, measures end-to-end bug fixing including test generation"
+    },
+    {
+      "id": "p10-T088",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        506,
+        506
+      ],
+      "term": "Perplexity",
+      "common": "\"How confused the model is\"",
+      "definition": "$\\exp(-\\mathop{\\mathrm{avg}}(\\log P(\\text{token}_i \\text{ given context})))$ -- lower means the model assigns higher probability to the actual tokens"
+    },
+    {
+      "id": "p10-T089",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        507,
+        507
+      ],
+      "term": "ELO rating",
+      "common": "\"Chess ranking for models\"",
+      "definition": "A relative skill rating computed from pairwise win/loss records, used by Chatbot Arena to rank 100+ models"
+    },
+    {
+      "id": "p10-T090",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        508,
+        508
+      ],
+      "term": "LLM-as-judge",
+      "common": "\"Using AI to grade AI\"",
+      "definition": "A strong model scores a weaker model's outputs against a rubric, ~80% agreement with human judges at ~$0.01/judgment"
+    },
+    {
+      "id": "p10-T091",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        509,
+        509
+      ],
+      "term": "Data contamination",
+      "common": "\"The model saw the test\"",
+      "definition": "Training data includes benchmark questions, inflating scores without improving real capability"
+    },
+    {
+      "id": "p10-T092",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        510,
+        510
+      ],
+      "term": "Eval suite",
+      "common": "\"A bunch of tests\"",
+      "definition": "A versioned collection of (input, expected_output, scorer) triples that measure a specific capability"
+    },
+    {
+      "id": "p10-T093",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        511,
+        511
+      ],
+      "term": "Pass rate",
+      "common": "\"What percentage it gets right\"",
+      "definition": "Fraction of eval cases scoring above a threshold -- more actionable than mean score because it measures reliability"
+    },
+    {
+      "id": "p10-T094",
+      "lesson": "p10-10",
+      "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+      "lines": [
+        512,
+        512
+      ],
+      "term": "Chatbot Arena",
+      "common": "\"Model ranking website\"",
+      "definition": "LMSYS platform with 2M+ human preference votes, producing the most trusted LLM leaderboard via ELO ratings"
+    },
+    {
+      "id": "p10-T095",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        864,
+        864
+      ],
+      "term": "FP16",
+      "common": "\"Half precision\"",
+      "definition": "16-bit float with 5 exponent bits and 10 mantissa bits, max value 65,504, standard inference format"
+    },
+    {
+      "id": "p10-T096",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        865,
+        865
+      ],
+      "term": "BF16",
+      "common": "\"Brain float\"",
+      "definition": "16-bit float with 8 exponent bits (same range as FP32) and 7 mantissa bits, designed by Google for training"
+    },
+    {
+      "id": "p10-T097",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        866,
+        866
+      ],
+      "term": "FP8",
+      "common": "\"Eight-bit float\"",
+      "definition": "Two variants: E4M3 (inference, more precision) and E5M2 (training, more range), native on H100"
+    },
+    {
+      "id": "p10-T098",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        867,
+        867
+      ],
+      "term": "INT8",
+      "common": "\"Eight-bit integer\"",
+      "definition": "256 uniformly spaced values from -128 to 127, needs a scale factor to map from floats"
+    },
+    {
+      "id": "p10-T099",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        868,
+        868
+      ],
+      "term": "INT4",
+      "common": "\"Four-bit integer\"",
+      "definition": "16 levels total, requires sophisticated methods (GPTQ, AWQ) to maintain quality"
+    },
+    {
+      "id": "p10-T100",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        869,
+        869
+      ],
+      "term": "Per-channel quantization",
+      "common": "\"One scale per row\"",
+      "definition": "Uses a separate scale factor for each output channel instead of one for the whole tensor, dramatically reduces error"
+    },
+    {
+      "id": "p10-T101",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        870,
+        870
+      ],
+      "term": "GPTQ",
+      "common": "\"The Hessian method\"",
+      "definition": "Post-training quantization using second-order information to minimize output error, one layer at a time"
+    },
+    {
+      "id": "p10-T102",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        871,
+        871
+      ],
+      "term": "AWQ",
+      "common": "\"Activation-aware\"",
+      "definition": "Scales salient weights (those multiplied by large activations) before quantization to protect them"
+    },
+    {
+      "id": "p10-T103",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        872,
+        872
+      ],
+      "term": "GGUF",
+      "common": "\"The llama.cpp format\"",
+      "definition": "Self-contained model file with mixed-precision layers, optimized for CPU and Apple Silicon inference"
+    },
+    {
+      "id": "p10-T104",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        873,
+        873
+      ],
+      "term": "PTQ",
+      "common": "\"Quantize after training\"",
+      "definition": "Convert a trained model's weights to lower precision without retraining, fast but limited at extreme compression"
+    },
+    {
+      "id": "p10-T105",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        874,
+        874
+      ],
+      "term": "QAT",
+      "common": "\"Quantize during training\"",
+      "definition": "Insert fake quantization into the forward pass so the model learns to tolerate rounding, better at INT4/INT2"
+    },
+    {
+      "id": "p10-T106",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        875,
+        875
+      ],
+      "term": "Calibration data",
+      "common": "\"The 128 examples\"",
+      "definition": "A small dataset run through the model to compute activation statistics for setting scale factors"
+    },
+    {
+      "id": "p10-T107",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        876,
+        876
+      ],
+      "term": "Scale factor",
+      "common": "\"The multiplier\"",
+      "definition": "Converts between floating-point range and integer range: `float_val = int_val * scale`"
+    },
+    {
+      "id": "p10-T108",
+      "lesson": "p10-11",
+      "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+      "lines": [
+        877,
+        877
+      ],
+      "term": "Perplexity delta",
+      "common": "\"How much worse\"",
+      "definition": "Difference in perplexity between original and quantized model, < 0.5 is excellent, > 2.0 is a problem"
+    },
+    {
+      "id": "p10-T109",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        766,
+        766
+      ],
+      "term": "Prefill",
+      "common": "\"Processing the prompt\"",
+      "definition": "Computing attention over all input tokens in parallel -- compute-bound because the full matrix multiplication keeps GPU cores busy"
+    },
+    {
+      "id": "p10-T110",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        767,
+        767
+      ],
+      "term": "Decode",
+      "common": "\"Generating tokens\"",
+      "definition": "Producing one token per forward pass, reading the full model weights each time -- memory-bound because compute finishes before the next weights arrive"
+    },
+    {
+      "id": "p10-T111",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        768,
+        768
+      ],
+      "term": "KV cache",
+      "common": "\"Caching attention states\"",
+      "definition": "Storing the key and value projections for all previous tokens so they are not recomputed at each decode step -- trades memory for compute"
+    },
+    {
+      "id": "p10-T112",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        769,
+        769
+      ],
+      "term": "Continuous batching",
+      "common": "\"Dynamic batching\"",
+      "definition": "Inserting new requests into the running batch as soon as any request finishes, evaluated at every decode iteration rather than waiting for the whole batch"
+    },
+    {
+      "id": "p10-T113",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        770,
+        770
+      ],
+      "term": "PagedAttention",
+      "common": "\"Virtual memory for KV cache\"",
+      "definition": "Allocating KV cache in fixed-size pages instead of contiguous blocks, eliminating memory fragmentation and enabling copy-on-write for shared prefixes"
+    },
+    {
+      "id": "p10-T114",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        771,
+        771
+      ],
+      "term": "Speculative decoding",
+      "common": "\"Draft and verify\"",
+      "definition": "Using a fast draft model to propose multiple tokens, then verifying them all in one target model forward pass -- mathematically exact, 2-3x speedup"
+    },
+    {
+      "id": "p10-T115",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        772,
+        772
+      ],
+      "term": "EAGLE",
+      "common": "\"Self-speculative decoding\"",
+      "definition": "A speculative decoding variant that trains a lightweight head on the target model's own hidden states, achieving higher acceptance rates than a separate draft model"
+    },
+    {
+      "id": "p10-T116",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        773,
+        773
+      ],
+      "term": "Prefix caching",
+      "common": "\"Reusing system prompt KV\"",
+      "definition": "Storing computed KV cache entries for common prefixes (system prompts, few-shot examples) and reusing them across requests to skip redundant prefill"
+    },
+    {
+      "id": "p10-T117",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        774,
+        774
+      ],
+      "term": "Ops:byte ratio",
+      "common": "\"Arithmetic intensity\"",
+      "definition": "The ratio of compute operations to memory bytes read -- determines whether a workload is compute-bound (high ratio) or memory-bound (low ratio)"
+    },
+    {
+      "id": "p10-T118",
+      "lesson": "p10-12",
+      "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+      "lines": [
+        775,
+        775
+      ],
+      "term": "Time to first token",
+      "common": "\"TTFT\"",
+      "definition": "Latency from receiving a request to producing the first output token -- dominated by prefill time for long prompts"
+    },
+    {
+      "id": "p10-T119",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        255,
+        255
+      ],
+      "term": "Manifest",
+      "common": "\"The recipe file\"",
+      "definition": "YAML or JSON describing pipeline version, seed, per-stage config, and gate thresholds — sufficient to replay a run"
+    },
+    {
+      "id": "p10-T120",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        256,
+        256
+      ],
+      "term": "Content-addressed",
+      "common": "\"By hash not name\"",
+      "definition": "Artifacts stored by SHA-256 of their contents, so you can never confuse version A with version B"
+    },
+    {
+      "id": "p10-T121",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        257,
+        257
+      ],
+      "term": "Eval gate",
+      "common": "\"The ship criteria\"",
+      "definition": "Numeric thresholds on benchmark metrics and safety scores that must pass before an artifact is marked shippable"
+    },
+    {
+      "id": "p10-T122",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        258,
+        258
+      ],
+      "term": "KL budget",
+      "common": "\"How far alignment drifted\"",
+      "definition": "A cap on cumulative $\\mathrm{KL}(\\text{policy} \\Vert \\text{reference})$ across alignment stages, enforced as a gate"
+    },
+    {
+      "id": "p10-T123",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        259,
+        259
+      ],
+      "term": "MFU",
+      "common": "\"How much of the GPU you used\"",
+      "definition": "Model FLOPs Utilization — achieved FLOPs divided by theoretical peak. 40% is typical at 70B scale, 55% at 7B"
+    },
+    {
+      "id": "p10-T124",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        260,
+        260
+      ],
+      "term": "Rollback plan",
+      "common": "\"What we do when it breaks\"",
+      "definition": "Pre-written set of actions per stage on failure: re-run, fall back, retrain with revised inputs"
+    },
+    {
+      "id": "p10-T125",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        261,
+        261
+      ],
+      "term": "Orchestrator",
+      "common": "\"The conductor\"",
+      "definition": "The process that reads the manifest, dispatches stages, verifies hashes, halts on any contract violation"
+    },
+    {
+      "id": "p10-T126",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        262,
+        262
+      ],
+      "term": "Artifact store",
+      "common": "\"Versioned S3 for weights\"",
+      "definition": "Immutable content-addressed object store — single source of truth for checkpoints, datasets, eval reports"
+    },
+    {
+      "id": "p10-T127",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        263,
+        263
+      ],
+      "term": "Reproducible",
+      "common": "\"Same metrics on replay\"",
+      "definition": "Different bit-level weights but equivalent downstream metrics — the realistic target for distributed LLM training"
+    },
+    {
+      "id": "p10-T128",
+      "lesson": "p10-13",
+      "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+      "lines": [
+        264,
+        264
+      ],
+      "term": "Cost gate",
+      "common": "\"You cannot exceed X\"",
+      "definition": "Pre-run cost estimate plus in-run tracker — the pipeline refuses to start if the estimate exceeds budget"
+    },
+    {
+      "id": "p10-T129",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        291,
+        291
+      ],
+      "term": "RMSNorm",
+      "common": "\"LayerNorm without the mean\"",
+      "definition": "Normalize by root mean square only, with a learned scale — cheaper and comparable to LayerNorm"
+    },
+    {
+      "id": "p10-T130",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        292,
+        292
+      ],
+      "term": "RoPE",
+      "common": "\"Rotary positions\"",
+      "definition": "Rotate each Q and K vector in 2D pairs by an angle that depends on position — extrapolates beyond training length with scaling tricks"
+    },
+    {
+      "id": "p10-T131",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        293,
+        293
+      ],
+      "term": "SwiGLU",
+      "common": "\"The new MLP activation\"",
+      "definition": "Gated linear unit with Swish: `(xW1) * sigmoid(xW1) * xV` — standard in every 2024+ open model"
+    },
+    {
+      "id": "p10-T132",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        294,
+        294
+      ],
+      "term": "GQA",
+      "common": "\"Middle ground attention\"",
+      "definition": "Grouped-Query Attention: G groups of Q heads share one K and one V head — shrinks KV cache without MQA's accuracy hit"
+    },
+    {
+      "id": "p10-T133",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        295,
+        295
+      ],
+      "term": "MLA",
+      "common": "\"DeepSeek's attention\"",
+      "definition": "Multi-Head Latent Attention: compress K/V into a shared low-rank latent, decompress per head — smallest KV cache for large models"
+    },
+    {
+      "id": "p10-T134",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        296,
+        296
+      ],
+      "term": "MoE",
+      "common": "\"Sparse experts\"",
+      "definition": "Mixture of Experts: N MLPs per block, router picks top-k per token — huge total params, small active params"
+    },
+    {
+      "id": "p10-T135",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        297,
+        297
+      ],
+      "term": "Top-k routing",
+      "common": "\"Pick k experts per token\"",
+      "definition": "The router computes a score per expert and activates the k highest — typical k is 2 (Mixtral) to 8 (DeepSeek)"
+    },
+    {
+      "id": "p10-T136",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        298,
+        298
+      ],
+      "term": "YaRN",
+      "common": "\"Stretch RoPE\"",
+      "definition": "Yet another RoPE extension — interpolates rotary angles to extend context from 8k to 128k+ at inference time"
+    },
+    {
+      "id": "p10-T137",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        299,
+        299
+      ],
+      "term": "Sliding-window attention",
+      "common": "\"Don't attend to everything\"",
+      "definition": "Each token attends only to the last $W$ tokens — caps attention cost at $O(W)$ per token, used in Gemma 2 and early Mistral"
+    },
+    {
+      "id": "p10-T138",
+      "lesson": "p10-14",
+      "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+      "lines": [
+        300,
+        300
+      ],
+      "term": "Active params",
+      "common": "\"What runs per token\"",
+      "definition": "For MoE models, the parameter count that sees a forward pass per token (much smaller than total params) — governs per-token FLOPs"
+    },
+    {
+      "id": "p10-T139",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        169,
+        169
+      ],
+      "term": "Leviathan rule",
+      "common": "\"min(1, q over p)\"",
+      "definition": "Bernoulli accept/reject with probability `min(1, q(d)/p(d))`, preserves the verifier distribution exactly when you sample from the residual on rejection"
+    },
+    {
+      "id": "p10-T140",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        170,
+        170
+      ],
+      "term": "Residual distribution",
+      "common": "\"(q minus p) plus, normalized\"",
+      "definition": "`(q - p)_+` clamped at zero and renormalized — the correct distribution to sample from on rejection"
+    },
+    {
+      "id": "p10-T141",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        171,
+        171
+      ],
+      "term": "Acceptance rate α",
+      "common": "\"how often the draft is right\"",
+      "definition": "Expected per-token Bernoulli-success probability under the rejection rule; governs all speedup math"
+    },
+    {
+      "id": "p10-T142",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        172,
+        172
+      ],
+      "term": "EAGLE-1",
+      "common": "\"hidden-state draft\"",
+      "definition": "Tiny transformer draft conditioned on the verifier's last-layer hidden state (Li et al., 2024)"
+    },
+    {
+      "id": "p10-T143",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        173,
+        173
+      ],
+      "term": "EAGLE-2",
+      "common": "\"dynamic draft tree\"",
+      "definition": "EAGLE-1 plus a tree of candidate continuations scored with tree attention in one verifier pass"
+    },
+    {
+      "id": "p10-T144",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        174,
+        174
+      ],
+      "term": "EAGLE-3",
+      "common": "\"training-time test\"",
+      "definition": "Drops the feature-prediction loss, trains on direct token prediction with the draft fed its own outputs during training"
+    },
+    {
+      "id": "p10-T145",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        175,
+        175
+      ],
+      "term": "Training-time test (TTT)",
+      "common": "\"exposure bias fix\"",
+      "definition": "Run the draft autoregressively during training so train and test input distributions match — the direct analog of scheduled sampling"
+    },
+    {
+      "id": "p10-T146",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        176,
+        176
+      ],
+      "term": "KV rollback",
+      "common": "\"undo rejected drafts\"",
+      "definition": "Bookkeeping that resets the verifier's KV cache to the accepted-prefix length after a rejection"
+    },
+    {
+      "id": "p10-T147",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        177,
+        177
+      ],
+      "term": "Bonus token",
+      "common": "\"the free one\"",
+      "definition": "When all `N` drafts accept, sample one extra from `q_{N+1}` at no additional verifier cost"
+    },
+    {
+      "id": "p10-T148",
+      "lesson": "p10-15",
+      "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+      "lines": [
+        178,
+        178
+      ],
+      "term": "Tree attention",
+      "common": "\"verify many candidates at once\"",
+      "definition": "Attention with a non-causal mask that respects the topology of a draft tree; computes `q_i` for every node in the tree in one forward pass"
+    },
+    {
+      "id": "p10-T149",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        187,
+        187
+      ],
+      "term": "Differential attention",
+      "common": "\"Two softmaxes minus each other\"",
+      "definition": "Split Q, K into two halves, compute two softmax maps, subtract the second (scaled by $\\lambda$) from the first, then multiply by V"
+    },
+    {
+      "id": "p10-T150",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        188,
+        188
+      ],
+      "term": "Noise floor",
+      "common": "\"The non-zero tail of softmax\"",
+      "definition": "The $O(1/N)$ weight softmax puts on every unrelated token, which sums to $O(1)$ across long contexts"
+    },
+    {
+      "id": "p10-T151",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        189,
+        189
+      ],
+      "term": "lambda",
+      "common": "\"The subtraction scale\"",
+      "definition": "Per-head learnable scalar parameterized as `exp(lq1.lk1) - exp(lq2.lk2) + lambda_init`; can be negative"
+    },
+    {
+      "id": "p10-T152",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        190,
+        190
+      ],
+      "term": "DIFF V1",
+      "common": "\"The ICLR 2025 version\"",
+      "definition": "Original Differential Transformer; halves head dim to preserve parameter count, needs custom kernel, slower decode"
+    },
+    {
+      "id": "p10-T153",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        191,
+        191
+      ],
+      "term": "DIFF V2",
+      "common": "\"The January 2026 fix\"",
+      "definition": "Doubles Q heads keeping KV heads; matches baseline decode speed and works with FlashAttention"
+    },
+    {
+      "id": "p10-T154",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        192,
+        192
+      ],
+      "term": "Per-head RMSNorm",
+      "common": "\"The V1 stabilizer\"",
+      "definition": "Extra norm V1 applied after the difference; V2 removed it to prevent late-training instability"
+    },
+    {
+      "id": "p10-T155",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        193,
+        193
+      ],
+      "term": "Signal-to-noise ratio",
+      "common": "\"How much attention is wasted\"",
+      "definition": "Ratio of weight on the true signal position to average weight on unrelated positions"
+    },
+    {
+      "id": "p10-T156",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        194,
+        194
+      ],
+      "term": "Lost in the middle",
+      "common": "\"Long-context failure mode\"",
+      "definition": "Empirical phenomenon where retrieval accuracy dips for documents in the middle of a long context — DIFF attention reduces this"
+    },
+    {
+      "id": "p10-T157",
+      "lesson": "p10-16",
+      "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+      "lines": [
+        195,
+        195
+      ],
+      "term": "Arithmetic intensity",
+      "common": "\"FLOPs per byte loaded\"",
+      "definition": "Ratio V2 increased at decode by doubling queries per KV load; important for memory-bound decode"
+    },
+    {
+      "id": "p10-T158",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        174,
+        174
+      ],
+      "term": "Compressed branch",
+      "common": "\"Coarse view\"",
+      "definition": "Attention over block-averaged keys that provides global context in $O(N/l)$ keys per query"
+    },
+    {
+      "id": "p10-T159",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        175,
+        175
+      ],
+      "term": "Selected branch",
+      "common": "\"Top-k blocks\"",
+      "definition": "Fine-grained attention over the `k` blocks with highest compressed-branch scores"
+    },
+    {
+      "id": "p10-T160",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        176,
+        176
+      ],
+      "term": "Sliding window",
+      "common": "\"Local context\"",
+      "definition": "Attention over the last `W` tokens for short-range patterns"
+    },
+    {
+      "id": "p10-T161",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        177,
+        177
+      ],
+      "term": "Native trainability",
+      "common": "\"Pre-train with the sparsity on\"",
+      "definition": "The sparsity pattern is learned during pre-training, not bolted on at inference"
+    },
+    {
+      "id": "p10-T162",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        178,
+        178
+      ],
+      "term": "Compression block size l",
+      "common": "\"Group size for coarse view\"",
+      "definition": "How many tokens get merged into one summary; 32-64 typical"
+    },
+    {
+      "id": "p10-T163",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        179,
+        179
+      ],
+      "term": "Top-k",
+      "common": "\"Blocks to keep\"",
+      "definition": "Number of compressed blocks whose uncompressed tokens get read; 16 typical"
+    },
+    {
+      "id": "p10-T164",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        180,
+        180
+      ],
+      "term": "Sliding window W",
+      "common": "\"Local attention radius\"",
+      "definition": "Typically 512; shorter hurts local coherence, longer wastes compute"
+    },
+    {
+      "id": "p10-T165",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        181,
+        181
+      ],
+      "term": "Branch gate",
+      "common": "\"How to mix the three\"",
+      "definition": "Per-position MLP output that weights the three branches' contributions"
+    },
+    {
+      "id": "p10-T166",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        182,
+        182
+      ],
+      "term": "Hardware alignment",
+      "common": "\"Kernel-friendly sparsity\"",
+      "definition": "Sparse pattern chosen so that the actual GPU kernel achieves the theoretical speedup"
+    },
+    {
+      "id": "p10-T167",
+      "lesson": "p10-17",
+      "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+      "lines": [
+        183,
+        183
+      ],
+      "term": "DSA",
+      "common": "\"NSA's successor\"",
+      "definition": "Deepseek Sparse Attention, the architecture that followed NSA in DeepSeek's lineage"
+    },
+    {
+      "id": "p10-T168",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        189,
+        189
+      ],
+      "term": "MTP module",
+      "common": "\"Extra loss block\"",
+      "definition": "A small transformer block plus projection that predicts a token `k` positions ahead of the main model"
+    },
+    {
+      "id": "p10-T169",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        190,
+        190
+      ],
+      "term": "Prediction depth",
+      "common": "\"Which offset\"",
+      "definition": "The integer `k` such that module `k` predicts `t_{i+k+1}` from prefix through position `i` (the main model is depth 0 and predicts `t_{i+1}`)"
+    },
+    {
+      "id": "p10-T170",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        191,
+        191
+      ],
+      "term": "Parallel MTP",
+      "common": "\"Gloeckle-style\"",
+      "definition": "D independent heads on the same backbone hidden state, no conditional chain"
+    },
+    {
+      "id": "p10-T171",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        192,
+        192
+      ],
+      "term": "Sequential MTP",
+      "common": "\"DeepSeek-V3 style\"",
+      "definition": "Each module conditions on the previous depth's hidden state plus the next token's embedding; preserves causal chain"
+    },
+    {
+      "id": "p10-T172",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        193,
+        193
+      ],
+      "term": "Shared output head",
+      "common": "\"Reuse the main head\"",
+      "definition": "The MTP modules call the main model's LM head, not a separate output projection"
+    },
+    {
+      "id": "p10-T173",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        194,
+        194
+      ],
+      "term": "Shared embedding",
+      "common": "\"Reuse the main table\"",
+      "definition": "Same vocabulary embedding table is used everywhere; no duplicate parameters"
+    },
+    {
+      "id": "p10-T174",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        195,
+        195
+      ],
+      "term": "Projection matrix $M_k$",
+      "common": "\"Combine hidden + next-token\"",
+      "definition": "An `h x 2h` linear layer that folds the previous hidden state and the target-token embedding into the next depth's input"
+    },
+    {
+      "id": "p10-T175",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        196,
+        196
+      ],
+      "term": "Joint loss $L_{\\text{MTP}}$",
+      "common": "\"Averaged extra losses\"",
+      "definition": "Arithmetic mean of per-depth cross-entropy losses, scaled by `lambda`"
+    },
+    {
+      "id": "p10-T176",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        197,
+        197
+      ],
+      "term": "Acceptance rate at depth 1",
+      "common": "\"How often MTP draft is right\"",
+      "definition": "The rate at which the D=1 MTP module's top-1 prediction equals the main model's top-1 prediction; 80%+ on DeepSeek-V3"
+    },
+    {
+      "id": "p10-T177",
+      "lesson": "p10-18",
+      "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+      "lines": [
+        198,
+        198
+      ],
+      "term": "Lambda weighting",
+      "common": "\"Extra-loss importance\"",
+      "definition": "Per-depth scaling factor; 0.3 at start of training, 0.1 later on DeepSeek-V3"
+    },
+    {
+      "id": "p10-T178",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        148,
+        148
+      ],
+      "term": "Pipeline bubble",
+      "common": "\"Idle time per rank\"",
+      "definition": "GPU cycles wasted because a pipeline stage is waiting for its input or gradient"
+    },
+    {
+      "id": "p10-T179",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        149,
+        149
+      ],
+      "term": "1F1B",
+      "common": "\"Default pipeline schedule\"",
+      "definition": "One forward / one backward interleaved scheduling; the baseline DualPipe beats"
+    },
+    {
+      "id": "p10-T180",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        150,
+        150
+      ],
+      "term": "Zero Bubble",
+      "common": "\"Sea AI Lab 2023\"",
+      "definition": "Splits backward into B (input gradient) and W (weight gradient); almost fully tightens the pipeline"
+    },
+    {
+      "id": "p10-T181",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        151,
+        151
+      ],
+      "term": "DualPipe",
+      "common": "\"DeepSeek-V3 schedule\"",
+      "definition": "Bidirectional pipeline + compute-comm overlap; bubbles do not grow with micro-batch count"
+    },
+    {
+      "id": "p10-T182",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        152,
+        152
+      ],
+      "term": "DualPipeV",
+      "common": "\"Cut-in-half\"",
+      "definition": "V-shape refinement that drops the 2x parameter replication at the cost of slightly larger bubbles"
+    },
+    {
+      "id": "p10-T183",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        153,
+        153
+      ],
+      "term": "Chunk",
+      "common": "\"Unit of pipeline work\"",
+      "definition": "A forward or backward pass of one micro-batch through one pipeline stage"
+    },
+    {
+      "id": "p10-T184",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        154,
+        154
+      ],
+      "term": "All-to-all dispatch",
+      "common": "\"Send tokens to experts\"",
+      "definition": "Cross-node comm that routes tokens to their assigned MoE experts"
+    },
+    {
+      "id": "p10-T185",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        155,
+        155
+      ],
+      "term": "All-to-all combine",
+      "common": "\"Bring expert outputs back\"",
+      "definition": "Cross-node comm that gathers expert outputs after the MLP"
+    },
+    {
+      "id": "p10-T186",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        156,
+        156
+      ],
+      "term": "Expert Parallelism (EP)",
+      "common": "\"Experts across GPUs\"",
+      "definition": "Shards MoE experts across ranks so different GPUs hold different experts"
+    },
+    {
+      "id": "p10-T187",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        157,
+        157
+      ],
+      "term": "Pipeline Parallelism (PP)",
+      "common": "\"Layers across GPUs\"",
+      "definition": "Shards model layers across ranks; the dimension DualPipe schedules"
+    },
+    {
+      "id": "p10-T188",
+      "lesson": "p10-19",
+      "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+      "lines": [
+        158,
+        158
+      ],
+      "term": "Bubble fraction",
+      "common": "\"Wasted GPU time\"",
+      "definition": "(bubble_time / total_time); the fraction DualPipe drives toward zero"
+    },
+    {
+      "id": "p10-T189",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        177,
+        177
+      ],
+      "term": "MLA",
+      "common": "\"Multi-Head Latent Attention\"",
+      "definition": "Compress K and V into a shared low-rank latent (kv_lora_rank, typically 512), decompress per head on-the-fly; KV cache stores only the latent"
+    },
+    {
+      "id": "p10-T190",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        178,
+        178
+      ],
+      "term": "kv_lora_rank",
+      "common": "\"MLA compression dim\"",
+      "definition": "The size of the shared latent for K and V; DeepSeek-V3 uses 512"
+    },
+    {
+      "id": "p10-T191",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        179,
+        179
+      ],
+      "term": "First k dense layers",
+      "common": "\"Early layers stay dense\"",
+      "definition": "The first few MoE-model layers skip the MoE router and run a dense MLP for stability"
+    },
+    {
+      "id": "p10-T192",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        180,
+        180
+      ],
+      "term": "num_experts_per_tok",
+      "common": "\"Top-k routing\"",
+      "definition": "How many routed experts fire per token; DeepSeek-V3 uses 8"
+    },
+    {
+      "id": "p10-T193",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        181,
+        181
+      ],
+      "term": "Shared experts",
+      "common": "\"Always-on experts\"",
+      "definition": "Experts that process every token regardless of routing; DeepSeek-V3 uses 1"
+    },
+    {
+      "id": "p10-T194",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        182,
+        182
+      ],
+      "term": "Auxiliary-loss-free routing",
+      "common": "\"Bias-adjusted load balance\"",
+      "definition": "Per-expert bias terms adjusted during training to keep expert load balanced without adding a loss term"
+    },
+    {
+      "id": "p10-T195",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        183,
+        183
+      ],
+      "term": "MTP module",
+      "common": "\"Extra prediction head\"",
+      "definition": "Transformer block predicting $t+2$ from $h^{(1)}$ and $E(t+1)$; denser training, free speculative-decoding draft"
+    },
+    {
+      "id": "p10-T196",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        184,
+        184
+      ],
+      "term": "DualPipe",
+      "common": "\"Bidirectional pipeline\"",
+      "definition": "Training schedule that overlaps forward/backward compute with cross-node all-to-all"
+    },
+    {
+      "id": "p10-T197",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        185,
+        185
+      ],
+      "term": "Active parameter ratio",
+      "common": "\"Sparsity\"",
+      "definition": "active_params / total_params; DeepSeek-V3 hits 5.5%"
+    },
+    {
+      "id": "p10-T198",
+      "lesson": "p10-20",
+      "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+      "lines": [
+        186,
+        186
+      ],
+      "term": "FP8 training",
+      "common": "\"8-bit training\"",
+      "definition": "Training storage and many compute ops in FP8; roughly halves memory vs BF16 at a small quality cost"
+    },
+    {
+      "id": "p10-T199",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        173,
+        173
+      ],
+      "term": "State space model (SSM)",
+      "common": "\"Recurrence with a fixed state\"",
+      "definition": "A layer with a learned recurrence `h_t = A h_{t-1} + B x_t`; constant memory per token"
+    },
+    {
+      "id": "p10-T200",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        174,
+        174
+      ],
+      "term": "Selective SSM",
+      "common": "\"Mamba's trick\"",
+      "definition": "Data-dependent A, B, C parameters that give the model gating-like selectivity at linear time"
+    },
+    {
+      "id": "p10-T201",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        175,
+        175
+      ],
+      "term": "Attention-to-Mamba ratio",
+      "common": "\"How many attention layers\"",
+      "definition": "In Jamba, `l = 8` means 1 attention layer per 7 Mamba layers"
+    },
+    {
+      "id": "p10-T202",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        176,
+        176
+      ],
+      "term": "Jamba block",
+      "common": "\"The 8-layer group\"",
+      "definition": "One attention + seven Mamba + MoE on alternate positions"
+    },
+    {
+      "id": "p10-T203",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        177,
+        177
+      ],
+      "term": "SSM state",
+      "common": "\"The hidden buffer\"",
+      "definition": "Fixed-size per-layer state that replaces the KV cache for Mamba layers"
+    },
+    {
+      "id": "p10-T204",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        178,
+        178
+      ],
+      "term": "256k context",
+      "common": "\"Jamba's flagship number\"",
+      "definition": "The sequence length Jamba-1 fits on a single 80GB GPU; pure Transformer cannot at that size"
+    },
+    {
+      "id": "p10-T205",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        179,
+        179
+      ],
+      "term": "Mamba-3",
+      "common": "\"2026 pure SSM\"",
+      "definition": "Current-best pure-SSM architecture with complex state + MIMO; the baseline hybrids rebuild around"
+    },
+    {
+      "id": "p10-T206",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        180,
+        180
+      ],
+      "term": "MIMO",
+      "common": "\"Multi-input multi-output\"",
+      "definition": "Mamba-3 innovation using matrix-valued projections instead of scalar per-feature"
+    },
+    {
+      "id": "p10-T207",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        181,
+        181
+      ],
+      "term": "Exponential-trapezoidal discretization",
+      "common": "\"Mamba-3's recurrence\"",
+      "definition": "More expressive recurrence that subsumes Mamba-2's Euler-method discretization"
+    },
+    {
+      "id": "p10-T208",
+      "lesson": "p10-21",
+      "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+      "lines": [
+        182,
+        182
+      ],
+      "term": "Hybrid architecture",
+      "common": "\"Mix attention and SSM\"",
+      "definition": "Any model that interleaves Transformer and SSM layers; Jamba is the production archetype"
+    },
+    {
+      "id": "p10-T209",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        181,
+        181
+      ],
+      "term": "Hogwild!",
+      "common": "\"Parallel workers, shared cache\"",
+      "definition": "N instances of the same LLM running concurrently with one shared KV cache; emergent coordination via self-prompting"
+    },
+    {
+      "id": "p10-T210",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        182,
+        182
+      ],
+      "term": "Shared KV cache",
+      "common": "\"The coordination medium\"",
+      "definition": "A single growing KV buffer that all workers read and write; enables instant token visibility across workers"
+    },
+    {
+      "id": "p10-T211",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        183,
+        183
+      ],
+      "term": "Emergent coordination",
+      "common": "\"No training needed\"",
+      "definition": "Reasoning-capable LLMs can read the shared cache and divide work without any fine-tuning or explicit protocol"
+    },
+    {
+      "id": "p10-T212",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        184,
+        184
+      ],
+      "term": "Coordination overhead (c)",
+      "common": "\"Tokens spent orienting\"",
+      "definition": "The per-worker cost of reading the extended cache and deciding what to do; must stay small vs total decode time"
+    },
+    {
+      "id": "p10-T213",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        185,
+        185
+      ],
+      "term": "Parallelizable fraction (p)",
+      "common": "\"What can run in parallel\"",
+      "definition": "Task-level parallelism: the fraction of the total work that is not intrinsically sequential"
+    },
+    {
+      "id": "p10-T214",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        186,
+        186
+      ],
+      "term": "RoPE enables Hogwild!",
+      "common": "\"Rotary positions are shift-invariant\"",
+      "definition": "Because positions are rotations, writing into a shared cache does not require recomputing prior tokens"
+    },
+    {
+      "id": "p10-T215",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        187,
+        187
+      ],
+      "term": "Voting ensemble",
+      "common": "\"Run N, pick the majority\"",
+      "definition": "The simplest parallel inference topology; useful for classification, less for long-form reasoning"
+    },
+    {
+      "id": "p10-T216",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        188,
+        188
+      ],
+      "term": "Tree of thought",
+      "common": "\"Branch and prune\"",
+      "definition": "Reasoning strategy that explores multiple branches and prunes; explicit coordination logic"
+    },
+    {
+      "id": "p10-T217",
+      "lesson": "p10-22",
+      "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+      "lines": [
+        189,
+        189
+      ],
+      "term": "Multi-agent framework",
+      "common": "\"Assign sub-tasks\"",
+      "definition": "Each agent gets a role; a coordinator orchestrates; heavy protocol overhead"
+    },
+    {
+      "id": "p10-T218",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        190,
+        190
+      ],
+      "term": "Target model",
+      "common": "\"The big model\"",
+      "definition": "The slow, high-quality model you want samples from (p distribution)"
+    },
+    {
+      "id": "p10-T219",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        191,
+        191
+      ],
+      "term": "Draft model",
+      "common": "\"The speculator\"",
+      "definition": "The small, fast predictor (q distribution); 5-30x smaller"
+    },
+    {
+      "id": "p10-T220",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        192,
+        192
+      ],
+      "term": "K / draft length",
+      "common": "\"Look-ahead\"",
+      "definition": "Number of speculated tokens per verify pass"
+    },
+    {
+      "id": "p10-T221",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        193,
+        193
+      ],
+      "term": "α / acceptance rate",
+      "common": "\"Hit rate\"",
+      "definition": "Per-token probability that the draft's proposal is accepted"
+    },
+    {
+      "id": "p10-T222",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        194,
+        194
+      ],
+      "term": "Exact rejection rule",
+      "common": "\"The accept test\"",
+      "definition": "r < p/q compare that preserves target's distribution"
+    },
+    {
+      "id": "p10-T223",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        195,
+        195
+      ],
+      "term": "Residual distribution",
+      "common": "\"Corrected p-q\"",
+      "definition": "(p - q)+ / ||(p - q)+||_1, the distribution to sample from on rejection"
+    },
+    {
+      "id": "p10-T224",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        196,
+        196
+      ],
+      "term": "Tree drafting",
+      "common": "\"Branching speculation\"",
+      "definition": "Draft outputs a tree of candidates, verified in one pass with tree-structured attention mask"
+    },
+    {
+      "id": "p10-T225",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        197,
+        197
+      ],
+      "term": "Tree attention mask",
+      "common": "\"Topological mask\"",
+      "definition": "Causal mask encoding the tree topology so each node attends only to its ancestors"
+    },
+    {
+      "id": "p10-T226",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        198,
+        198
+      ],
+      "term": "Medusa heads",
+      "common": "\"Parallel heads\"",
+      "definition": "K extra prediction heads on the target itself; no separate draft model"
+    },
+    {
+      "id": "p10-T227",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        199,
+        199
+      ],
+      "term": "EAGLE feature reuse",
+      "common": "\"Hidden-state draft\"",
+      "definition": "Draft input is target's last hidden state, not raw tokens, shrinking the draft"
+    },
+    {
+      "id": "p10-T228",
+      "lesson": "p10-25",
+      "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+      "lines": [
+        200,
+        200
+      ],
+      "term": "Test-time simulation loss",
+      "common": "\"EAGLE-3 training\"",
+      "definition": "Train draft on outputs matching target's test-time distribution, not teacher forcing"
+    },
+    {
+      "id": "p10-T229",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        288,
+        288
+      ],
+      "term": "Gradient checkpointing",
+      "common": "\"Save memory by redoing forward\"",
+      "definition": "Store segment inputs only; recompute intermediates during backward to get gradient-support tensors"
+    },
+    {
+      "id": "p10-T230",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        289,
+        289
+      ],
+      "term": "Activation recomputation",
+      "common": "\"Same as checkpointing\"",
+      "definition": "The HPC-flavored name for the same technique"
+    },
+    {
+      "id": "p10-T231",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        290,
+        290
+      ],
+      "term": "Segment size (k)",
+      "common": "\"How many layers per checkpoint\"",
+      "definition": "Number of layers whose intermediates are dropped and rematerialized together"
+    },
+    {
+      "id": "p10-T232",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        291,
+        291
+      ],
+      "term": "Selective checkpointing",
+      "common": "\"Korthikanti's trick\"",
+      "definition": "Recompute only expensive-to-store activations (attention softmax); keep cheap ones"
+    },
+    {
+      "id": "p10-T233",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        292,
+        292
+      ],
+      "term": "Full checkpointing",
+      "common": "\"The naive version\"",
+      "definition": "Recompute every layer's intermediates in every segment"
+    },
+    {
+      "id": "p10-T234",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        293,
+        293
+      ],
+      "term": "Block checkpointing",
+      "common": "\"Coarse-grained\"",
+      "definition": "Checkpoint whole transformer blocks; largest granularity"
+    },
+    {
+      "id": "p10-T235",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        294,
+        294
+      ],
+      "term": "FLOP overhead",
+      "common": "\"The compute tax\"",
+      "definition": "Extra FLOPs per step = (recompute FLOPs) / (fwd + bwd FLOPs); 33% naive, 5% selective"
+    },
+    {
+      "id": "p10-T236",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        295,
+        295
+      ],
+      "term": "Activation offload",
+      "common": "\"Ship to CPU\"",
+      "definition": "Move activations to CPU RAM across forward->backward; alternative to recompute"
+    },
+    {
+      "id": "p10-T237",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        296,
+        296
+      ],
+      "term": "sqrt-L rule",
+      "common": "\"The classical optimum\"",
+      "definition": "For uniform-cost layers, optimal checkpoint spacing is $\\sqrt{L}$ layers"
+    },
+    {
+      "id": "p10-T238",
+      "lesson": "p10-34",
+      "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+      "lines": [
+        297,
+        297
+      ],
+      "term": "Attention-softmax volume",
+      "common": "\"The O(L^2) problem\"",
+      "definition": "$L^2 \\cdot \\text{heads} \\cdot \\text{batch}$ floats; dominates activation memory at long contexts"
+    }
+  ]
+}

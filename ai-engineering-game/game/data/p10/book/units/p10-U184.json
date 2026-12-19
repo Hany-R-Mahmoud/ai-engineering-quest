@@ -1,0 +1,119 @@
+{
+  "id": "p10-U184",
+  "heading": "Build It",
+  "header": "<p>Gradient checkpointing is a training technique that saves memory by keeping only some intermediate activations during the forward pass and recomputing the rest during backpropagation. In this lesson you build it in NumPy, with a cost model and a memory estimator, and work out which segments are worth recomputing. Backprop keeps every intermediate activation. At 70B parameters and 128K context that is 3 TB of activations per rank. Checkpointing trades FLOPs for memory: recompute instead of save. The question is which segments to drop, and the answer is not &quot;all of them.&quot;</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy, optional torch)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 Lesson 04 (Pre-Training Mini-GPT), Phase 10 Lesson 05 (Scaling &amp; Distributed)</dd></div><div><dt>Time</dt><dd>~70 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: A Toy Model With Segments</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\n\ndef linear_forward(x, w, b):\n    return x @ w + b\n\n\ndef relu(x):\n    return np.maximum(x, 0)\n\n\ndef layer_forward(x, w1, b1, w2, b2):\n    h = relu(linear_forward(x, w1, b1))\n    return linear_forward(h, w2, b2)\n\n\ndef model_forward(x, params):\n    activations = [x]\n    h = x\n    for w1, b1, w2, b2 in params:\n        h = layer_forward(h, w1, b1, w2, b2)\n        activations.append(h)\n    return h, activations\n</code></pre>",
+      "lines": [
+        119,
+        143
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Naive Backward Needing All Activations</h3>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def model_backward(grad_output, activations, params):\n    grads = [None] * len(params)\n    g = grad_output\n    for i in range(len(params) - 1, -1, -1):\n        w1, b1, w2, b2 = params[i]\n        x_in = activations[i]\n        h_pre = linear_forward(x_in, w1, b1)\n        h = relu(h_pre)\n        gh = g @ w2.T\n        gw2 = h.T @ g\n        gb2 = g.sum(axis=0)\n        g_pre = gh * (h_pre &gt; 0)\n        gx = g_pre @ w1.T\n        gw1 = x_in.T @ g_pre\n        gb1 = g_pre.sum(axis=0)\n        grads[i] = (gw1, gb1, gw2, gb2)\n        g = gx\n    return g, grads\n</code></pre>",
+      "lines": [
+        147,
+        166
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Checkpoint-Every-k Memory</h3>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def model_forward_checkpointed(x, params, k=4):\n    saved_inputs = [x]\n    h = x\n    for i, (w1, b1, w2, b2) in enumerate(params):\n        h = layer_forward(h, w1, b1, w2, b2)\n        if (i + 1) % k == 0:\n            saved_inputs.append(h)\n    return h, saved_inputs\n\n\ndef model_backward_checkpointed(grad_output, saved_inputs, params, k=4):\n    grads = [None] * len(params)\n    g = grad_output\n    segments = [(j * k, min((j + 1) * k, len(params))) for j in range(len(saved_inputs))]\n    for seg_idx in range(len(saved_inputs) - 1, -1, -1):\n        start, end = segments[seg_idx]\n        if start &gt;= end:\n            continue\n        x_in = saved_inputs[seg_idx]\n        _, seg_acts = model_forward(x_in, params[start:end])\n        g, seg_grads = model_backward(g, seg_acts, params[start:end])\n        for j, gr in enumerate(seg_grads):\n            grads[start + j] = gr\n    return g, grads\n</code></pre>",
+      "lines": [
+        170,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Cost Model</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def checkpoint_cost(n_layers, segment_size, flops_per_layer=1.0):\n    fwd = n_layers * flops_per_layer\n    recompute = n_layers * flops_per_layer\n    bwd = 2 * n_layers * flops_per_layer\n    return {\n        &quot;fwd&quot;: fwd,\n        &quot;recompute&quot;: recompute,\n        &quot;bwd&quot;: bwd,\n        &quot;total&quot;: fwd + recompute + bwd,\n        &quot;overhead_vs_no_ckpt&quot;: (fwd + recompute + bwd) / (fwd + bwd) - 1.0,\n    }\n\n\ndef selective_checkpoint_cost(n_layers, attention_fraction=0.15,\n                              flops_per_layer=1.0):\n    fwd = n_layers * flops_per_layer\n    recompute = n_layers * attention_fraction * flops_per_layer\n    bwd = 2 * n_layers * flops_per_layer\n    return {\n        &quot;fwd&quot;: fwd,\n        &quot;recompute&quot;: recompute,\n        &quot;bwd&quot;: bwd,\n        &quot;total&quot;: fwd + recompute + bwd,\n        &quot;overhead_vs_no_ckpt&quot;: (fwd + recompute + bwd) / (fwd + bwd) - 1.0,\n    }\n</code></pre>",
+      "lines": [
+        199,
+        225
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Memory Estimator</h3>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def activation_memory_mb(n_layers, hidden=8192, seq=8192,\n                        batch=1, bytes_per_value=2):\n    per_layer = 12 * batch * seq * hidden * bytes_per_value\n    return n_layers * per_layer / 1e6\n\n\ndef memory_after_checkpoint(n_layers, segment_size, hidden=8192,\n                           seq=8192, batch=1, bytes_per_value=2):\n    n_seg = max(1, n_layers // segment_size)\n    saved = (n_seg + segment_size) * 1 * batch * seq * hidden * bytes_per_value\n    return saved / 1e6\n</code></pre>",
+      "lines": [
+        229,
+        241
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Optimal Segment Size</h3>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def optimal_segment(n_layers):\n    return int(round(np.sqrt(n_layers)))\n</code></pre>",
+      "lines": [
+        245,
+        248
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Selective Checkpoint Decision</h3>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):\n    if layer_type == &quot;attention&quot; and activation_bytes &gt; 100 * 1e6:\n        return True\n    if layer_type == &quot;ffn&quot; and activation_bytes &gt; 500 * 1e6:\n        return recompute_flops_ratio &lt; 0.1\n    return False\n</code></pre>",
+      "lines": [
+        252,
+        259
+      ]
+    }
+  ]
+}

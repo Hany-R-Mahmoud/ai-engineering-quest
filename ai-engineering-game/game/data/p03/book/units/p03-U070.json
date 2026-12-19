@@ -1,0 +1,47 @@
+{
+  "id": "p03-U070",
+  "heading": "Use It",
+  "header": "<p>The learning rate is the single most important hyperparameter. Not the architecture. Not the dataset size. Not the activation function. The learning rate. If you tune nothing else, tune this.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.06 (Optimizers), Lesson 03.08 (Weight Initialization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch provides schedulers in <code>torch.optim.lr_scheduler</code>:</p>",
+      "lines": [
+        363,
+        363
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.optim as optim\nfrom torch.optim.lr_scheduler import CosineAnnealingLR, OneCycleLR, StepLR\n\nmodel = nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))\noptimizer = optim.Adam(model.parameters(), lr=3e-4)\n\nscheduler = CosineAnnealingLR(optimizer, T_max=1000, eta_min=1e-5)\n\nfor step in range(1000):\n    loss = train_step(model, optimizer)\n    scheduler.step()\n</code></pre>",
+      "lines": [
+        365,
+        378
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For warmup + cosine, use a lambda scheduler or the <code>get_cosine_schedule_with_warmup</code> from HuggingFace:</p>",
+      "lines": [
+        380,
+        380
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import get_cosine_schedule_with_warmup\n\nscheduler = get_cosine_schedule_with_warmup(\n    optimizer,\n    num_warmup_steps=2000,\n    num_training_steps=100000,\n)\n</code></pre>",
+      "lines": [
+        382,
+        390
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The HuggingFace function is what most Llama and GPT fine-tuning scripts use. When in doubt, use warmup + cosine with warmup = 3-5% of total steps. It works for almost everything.</p>",
+      "lines": [
+        392,
+        392
+      ]
+    }
+  ]
+}

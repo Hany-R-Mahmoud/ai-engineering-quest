@@ -1,0 +1,15 @@
+{
+  "id": "p00-U019",
+  "heading": "Build It: GPU vs CPU benchmark",
+  "header": "<p>Training on CPU is fine for learning. Training for real needs a GPU.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lesson 01</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport time\n\nsize = 5000\n\na_cpu = torch.randn(size, size)\nb_cpu = torch.randn(size, size)\n\nstart = time.time()\nc_cpu = a_cpu @ b_cpu\ncpu_time = time.time() - start\nprint(f&quot;CPU: {cpu_time:.3f}s&quot;)\n\nif torch.cuda.is_available():\n    a_gpu = a_cpu.to(&quot;cuda&quot;)\n    b_gpu = b_cpu.to(&quot;cuda&quot;)\n\n    torch.cuda.synchronize()\n    start = time.time()\n    c_gpu = a_gpu @ b_gpu\n    torch.cuda.synchronize()\n    gpu_time = time.time() - start\n    print(f&quot;GPU: {gpu_time:.3f}s&quot;)\n    print(f&quot;Speedup: {cpu_time / gpu_time:.0f}x&quot;)\n</code></pre>",
+      "lines": [
+        106,
+        131
+      ]
+    }
+  ]
+}

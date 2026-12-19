@@ -1,0 +1,304 @@
+{
+  "id": "p10-U140",
+  "heading": "The Concept",
+  "header": "<p>Every autoregressive LLM from GPT-2 to Llama 3 trains on one loss per position: predict the next token. DeepSeek-V3 added a second loss per position: predict the token after that. The extra 14B of parameters (on a 671B model) got distilled back into the main model through gradient flow, and the trained MTP heads were repurposed at inference as speculative-decoding drafters with 80%+ acceptance. 1.8× generation throughput came for free. This lesson builds the sequential MTP module from the DeepSeek technical report, computes the loss and the shared-head parameter layout, and explains why MTP keeps the causal chain while Gloeckle et al.'s original parallel MTP broke it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 04 (pre-training a mini GPT), Phase 10 · 15 (speculative decoding)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The sequential MTP recipe</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V3 adds <code>D</code> MTP modules on top of the main model. The main model predicts <code>t_{i+1}</code>. Each module <code>k</code> (for <code>k = 1..D</code>) predicts the token <code>k</code> steps further out, <code>t_{i+k+1}</code>, given a prefix through position <code>i</code>.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Module <code>k</code> consists of:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A transformer block <code>T_k</code> with its own attention and MLP.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A projection matrix <code>M_k</code> that combines the previous-depth hidden state with the embedding of the next-depth ground-truth token.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The shared embedding <code>E</code> (same as the main model).</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The shared output head <code>Out</code> (same as the main model).</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At training, for a prefix through position <code>i</code>, the per-depth hidden state is:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msubsup><mi>h</mi><mi>i</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msubsup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>main model backbone at position </mtext><mi>i</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msubsup><mi>h</mi><mi>i</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>k</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msubsup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mi>T</mi><mi>k</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.8em\" maxsize=\"1.8em\">(</mo><msub><mi>M</mi><mi>k</mi></msub><mo>⋅</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>concat</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>RMSNorm</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msubsup><mi>h</mi><mi>i</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msubsup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>RMSNorm</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>E</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>t</mi><mrow><mi>i</mi><mo>+</mo><mi>k</mi></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.8em\" maxsize=\"1.8em\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>for </mtext><mi>k</mi><mo>≥</mo><mn>1</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        42,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The per-depth prediction is:</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mtext>logits</mtext><mrow><mi>i</mi><mo>+</mo><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>Out</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msubsup><mi>h</mi><mi>i</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>k</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msubsup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>for </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><mi>D</mi></mrow></math>",
+      "lines": [
+        51,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The per-depth loss is cross-entropy against the ground-truth <code>t_{i+k+1}</code>:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>L</mi><mi>k</mi></msub><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>CE</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>logits</mtext><mrow><mi>i</mi><mo>+</mo><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo separator=\"true\">,</mo><msub><mi>t</mi><mrow><mi>i</mi><mo>+</mo><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        57,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The joint loss across depths:</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>L</mi><mtext>MTP</mtext></msub><mo>=</mo><mfrac><mi>λ</mi><mi>D</mi></mfrac><mrow><munderover><mo movablelimits=\"false\">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>D</mi></munderover></mrow><msub><mi>L</mi><mi>k</mi></msub></mrow></math>",
+      "lines": [
+        63,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>lambda</code> is a small weighting factor — DeepSeek-V3 uses 0.3 for the first 10% of training and 0.1 afterward. The total training loss is <code>L_main + L_MTP</code>.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why sequential, not parallel</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gloeckle's original parallel MTP had D output heads, each directly applied to <code>h_i^(0)</code>. Each head predicts <code>t_{i+k}</code> from the same backbone hidden state. That trains fine, but the predictions are not conditioned on each other. You cannot use <code>head_1</code>'s output to help <code>head_2</code> — the heads fire in parallel.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-V3's sequential design builds <code>h_i^(k)</code> from <code>h_i^(k-1)</code> plus the actual next-token embedding <code>E(t_{i+k})</code>. That preserves the causal chain: to predict <code>t_{i+k+1}</code>, the module at depth <code>k</code> sees what was at <code>t_{i+k}</code>. This is structurally identical to how an autoregressive decoder consumes its own output, which makes the MTP modules directly usable as speculative-decoding drafters.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference: feed <code>h_i^(k-1)</code> and the drafted <code>t_{i+k}</code> into module <code>k</code>, get a prediction for <code>t_{i+k+1}</code>. Repeat. That is exactly an EAGLE-style draft, using the trained MTP module as the draft network. DeepSeek-V3 reports 80%+ acceptance on the first MTP module and ~1.8× speedup.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parameter accounting</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a model with hidden <code>h</code> and vocabulary <code>V</code>:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Main model: billions of parameters, plus one output head of size <code>V * h</code>.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Shared output head: reuse the main model's head. No extra params.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Shared embedding: reuse the main model's embedding. No extra params.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Per-MTP module:</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Projection <code>M_k</code>: <code>(2h) * h = 2h^2</code>.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Transformer block <code>T_k</code>: attention (<code>4h^2</code> for MHA) plus MLP (typically <code>8h^2</code> for SwiGLU with ratio 8/3). About <code>12h^2</code> per block.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Total extra per module: <code>~14h^2</code>. For DeepSeek-V3's <code>h = 7168</code>, D = 1 module: <code>~14 * 7168^2 = ~720M</code> parameters on paper. DeepSeek-V3 reports 14B — the difference is mostly expert layers being MoE in the MTP module too.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The speculative-decoding payoff</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>During pre-training, the MTP modules slow training by about 10% (more forward compute, extra loss). The payoff is two-fold:</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Denser training signal. Each hidden state sees D+1 supervision targets. Measured effect on MMLU, GSM8K, MATH, HumanEval: consistent few-percentage-point improvements in DeepSeek-V3's ablations.</li></ol>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Free speculative decoding draft at inference. The MTP module is already trained to predict the next few tokens. Repurposed as a draft network, it delivers 80%+ acceptance rates. At that level, N=3 or N=5 spec decoding gives 1.8× throughput. The 10% training-time cost pays back the first time you run inference.</li></ol>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Relation to EAGLE</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EAGLE trains a small draft model SEPARATELY after pre-training. MTP bakes the draft into pre-training. The two approaches converge on similar accept rates but via different pipelines:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Dimension</th>\n<th>EAGLE-3</th>\n<th>MTP (DeepSeek-V3)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>When trained</td>\n<td>Post-pre-training</td>\n<td>During pre-training</td>\n</tr>\n<tr>\n<td>Backward-compatible with existing weights</td>\n<td>Yes</td>\n<td>No (need to re-train)</td>\n</tr>\n<tr>\n<td>Draft params</td>\n<td>1-2 transformer layers</td>\n<td>1 transformer block + projection</td>\n</tr>\n<tr>\n<td>Acceptance rate</td>\n<td>0.88-0.92</td>\n<td>0.80+ at depth 1</td>\n</tr>\n<tr>\n<td>Benefit beyond speedup</td>\n<td>Speculative decoding only</td>\n<td>Denser training signal + speedup</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        102,
+        108
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-18/mtp-module.svg\" width=\"960\" height=\"540\" alt=\"mtp module\" loading=\"lazy\"><figcaption>mtp module</figcaption></figure>",
+      "lines": [
+        110,
+        112
+      ],
+      "asset": "book/assets/p10-18/mtp-module.svg"
+    }
+  ]
+}

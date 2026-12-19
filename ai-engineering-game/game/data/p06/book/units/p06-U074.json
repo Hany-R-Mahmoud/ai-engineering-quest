@@ -1,0 +1,103 @@
+{
+  "id": "p06-U074",
+  "heading": "Build It",
+  "header": "<p>Batch pipelines process a file. Real-time pipelines process the next 20 milliseconds before the next 20 arrive. Every conversational AI, broadcast studio, and telephony bot lives and dies by this latency budget.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: ring buffer</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import collections\n\nclass RingBuffer:\n    def __init__(self, capacity):\n        self.buf = collections.deque(maxlen=capacity)\n    def write(self, frame):\n        self.buf.extend(frame)\n    def read(self, n):\n        return [self.buf.popleft() for _ in range(min(n, len(self.buf)))]\n    def level(self):\n        return len(self.buf)\n</code></pre>",
+      "lines": [
+        59,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Capacity determines max buffering latency. 32,000 samples at 16 kHz = 2 s.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: VAD gate</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simple_energy_vad(frame, threshold=0.01):\n    return sum(x * x for x in frame) / len(frame) &gt; threshold ** 2\n</code></pre>",
+      "lines": [
+        77,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace with Silero VAD in production:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nvad, _ = torch.hub.load(&quot;snakers4/silero-vad&quot;, &quot;silero_vad&quot;)\nis_speech = vad(torch.tensor(frame), 16000).item() &gt; 0.5\n</code></pre>",
+      "lines": [
+        84,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: streaming ASR</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># Parakeet-CTC-0.6B streaming via NeMo\nfrom nemo.collections.asr.models import EncDecCTCModelBPE\nasr = EncDecCTCModelBPE.from_pretrained(&quot;nvidia/parakeet-ctc-0.6b&quot;)\n# chunk_ms=320 ms, look_ahead_ms=80 ms\nfor chunk in audio_stream():\n    partial_text = asr.transcribe_streaming(chunk)\n    print(partial_text, end=&quot;\\r&quot;)\n</code></pre>",
+      "lines": [
+        92,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: interruption handler</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Dialog:\n    def __init__(self):\n        self.tts_task = None\n\n    def on_user_speech(self, frame):\n        if self.tts_task and not self.tts_task.done():\n            self.tts_task.cancel()   # barge-in\n        # then feed to streaming ASR\n\n    def on_final_user_utterance(self, text):\n        self.tts_task = asyncio.create_task(self.reply(text))\n\n    async def reply(self, text):\n        async for tts_chunk in llm_then_tts(text):\n            speaker.write(tts_chunk)\n</code></pre>",
+      "lines": [
+        104,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hinges on async I/O and cancellable TTS streaming. WebRTC peerconnection.stop() on the audio track is the canonical way.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    }
+  ]
+}

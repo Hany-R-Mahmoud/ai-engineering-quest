@@ -1,0 +1,119 @@
+{
+  "id": "p11-U029",
+  "heading": "Build It",
+  "header": "<p>Text is discrete. Math is continuous. Every time you ask an LLM to find &quot;similar&quot; documents, compare meanings, or search beyond keywords, you're relying on a bridge between these two worlds. That bridge is an embedding. If you don't understand embeddings, you don't understand modern AI. You just use it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11, Lesson 01 (Prompt Engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>We build a semantic search engine from scratch. No vector database. No external embedding API. Pure Python with numpy for the math.</p>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Text Chunking</h3>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def chunk_text(text, chunk_size=200, overlap=50):\n    words = text.split()\n    chunks = []\n    start = 0\n    while start &lt; len(words):\n        end = start + chunk_size\n        chunk = &quot; &quot;.join(words[start:end])\n        chunks.append(chunk)\n        start += chunk_size - overlap\n    return chunks\n\n\ndef chunk_by_sentences(text, max_chunk_tokens=200):\n    sentences = text.replace(&quot;\\n&quot;, &quot; &quot;).split(&quot;.&quot;)\n    sentences = [s.strip() + &quot;.&quot; for s in sentences if s.strip()]\n    chunks = []\n    current_chunk = []\n    current_length = 0\n    for sentence in sentences:\n        sentence_length = len(sentence.split())\n        if current_length + sentence_length &gt; max_chunk_tokens and current_chunk:\n            chunks.append(&quot; &quot;.join(current_chunk))\n            current_chunk = []\n            current_length = 0\n        current_chunk.append(sentence)\n        current_length += sentence_length\n    if current_chunk:\n        chunks.append(&quot; &quot;.join(current_chunk))\n    return chunks\n</code></pre>",
+      "lines": [
+        228,
+        258
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Building Embeddings from Scratch</h3>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We implement a simple dense embedding using TF-IDF with L2 normalization. This is not a neural embedding, but it follows the same contract: text in, fixed-size vector out, similar texts produce similar vectors.</p>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nimport numpy as np\nfrom collections import Counter\n\nclass SimpleEmbedder:\n    def __init__(self):\n        self.vocab = []\n        self.idf = []\n        self.word_to_idx = {}\n\n    def fit(self, documents):\n        vocab_set = set()\n        for doc in documents:\n            vocab_set.update(doc.lower().split())\n        self.vocab = sorted(vocab_set)\n        self.word_to_idx = {w: i for i, w in enumerate(self.vocab)}\n        n = len(documents)\n        self.idf = np.zeros(len(self.vocab))\n        for i, word in enumerate(self.vocab):\n            doc_count = sum(1 for doc in documents if word in doc.lower().split())\n            self.idf[i] = math.log((n + 1) / (doc_count + 1)) + 1\n\n    def embed(self, text):\n        words = text.lower().split()\n        count = Counter(words)\n        total = len(words) if words else 1\n        vec = np.zeros(len(self.vocab))\n        for word, freq in count.items():\n            if word in self.word_to_idx:\n                tf = freq / total\n                vec[self.word_to_idx[word]] = tf * self.idf[self.word_to_idx[word]]\n        norm = np.linalg.norm(vec)\n        if norm &gt; 0:\n            vec = vec / norm\n        return vec\n</code></pre>",
+      "lines": [
+        264,
+        300
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Similarity Functions</h3>",
+      "lines": [
+        302,
+        302
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cosine_similarity(a, b):\n    dot = np.dot(a, b)\n    norm_a = np.linalg.norm(a)\n    norm_b = np.linalg.norm(b)\n    if norm_a == 0 or norm_b == 0:\n        return 0.0\n    return float(dot / (norm_a * norm_b))\n\n\ndef dot_product(a, b):\n    return float(np.dot(a, b))\n\n\ndef euclidean_distance(a, b):\n    return float(np.linalg.norm(a - b))\n</code></pre>",
+      "lines": [
+        304,
+        320
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Vector Index with Brute-Force Search</h3>",
+      "lines": [
+        322,
+        322
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class VectorIndex:\n    def __init__(self):\n        self.vectors = []\n        self.texts = []\n        self.metadata = []\n\n    def add(self, vector, text, meta=None):\n        self.vectors.append(vector)\n        self.texts.append(text)\n        self.metadata.append(meta or {})\n\n    def search(self, query_vector, top_k=5, metric=&quot;cosine&quot;):\n        scores = []\n        for i, vec in enumerate(self.vectors):\n            if metric == &quot;cosine&quot;:\n                score = cosine_similarity(query_vector, vec)\n            elif metric == &quot;dot&quot;:\n                score = dot_product(query_vector, vec)\n            elif metric == &quot;euclidean&quot;:\n                score = -euclidean_distance(query_vector, vec)\n            else:\n                raise ValueError(f&quot;Unknown metric: {metric}&quot;)\n            scores.append((i, score))\n        scores.sort(key=lambda x: x[1], reverse=True)\n        results = []\n        for idx, score in scores[:top_k]:\n            results.append({\n                &quot;text&quot;: self.texts[idx],\n                &quot;score&quot;: score,\n                &quot;metadata&quot;: self.metadata[idx],\n                &quot;index&quot;: idx\n            })\n        return results\n\n    def size(self):\n        return len(self.vectors)\n</code></pre>",
+      "lines": [
+        324,
+        361
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: The Semantic Search Engine</h3>",
+      "lines": [
+        363,
+        363
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class SemanticSearchEngine:\n    def __init__(self, chunk_size=200, overlap=50):\n        self.embedder = SimpleEmbedder()\n        self.index = VectorIndex()\n        self.chunk_size = chunk_size\n        self.overlap = overlap\n\n    def index_documents(self, documents, source_names=None):\n        all_chunks = []\n        all_sources = []\n        for i, doc in enumerate(documents):\n            chunks = chunk_text(doc, self.chunk_size, self.overlap)\n            all_chunks.extend(chunks)\n            name = source_names[i] if source_names else f&quot;doc_{i}&quot;\n            all_sources.extend([name] * len(chunks))\n        self.embedder.fit(all_chunks)\n        for chunk, source in zip(all_chunks, all_sources):\n            vec = self.embedder.embed(chunk)\n            self.index.add(vec, chunk, {&quot;source&quot;: source})\n        return len(all_chunks)\n\n    def search(self, query, top_k=5, metric=&quot;cosine&quot;):\n        query_vec = self.embedder.embed(query)\n        return self.index.search(query_vec, top_k, metric)\n\n    def search_with_scores(self, query, top_k=5):\n        results = self.search(query, top_k)\n        return [\n            {\n                &quot;text&quot;: r[&quot;text&quot;][:200],\n                &quot;source&quot;: r[&quot;metadata&quot;].get(&quot;source&quot;, &quot;unknown&quot;),\n                &quot;score&quot;: round(r[&quot;score&quot;], 4)\n            }\n            for r in results\n        ]\n</code></pre>",
+      "lines": [
+        365,
+        401
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Comparing Similarity Metrics</h3>",
+      "lines": [
+        403,
+        403
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compare_metrics(engine, query, top_k=3):\n    results = {}\n    for metric in [&quot;cosine&quot;, &quot;dot&quot;, &quot;euclidean&quot;]:\n        hits = engine.search(query, top_k=top_k, metric=metric)\n        results[metric] = [\n            {&quot;score&quot;: round(h[&quot;score&quot;], 4), &quot;preview&quot;: h[&quot;text&quot;][:80]}\n            for h in hits\n        ]\n    return results\n</code></pre>",
+      "lines": [
+        405,
+        415
+      ]
+    }
+  ]
+}

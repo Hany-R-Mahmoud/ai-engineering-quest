@@ -1,0 +1,63 @@
+{
+  "id": "p10-U149",
+  "heading": "Use It",
+  "header": "<p>DeepSeek-V3 was trained on 2,048 H800 GPUs with MoE experts scattered across nodes. Cross-node expert all-to-all communication cost 1 GPU-hour of comm for every 1 GPU-hour of compute. GPUs were idle half the time. DualPipe (DeepSeek, Dec 2024) is a bidirectional pipeline that overlaps forward and backward computation with the all-to-all comms they trigger. Bubbles drop, throughput climbs, and the keeping of two model-parameter copies (the &quot;dual&quot; that gives the name) is cheap once Expert Parallelism is already spreading experts across ranks anyway. This lesson is a Learn-type walkthrough of what DualPipe actually does and why Sea AI Lab's DualPipeV refinement drops the 2x parameter cost at the expense of a marginally tighter bubble.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, schedule simulator), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 05 (distributed training, FSDP, DeepSpeed), Phase 10 · 14 (open-model architectures and MoE)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> is a pipeline schedule simulator. It takes <code>(P, n_micro_batches, schedule)</code> and prints the stable-phase utilization for each of 1F1B, Zero Bubble, DualPipe, and DualPipeV. It is a teaching tool — the numbers match the qualitative claims in the papers, they are not a claim about production measured speedup.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simulator's value: run it with different P and micro-batch counts and watch how the bubble fraction grows for 1F1B but not DualPipe.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Integration considerations for a real training run:</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pick a pipeline-parallel depth that divides cleanly into your micro-batch count.</li></ul>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Ensure your expert-parallel mesh supports bidirectional all-to-all. DeepSeek's kernels are the reference.</li></ul>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Expect to burn a week of debugging time on the schedule itself the first time. The bookkeeping is fiddly.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Monitor GPU utilization per rank, not just aggregate. DualPipe's benefit comes from tightening the stragglers.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    }
+  ]
+}

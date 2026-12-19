@@ -1,0 +1,256 @@
+{
+  "id": "p15-U076",
+  "heading": "The Concept",
+  "header": "<p>A mid-sized e-commerce agent's monthly LLM cost jumped from $1,200 to $4,800 after its team enabled the &quot;order-tracking&quot; skill. That is not a pricing bug. That is an agent that found a new loop and kept spending inside it. Microsoft's Agent Governance Toolkit (April 2, 2026) codifies the defense against this class: per-request <code>max_tokens</code>, per-task token and dollar budgets, per-day/month caps, iteration caps, tiered model routing, prompt caching, context windowing, HITL checkpoints on expensive actions, kill switches on budget breach. Anthropic's Claude Code Agent SDK ships the same primitives under different names. Financial velocity limits — e.g. cut access on &gt;$50 in 10 minutes — catch loops faster than monthly caps.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, layered cost-governor simulator), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 15 · 10 (Permission modes), Phase 15 · 12 (Durable execution)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The cost-governor stack</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong><code>max_tokens</code> per request.</strong> Simple. Prevents any one call from emitting an unbounded completion.</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Per-task token budget.</strong> Across the whole run, do not exceed N tokens. Hard stop at the cap.</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Per-task dollar budget.</strong> Same as tokens but in currency. <code>max_budget_usd</code> in Claude Code.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Per-tool call cap.</strong> No more than N <code>WebFetch</code> calls, N <code>shell_exec</code> calls, etc.</li></ol>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Iteration cap (<code>max_turns</code>).</strong> Total agent loop iterations; prevents infinite reasoning loops.</li></ol>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Per-minute / per-hour / per-day / per-month cap.</strong> Rolling windows. Catches leaks at different time scales.</li></ol>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Financial velocity limit.</strong> E.g., &quot;if spend exceeds $50 in 10 minutes, cut access.&quot; Catches loop-based burn before monthly caps fire.</li></ol>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"8\"><li><strong>Tiered model routing.</strong> Default to a smaller model; escalate to a larger one only when a classifier judges the task warrants it.</li></ol>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"9\"><li><strong>Prompt caching.</strong> System prompt and stable context stored in provider cache; token cost of re-sending is near zero.</li></ol>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"10\"><li><strong>Context windowing.</strong> Compaction / summarization to keep the active context below a threshold; direct token-cost reduction.</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"11\"><li><strong>HITL checkpoints on expensive actions.</strong> Before an action known to be expensive (long tool call, large download, a costly model upgrade), require a human tap.</li></ol>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"12\"><li><strong>Kill switch on budget breach.</strong> Session aborts when any cap fires. Cap is recorded; requires a separate re-enable path.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why the stack, not one cap</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single monthly cap catches a runaway agent only after the wallet is gone. A single per-request cap catches nothing at the session level. Different failure modes require different time scales:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Runaway loop</strong> (agent stuck in a 5-second retry): caught by velocity limit.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Slow leak</strong> (agent doing ~2x expected work per task): caught by daily cap.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Bad release</strong> (new version uses 5x tokens): caught by weekly / monthly cap.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Legitimate surge</strong> (real demand, not a bug): caught by hour / day cap with clear log.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A harness budget surface</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Claude Code Agent SDK exposes (public docs):</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>max_turns</code> — iteration cap.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>max_budget_usd</code> — dollar cap; session aborts on breach.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>allowed_tools</code> / <code>disallowed_tools</code> — tool allowlist and denylist.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Hook points before tool use for custom cost-accounting.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Combine with the permission-mode ladder (Lesson 10). An <code>autoMode</code> session without <code>max_budget_usd</code> is ungoverned autonomy. Anthropic explicitly frames Auto Mode as requiring budget controls; the classifier is orthogonal to cost.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>EU AI Act, OWASP Agentic Top 10</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Microsoft's Agent Governance Toolkit covers the OWASP Agentic Top 10 and the EU AI Act Article 14 (human oversight) requirements. For production in the EU, logging and cap enforcement are not optional.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The observed $1,200 → $4,800 case</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The real case in the Microsoft docs: an e-commerce agent whose monthly cost quadrupled after a new tool was added. The tool allowed the agent to poll order status during every session. No loop detection. No per-tool cap. No alert on week-over-week growth. The fix was a per-tool cap plus a daily-growth alert. This is a template: every new tool surface is a new potential loop; every new tool needs its own cap and its own alert.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p15/book/assets/p15-13/p15-U076--cost-governor-stack.webp\" width=\"1280\" height=\"800\" alt=\"cost-governor-stack\" loading=\"lazy\"><figcaption>cost-governor-stack</figcaption></figure>",
+      "lines": [
+        63,
+        65
+      ],
+      "asset": "book/assets/p15-13/p15-U076--cost-governor-stack.webp"
+    }
+  ]
+}

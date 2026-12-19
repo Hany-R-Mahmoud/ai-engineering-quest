@@ -1,0 +1,55 @@
+{
+  "id": "p16-U023",
+  "heading": "What Goes Wrong",
+  "header": "<p>Agents that can't speak the same language aren't a team. They're strangers shouting into the void.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering), Lesson 16.01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Protocols solve the happy path. Here's what breaks in production:</p>",
+      "lines": [
+        1449,
+        1449
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Schema drift.</strong> Agent A publishes an Agent Card advertising <code>application/json</code> output. But the JSON schema changes between versions. Agent B parses the old format and gets garbage. Fix: version your skills and output schemas. The A2A spec supports <code>version</code> on Agent Cards for this reason.</p>",
+      "lines": [
+        1451,
+        1451
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>State machine violations.</strong> An agent handler yields a <code>TASK_STATE_COMPLETED</code> status update, then tries to yield more artifacts. The task is immutable. Your code silently drops the updates or throws. Fix: check terminal state before yielding. The <code>TaskManager</code> above enforces this with the <code>break</code> after terminal states.</p>",
+      "lines": [
+        1453,
+        1453
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Trust resolution failures.</strong> Agent A tries to verify Agent B's DID, but Agent B's domain is down. The DID document can't be fetched. Do you fail open (accept unverified agents) or fail closed (reject everything)? ANP recommends fail closed with the principle of least trust.</p>",
+      "lines": [
+        1455,
+        1455
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Trajectory bloat.</strong> ACP trajectory logging is powerful but expensive. A complex agent that makes 200 tool calls per run produces massive audit entries. Fix: log trajectory at configurable verbosity levels. Record tool names and IO for compliance, skip reasoning steps for non-regulated workloads.</p>",
+      "lines": [
+        1457,
+        1457
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Discovery thundering herd.</strong> 50 agents all query <code>GET /agents</code> simultaneously on startup. Fix: cache Agent Cards with TTL, stagger discovery intervals, or use push-based registration instead of polling.</p>",
+      "lines": [
+        1459,
+        1459
+      ]
+    }
+  ]
+}

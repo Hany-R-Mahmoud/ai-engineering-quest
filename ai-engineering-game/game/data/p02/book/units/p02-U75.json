@@ -1,0 +1,159 @@
+{
+  "id": "p02-U75",
+  "heading": "Use It",
+  "header": "<p>Every model error comes from one of three sources: bias, variance, or noise. You can only control the first two.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09 (ML basics, regression, classification, evaluation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>sklearn provides <code>learning_curve</code> and <code>validation_curve</code> to automate these diagnostics without writing bootstrap loops.</p>",
+      "lines": [
+        365,
+        365
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Validation Curve: Sweep Model Complexity</h3>",
+      "lines": [
+        367,
+        367
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import validation_curve\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\nfrom sklearn.linear_model import Ridge\n\ndegrees = list(range(1, 16))\ntrain_scores_all = []\nval_scores_all = []\n\nfor d in degrees:\n    pipe = make_pipeline(PolynomialFeatures(d), Ridge(alpha=0.01))\n    train_scores, val_scores = validation_curve(\n        pipe, X, y, param_name=&quot;polynomialfeatures__degree&quot;,\n        param_range=[d], cv=5, scoring=&quot;neg_mean_squared_error&quot;\n    )\n    train_scores_all.append(-train_scores.mean())\n    val_scores_all.append(-val_scores.mean())\n</code></pre>",
+      "lines": [
+        369,
+        387
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This gives you the bias-variance tradeoff curve directly. Where the validation score is worst relative to train score, variance dominates. Where both are bad, bias dominates.</p>",
+      "lines": [
+        389,
+        389
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Learning Curve: Sweep Training Set Size</h3>",
+      "lines": [
+        391,
+        391
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import learning_curve\n\npipe = make_pipeline(PolynomialFeatures(5), Ridge(alpha=0.01))\ntrain_sizes, train_scores, val_scores = learning_curve(\n    pipe, X, y, train_sizes=np.linspace(0.1, 1.0, 10),\n    cv=5, scoring=&quot;neg_mean_squared_error&quot;\n)\ntrain_mse = -train_scores.mean(axis=1)\nval_mse = -val_scores.mean(axis=1)\n</code></pre>",
+      "lines": [
+        393,
+        403
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plot <code>train_mse</code> and <code>val_mse</code> against <code>train_sizes</code>. The shape tells you everything about your model.</p>",
+      "lines": [
+        405,
+        405
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cross-Validation with Regularization Sweep</h3>",
+      "lines": [
+        407,
+        407
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.model_selection import cross_val_score\n\nalphas = [0.001, 0.01, 0.1, 1.0, 10.0, 100.0]\nfor alpha in alphas:\n    pipe = make_pipeline(PolynomialFeatures(10), Ridge(alpha=alpha))\n    scores = cross_val_score(pipe, X, y, cv=5, scoring=&quot;neg_mean_squared_error&quot;)\n    print(f&quot;alpha={alpha:&gt;7.3f}  MSE={-scores.mean():.4f} +/- {scores.std():.4f}&quot;)\n</code></pre>",
+      "lines": [
+        409,
+        417
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This sweeps regularization strength for a fixed model complexity. You will see the same bias-variance tradeoff: low alpha means high variance, high alpha means high bias.</p>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Putting It All Together: A Complete Diagnostic Workflow</h3>",
+      "lines": [
+        421,
+        421
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, you run these diagnostics in sequence:</p>",
+      "lines": [
+        423,
+        423
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Train your model. Compute train and test error.</li></ol>",
+      "lines": [
+        425,
+        425
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>If both are high: you have a bias problem. Skip to step 4.</li></ol>",
+      "lines": [
+        426,
+        426
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>If train is low but test is high: you have a variance problem. Generate a learning curve to see if more data will help. If not, regularize.</li></ol>",
+      "lines": [
+        427,
+        427
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Generate a validation curve sweeping your main complexity parameter. Find the sweet spot.</li></ol>",
+      "lines": [
+        428,
+        428
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>At the sweet spot, generate a learning curve. If the gap is still large, you need more data or regularization.</li></ol>",
+      "lines": [
+        429,
+        429
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>Try Ridge/Lasso with different alpha values using <code>cross_val_score</code>. Pick the alpha where cross-validated error is lowest.</li></ol>",
+      "lines": [
+        430,
+        430
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This takes 10-15 minutes of compute for most tabular datasets and saves hours of guessing.</p>",
+      "lines": [
+        432,
+        432
+      ]
+    }
+  ]
+}

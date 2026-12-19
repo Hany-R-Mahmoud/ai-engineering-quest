@@ -1,0 +1,119 @@
+{
+  "id": "p05-U005",
+  "heading": "Use It",
+  "header": "<p>Language is continuous. Models are discrete. Preprocessing is the bridge.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2 · 14 (Naive Bayes)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>NLTK and spaCy ship the production versions. A few lines each.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>NLTK</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import nltk\nnltk.download(&quot;punkt_tab&quot;)\nnltk.download(&quot;wordnet&quot;)\nnltk.download(&quot;averaged_perceptron_tagger_eng&quot;)\n\nfrom nltk.tokenize import word_tokenize\nfrom nltk.stem import PorterStemmer, WordNetLemmatizer\nfrom nltk import pos_tag\n\ntext = &quot;The cats were running.&quot;\ntokens = word_tokenize(text)\nstems = [PorterStemmer().stem(t) for t in tokens]\nlemmatizer = WordNetLemmatizer()\ntagged = pos_tag(tokens)\n\n\ndef nltk_pos_to_wordnet(tag):\n    if tag.startswith(&quot;V&quot;):\n        return &quot;v&quot;\n    if tag.startswith(&quot;J&quot;):\n        return &quot;a&quot;\n    if tag.startswith(&quot;R&quot;):\n        return &quot;r&quot;\n    return &quot;n&quot;\n\n\nlemmas = [lemmatizer.lemmatize(t, nltk_pos_to_wordnet(tag)) for t, tag in tagged]\n</code></pre>",
+      "lines": [
+        143,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>word_tokenize</code> handles contractions, Unicode, edge cases your regex misses. <code>PorterStemmer</code> runs all five phases. <code>WordNetLemmatizer</code> needs the POS tag translated from NLTK's Penn Treebank scheme to WordNet's abbreviation set. The translation wiring above is the bit most tutorials skip.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>spaCy</h3>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import spacy\n\nnlp = spacy.load(&quot;en_core_web_sm&quot;)\ndoc = nlp(&quot;The cats were running.&quot;)\n\nfor token in doc:\n    print(token.text, token.lemma_, token.pos_)\n</code></pre>",
+      "lines": [
+        177,
+        185
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>The      the     DET\ncats     cat     NOUN\nwere     be      AUX\nrunning  run     VERB\n.        .       PUNCT\n</code></pre>",
+      "lines": [
+        187,
+        193
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>spaCy hides the whole pipeline behind <code>nlp(text)</code>. Tokenization, POS tagging, and lemmatization all run. Faster than NLTK at scale. More accurate out of the box. The tradeoff is that you cannot easily swap individual components.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to pick which</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>Pick</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Teaching, research, swapping components</td>\n<td>NLTK</td>\n</tr>\n<tr>\n<td>Production, multi-language, speed matters</td>\n<td>spaCy</td>\n</tr>\n<tr>\n<td>Transformer pipeline (you'll tokenize with the model's tokenizer anyway)</td>\n<td>Use <code>tokenizers</code> / <code>transformers</code> and skip classical preprocessing</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        199,
+        203
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The two failure modes nobody warns you about</h3>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most tutorials teach the algorithms and stop. Two things will bite a real preprocessing pipeline, and they are almost never covered.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Reproducibility drift.</strong> NLTK and spaCy change tokenization and lemmatizer behavior between versions. What produced <code>['do', &quot;n't&quot;]</code> in spaCy 2.x may produce <code>[&quot;don't&quot;]</code> in 3.x. Your model was trained on one distribution. Inference now runs on a different one. Accuracy quietly degrades and nobody knows why. Pin library versions in <code>requirements.txt</code>. Write a preprocessing regression test that freezes expected tokenization of 20 sample sentences. Run it on every upgrade.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training / inference mismatch.</strong> Train with aggressive preprocessing (lowercase, stopword removal, stemming), deploy on raw user input, watch performance crater. This is the single most common production NLP failure. If you preprocess during training, you must run the identical function during inference. Ship preprocessing as a function inside the model package, not as a notebook cell the serving team rewrites.</p>",
+      "lines": [
+        211,
+        211
+      ]
+    }
+  ]
+}

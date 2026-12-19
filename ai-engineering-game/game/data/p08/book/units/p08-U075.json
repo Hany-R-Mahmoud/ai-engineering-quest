@@ -1,0 +1,71 @@
+{
+  "id": "p08-U075",
+  "heading": "Build It",
+  "header": "<p>Text alone is a clumsy control signal. ControlNet lets you clone a pretrained diffusion model and steer it with a depth map, pose skeleton, scribble, or edge image. LoRA lets you fine-tune a 2B-parameter model by training 10 million parameters. Together they turned Stable Diffusion from a toy into the 2026 image pipeline that ships at every agency.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 10 (LLMs from Scratch — for LoRA foundation)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> simulates the two mechanisms on 1-D:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>LoRA.</strong> A pretrained linear layer <math><mi>W</mi></math>. Freeze it. Train a low-rank <math><mrow><mi>B</mi><mi>A</mi></mrow></math> such that <math><mrow><mi>W</mi><mo>+</mo><mi>B</mi><mi>A</mi></mrow></math> matches a target linear layer. Show that <math><mrow><mi>r</mi><mo>=</mo><mn>1</mn></mrow></math> is enough to learn a rank-1 correction perfectly.</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>ControlNet-lite.</strong> A &quot;frozen base&quot; predictor and a &quot;side network&quot; that reads an extra signal. The side network's output is gated by a learnable scalar initialized to zero (our version of zero-conv). Train and watch the gate ramp up.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: LoRA math</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def lora(W, A, B, x, alpha=1.0):\n    # W is frozen; A, B are the trainable low-rank factors.\n    return [W[i][j] * x[j] for i, j in ...] + alpha * (B @ (A @ x))\n</code></pre>",
+      "lines": [
+        83,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: zero-init side network</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>side_out = control_net(x, condition)\ngated = gate * side_out  # gate initialized to 0\nh = base(x) + gated\n</code></pre>",
+      "lines": [
+        91,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At step 0 the output is identical to base. Early training updates <code>gate</code> slowly — no catastrophic drift.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    }
+  ]
+}

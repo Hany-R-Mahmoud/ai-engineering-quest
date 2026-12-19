@@ -1,0 +1,55 @@
+{
+  "id": "p10-U094",
+  "heading": "Use It",
+  "header": "<p>Two phases define LLM inference. Prefill processes your prompt in parallel -- compute-bound. Decode generates tokens one at a time -- memory-bound. Every optimization targets one or both.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-08 (Transformer architecture, attention)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With vLLM:</p>",
+      "lines": [
+        692,
+        692
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from vllm import LLM, SamplingParams\n\nllm = LLM(\n    model=&quot;meta-llama/Meta-Llama-3-70B-Instruct&quot;,\n    tensor_parallel_size=4,\n    enable_prefix_caching=True,\n    max_model_len=8192,\n    gpu_memory_utilization=0.9,\n)\n\nparams = SamplingParams(temperature=0.7, max_tokens=256)\noutputs = llm.generate([&quot;Explain inference optimization in one paragraph.&quot;], params)\n</code></pre>",
+      "lines": [
+        694,
+        707
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With SGLang for prefix caching + structured output:</p>",
+      "lines": [
+        709,
+        709
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sglang as sgl\n\n@sgl.function\ndef classify(s, text):\n    s += sgl.system(&quot;You are a classifier. Output JSON only.&quot;)\n    s += sgl.user(f&quot;Classify this text: {text}&quot;)\n    s += sgl.assistant(sgl.gen(&quot;result&quot;, regex=r'\\{&quot;label&quot;: &quot;(positive|negative|neutral)&quot;\\}'))\n\nruntime = sgl.Runtime(model_path=&quot;meta-llama/Meta-Llama-3-70B-Instruct&quot;, tp_size=4)\nsgl.set_default_backend(runtime)\n\nresults = classify.run_batch([\n    {&quot;text&quot;: &quot;This product is amazing!&quot;},\n    {&quot;text&quot;: &quot;Terrible experience.&quot;},\n    {&quot;text&quot;: &quot;It was okay I guess.&quot;},\n])\n</code></pre>",
+      "lines": [
+        711,
+        728
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With TensorRT-LLM:</p>",
+      "lines": [
+        730,
+        730
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import tensorrt_llm\nfrom tensorrt_llm.runtime import ModelRunner\n\nrunner = ModelRunner.from_dir(&quot;./llama-70b-trt-engine/&quot;, rank=0)\n\noutputs = runner.generate(\n    batch_input_ids=[tokenizer.encode(&quot;Explain KV caching.&quot;)],\n    max_new_tokens=256,\n    temperature=0.7,\n)\n</code></pre>",
+      "lines": [
+        732,
+        743
+      ]
+    }
+  ]
+}

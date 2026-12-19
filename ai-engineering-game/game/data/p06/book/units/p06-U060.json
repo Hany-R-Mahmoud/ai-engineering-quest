@@ -1,0 +1,103 @@
+{
+  "id": "p06-U060",
+  "heading": "Build It",
+  "header": "<p>2026 music generation: Suno v5 and Udio v4 dominate commercial; MusicGen, Stable Audio Open, and ACE-Step lead open-source. The technical problem is mostly solved. The legal problem (Warner Music $500M settlement, UMG settlement) reshaped the field in 2025-2026.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 4 · 10 (Diffusion Models)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: generate with MusicGen</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from audiocraft.models import MusicGen\nimport torchaudio\n\nmodel = MusicGen.get_pretrained(&quot;facebook/musicgen-small&quot;)\nmodel.set_generation_params(duration=10)\nwav = model.generate([&quot;upbeat synthwave with driving drums, 128 BPM&quot;])\ntorchaudio.save(&quot;out.wav&quot;, wav[0].cpu(), 32000)\n</code></pre>",
+      "lines": [
+        79,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three sizes: <code>small</code> (300M, fast), <code>medium</code> (1.5B), <code>large</code> (3.3B). Small is enough for &quot;does the idea land.&quot;</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: melody conditioning</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>melody, sr = torchaudio.load(&quot;humming.wav&quot;)\nwav = model.generate_with_chroma(\n    [&quot;jazz piano cover&quot;],\n    melody.squeeze(),\n    sr,\n)\n</code></pre>",
+      "lines": [
+        93,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MusicGen-melody takes a chromagram and preserves the tune while swapping timbre. Useful for &quot;give me this melody as a string quartet.&quot;</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: FAD evaluation</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from frechet_audio_distance import FrechetAudioDistance\nfad = FrechetAudioDistance()\n\nfad.get_fad_score(&quot;generated_folder/&quot;, &quot;reference_folder/&quot;)\n</code></pre>",
+      "lines": [
+        106,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Computes VGGish-embedding distance. Useful for genre-level regression tests; not a substitute for human listeners.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: adding to the LLM-music workflow</h3>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Combine with the ideas from Lessons 7-8:</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>prompt = &quot;Write a 30-second jazz loop. Describe the drums, bass, and piano voicing.&quot;\ndescription = llm.complete(prompt)\nmusic = musicgen.generate([description], duration=30)\n</code></pre>",
+      "lines": [
+        119,
+        123
+      ]
+    }
+  ]
+}

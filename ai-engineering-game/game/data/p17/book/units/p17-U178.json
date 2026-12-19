@@ -1,0 +1,103 @@
+{
+  "id": "p17-U178",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>AI SRE uses LLMs grounded in infrastructure data (logs, runbooks, service topology) via RAG to automate investigation, documentation, and coordination phases. The 2026 architecture pattern is multi-agent orchestration — specialized agents (logs, metrics, runbooks) coordinated by a supervisor; AI proposes hypotheses and queries, humans approve judgment calls. Datadog Bits AI and Azure SRE Agent ship this as managed products. Runbooks are evolving: NeuBird Hawkeye uses adversarial evaluation (two models analyze the same incident; agreement = confidence, disagreement = uncertainty); operational memory persists across team changes. Auto-remediation stays cautious: AI suggests, humans approve. Fully autonomous action is narrow (restart pod, rollback specific deploy) with tight guardrails — anyone selling &quot;set it and forget it&quot; is overselling. Emerging frontier: pre-incident prediction. MIT research reports an LLM trained on historical logs + GPU temps + API error patterns predicted 89% of outages 10-15 min early. Projection: 95% of enterprise LLMs have automated failover by end-2026.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy multi-agent incident triage simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 13 (Observability), Phase 17 · 24 (Chaos Engineering)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multi-agent architecture</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>          Incident\n             │\n             ▼\n        Supervisor\n        /    |    \\\n       ▼     ▼     ▼\n  Log agent  Metric agent  Runbook agent\n       │     │     │\n       └─────┴─────┘\n             │\n             ▼\n        Hypothesis + evidence\n             │\n             ▼\n        Human approval\n             │\n             ▼\n        Action (narrow set)\n</code></pre>",
+      "lines": [
+        29,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Supervisor breaks the incident into sub-queries. Specialized agents have tool access (log search, PromQL, doc retrieval). Supervisor synthesizes, presents hypothesis + evidence to human. Human approves or redirects.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Auto-remediation scope</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Safe (narrow)</strong>: restart pod, revert specific deploy, scale pool within pre-approved bounds, enable pre-approved feature flag.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Not safe (broad)</strong>: change service topology, modify resource limits, deploy new code, change IAM, alter databases.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anyone selling &quot;set it and forget it&quot; is overselling. The safe set grows as AI SRE matures, but the boundary is real.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Adversarial evaluation (NeuBird Hawkeye)</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two models independently analyze the same incident. If they agree on root cause, confidence is high. If they disagree, escalate to human with both hypotheses visible. Simple pattern, effective filter against hallucinated root causes.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Operational memory</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Team turnover is the silent kill of traditional SRE — tribal knowledge leaves. AI SRE stores runbooks + post-mortems in a vector DB; agents retrieve on every new incident. When new engineers join, the AI has full history.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    }
+  ]
+}

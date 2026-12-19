@@ -1,0 +1,95 @@
+{
+  "id": "p01-U083",
+  "heading": "Build It",
+  "header": "<p>Singular value decomposition (SVD) factors any matrix into three simpler ones: a rotation or reflection, a non-negative scaling along each axis, and a second rotation or reflection. It is the Swiss Army knife of linear algebra, and every matrix has one. In this lesson you implement SVD by power iteration, then use it for image compression, noise reduction, and the pseudoinverse.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors &amp; Matrices Operations), 03 (Matrix Transformations)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: SVD from scratch using power iteration</h3>",
+      "lines": [
+        366,
+        366
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The idea: to find the largest singular value and its vectors, use power iteration on <math><mrow><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mi>A</mi></mrow></math> (or <math><mrow><mi>A</mi><msup><mi>A</mi><mi class=\"tml-lrg-pad\">T</mi></msup></mrow></math>). Then deflate the matrix and repeat for the next singular value.</p>",
+      "lines": [
+        368,
+        368
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef power_iteration(M, num_iters=100):\n    n = M.shape[1]\n    v = np.random.randn(n)\n    v = v / np.linalg.norm(v)\n\n    for _ in range(num_iters):\n        Mv = M @ v\n        v = Mv / np.linalg.norm(Mv)\n\n    eigenvalue = v @ M @ v\n    return eigenvalue, v\n\ndef svd_from_scratch(A, k=None):\n    m, n = A.shape\n    if k is None:\n        k = min(m, n)\n\n    sigmas = []\n    us = []\n    vs = []\n\n    A_residual = A.copy().astype(float)\n\n    for _ in range(k):\n        AtA = A_residual.T @ A_residual\n        eigenvalue, v = power_iteration(AtA, num_iters=200)\n\n        if eigenvalue &lt; 1e-10:\n            break\n\n        sigma = np.sqrt(eigenvalue)\n        u = A_residual @ v / sigma\n\n        sigmas.append(sigma)\n        us.append(u)\n        vs.append(v)\n\n        A_residual = A_residual - sigma * np.outer(u, v)\n\n    U = np.column_stack(us) if us else np.empty((m, 0))\n    S = np.array(sigmas)\n    V = np.column_stack(vs) if vs else np.empty((n, 0))\n\n    return U, S, V\n</code></pre>",
+      "lines": [
+        370,
+        417
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Test and compare with NumPy</h3>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>np.random.seed(42)\nA = np.random.randn(5, 4)\n\nU_ours, S_ours, V_ours = svd_from_scratch(A)\nU_np, S_np, Vt_np = np.linalg.svd(A, full_matrices=False)\n\nprint(&quot;Our singular values:&quot;, np.round(S_ours, 4))\nprint(&quot;NumPy singular values:&quot;, np.round(S_np, 4))\n\nA_reconstructed = U_ours @ np.diag(S_ours) @ V_ours.T\nprint(f&quot;Reconstruction error: {np.linalg.norm(A - A_reconstructed):.8f}&quot;)\n</code></pre>",
+      "lines": [
+        421,
+        433
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Image compression demo</h3>",
+      "lines": [
+        435,
+        435
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compress_image_svd(image_matrix, k):\n    U, S, Vt = np.linalg.svd(image_matrix, full_matrices=False)\n    compressed = U[:, :k] @ np.diag(S[:k]) @ Vt[:k, :]\n    return compressed\n\nimage = np.random.seed(42)\nrows, cols = 200, 300\nimage = np.random.randn(rows, cols)\n\nfor k in [1, 5, 10, 20, 50]:\n    compressed = compress_image_svd(image, k)\n    error = np.linalg.norm(image - compressed) / np.linalg.norm(image)\n    original_size = rows * cols\n    compressed_size = k * (rows + cols + 1)\n    ratio = compressed_size / original_size\n    print(f&quot;k={k:&gt;3d}  error={error:.4f}  storage={ratio:.1%}&quot;)\n</code></pre>",
+      "lines": [
+        437,
+        454
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Noise reduction</h3>",
+      "lines": [
+        456,
+        456
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>np.random.seed(42)\nclean = np.outer(np.sin(np.linspace(0, 4*np.pi, 100)),\n                 np.cos(np.linspace(0, 2*np.pi, 80)))\nnoise = 0.3 * np.random.randn(100, 80)\nnoisy = clean + noise\n\nU, S, Vt = np.linalg.svd(noisy, full_matrices=False)\ndenoised = U[:, :5] @ np.diag(S[:5]) @ Vt[:5, :]\n\nprint(f&quot;Noisy error:    {np.linalg.norm(noisy - clean):.4f}&quot;)\nprint(f&quot;Denoised error: {np.linalg.norm(denoised - clean):.4f}&quot;)\nprint(f&quot;Improvement:    {(1 - np.linalg.norm(denoised - clean) / np.linalg.norm(noisy - clean)):.1%}&quot;)\n</code></pre>",
+      "lines": [
+        458,
+        471
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Pseudoinverse</h3>",
+      "lines": [
+        473,
+        473
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>A = np.array([[1, 1], [2, 1], [3, 1]], dtype=float)\nb = np.array([3, 5, 6], dtype=float)\n\nU, S, Vt = np.linalg.svd(A, full_matrices=False)\nS_inv = np.diag(1.0 / S)\nA_pinv = Vt.T @ S_inv @ U.T\n\nx_svd = A_pinv @ b\nx_lstsq = np.linalg.lstsq(A, b, rcond=None)[0]\nx_pinv = np.linalg.pinv(A) @ b\n\nprint(f&quot;SVD pseudoinverse solution:  {x_svd}&quot;)\nprint(f&quot;np.linalg.lstsq solution:   {x_lstsq}&quot;)\nprint(f&quot;np.linalg.pinv solution:    {x_pinv}&quot;)\n</code></pre>",
+      "lines": [
+        475,
+        490
+      ]
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "id": "p00-U039",
+  "heading": "Build It",
+  "header": "<p>Dependency hell is real. Virtual environments are the cure.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Shell</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lesson 01</dd></div><div><dt>Time</dt><dd>~30 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Option 1: uv venv (Recommended)</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>uv</code> is the fastest Python package manager (10-100x faster than pip). It handles virtual environments, Python versions, and dependency resolution in one tool.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh\n\nuv python install 3.12\n\ncd your-project\nuv venv\nsource .venv/bin/activate\n</code></pre>",
+      "lines": [
+        58,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Install packages:</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>uv pip install torch numpy\n</code></pre>",
+      "lines": [
+        70,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Create a project with <code>pyproject.toml</code> in one step:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>uv init my-ai-project\ncd my-ai-project\nuv add torch numpy matplotlib\n</code></pre>",
+      "lines": [
+        76,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Option 2: venv (Built-in)</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you can't install <code>uv</code>, Python ships with <code>venv</code>:</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 -m venv .venv\nsource .venv/bin/activate  # Linux/macOS\n.venv\\Scripts\\activate     # Windows\n\npip install torch numpy\n</code></pre>",
+      "lines": [
+        86,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Slower than <code>uv</code>, but works everywhere Python is installed.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Option 3: conda (When You Need It)</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Conda manages non-Python dependencies like CUDA toolkits, cuDNN, and C libraries. Use it when:</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You need a specific CUDA toolkit version without installing it system-wide</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You're on a shared cluster where you can't install system packages</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A library's install instructions say &quot;use conda&quot;</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code># Install miniconda (not the full Anaconda)\ncurl -LsSf https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -o miniconda.sh\nbash miniconda.sh -b\n\nconda create -n myproject python=3.12\nconda activate myproject\n\nconda install pytorch torchvision torchaudio pytorch-cuda=12.4 -c pytorch -c nvidia\n</code></pre>",
+      "lines": [
+        104,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One rule: if you use conda for an environment, use conda for all packages in that environment. Mixing <code>pip install</code> into a conda env causes dependency conflicts that are painful to debug.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>For This Course: Per-Phase Strategy</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You could create one environment for the whole course. Don't. Different phases need different (sometimes conflicting) dependencies.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strategy:</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>ai-engineering-from-scratch/\n├── .venv/                    &lt;-- shared lightweight env for phases 0-3\n├── phases/\n│   ├── 04-neural-networks/\n│   │   └── .venv/            &lt;-- PyTorch env\n│   ├── 05-cnns/\n│   │   └── .venv/            &lt;-- same PyTorch env (symlink or shared)\n│   ├── 08-transformers/\n│   │   └── .venv/            &lt;-- might need different transformer versions\n│   └── 11-llm-apis/\n│       └── .venv/            &lt;-- API SDKs, no torch needed\n</code></pre>",
+      "lines": [
+        123,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The script in <code>code/env_setup.sh</code> creates the base environment for this course.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    }
+  ]
+}

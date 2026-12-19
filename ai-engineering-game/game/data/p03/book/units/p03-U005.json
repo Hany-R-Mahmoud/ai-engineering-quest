@@ -1,0 +1,151 @@
+{
+  "id": "p03-U005",
+  "heading": "Build It",
+  "header": "<p>The perceptron is the atom of neural networks. Split it open and you find weights, a bias, and a decision.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Linear Algebra Intuition)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The Perceptron class</h3>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Perceptron:\n    def __init__(self, n_inputs, learning_rate=0.1):\n        self.weights = [0.0] * n_inputs\n        self.bias = 0.0\n        self.lr = learning_rate\n\n    def predict(self, inputs):\n        total = sum(w * x for w, x in zip(self.weights, inputs))\n        total += self.bias\n        return 1 if total &gt;= 0 else 0\n\n    def train(self, training_data, epochs=100):\n        for epoch in range(epochs):\n            errors = 0\n            for inputs, target in training_data:\n                prediction = self.predict(inputs)\n                error = target - prediction\n                if error != 0:\n                    errors += 1\n                    for i in range(len(self.weights)):\n                        self.weights[i] += self.lr * error * inputs[i]\n                    self.bias += self.lr * error\n            if errors == 0:\n                print(f&quot;Converged at epoch {epoch + 1}&quot;)\n                return\n        print(f&quot;Did not converge after {epochs} epochs&quot;)\n</code></pre>",
+      "lines": [
+        122,
+        149
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Train on logic gates</h3>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>and_data = [\n    ([0, 0], 0),\n    ([0, 1], 0),\n    ([1, 0], 0),\n    ([1, 1], 1),\n]\n\nor_data = [\n    ([0, 0], 0),\n    ([0, 1], 1),\n    ([1, 0], 1),\n    ([1, 1], 1),\n]\n\nnot_data = [\n    ([0], 1),\n    ([1], 0),\n]\n\nprint(&quot;=== AND Gate ===&quot;)\np_and = Perceptron(2)\np_and.train(and_data)\nfor inputs, _ in and_data:\n    print(f&quot;  {inputs} -&gt; {p_and.predict(inputs)}&quot;)\n\nprint(&quot;\\n=== OR Gate ===&quot;)\np_or = Perceptron(2)\np_or.train(or_data)\nfor inputs, _ in or_data:\n    print(f&quot;  {inputs} -&gt; {p_or.predict(inputs)}&quot;)\n\nprint(&quot;\\n=== NOT Gate ===&quot;)\np_not = Perceptron(1)\np_not.train(not_data)\nfor inputs, _ in not_data:\n    print(f&quot;  {inputs} -&gt; {p_not.predict(inputs)}&quot;)\n</code></pre>",
+      "lines": [
+        153,
+        190
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Watch XOR fail</h3>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>xor_data = [\n    ([0, 0], 0),\n    ([0, 1], 1),\n    ([1, 0], 1),\n    ([1, 1], 0),\n]\n\nprint(&quot;\\n=== XOR Gate (single perceptron) ===&quot;)\np_xor = Perceptron(2)\np_xor.train(xor_data, epochs=1000)\nfor inputs, expected in xor_data:\n    result = p_xor.predict(inputs)\n    status = &quot;OK&quot; if result == expected else &quot;WRONG&quot;\n    print(f&quot;  {inputs} -&gt; {result} (expected {expected}) {status}&quot;)\n</code></pre>",
+      "lines": [
+        194,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It will never converge. This is the hard proof that a single perceptron cannot learn XOR.</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Solve XOR with two layers</h3>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trick: <math><mrow><mtext>XOR</mtext><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mtext> OR </mtext><msub><mi>x</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mtext> AND NOT </mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mtext> AND </mtext><msub><mi>x</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Combine three perceptrons:</p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    x1[&quot;x1&quot;] --&gt; OR[&quot;OR neuron&quot;]\n    x1 --&gt; NAND[&quot;NAND neuron&quot;]\n    x2[&quot;x2&quot;] --&gt; OR\n    x2 --&gt; NAND\n    OR --&gt; AND[&quot;AND neuron&quot;]\n    NAND --&gt; AND\n    AND --&gt; out[&quot;output&quot;]\n</code></pre>",
+      "lines": [
+        217,
+        226
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def xor_network(x1, x2):\n    or_neuron = Perceptron(2)\n    or_neuron.weights = [1.0, 1.0]\n    or_neuron.bias = -0.5\n\n    nand_neuron = Perceptron(2)\n    nand_neuron.weights = [-1.0, -1.0]\n    nand_neuron.bias = 1.5\n\n    and_neuron = Perceptron(2)\n    and_neuron.weights = [1.0, 1.0]\n    and_neuron.bias = -1.5\n\n    hidden1 = or_neuron.predict([x1, x2])\n    hidden2 = nand_neuron.predict([x1, x2])\n    output = and_neuron.predict([hidden1, hidden2])\n    return output\n\n\nprint(&quot;\\n=== XOR Gate (multi-layer network) ===&quot;)\nfor inputs, expected in xor_data:\n    result = xor_network(inputs[0], inputs[1])\n    print(f&quot;  {inputs} -&gt; {result} (expected {expected})&quot;)\n</code></pre>",
+      "lines": [
+        228,
+        252
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All four cases correct. Stacking perceptrons into layers creates decision boundaries that no single perceptron can produce.</p>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Train a Two-Layer Network</h3>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Step 4 hand-wired the weights. That works for XOR, but not for real problems where you don't know the right weights in advance. The fix: replace the step function with sigmoid and learn the weights automatically through backpropagation.</p>",
+      "lines": [
+        258,
+        258
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TwoLayerNetwork:\n    def __init__(self, learning_rate=0.5):\n        import random\n        random.seed(0)\n        self.w_hidden = [[random.uniform(-1, 1), random.uniform(-1, 1)] for _ in range(2)]\n        self.b_hidden = [random.uniform(-1, 1), random.uniform(-1, 1)]\n        self.w_output = [random.uniform(-1, 1), random.uniform(-1, 1)]\n        self.b_output = random.uniform(-1, 1)\n        self.lr = learning_rate\n\n    def sigmoid(self, x):\n        import math\n        x = max(-500, min(500, x))\n        return 1.0 / (1.0 + math.exp(-x))\n\n    def forward(self, inputs):\n        self.inputs = inputs\n        self.hidden_outputs = []\n        for i in range(2):\n            z = sum(w * x for w, x in zip(self.w_hidden[i], inputs)) + self.b_hidden[i]\n            self.hidden_outputs.append(self.sigmoid(z))\n        z_out = sum(w * h for w, h in zip(self.w_output, self.hidden_outputs)) + self.b_output\n        self.output = self.sigmoid(z_out)\n        return self.output\n\n    def train(self, training_data, epochs=10000):\n        for epoch in range(epochs):\n            total_error = 0\n            for inputs, target in training_data:\n                output = self.forward(inputs)\n                error = target - output\n                total_error += error ** 2\n\n                d_output = error * output * (1 - output)\n\n                saved_w_output = self.w_output[:]\n                hidden_deltas = []\n                for i in range(2):\n                    h = self.hidden_outputs[i]\n                    hd = d_output * saved_w_output[i] * h * (1 - h)\n                    hidden_deltas.append(hd)\n\n                for i in range(2):\n                    self.w_output[i] += self.lr * d_output * self.hidden_outputs[i]\n                self.b_output += self.lr * d_output\n\n                for i in range(2):\n                    for j in range(len(inputs)):\n                        self.w_hidden[i][j] += self.lr * hidden_deltas[i] * inputs[j]\n                    self.b_hidden[i] += self.lr * hidden_deltas[i]\n</code></pre>",
+      "lines": [
+        260,
+        311
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>net = TwoLayerNetwork(learning_rate=2.0)\nnet.train(xor_data, epochs=10000)\nfor inputs, expected in xor_data:\n    result = net.forward(inputs)\n    predicted = 1 if result &gt;= 0.5 else 0\n    print(f&quot;  {inputs} -&gt; {result:.4f} (rounded: {predicted}, expected {expected})&quot;)\n</code></pre>",
+      "lines": [
+        313,
+        320
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two key differences from Step 4. First, sigmoid replaces the step function -- it's smooth, so gradients exist. Second, the <code>train</code> method propagates error backward from output to hidden layer, adjusting every weight proportionally to its contribution to the error. That's backpropagation in 20 lines.</p>",
+      "lines": [
+        322,
+        322
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the bridge to Lesson 03. The math behind <code>d_output</code> and <code>hidden_deltas</code> is the chain rule applied to the network graph. We'll derive it properly there.</p>",
+      "lines": [
+        324,
+        324
+      ]
+    }
+  ]
+}

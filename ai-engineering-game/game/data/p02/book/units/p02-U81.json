@@ -1,0 +1,400 @@
+{
+  "id": "p02-U81",
+  "heading": "The Concept",
+  "header": "<p>A group of weak learners, combined correctly, becomes a strong learner. This is not a metaphor. It is a theorem.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 10 (Bias-Variance Tradeoff)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why Ensembles Work</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Suppose you have <math><mi>N</mi></math> independent classifiers, each with accuracy <math><mrow><mi>p</mi><mo>&gt;</mo><mn>0.5</mn></mrow></math>. The majority vote has accuracy:</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>majority correct</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><mi>k</mi><mo>&gt;</mo><mi>N</mi><mi>/</mi><mn>2</mn></mrow></munder></mrow><mrow><mo fence=\"true\">(</mo><mfrac linethickness=\"0px\"><mi>N</mi><mi>k</mi></mfrac><mo fence=\"true\">)</mo></mrow><msup><mi>p</mi><mi class=\"tml-med-pad\">k</mi></msup><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mi>N</mi><mo>−</mo><mi>k</mi></mrow></msup></mrow></math>",
+      "lines": [
+        29,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For 21 classifiers each with 60% accuracy, majority vote accuracy is about 74%. With 101 classifiers, it rises to 84%. The errors cancel out when the models make different mistakes.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key requirement is <strong>diversity</strong>. If all models make the same errors, combining them helps nothing. Ensembles work because they produce diverse models through:</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Different training subsets (bagging)</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Different feature subsets (random forests)</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sequential error correction (boosting)</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Different model families (stacking)</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bagging (Bootstrap Aggregating)</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bagging creates diversity by training each model on a different bootstrap sample of the training data.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    D[Training Data] --&gt; B1[Bootstrap Sample 1]\n    D --&gt; B2[Bootstrap Sample 2]\n    D --&gt; B3[Bootstrap Sample 3]\n    D --&gt; BN[Bootstrap Sample N]\n\n    B1 --&gt; M1[Model 1]\n    B2 --&gt; M2[Model 2]\n    B3 --&gt; M3[Model 3]\n    BN --&gt; MN[Model N]\n\n    M1 --&gt; V[Average or Majority Vote]\n    M2 --&gt; V\n    M3 --&gt; V\n    MN --&gt; V\n\n    V --&gt; P[Final Prediction]\n</code></pre>",
+      "lines": [
+        46,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A bootstrap sample is drawn with replacement from the original data, same size as the original. About 63.2% of unique samples appear in each bootstrap. The remaining 36.8% (out-of-bag samples) provide a free validation set.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bagging reduces variance without increasing bias much. Each individual tree overfits to its bootstrap sample, but the overfitting is different for each tree, so averaging cancels out the noise.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Random Forests</strong> are bagging with an extra twist: at each split, only a random subset of features is considered. This forces even more diversity among trees. The typical number of candidate features is <code>sqrt(n_features)</code> for classification and <code>n_features / 3</code> for regression.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Boosting (Sequential Error Correction)</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Boosting trains models sequentially. Each new model focuses on the examples that previous models got wrong.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    D[Data with weights] --&gt; M1[Model 1]\n    M1 --&gt; E1[Find errors]\n    E1 --&gt; W1[Increase weights on errors]\n    W1 --&gt; M2[Model 2]\n    M2 --&gt; E2[Find errors]\n    E2 --&gt; W2[Increase weights on errors]\n    W2 --&gt; M3[Model 3]\n    M3 --&gt; F[Weighted sum of all models]\n</code></pre>",
+      "lines": [
+        76,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Boosting reduces bias. Each new model corrects the systematic errors of the ensemble so far. The final prediction is a weighted sum of all models, where better models get higher weights.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tradeoff: boosting can overfit if you run too many rounds, because it keeps fitting harder examples, some of which may be noise.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>AdaBoost</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>AdaBoost (Adaptive Boosting) was the first practical boosting algorithm. It works with any base learner, typically decision stumps (depth-1 trees).</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The algorithm:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Initialize sample weights: w_i = 1/N for all i\n\n2. For t = 1 to T:\n   a. Train weak learner h_t on weighted data\n   b. Compute weighted error:\n      err_t = sum(w_i * I(h_t(x_i) != y_i)) / sum(w_i)\n   c. Compute model weight:\n      alpha_t = 0.5 * ln((1 - err_t) / err_t)\n   d. Update sample weights:\n      w_i = w_i * exp(-alpha_t * y_i * h_t(x_i))\n   e. Normalize weights to sum to 1\n\n3. Final prediction: H(x) = sign(sum(alpha_t * h_t(x)))\n</code></pre>",
+      "lines": [
+        98,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Models with lower error get higher alpha. Misclassified samples get higher weights so the next model focuses on them.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gradient Boosting</h3>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient boosting generalizes boosting to arbitrary loss functions. Instead of reweighting samples, it fits each new model to the residuals (negative gradient of the loss) of the current ensemble.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Initialize: F_0(x) = argmin_c sum(L(y_i, c))\n\n2. For t = 1 to T:\n   a. Compute pseudo-residuals:\n      r_i = -dL(y_i, F_{t-1}(x_i)) / dF_{t-1}(x_i)\n   b. Fit a tree h_t to the residuals r_i\n   c. Find optimal step size:\n      gamma_t = argmin_gamma sum(L(y_i, F_{t-1}(x_i) + gamma * h_t(x_i)))\n   d. Update:\n      F_t(x) = F_{t-1}(x) + learning_rate * gamma_t * h_t(x)\n\n3. Final prediction: F_T(x)\n</code></pre>",
+      "lines": [
+        120,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For squared error loss, the pseudo-residuals are just the actual residuals: <math><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>=</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Each tree literally fits the errors of the previous ensemble.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The learning rate (shrinkage) controls how much each tree contributes. Smaller learning rates require more trees but generalize better. Typical values: 0.01 to 0.3.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>XGBoost: Why It Dominates Tabular Data</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>XGBoost (eXtreme Gradient Boosting) is gradient boosting with engineering optimizations that make it fast, accurate, and resistant to overfitting:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Regularized objective:</strong> L1 and L2 penalties on leaf weights prevent individual trees from being too confident</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Second-order approximation:</strong> Uses both first and second derivatives of the loss, giving better split decisions</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sparsity-aware splits:</strong> Handles missing values natively by learning the best direction for missing data at each split</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Column subsampling:</strong> Like random forests, samples features at each split for diversity</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Weighted quantile sketch:</strong> Efficiently finds split points for continuous features on distributed data</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cache-aware block structure:</strong> Memory layout optimized for CPU cache lines</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For tabular data, XGBoost (and its successor LightGBM) consistently outperforms neural networks. This is not changing anytime soon. If your data fits in a table with rows and columns, start with gradient boosting.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stacking (Meta-Learning)</h3>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stacking uses the predictions of multiple base models as features for a meta-learner.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    D[Training Data] --&gt; M1[Model 1: Random Forest]\n    D --&gt; M2[Model 2: SVM]\n    D --&gt; M3[Model 3: Logistic Regression]\n\n    M1 --&gt; P1[Predictions 1]\n    M2 --&gt; P2[Predictions 2]\n    M3 --&gt; P3[Predictions 3]\n\n    P1 --&gt; META[Meta-Learner]\n    P2 --&gt; META\n    P3 --&gt; META\n\n    META --&gt; F[Final Prediction]\n</code></pre>",
+      "lines": [
+        156,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The meta-learner learns which base model to trust for which inputs. If the random forest is better at certain regions and the SVM at others, the meta-learner will learn to route accordingly.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To avoid data leakage, base model predictions must be generated via cross-validation on the training set. You never train base models and generate meta-features on the same data.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Voting</h3>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest ensemble. Just combine predictions directly.</p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hard voting:</strong> Majority vote on class labels.</li></ul>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Soft voting:</strong> Average predicted probabilities, pick the class with highest average probability. Usually better because it uses confidence information.</li></ul>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-11/p02-U81--f3-ensemble-average.webp\" width=\"1280\" height=\"800\" alt=\"f3-ensemble-average\" loading=\"lazy\"><figcaption>f3-ensemble-average</figcaption></figure>",
+      "lines": [
+        184,
+        186
+      ],
+      "asset": "book/assets/p02-11/p02-U81--f3-ensemble-average.webp"
+    }
+  ]
+}

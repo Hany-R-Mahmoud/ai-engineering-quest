@@ -1,0 +1,95 @@
+{
+  "id": "p13-U024",
+  "heading": "The Problem",
+  "header": "<p>&quot;Ask the model nicely to return JSON&quot; fails 5 to 15 percent of the time, even on frontier models. Structured outputs close that gap with constrained decoding: the model is literally prevented from emitting a token that would violate the schema. OpenAI's strict mode, Anthropic's schema-typed tool use, Gemini's <code>responseSchema</code>, Pydantic AI's <code>output_type</code>, and Zod's <code>.parse</code> are five surface forms of the same idea. This lesson builds the schema validator and the strict-mode contract learners will use for every production extraction pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, JSON Schema 2020-12 subset)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 02 (function calling deep dive)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>An agent reading a purchase-order email needs to turn free text into <code>{customer, line_items, total_usd}</code>. Three approaches.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Approach one: prompt for JSON.</strong> &quot;Reply in JSON with fields customer, line_items, total_usd.&quot; Works 85 to 95 percent of the time on frontier models. Fails in six ways: missing brace, trailing comma, wrong types, hallucinated fields, truncated at token limit, leaked prose like &quot;Here is your JSON:&quot;.</p>",
+      "lines": [
+        21,
+        21
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Approach two: validate after generation.</strong> Generate freely, parse, validate against schema, retry on failure. Reliable but expensive — you pay for every retry, and truncation bugs cost one extra turn per occurrence.</p>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Approach three: constrained decoding.</strong> The provider enforces the schema at decode time. Invalid tokens are masked out of the sampling distribution. The output is guaranteed to parse and guaranteed to validate. Failure collapses to one mode: refusal (the model decides the input does not fit the schema).</p>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every 2026 frontier provider ships some form of approach three.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> <code>response_format: {type: &quot;json_schema&quot;, strict: true}</code> plus <code>refusal</code> in the response if the model declines.</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> Schema enforcement on <code>tool_use</code> inputs; <code>stop_reason: &quot;refusal&quot;</code> is not a thing, but <code>end_turn</code> with no tool call is the signal.</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> <code>responseSchema</code> at request level; in 2026 Gemini ships token-level grammar constraints for selected types.</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pydantic AI.</strong> <code>output_type=InvoiceModel</code> emits a structured <code>RunResult</code> typed to <code>InvoiceModel</code>.</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Zod (TypeScript).</strong> Runtime parser that validates provider output against a Zod schema; pairs with OpenAI's <code>beta.chat.completions.parse</code>.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The common thread: declare the schema once, enforce it end to end.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    }
+  ]
+}

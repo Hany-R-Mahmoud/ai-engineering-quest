@@ -1,0 +1,88 @@
+{
+  "id": "p14-U314",
+  "heading": "The Concept",
+  "header": "<p>Agents that do not see real command output guess. A feedback runner captures stdout, stderr, exit code, and timing into a structured record the next turn can read. Then the agent reacts to facts instead of to its own prediction of facts.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench), Phase 14 · 35 (Init Script)</dd></div><div><dt>Time</dt><dd>~50 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  Agent[Agent Loop] --&gt; Runner[run_with_feedback.py]\n  Runner --&gt; Shell[subprocess]\n  Shell --&gt; Capture[stdout / stderr / exit / duration]\n  Capture --&gt; Record[feedback_record.jsonl]\n  Record --&gt; Agent\n  Record --&gt; Gate[Verification Gate]\n</code></pre>",
+      "lines": [
+        25,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What goes in a feedback record</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Field</th>\n<th>Why it matters</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>command</code></td>\n<td>Exact argv, no shell expansion surprises</td>\n</tr>\n<tr>\n<td><code>stdout_tail</code></td>\n<td>Last N lines, deterministic truncation</td>\n</tr>\n<tr>\n<td><code>stderr_tail</code></td>\n<td>Last N lines, separate from stdout</td>\n</tr>\n<tr>\n<td><code>exit_code</code></td>\n<td>The unambiguous success signal</td>\n</tr>\n<tr>\n<td><code>duration_ms</code></td>\n<td>Surfaces slow probes and runaway processes</td>\n</tr>\n<tr>\n<td><code>started_at</code></td>\n<td>Timestamp for replay</td>\n</tr>\n<tr>\n<td><code>agent_note</code></td>\n<td>One line the agent writes about what it expected</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        37,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Truncation is deterministic</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 50 MB log destroys the loop. The runner truncates head and tail with a <code>...truncated N lines...</code> marker, deterministic so the same output always produces the same record. No sampling; the parts the agent needs to see (final error, final summary) live at the tail.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Feedback versus telemetry</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Telemetry (Phase 14 · 23, OTel GenAI conventions) is for human operators reviewing runs across time. Feedback is for the next turn of this run. They share fields but they live in different files with different retention.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Refuse to advance without feedback</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the runner errors before capturing exit, the record carries <code>exit_code: null</code> and <code>error: &lt;reason&gt;</code>. The agent loop must refuse to claim success on a <code>null</code> exit. No exit, no progress.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-37/p14-U314--wb-feedback-loop.webp\" width=\"1280\" height=\"800\" alt=\"wb-feedback-loop\" loading=\"lazy\"><figcaption>wb-feedback-loop</figcaption></figure>",
+      "lines": [
+        59,
+        61
+      ],
+      "asset": "book/assets/p14-37/p14-U314--wb-feedback-loop.webp"
+    }
+  ]
+}

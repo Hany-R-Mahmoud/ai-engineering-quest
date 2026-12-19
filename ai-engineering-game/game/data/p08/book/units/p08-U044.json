@@ -1,0 +1,79 @@
+{
+  "id": "p08-U044",
+  "heading": "Build It",
+  "header": "<p>Most generators stir <math><mi>z</mi></math> into every layer at the same time. StyleGAN split it apart: first map <math><mi>z</mi></math> to an intermediate <math><mi>w</mi></math>, then <em>inject</em> <math><mi>w</mi></math> at every resolution level through AdaIN. That single change untangled the latent space and made photorealistic faces a solved problem for seven years running.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a toy &quot;style-GAN lite&quot; in 1-D: a mapping MLP, a synthesis function that takes a learned constant vector and modulates it with <math><mi>w</mi></math>-derived scale/bias, and per-layer noise. It shows that injecting <math><mi>w</mi></math> via affine-modulation matches or beats concatenating <math><mi>z</mi></math> into the generator's input.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: mapping network</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mapping(z, M):\n    h = z\n    for i in range(num_layers):\n        h = leaky_relu(add(matmul(M[f&quot;W{i}&quot;], h), M[f&quot;b{i}&quot;]))\n    return h\n</code></pre>",
+      "lines": [
+        60,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: adaptive instance normalization</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def adain(x, w_scale, w_bias):\n    mu = mean(x)\n    sd = std(x)\n    x_norm = [(xi - mu) / (sd + 1e-8) for xi in x]\n    return [w_scale * xi + w_bias for xi in x_norm]\n</code></pre>",
+      "lines": [
+        70,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Per-feature-map scale and bias come from <math><mi>w</mi></math> via linear projection.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: per-layer noise</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def add_noise(x, sigma, rng):\n    return [xi + sigma * rng.gauss(0, 1) for xi in x]\n</code></pre>",
+      "lines": [
+        82,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sigma per-channel is learnable.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    }
+  ]
+}

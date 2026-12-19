@@ -1,0 +1,272 @@
+{
+  "id": "p04-U068",
+  "heading": "The Concept",
+  "header": "<p>A GAN is two neural networks in a fixed game. One draws, one critiques. They get better together until the drawings fool the critic.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 3 Lesson 06 (Optimizers), Phase 3 Lesson 07 (Regularization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The two networks</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    Z[&quot;z ~ N(0, I)&lt;br/&gt;noise&quot;] --&gt; G[&quot;Generator&lt;br/&gt;transposed convs&quot;]\n    G --&gt; FAKE[&quot;Fake image&quot;]\n    REAL[&quot;Real image&quot;] --&gt; D[&quot;Discriminator&lt;br/&gt;conv classifier&quot;]\n    FAKE --&gt; D\n    D --&gt; OUT[&quot;P(real)&quot;]\n\n    style G fill:#dbeafe,stroke:#2563eb\n    style D fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <strong>generator</strong> G takes a vector of noise <code>z</code> and outputs an image. The <strong>discriminator</strong> D takes an image and outputs a single scalar: the probability that the image is real.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The game</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>G wants D to be wrong. D wants to be right. Formally:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><munder><mi>min</mi><mi>G</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><munder><mi>max</mi><mi>D</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mspace width=\"0.2778em\"></mspace><msub><mi>𝔼</mi><mi>x</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>+</mo><msub><mi>𝔼</mi><mi>z</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Read right to left: D is maximising accuracy on real (<code>log D(real)</code>) and fake (<code>log (1 - D(fake))</code>) images. G is minimising D's accuracy on fakes — it wants <code>D(G(z))</code> to be high.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Goodfellow proved that this minimax has a global equilibrium where <code>p_G = p_data</code>, D outputs 0.5 everywhere, and the Jensen-Shannon divergence between generated and real distributions is zero. The hard part is getting there.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Non-saturating loss</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The form above is numerically unstable. Early in training, <code>D(G(z))</code> is near zero for every fake, so <code>log(1 - D(G(z)))</code> has vanishing gradients with respect to G. The fix: flip G's loss.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>L</mi><mi>D</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>𝔼</mi><mi>x</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><msub><mi>𝔼</mi><mi>z</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>L</mi><mi>G</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msub><mi>𝔼</mi><mi>z</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mspace width=\"2em\"></mspace><mtext>(non-saturating)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        60,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now when <code>D(G(z))</code> is near zero, G's loss is large and its gradient is informative. Every modern GAN trains with this variant.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DCGAN architecture rules</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Radford, Metz, Chintala (2015) distilled years of failed experiments into five rules that make GAN training stable:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Replace pooling with strided convs (both nets).</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Use batch norm in both generator and discriminator, except output of G and input of D.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Remove fully connected layers on deeper architectures.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>G uses ReLU on all layers except output (tanh for output in [-1, 1]).</li></ol>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>D uses LeakyReLU (negative_slope=0.2) on all layers.</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every modern conv-based GAN (StyleGAN, BigGAN, GigaGAN) still starts from these rules and replaces pieces one at a time.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Failure modes and their signatures</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    M1[&quot;Mode collapse&lt;br/&gt;G produces a narrow&lt;br/&gt;set of outputs&quot;] --&gt; S1[&quot;D loss low,&lt;br/&gt;G loss oscillating,&lt;br/&gt;sample variety drops&quot;]\n    M2[&quot;Vanishing gradients&lt;br/&gt;D wins completely&quot;] --&gt; S2[&quot;D accuracy ~100%,&lt;br/&gt;G loss huge and static&quot;]\n    M3[&quot;Oscillation&lt;br/&gt;G and D keep trading&lt;br/&gt;wins forever&quot;] --&gt; S3[&quot;Both losses swing&lt;br/&gt;wildly with no downward trend&quot;]\n\n    style M1 fill:#fecaca,stroke:#dc2626\n    style M2 fill:#fecaca,stroke:#dc2626\n    style M3 fill:#fecaca,stroke:#dc2626\n</code></pre>",
+      "lines": [
+        83,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mode collapse</strong>: G finds one image that fools D and produces only that. Fix: add minibatch discrimination, spectral norm, or label-conditioning.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Discriminator wins</strong>: D becomes too strong too fast, G's gradients vanish. Fix: smaller D, lower D learning rate, or apply label smoothing on the real labels.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Oscillation</strong>: the two nets trade wins without ever approaching equilibrium. Fix: TTUR (D learns faster than G by a factor of 2-4), or switch to Wasserstein loss.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GANs have no ground truth, so how do you know they are working?</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sample inspection</strong> — just look at 64 samples at the end of every epoch. Non-negotiable.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>FID (Fréchet Inception Distance)</strong> — distance between Inception-v3 feature distributions of real and generated sets. Lower is better. Community standard.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Inception Score</strong> — older, more brittle; prefer FID.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Precision/Recall for generative models</strong> — measures quality (precision) and coverage (recall) separately. More informative than FID alone.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a small synthetic-data run, sample inspection is enough.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-09/p04-U068--cv-gan-image.webp\" width=\"1280\" height=\"800\" alt=\"cv-gan-image\" loading=\"lazy\"><figcaption>cv-gan-image</figcaption></figure>",
+      "lines": [
+        109,
+        111
+      ],
+      "asset": "book/assets/p04-09/p04-U068--cv-gan-image.webp"
+    }
+  ]
+}

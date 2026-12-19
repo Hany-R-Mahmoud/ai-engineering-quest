@@ -1,0 +1,304 @@
+{
+  "id": "p10-U076",
+  "heading": "The Concept",
+  "header": "<p>Goodhart's Law: when a measure becomes a target, it ceases to be a good measure. Every frontier lab games benchmarks. MMLU scores go up while models still can't reliably count the number of R's in &quot;strawberry.&quot; The only eval that matters is YOUR eval -- on YOUR task, with YOUR data.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-05 (LLMs from Scratch)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Eval Landscape</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are three categories of evaluation, each with different cost and signal quality.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Benchmarks</strong> are standardized test suites. MMLU, HumanEval, SWE-bench, MATH, ARC, HellaSwag. You run a model against the benchmark and get a score. The advantage: everyone uses the same test, so you can compare models. The disadvantage: models and training data increasingly contaminate these benchmarks. Labs train on data that includes benchmark questions. Scores go up. Capability may not.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Custom evals</strong> are test suites you build for your specific use case. You define the inputs, the expected outputs, and the scoring function. A legal document summarizer gets evaluated on legal documents. A SQL generator gets evaluated on your database schema. These are expensive to create but they are the only evaluation that predicts production performance.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Human evals</strong> use paid annotators to judge model outputs on criteria like helpfulness, correctness, fluency, and safety. The gold standard for open-ended tasks where automated scoring fails. Chatbot Arena has collected over 2 million human preference votes across 100+ models. The downside: cost ($0.10-$2.00 per judgment) and speed (hours to days).</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Eval[&quot;Evaluation Landscape&quot;]\n        direction LR\n        B[&quot;Benchmarks\\n(MMLU, HumanEval)\\nCheap, standardized\\nGameable, stale&quot;]\n        C[&quot;Custom Evals\\nYour task, your data\\nHighest signal\\nExpensive to build&quot;]\n        H[&quot;Human Evals\\n(Chatbot Arena)\\nGold standard\\nSlow, costly&quot;]\n    end\n\n    B --&gt;|&quot;rough model selection&quot;| C\n    C --&gt;|&quot;ambiguous cases&quot;| H\n\n    style B fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style C fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style H fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        39,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why Benchmarks Break</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three mechanisms cause benchmark scores to stop reflecting real capability.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Data contamination.</strong> Training corpora scrape the internet. Benchmark questions live on the internet. Models see the answers during training. This is not cheating in the traditional sense -- labs do not intentionally include benchmark data. But web-scale scraping makes it nearly impossible to exclude.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Teaching to the test.</strong> Labs optimize training mixtures for benchmark performance. If 5% of the training mix is MMLU-style multiple choice, the model learns the format and the answer distribution. MMLU is 4-way multiple choice. Models learn that the answer distribution is approximately uniform across A/B/C/D, which helps even when the model does not know the answer.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Saturation.</strong> When every frontier model scores 85-90% on a benchmark, the benchmark stops discriminating. The remaining 10-15% of questions may be ambiguous, mislabeled, or require obscure domain knowledge. Improving from 87% to 89% on MMLU may mean the model memorized two more obscure questions, not that it got smarter.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Perplexity: A Quick Health Check</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Perplexity measures how surprised a model is by a sequence of tokens. Formally, it is the exponentiated average negative log-likelihood:</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>PPL</mtext><mo>=</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>token</mtext><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>context</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        70,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A perplexity of 10 means the model is, on average, as uncertain as choosing uniformly among 10 options at each token position. Lower is better. GPT-2 gets a perplexity of ~30 on WikiText-103. GPT-3 gets ~20. Llama 3 8B gets ~7.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Perplexity is useful for comparing models on the same test set, but it has blind spots. A model can have low perplexity by being good at predicting common patterns while being terrible at rare but important patterns. It also says nothing about instruction following, reasoning, or factual accuracy. Use it as a sanity check, not a final verdict.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LLM-as-Judge</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use a strong model to evaluate a weaker model's output. The idea is simple: ask GPT-4o or Claude Sonnet to rate a response on a 1-5 scale for correctness, helpfulness, and safety. This costs about $0.01 per judgment with GPT-4o-mini and correlates surprisingly well with human judgments -- around 80% agreement on most tasks.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The scoring prompt matters more than the model. A vague prompt (&quot;Rate this response&quot;) produces noisy scores. A structured prompt with a rubric (&quot;Score 5 if the answer is factually correct and cites a source, 4 if correct but unsourced, 3 if partially correct...&quot;) produces consistent, reproducible scores.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Failure modes: judge models exhibit position bias (prefer the first response in pairwise comparisons), verbosity bias (prefer longer responses), and self-preference (GPT-4 rates GPT-4 outputs higher than equivalent Claude outputs). Mitigations: randomize order, normalize for length, use a different judge than the model being evaluated.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ELO Ratings from Pairwise Comparisons</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chatbot Arena's approach. Show two responses to the same prompt from different models. A human (or LLM judge) picks the better one. From thousands of these comparisons, compute an ELO rating for each model -- the same system used in chess.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ELO advantages: relative ranking is more reliable than absolute scoring, handles ties gracefully, and converges with fewer comparisons than scoring every output independently. As of early 2026, Chatbot Arena ranks show GPT-4o, Claude 3.5 Sonnet, and Gemini 1.5 Pro within 20 ELO points of each other at the top.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph ELO[&quot;ELO Rating Pipeline&quot;]\n        direction TB\n        P[&quot;Prompt&quot;] --&gt; MA[&quot;Model A Output&quot;]\n        P --&gt; MB[&quot;Model B Output&quot;]\n        MA --&gt; J[&quot;Judge\\n(Human or LLM)&quot;]\n        MB --&gt; J\n        J --&gt; W[&quot;A Wins / B Wins / Tie&quot;]\n        W --&gt; E[&quot;ELO Update\\nK=32&quot;]\n    end\n\n    style P fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style J fill:#1a1a2e,stroke:#e94560,color:#fff\n    style E fill:#1a1a2e,stroke:#51cf66,color:#fff\n</code></pre>",
+      "lines": [
+        92,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Eval Frameworks</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>lm-evaluation-harness</strong> (EleutherAI): the standard open-source eval framework. Supports 200+ benchmarks. Run any Hugging Face model against MMLU, HellaSwag, ARC, etc. with one command. Used by the Open LLM Leaderboard.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>RAGAS</strong>: evaluation framework specifically for RAG pipelines. Measures faithfulness (does the answer match the retrieved context?), relevance (is the retrieved context relevant to the question?), and answer correctness.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>promptfoo</strong>: config-driven eval for prompt engineering. Define test cases in YAML, run against multiple models, get a pass/fail report. Useful for regression testing prompts -- make sure a prompt change does not break existing test cases.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Building Custom Evals</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The only eval that matters for production. The process:</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Define the task.</strong> What exactly should the model do? Be precise. &quot;Answer questions&quot; is too vague. &quot;Given a customer complaint email, extract the product name, issue category, and sentiment&quot; is a task you can evaluate.</li></ol>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Create test cases.</strong> Minimum 50 for a prototype eval, 200+ for production. Each test case is an (input, expected_output) pair. Include edge cases: empty inputs, adversarial inputs, ambiguous inputs, inputs in other languages.</li></ol>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Define scoring.</strong> Exact match for structured outputs. BLEU/ROUGE for text similarity. LLM-as-judge for open-ended quality. F1 for extraction tasks. Combine multiple metrics with weights.</li></ol>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Automate.</strong> Every eval runs with one command. No manual steps. Store results in a format that enables comparison over time.</li></ol>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Track over time.</strong> An eval score is meaningless in isolation. You need the trendline. Did the score improve after the last prompt change? Did it regress after switching models? Version your eval alongside your prompts.</li></ol>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Eval Type</th>\n<th>Cost per judgment</th>\n<th>Agreement with humans</th>\n<th>Best for</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Exact match</td>\n<td>~$0</td>\n<td>100% (when applicable)</td>\n<td>Structured output, classification</td>\n</tr>\n<tr>\n<td>BLEU/ROUGE</td>\n<td>~$0</td>\n<td>~60%</td>\n<td>Translation, summarization</td>\n</tr>\n<tr>\n<td>LLM-as-judge</td>\n<td>~$0.01</td>\n<td>~80%</td>\n<td>Open-ended generation</td>\n</tr>\n<tr>\n<td>Human eval</td>\n<td>$0.10-$2.00</td>\n<td>N/A (is the ground truth)</td>\n<td>Ambiguous, high-stakes tasks</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        131,
+        136
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-10/p10-U076--perplexity-loss.webp\" width=\"1280\" height=\"800\" alt=\"perplexity-loss\" loading=\"lazy\"><figcaption>perplexity-loss</figcaption></figure>",
+      "lines": [
+        138,
+        140
+      ],
+      "asset": "book/assets/p10-10/p10-U076--perplexity-loss.webp"
+    }
+  ]
+}

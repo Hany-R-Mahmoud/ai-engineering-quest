@@ -1,0 +1,31 @@
+{
+  "id": "p08-U018",
+  "heading": "Production note: the VAE is the hottest path in a diffusion server",
+  "header": "<p>A plain autoencoder compresses then reconstructs. It memorizes. It does not generate. Add one trick — force the code to look Gaussian — and you get a sampler. That single trick, the reparameterization of <math><mrow><mi>z</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>σ</mi><mo>⋅</mo><mi>ϵ</mi></mrow></math>, is why every latent-diffusion and flow-matching image model you use in 2026 has a VAE at the input.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 3 · 07 (CNNs), Phase 8 · 01 (Taxonomy)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>In a Stable Diffusion / Flux / SD3 pipeline the VAE is called twice per request — once to encode (if doing img2img / inpainting) and once to decode. At 1024² the decoder pass is often the single largest activation-memory peak in the whole pipeline because it upsamples <code>128×128×16</code> latents back to <code>1024×1024×3</code>. Two practical consequences:</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Slice or tile the decode.</strong> <code>diffusers</code> exposes <code>pipe.vae.enable_slicing()</code> and <code>pipe.vae.enable_tiling()</code>. Tiling trades a small seam artifact for <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mtext>tile</mtext><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> memory instead of <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>H</mi><mo>⋅</mo><mi>W</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Essential for 1024²+ on consumer GPUs.</li></ul>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>bf16 decoder, fp32 numerics for the final resize.</strong> The SD 1.x VAE was released in fp32 and <em>silently produces NaNs</em> when cast to fp16 at 1024²+. SDXL ships <code>madebyollin/sdxl-vae-fp16-fix</code> — always prefer the fp16-fix variant or use bf16.</li></ul>",
+      "lines": [
+        149,
+        149
+      ]
+    }
+  ]
+}

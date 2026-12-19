@@ -1,0 +1,176 @@
+{
+  "id": "p03-U076",
+  "heading": "The Concept",
+  "header": "<p>You have built neurons, layers, networks, backprop, activations, loss functions, optimizers, regularization, initialization, and LR schedules. All as separate pieces. Now wire them together into a framework. Not PyTorch. Not TensorFlow. Yours.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>All of Phase 03 (Lessons 01-09)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Module Abstraction</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every layer in PyTorch inherits from <code>nn.Module</code>. A Module has three responsibilities:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>forward()</strong> -- compute the output given inputs</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>parameters()</strong> -- return all trainable weights</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>backward()</strong> -- compute gradients (handled by autograd in PyTorch, explicit in ours)</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A Linear layer is a Module. A ReLU activation is a Module. A dropout layer is a Module. A batch normalization layer is a Module. They all have the same interface.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sequential Container</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>nn.Sequential</code> chains Modules. Forward pass: feed data through Module 1, then Module 2, then Module 3. Backward pass: reverse the chain. The container itself is a Module -- it has forward(), parameters(), and backward(). This is the composite pattern: a sequence of Modules is itself a Module.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Training vs Evaluation Mode</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dropout randomly zeroes neurons during training but passes everything through during evaluation. Batch normalization uses batch statistics during training but running averages during evaluation. The <code>train()</code> and <code>eval()</code> methods toggle this behavior. Every Module has a <code>training</code> flag.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Optimizer</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The optimizer updates parameters using their gradients. SGD: <code>param -= lr * grad</code>. Adam: maintains momentum and variance estimates, then updates. The optimizer does not know about the network architecture -- it only sees a flat list of parameters and their gradients.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DataLoader</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Batching matters for two reasons. First, you cannot fit the entire dataset in memory for large problems. Second, mini-batch gradient descent provides noise that helps escape local minima. The DataLoader splits data into batches and optionally shuffles between epochs.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Framework Architecture</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Modules&quot;\n        Linear[&quot;Linear&lt;br/&gt;W*x + b&quot;]\n        ReLU[&quot;ReLU&lt;br/&gt;max(0, x)&quot;]\n        Sigmoid[&quot;Sigmoid&lt;br/&gt;1/(1+e^-x)&quot;]\n        Dropout[&quot;Dropout&lt;br/&gt;random zero mask&quot;]\n        BatchNorm[&quot;BatchNorm&lt;br/&gt;normalize activations&quot;]\n    end\n\n    subgraph &quot;Containers&quot;\n        Sequential[&quot;Sequential&lt;br/&gt;chains modules&quot;]\n    end\n\n    subgraph &quot;Loss Functions&quot;\n        MSE[&quot;MSELoss&lt;br/&gt;(pred - target)^2&quot;]\n        BCE[&quot;BCELoss&lt;br/&gt;binary cross-entropy&quot;]\n    end\n\n    subgraph &quot;Optimizers&quot;\n        SGD[&quot;SGD&lt;br/&gt;param -= lr * grad&quot;]\n        Adam[&quot;Adam&lt;br/&gt;adaptive moments&quot;]\n    end\n\n    subgraph &quot;Data&quot;\n        DataLoader[&quot;DataLoader&lt;br/&gt;batching + shuffle&quot;]\n    end\n\n    Sequential --&gt; |&quot;contains&quot;| Linear\n    Sequential --&gt; |&quot;contains&quot;| ReLU\n    Sequential --&gt; |&quot;forward/backward&quot;| MSE\n    SGD --&gt; |&quot;updates&quot;| Sequential\n    DataLoader --&gt; |&quot;feeds&quot;| Sequential\n</code></pre>",
+      "lines": [
+        57,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Training Loop</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant DL as DataLoader\n    participant M as Model\n    participant L as Loss\n    participant O as Optimizer\n\n    loop Each Epoch\n        DL-&gt;&gt;M: batch of inputs\n        M-&gt;&gt;M: forward pass (layer by layer)\n        M-&gt;&gt;L: predictions\n        L-&gt;&gt;L: compute loss\n        L-&gt;&gt;M: backward pass (gradients)\n        M-&gt;&gt;O: parameters + gradients\n        O-&gt;&gt;M: updated parameters\n        O-&gt;&gt;O: zero gradients\n    end\n</code></pre>",
+      "lines": [
+        94,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Module Hierarchy</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>classDiagram\n    class Module {\n        +forward(x)\n        +backward(grad)\n        +parameters()\n        +train()\n        +eval()\n    }\n\n    class Linear {\n        -weights\n        -biases\n        +forward(x)\n        +backward(grad)\n    }\n\n    class ReLU {\n        +forward(x)\n        +backward(grad)\n    }\n\n    class Sequential {\n        -modules[]\n        +forward(x)\n        +backward(grad)\n        +parameters()\n    }\n\n    Module &lt;|-- Linear\n    Module &lt;|-- ReLU\n    Module &lt;|-- Sequential\n    Sequential *-- Module\n</code></pre>",
+      "lines": [
+        115,
+        148
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-10/p03-U076--gradient-clipping.webp\" width=\"1280\" height=\"800\" alt=\"gradient-clipping\" loading=\"lazy\"><figcaption>gradient-clipping</figcaption></figure>",
+      "lines": [
+        150,
+        152
+      ],
+      "asset": "book/assets/p03-10/p03-U076--gradient-clipping.webp"
+    }
+  ]
+}

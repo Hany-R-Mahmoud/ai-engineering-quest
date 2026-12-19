@@ -1,0 +1,103 @@
+{
+  "id": "p05-U069",
+  "heading": "Use It",
+  "header": "<p>The decoder stops squinting at a compressed summary and starts looking at the whole source. Everything after this is attention plus engineering.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 09 (Sequence-to-Sequence Models)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch and TensorFlow ship attention directly.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nmha = nn.MultiheadAttention(embed_dim=128, num_heads=8, batch_first=True)\nquery = torch.randn(2, 5, 128)\nkey = torch.randn(2, 10, 128)\nvalue = torch.randn(2, 10, 128)\n\noutput, weights = mha(query, key, value)\nprint(output.shape, weights.shape)\n</code></pre>",
+      "lines": [
+        145,
+        156
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>torch.Size([2, 5, 128]) torch.Size([2, 5, 10])\n</code></pre>",
+      "lines": [
+        158,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is a transformer attention layer. Query batch of 5 positions, key/value batch of 10 positions, 128-dim each, 8 heads. <code>output</code> is the new context-augmented queries. <code>weights</code> is the 5x10 alignment matrix you can visualize.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When classical attention still matters</h3>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pedagogy. The single-head, single-layer, RNN-based version makes every concept visible.</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>On-device sequence tasks where transformers do not fit.</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Any paper from 2014-2017. You will misread it without knowing Bahdanau's convention.</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fine-grained alignment analysis in MT. Raw attention weights are an interpretability tool even on transformer models, and reading them requires knowing what they are.</li></ul>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The attention-weight-as-explanation trap</h3>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Attention weights look interpretable. They are weights that sum to one across positions; you can plot them; high means &quot;looked at this.&quot; Reviewers love them.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>They are not as interpretable as they look. Jain and Wallace (2019) showed that attention distributions can be permuted and replaced by arbitrary alternatives without changing model predictions for some tasks. Never report attention weights as evidence of reasoning without an ablation or counterfactual check.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    }
+  ]
+}

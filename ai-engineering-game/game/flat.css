@@ -1,0 +1,268 @@
+/* Visual v2, part 1 (2026-12-14): flat work screens. Pictures live only inside frames (title, chapter and room openings, chapter end).
+   Loaded last. The room's status band, the bench's work area and footer, the framed title and the framed opening image are defined here; values come from tokens.css. */
+:root { --band-h: 126px; }
+@media (max-width: 600px) { :root { --band-h: 100px; } }
+
+/* flat ground on every work screen */
+.screen, .screen .room { background: var(--bg); }
+.rail { background: var(--bg); border-top: var(--bw) solid var(--line-soft); }
+
+/* Paper frames and the short stamped labels shared with the comic. */
+.keyframe, .sheet .openart { padding: 10px; background: var(--grain), var(--white); }
+.pill, .openleaf, .tab, .go, .leaf, .eyebrow, .kplabel { border-radius: var(--r-full); }
+.leaf, .eyebrow, .kplabel, .count, .tag .n, .tag b, .slipnote small, .rule h3, .famtag, .pts,
+.go, .openleaf, .tab, .pill { font-family: var(--font-label); font-weight: 500; }
+.go, .openleaf, .tab.next, .tag.next { background: var(--action); color: var(--on-accent); }
+.rule h3 { color: var(--action); }
+.rule { box-shadow: var(--shadow-card); }
+
+/* status band: the Clerk, the customer slip with its notes, the lamps and the hall map in one row */
+.band { flex: none; position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; min-height: var(--band-h); padding: 6px 24px; border-bottom: var(--bw) solid var(--line-soft); }
+.cwin { position: relative; width: 112px; height: 112px; overflow: hidden; background: var(--white); border: var(--bw) solid var(--edge); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.cwin .clerk { position: absolute; }
+.bmid { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.slipnote { width: fit-content; max-width: 100%; background: var(--white); border: var(--bw) solid var(--edge); border-radius: var(--r-leaf); box-shadow: var(--shadow-sm); padding: 3px 12px 4px; font-size: var(--fs-read); line-height: 1.2; }
+.slipnote small { display: block; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--fg-soft); line-height: 1.15; }
+.bnotes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.bnotes .pnote { margin: 0; }
+.bcold { background: var(--muted); border: var(--bw) solid var(--edge); border-radius: var(--r-full); padding: 0 12px; font-size: var(--fs-xs); font-weight: 700; }
+.bside { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.blamps { display: flex; gap: 6px; padding: 3px 8px; background: var(--white); border: var(--bw) solid var(--edge); border-radius: var(--r-full); box-shadow: var(--shadow-sm); }
+.blamps .lamp { width: 32px; height: 32px; }
+.lampnote { font-size: var(--fs-xs); font-weight: 700; line-height: 1.15; text-align: right; }
+.bmap { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 700; background: var(--tag-scrim); border: var(--bw) solid var(--edge); border-radius: var(--r-full); padding: 2px 12px; box-shadow: var(--shadow-sm); }
+.bmap .lamp { width: 18px; height: 18px; box-shadow: none; }
+.bmap .lamp::after { display: none; }
+.bmap .here { background: var(--violet-deep); border-style: solid; box-shadow: 0 0 0 2px var(--violet-tint), 0 0 0 4px var(--fg); }
+.bmap .lamp.sealed::before { width: 10px; height: 10px; border-width: 2px; right: -6px; top: -6px; }
+.band:not(.work) .bmid:empty { display: none; }
+.band .slipnote .eg { margin-left: 8px; }
+@media (min-width: 900px) {
+  :root .slipnote small, :root .bcold, :root .lampnote, :root .bmap { font-size: var(--fs-read); }
+}
+@media (max-width: 899px) { .lampnote { display: none; } }
+@media (max-width: 600px) {
+  /* Leave space for the Clerk's sideways reaction and squash at the left edge. */
+  .band { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 2px 6px; padding: 6px 8px 6px 12px; }
+  .cwin { grid-row: 1 / span 2; width: 76px; height: 76px; border-radius: var(--r-md); align-self: start; margin-top: 2px; }
+  .slipnote { font-size: var(--fs-sm); line-height: 1.12; padding: 1px 8px 2px; }
+  .slipnote small { font-size: 12px; letter-spacing: .02em; }
+  .bnotes { display: none; }
+  .bside { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+  .blamps { gap: 4px; padding: 2px 6px; }
+  .blamps .lamp { width: 22px; height: 22px; }
+  .bmap { padding: 3px 8px; gap: 6px; }
+  .bmap > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bmap .lamp { width: 12px; height: 12px; }
+  .band:not(.work) .bside { grid-column: 2; }
+}
+
+/* the work desk: the work area scrolls on its own; the hint, Probe and Send sit in a footer that stays above the step rail */
+.screen .desk.work-desk, .screen .desk.work-desk.sort-desk { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 0; padding: 0; overflow: visible; } /* .deskwork scrolls inside; a hidden desk made the checker count scrolled-away lines as clipped */
+.deskwork { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 12px 36px 18px; }
+.deskwork > .capsule { max-height: none; margin-right: 8px; }
+.deskfoot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding: 8px 36px 10px; background: var(--bg); border-top: var(--bw) solid var(--line-soft); }
+.deskfoot > .probeslip { grid-row: 1; grid-column: 1 / -1; position: static; width: auto; max-height: 120px; overflow-y: auto; margin: 0 0 8px; }
+.deskfoot > .hint { grid-row: 2; grid-column: 1; align-self: center; }
+.deskfoot > .lever { grid-row: 2; grid-column: 2; position: relative; align-self: center; width: auto; min-width: 128px; height: var(--tap); padding: 0 18px 0 62px; background: var(--action); border: var(--bw) solid var(--edge); border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
+.deskfoot > .lever:disabled { background: var(--muted); border-style: dashed; box-shadow: none; cursor: default; }
+.deskfoot > .lever:disabled .lbl { color: var(--fg-soft); }
+.deskfoot > .lever:disabled .slot-line { background: var(--fg-soft); }
+.deskfoot .lever .lever-art { position: absolute; left: 8px; top: 10px; width: 46px; height: 22px; border: 0; background: none; box-shadow: none; }
+.deskfoot .lever .slot-line { left: 2px; top: 7px; width: 42px; height: 9px; background: var(--on-accent); }
+.deskfoot .lever .ball { left: 0; top: 0; width: 22px; height: 22px; }
+.deskfoot .lever .lbl { position: static; padding: 3px 0 0; color: var(--on-accent); background: none; border: 0; box-shadow: none; font: 400 var(--fs-md)/1 var(--font-label); }
+@media (max-width: 600px) {
+  .deskwork { padding: 8px 8px 12px; }
+  .deskwork > .capsule { margin-right: 0; }
+  .deskfoot { padding: 6px 8px 8px; gap: 0 8px; }
+  .deskfoot > .lever { min-width: 0; padding: 0 12px 0 56px; }
+  .deskfoot .lever .lbl { font-size: var(--fs-base); }
+  .deskfoot > .hint { font-size: var(--fs-sm); line-height: 1.15; padding: 3px 8px; }
+  .deskfoot > .probeslip { max-height: 96px; font-size: var(--fs-xs); }
+}
+
+/* the ruling sheet sits just under the band, so the Clerk's reaction stays in view */
+.livebar .sheet.ruling { left: 50%; right: auto; translate: -50% 0; width: min(640px, calc(100% - 24px)); min-width: 0; max-width: none; height: auto; top: calc(var(--bar-h) + var(--bw) + var(--band-h) + 8px); max-height: calc(100dvh - var(--bar-h) - var(--bw) - var(--band-h) - 16px); }
+@media (max-width: 600px) {
+  .livebar .sheet.ruling { left: 0; right: 0; translate: none; width: auto; top: calc(var(--bar-h) + var(--bw) + var(--band-h) + 4px); max-height: calc(100dvh - var(--bar-h) - var(--bw) - var(--band-h) - 4px); }
+}
+
+/* title: the art in a frame beside the card (desktop) or above it (phone), never behind it */
+.screen.title { display: flex; overflow-y: auto; padding: 56px 24px 24px; }
+.titlewrap { margin: auto; width: min(1160px, 100%); display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 32px; }
+.keyframe { flex: 1 1 54%; min-width: 0; margin: 0; aspect-ratio: 4 / 3; overflow: hidden; background: var(--grain), var(--white); border: var(--bw) solid var(--edge); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+.keyimg { display: block; background: var(--figure-placeholder); width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.title .titlewrap > .plate { position: static; translate: none; left: auto; right: auto; top: auto; bottom: auto; flex: 1 1 46%; width: auto; min-width: 0; max-width: 560px; min-height: 0; padding: 18px 24px 20px; }
+@media (max-width: 900px) {
+  .titlewrap { flex-direction: column; gap: 16px; }
+  .keyframe { flex: none; width: 100%; max-height: 32dvh; }
+  .title .titlewrap > .plate { flex: none; width: 100%; max-width: none; padding: 12px 16px 14px; }
+}
+@media (max-width: 600px) { .screen.title { padding: 52px 12px 16px; } }
+
+/* openings: a framed image, 4:3 on a desktop, a 16:10 crop of the middle on a phone */
+.openart { margin: 14px 14px 0; width: calc(100% - 28px); border: var(--bw) solid var(--edge); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+@media (max-width: 600px) {
+  .openart { aspect-ratio: 16 / 10; max-height: 30dvh; object-position: 50% 50%; margin: 10px 10px 0; width: calc(100% - 20px); }
+  .sheet.compact.opening { top: calc(var(--bar-h) + 10px); bottom: auto; left: 10px; right: 10px; width: auto; max-height: calc(100dvh - var(--bar-h) - 20px); border-radius: var(--r-lg); border-bottom: var(--bw) solid var(--fg); box-shadow: var(--shadow-violet); }
+}
+
+/* Reserve the top bar and, inside a room, the bottom step rail. */
+main.screen > .sheet.compact.opening {
+  --opening-top: calc(var(--bar-h) + var(--bw));
+  --opening-bottom: 0px;
+  max-height: calc(100dvh - var(--opening-top) - var(--opening-bottom) - 24px);
+}
+main.screen.bench > .sheet.compact.opening {
+  --opening-bottom: var(--rail-h);
+}
+@media (min-width: 601px) {
+  main.screen > .sheet.compact.opening {
+    top: calc((100% + var(--opening-top) - var(--opening-bottom)) / 2);
+  }
+}
+@media (max-width: 600px) {
+  main.screen > .sheet.compact.opening {
+    top: calc(var(--opening-top) + 10px);
+  }
+}
+
+/* visual v2, part 2 */
+/* room-end card: stars and the next room read as two quiet lines */
+.roomend .reStars { font-weight: 800; }
+.roomend .reNext { color: var(--fg-soft); font-weight: 700; }
+.roomend .opentext { gap: 4px; }
+.roomend .opentext .cardrow { margin-top: 8px; }
+
+/* top bar (v3): wordmark, room name, family tag and points are quiet text; Pause, Index and Book hall stay real buttons.
+   On a phone: room name, "N pts", then three 44 px icon buttons in one row; the words stay in the DOM and in aria-label. */
+.sr, .bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; margin: 0; }
+.bar .where .chn { color: var(--fg-soft); font-weight: 700; }
+.bar .where .sep { font-style: normal; padding: 0 8px; color: var(--ochre); }
+.bar .where { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-base); font-weight: 800; color: var(--fg); }
+.famtag, .revtag, .pts { display: inline-flex; align-items: center; flex: none; gap: 8px; color: var(--fg); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+.famtag .fnm { text-transform: capitalize; }
+.revtag { color: var(--fg-soft); text-decoration: underline; text-decoration-color: var(--mint); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.pts { gap: 6px; }
+.pts b { font: 400 var(--fs-base)/1.2 var(--font-label); }
+.pts.full b { box-shadow: 0 3px 0 var(--mint); }
+.pts .us { display: none; }
+.bar .pill { display: inline-flex; align-items: center; gap: 6px; }
+.bar .ico { font: 500 var(--fs-md)/1 var(--font-head); }
+.idxbtn { flex: none; padding: 0 14px; font-size: var(--fs-xs); }
+.bar .hallbtn { white-space: nowrap; }
+@media (max-width: 600px) {
+  .bar { padding: 0 8px; gap: 4px; }
+  .bar .where .chn, .bar .famtag, .bar .famtag *, .bar .pts .u, .bar .blbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
+  .bar .pts .us { display: inline; }
+  .bar .ico { font: 500 var(--fs-lg)/1 var(--font-head); }
+  .bar .hbtns { gap: 4px; }
+  .bar .hbtns .pill { width: var(--tap); padding: 0; display: grid; place-items: center; }
+  .bar.chapter-navigation .hallbtn { width: max-content; }
+}
+
+/* "More below" has its own strip under the scrolling page; the page ends with room so no line sits under it */
+.morecue { padding: 6px 22px 8px; position: relative; z-index: 1; background: var(--bg); }
+
+/* message bench: one-line legend of the five parts, inside the capsule above the slips */
+.partsrow { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.partsrow .partsbtn { flex: none; padding: 0 12px; font-size: var(--fs-xs); }
+.parts-key { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 4px 10px; background: var(--white); border: var(--bw) solid var(--line-soft); border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; }
+.parts-key[hidden] { display: none; }
+.parts-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.parts-key i { flex: none; display: block; width: 16px; height: 16px; box-sizing: border-box; }
+.parts-key .k-slip { width: 26px; height: 14px; border: var(--bw) solid var(--edge); border-radius: var(--r-full); background: var(--violet); }
+.parts-key .k-pin { border-radius: 50%; border: var(--bw) dashed var(--fg); background: var(--white); }
+.parts-key .k-hook { border-radius: 50%; border: 3px solid var(--fg); background: var(--amber); }
+.parts-key .k-ribbon { border-radius: 50%; border: 3px solid var(--fg); background: var(--pink); }
+.parts-key .k-gap { width: 24px; height: 14px; border: var(--bw) dashed var(--fg); border-radius: var(--r-sm); background: var(--white); }
+.partsbtn[aria-pressed="true"] { background: var(--mint); }
+@media (min-width: 601px) { .slips { height: auto; min-height: 204px; } }
+
+/* step rail (v3): a 4 px strip shows how many steps of the room are done; sheets stop above the rail instead of running under it */
+:root { --rail-gap: 6px; }
+@media (max-width: 600px) { :root { --rail-h: 52px; } }
+@media (max-width: 600px) and (max-height: 680px) { :root { --rail-h: 50px; } }
+.rail { position: relative; }
+.railbar { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--line-soft); pointer-events: none; }
+.railbar::after { content: ""; display: block; height: 100%; width: calc(var(--done, 0) * 100%); background: var(--ochre); }
+main.screen .sheet:is(.kp, .book, .qsheet, .index) { top: calc(var(--bar-h) + var(--bw) + 6px); bottom: calc(var(--rail-h) + var(--rail-gap)); height: auto; max-height: none; border-radius: var(--r-lg); border-bottom: var(--bw) solid var(--fg); box-shadow: var(--shadow-violet); }
+.livebar .sheet.ruling { max-height: calc(100dvh - var(--bar-h) - var(--bw) - var(--band-h) - var(--rail-h) - 8px - var(--rail-gap)); }
+@media (max-width: 600px) {
+  .livebar .sheet.ruling { max-height: calc(100dvh - var(--bar-h) - var(--bw) - var(--band-h) - var(--rail-h) - 4px - var(--rail-gap)); }
+}
+
+/* position labels (v4): one counter per level */
+.tag .n { font: 500 var(--fs-md)/1 var(--font-head); }
+.capnum { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.cdots { display: inline-flex; gap: 5px; }
+.cdots i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg); }
+.cdots i.on { background: var(--fg); }
+
+/* room goal screen: the room map. Desktop shows the numbered list, a phone shows one wrapping line. */
+.rmap { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.rmap li { display: grid; grid-template-columns: 26px 92px 1fr; align-items: center; gap: 8px; }
+.rmap .rn { width: 24px; height: 24px; border: 2px solid var(--fg); border-radius: 50%; display: grid; place-items: center; font: 400 var(--fs-xs)/1 var(--font-label); background: var(--bg); }
+.rmap .rk { font: 500 var(--fs-md)/1.1 var(--font-head); }
+.rmap .rd { font: 400 var(--fs-sm)/1.3 var(--font-label); color: var(--fg-soft); }
+.rline { display: none; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 var(--fs-sm)/1.2 var(--font-label); }
+.rline .rs { border: 2px solid var(--fg); border-radius: var(--r-sm); padding: 4px 8px; background: var(--bg); }
+.rline .ra { color: var(--ochre); }
+@media (max-width: 600px) { .rmap { display: none; } .rline { display: flex; margin-top: 2px; } }
+
+/* restart, inside the index sheet */
+.restart { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.restart .rq { font-size: var(--fs-sm); font-weight: 700; }
+:root .rail .tag .n { font: 400 var(--fs-lg)/1 var(--font-label); }
+/* a room with many kind changes scrolls its map inside the card; the card itself scrolls on a short screen */
+.sheet.opening { overflow-y: auto; }
+.rmap { max-height: 190px; overflow-y: auto; padding-right: 4px; }
+
+/* Shared controls stay the same size across every challenge and reading mode. */
+.bar, .band, .rail, .deskfoot { background: var(--cream); }
+.bar .where, .bar .ico, .tag b, .rule h3, .book .close, .sheet .close {
+  font-family: var(--font-label);
+  letter-spacing: -.015em;
+}
+.bar :is(.idxbtn, .hallbtn), .deskfoot > .lever, .pill, .tab, .openleaf, .go,
+.controls .qsave, .updbtn, .pbtn { border-radius: var(--r-full); }
+.pill:hover:not(.fwd, [aria-pressed="true"]) { background: var(--surface); color: var(--fg); }
+.pill.fwd, .tab.next, .openleaf, .go, .deskfoot > .lever:enabled {
+  border-color: var(--action);
+  box-shadow: var(--shadow-card);
+}
+.deskfoot > .lever:disabled .lbl { color: var(--fg-soft); }
+.deskfoot .lever .lbl { font-size: var(--fs-base); font-weight: 500; }
+.cwin, .clerkrule { background: var(--cream); border-radius: var(--r-lg); }
+.sheet, .endcard, .plate, .lightbox .compact { border-color: var(--line-soft); box-shadow: var(--shadow-pop); }
+.sheet header, .sheet .controls { background: var(--cream); }
+.sheet header { box-shadow: inset 0 -1px var(--line-soft); }
+.sheet .controls { box-shadow: inset 0 1px var(--line-soft); }
+.leaf, .eyebrow, .kplabel { color: var(--fg); background: var(--surface); border-color: var(--edge); }
+.sheet .openart, .keyframe { padding: 0; }
+.sheet .openart, .endart, .keyimg { border-radius: var(--r-md); }
+.plate h1, .sheet h2, .endcard h1 { letter-spacing: -.04em; }
+.sheet :is(.k-code, .k-table, .note, .pt, .qslip, .qreview, .rule), .irow {
+  border-color: var(--edge);
+}
+.sheet .k-code { background: var(--surface); border-radius: var(--r-md); }
+.sheet .blk :is(h1,h2,h3) { letter-spacing: -.025em; }
+.tag.here { outline-color: var(--focus); }
+.tag.idx { background: var(--white); }
+.deskwork :is(button, input, select, textarea) { font-family: var(--font-body); }
+.deskwork :is(button, input, select, textarea):focus-visible { outline: 3px solid var(--focus); }
+@media (prefers-reduced-motion: no-preference) {
+  .pill, .tab, .go, .openleaf, .deskfoot > .lever, .bar button {
+    transition: box-shadow var(--dur) var(--ease-bounce), background-color var(--dur);
+  }
+  .pill:hover, .tab:hover, .deskfoot > .lever:enabled:hover { box-shadow: var(--shadow-hover); }
+}
+
+.pt::before { background: var(--action); font-family: var(--font-label); }
+.pt, .deskfoot .hint, .slipnote, .bar .where { font-weight: 500; }
+.deskwork :is(h2, h3) { font-family: var(--font-label); letter-spacing: -.02em; }
+.deskwork :is(input, textarea, select) { border-color: var(--control-edge); }
+.sheet .close, .rail-nav, .irow, .tag, .pill, .tab { border-color: var(--edge); }
+.sheet .tab.next, .pill.fwd { border-color: var(--action); }
+.rail .tag, .rail-nav { border-radius: var(--r-md); }

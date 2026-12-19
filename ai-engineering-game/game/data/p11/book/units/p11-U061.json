@@ -1,0 +1,191 @@
+{
+  "id": "p11-U061",
+  "heading": "Build It",
+  "header": "<p>Full fine-tuning a 7B model requires 56GB of VRAM. You don't have that. Neither do most companies. LoRA lets you fine-tune the same model in 6GB by training less than 1% of the parameters. This isn't a compromise -- it matches full fine-tuning quality on most tasks. The entire open-source fine-tuning ecosystem runs on this one trick.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 06 (Instruction Tuning / SFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>We implement LoRA from scratch in pure PyTorch. No libraries. No magic. You'll build the LoRA layer, inject it into a model, train it, and merge the weights back.</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The LoRA Layer</h3>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport math\n\nclass LoRALayer(nn.Module):\n    def __init__(self, in_features, out_features, rank=8, alpha=16):\n        super().__init__()\n        self.rank = rank\n        self.alpha = alpha\n        self.scaling = alpha / rank\n\n        self.A = nn.Parameter(torch.randn(in_features, rank) * (1 / math.sqrt(rank)))\n        self.B = nn.Parameter(torch.zeros(rank, out_features))\n\n    def forward(self, x):\n        return (x @ self.A @ self.B) * self.scaling\n</code></pre>",
+      "lines": [
+        231,
+        248
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A is initialized with scaled random values. B is initialized to zero. The product BA starts at zero, so the model begins with its original behavior.</p>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: LoRA-Wrapped Linear Layer</h3>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LinearWithLoRA(nn.Module):\n    def __init__(self, linear, rank=8, alpha=16):\n        super().__init__()\n        self.linear = linear\n        self.lora = LoRALayer(\n            linear.in_features, linear.out_features, rank, alpha\n        )\n\n        for param in self.linear.parameters():\n            param.requires_grad = False\n\n    def forward(self, x):\n        return self.linear(x) + self.lora(x)\n</code></pre>",
+      "lines": [
+        254,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original linear layer is frozen. Only the LoRA parameters (A and B) are trainable.</p>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Inject LoRA into a Model</h3>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def inject_lora(model, target_modules, rank=8, alpha=16):\n    for param in model.parameters():\n        param.requires_grad = False\n\n    lora_layers = {}\n    for name, module in model.named_modules():\n        if isinstance(module, nn.Linear):\n            if any(t in name for t in target_modules):\n                parent_name = &quot;.&quot;.join(name.split(&quot;.&quot;)[:-1])\n                child_name = name.split(&quot;.&quot;)[-1]\n                parent = dict(model.named_modules())[parent_name]\n                lora_linear = LinearWithLoRA(module, rank, alpha)\n                setattr(parent, child_name, lora_linear)\n                lora_layers[name] = lora_linear\n    return lora_layers\n</code></pre>",
+      "lines": [
+        274,
+        290
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>First, freeze every parameter in the model. Then walk the model tree, find linear layers matching your target names, and replace them with LoRA-wrapped versions. The LoRA A and B matrices are the only trainable parameters in the entire model.</p>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Count Parameters</h3>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def count_parameters(model):\n    total = sum(p.numel() for p in model.parameters())\n    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)\n    frozen = total - trainable\n    return {\n        &quot;total&quot;: total,\n        &quot;trainable&quot;: trainable,\n        &quot;frozen&quot;: frozen,\n        &quot;trainable_pct&quot;: 100 * trainable / total if total &gt; 0 else 0\n    }\n</code></pre>",
+      "lines": [
+        296,
+        307
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Merge Weights Back</h3>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def merge_lora_weights(model):\n    for name, module in model.named_modules():\n        if isinstance(module, LinearWithLoRA):\n            with torch.no_grad():\n                merged = (\n                    module.lora.A @ module.lora.B\n                ) * module.lora.scaling\n                module.linear.weight.data += merged.T\n            parent_name = &quot;.&quot;.join(name.split(&quot;.&quot;)[:-1])\n            child_name = name.split(&quot;.&quot;)[-1]\n            if parent_name:\n                parent = dict(model.named_modules())[parent_name]\n            else:\n                parent = model\n            setattr(parent, child_name, module.linear)\n</code></pre>",
+      "lines": [
+        311,
+        327
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After merging, the LoRA layers are gone. The model is the same size as the original with the adaptation baked into the weights. No inference overhead.</p>",
+      "lines": [
+        329,
+        329
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Simulated QLoRA Quantization</h3>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def quantize_to_nf4(tensor, block_size=64):\n    blocks = tensor.reshape(-1, block_size)\n    scales = blocks.abs().max(dim=1, keepdim=True).values / 7.0\n    scales = torch.clamp(scales, min=1e-8)\n    quantized = torch.round(blocks / scales).clamp(-8, 7).to(torch.int8)\n    return quantized, scales\n\ndef dequantize_from_nf4(quantized, scales, original_shape):\n    dequantized = quantized.float() * scales\n    return dequantized.reshape(original_shape)\n</code></pre>",
+      "lines": [
+        333,
+        344
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This simulates 4-bit quantization by mapping weights into 16 discrete levels within blocks of 64. Production QLoRA uses the bitsandbytes library for true NF4 on GPU.</p>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Training Loop</h3>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):\n    optimizer = torch.optim.AdamW(\n        [p for p in model.parameters() if p.requires_grad], lr=lr\n    )\n    criterion = nn.MSELoss()\n\n    losses = []\n    for epoch in range(epochs):\n        epoch_loss = 0.0\n        n_batches = 0\n        indices = torch.randperm(len(data[&quot;inputs&quot;]))\n\n        for i in range(0, len(indices), batch_size):\n            batch_idx = indices[i:i + batch_size]\n            x = data[&quot;inputs&quot;][batch_idx]\n            y = data[&quot;targets&quot;][batch_idx]\n\n            output = model(x)\n            loss = criterion(output, y)\n\n            optimizer.zero_grad()\n            loss.backward()\n            optimizer.step()\n\n            epoch_loss += loss.item()\n            n_batches += 1\n\n        avg_loss = epoch_loss / n_batches\n        losses.append(avg_loss)\n\n    return losses\n</code></pre>",
+      "lines": [
+        350,
+        382
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Full Demo</h3>",
+      "lines": [
+        384,
+        384
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def demo():\n    torch.manual_seed(42)\n    d_model = 256\n    n_classes = 10\n\n    model = nn.Sequential(\n        nn.Linear(d_model, 512),\n        nn.ReLU(),\n        nn.Linear(512, 512),\n        nn.ReLU(),\n        nn.Linear(512, n_classes),\n    )\n\n    n_samples = 500\n    x = torch.randn(n_samples, d_model)\n    y = torch.randint(0, n_classes, (n_samples,))\n    y_onehot = torch.zeros(n_samples, n_classes).scatter_(1, y.unsqueeze(1), 1.0)\n\n    data = {&quot;inputs&quot;: x, &quot;targets&quot;: y_onehot}\n\n    params_before = count_parameters(model)\n\n    lora_layers = inject_lora(\n        model, target_modules=[&quot;0&quot;, &quot;2&quot;], rank=8, alpha=16\n    )\n\n    params_after = count_parameters(model)\n\n    losses = train_lora(model, data, epochs=20, lr=1e-3)\n\n    merge_lora_weights(model)\n    params_merged = count_parameters(model)\n\n    return {\n        &quot;params_before&quot;: params_before,\n        &quot;params_after&quot;: params_after,\n        &quot;params_merged&quot;: params_merged,\n        &quot;losses&quot;: losses,\n    }\n</code></pre>",
+      "lines": [
+        386,
+        426
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The demo creates a small model, injects LoRA into two layers, trains it, and merges the weights back. The parameter count drops from full trainable to ~1% trainable during LoRA training, then returns to the original architecture after merging.</p>",
+      "lines": [
+        428,
+        428
+      ]
+    }
+  ]
+}

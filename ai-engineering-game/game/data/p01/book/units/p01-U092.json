@@ -1,0 +1,63 @@
+{
+  "id": "p01-U092",
+  "heading": "Use It",
+  "header": "<p>Tensors are the common language between data and deep learning. Every image, every sentence, every gradient flows through them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices &amp; Operations)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Scratch vs NumPy</h3>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Operation</th>\n<th>Scratch (Tensor class)</th>\n<th>NumPy</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Create</td>\n<td><code>Tensor([[1,2],[3,4]])</code></td>\n<td><code>np.array([[1,2],[3,4]])</code></td>\n</tr>\n<tr>\n<td>Reshape</td>\n<td><code>t.reshape((3,4))</code></td>\n<td><code>a.reshape(3,4)</code></td>\n</tr>\n<tr>\n<td>Transpose</td>\n<td><code>t.transpose(0,1)</code></td>\n<td><code>a.T</code> or <code>a.transpose(0,1)</code></td>\n</tr>\n<tr>\n<td>Squeeze</td>\n<td><code>t.squeeze(0)</code></td>\n<td><code>np.squeeze(a, 0)</code></td>\n</tr>\n<tr>\n<td>Sum</td>\n<td><code>t.sum(axis=0)</code></td>\n<td><code>a.sum(axis=0)</code></td>\n</tr>\n<tr>\n<td>Einsum</td>\n<td>N/A</td>\n<td><code>np.einsum(&quot;ij,jk-&gt;ik&quot;, a, b)</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        270,
+        277
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scratch vs PyTorch</h3>",
+      "lines": [
+        279,
+        279
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\n\nt = torch.tensor([[1, 2, 3], [4, 5, 6]], dtype=torch.float32)\nt.shape\nt.stride()\nt.is_contiguous()\n\nt.reshape(3, 2)\nt.unsqueeze(0)\nt.transpose(0, 1)\nt.transpose(0, 1).contiguous()\n\ntorch.einsum(&quot;ik,kj-&gt;ij&quot;, A, B)\n</code></pre>",
+      "lines": [
+        281,
+        295
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch adds autograd, GPU support, and optimized BLAS kernels. The shape semantics are identical. If you understand the scratch version, PyTorch shape errors become readable.</p>",
+      "lines": [
+        297,
+        297
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Every neural network layer as a tensor operation</h3>",
+      "lines": [
+        299,
+        299
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Operation</th>\n<th>Tensor Form</th>\n<th>Einsum</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Linear layer</td>\n<td><code>Y = X @ W.T + b</code></td>\n<td><code>&quot;bd,od-&gt;bo&quot;</code> + bias</td>\n</tr>\n<tr>\n<td>Attention QKV</td>\n<td><code>Q = X @ W_q</code></td>\n<td><code>&quot;btd,dh-&gt;bth&quot;</code></td>\n</tr>\n<tr>\n<td>Attention scores</td>\n<td><code>Q @ K.T / sqrt(d)</code></td>\n<td><code>&quot;bhtd,bhsd-&gt;bhts&quot;</code></td>\n</tr>\n<tr>\n<td>Attention output</td>\n<td><code>softmax(scores) @ V</code></td>\n<td><code>&quot;bhts,bhsd-&gt;bhtd&quot;</code></td>\n</tr>\n<tr>\n<td>Batch norm</td>\n<td><code>(X - mu) / sigma * gamma</code></td>\n<td>element-wise + broadcast</td>\n</tr>\n<tr>\n<td>Softmax</td>\n<td><code>exp(x) / sum(exp(x))</code></td>\n<td>element-wise + reduction</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        301,
+        308
+      ]
+    }
+  ]
+}

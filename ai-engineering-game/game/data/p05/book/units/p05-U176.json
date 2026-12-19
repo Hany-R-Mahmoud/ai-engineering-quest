@@ -1,0 +1,159 @@
+{
+  "id": "p05-U176",
+  "heading": "Build It",
+  "header": "<p>&quot;She called him. He did not answer. The doctor was at lunch.&quot; Three references to two people and nobody is named. Coreference resolution figures out who is who.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 06 (NER), Phase 5 · 07 (POS &amp; Parsing)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: pretrained neural coreference (AllenNLP / spaCy-experimental)</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import spacy\nnlp = spacy.load(&quot;en_coreference_web_trf&quot;)   # experimental model\ndoc = nlp(&quot;Apple announced new products. The company said it would ship them soon.&quot;)\nfor cluster in doc._.coref_clusters:\n    print(cluster, &quot;-&gt;&quot;, [m.text for m in cluster])\n</code></pre>",
+      "lines": [
+        61,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On a longer document, you get something like:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cluster 1: [Apple, The company, it]</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cluster 2: [new products, them]</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: rule-based pronoun resolver (teaching)</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for a stdlib-only implementation:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Extract mentions: named entities (capitalized spans), pronouns (dict lookup), definite descriptions (&quot;the X&quot;).</li></ol>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>For each pronoun, look at the previous K mentions and score them by:</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>gender/number agreement (heuristic)</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>recency (closer wins)</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>syntactic role (subjects preferred)</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Link the highest-scoring antecedent.</li></ol>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not competitive with neural models. But it shows the search space and the decisions an end-to-end model must make.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: using LLMs for coreference</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>prompt = f&quot;&quot;&quot;Text: {text}\n\nList every pronoun and noun phrase that refers to a person or company.\nCluster them by what they refer to. Output JSON:\n[{{&quot;entity&quot;: &quot;Apple&quot;, &quot;mentions&quot;: [&quot;Apple&quot;, &quot;the company&quot;, &quot;it&quot;]}}, ...]\n&quot;&quot;&quot;\n</code></pre>",
+      "lines": [
+        88,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two failure modes to watch. First, LLMs over-merge (&quot;him&quot; and &quot;her&quot; referring to two distinct people). Second, LLMs silently drop mentions in long documents. Always verify with span-offset checks.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: evaluation</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The standard conll-2012 script computes MUC, B³, CEAF-φ4 and reports the average. For an in-house eval, start with span-level precision and recall on your annotated test set, then add mention-linking F1.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    }
+  ]
+}

@@ -1,0 +1,432 @@
+{
+  "id": "p03-U052",
+  "heading": "The Concept",
+  "header": "<p>Your model gets 99% on training data and 60% on test data. It memorized instead of learning. Regularization is the tax you impose on complexity to force generalization.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.06 (Optimizers)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Overfitting Spectrum</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every model sits somewhere on a spectrum from underfitting (too simple to capture the pattern) to overfitting (so complex it captures noise). The sweet spot is in between, and regularization pushes models toward it from the overfit side.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    Under[&quot;Underfitting&lt;br/&gt;Train: 60%&lt;br/&gt;Test: 58%&lt;br/&gt;Model too simple&quot;] --&gt; Good[&quot;Good Fit&lt;br/&gt;Train: 95%&lt;br/&gt;Test: 92%&lt;br/&gt;Generalizes well&quot;]\n    Good --&gt; Over[&quot;Overfitting&lt;br/&gt;Train: 99.9%&lt;br/&gt;Test: 65%&lt;br/&gt;Memorized noise&quot;]\n\n    Dropout[&quot;Dropout&quot;] --&gt;|&quot;Pushes left&quot;| Over\n    WD[&quot;Weight Decay&quot;] --&gt;|&quot;Pushes left&quot;| Over\n    BN[&quot;BatchNorm&quot;] --&gt;|&quot;Pushes left&quot;| Over\n    Aug[&quot;Data Augmentation&quot;] --&gt;|&quot;Pushes left&quot;| Over\n</code></pre>",
+      "lines": [
+        31,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Dropout</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest regularization technique with the most elegant interpretation. During training, randomly set each neuron's output to zero with probability <math><mi>p</mi></math>.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>output</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>activation</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>mask</mtext><mspace width=\"1em\"></mspace><mtext>where </mtext><mtext>mask</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>∼</mo><mtext>Bernoulli</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        46,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <math><mrow><mi>p</mi><mo>=</mo><mn>0.5</mn></mrow></math>, half the neurons are zeroed on every forward pass. The network must learn redundant representations because it can't predict which neurons will be available. This prevents co-adaptation -- neurons learning to rely on specific other neurons being present.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The ensemble interpretation: a network with <math><mi>N</mi></math> neurons and dropout creates <math><msup><mn>2</mn><mi>N</mi></msup></math> possible subnetworks (every combination of which neurons are on or off). Training with dropout approximately trains all <math><msup><mn>2</mn><mi>N</mi></msup></math> subnetworks simultaneously, each on different mini-batches. At test time, you use all neurons (no dropout) and scale outputs by <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> to match the expected value during training. This is equivalent to averaging the predictions of <math><msup><mn>2</mn><mi>N</mi></msup></math> subnetworks -- a massive ensemble from a single model.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, the scaling is applied during training instead of testing (inverted dropout):</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>During training:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>output</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>activation</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>mask</mtext><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>During testing:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>output</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>activation</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>(no change needed)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        56,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is cleaner because test code doesn't need to know about dropout at all.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Default rates: p = 0.1 for transformers, p = 0.5 for MLPs, p = 0.2-0.3 for CNNs. Higher dropout = stronger regularization = more underfitting risk.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Weight Decay (L2 Regularization)</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Add the squared magnitude of all weights to the loss:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>total_loss</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>task_loss</mtext><mo>+</mo><mfrac><mi>λ</mi><mn>2</mn></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msubsup><mi>w</mi><mi>i</mi><mn class=\"tml-med-pad\">2</mn></msubsup></mrow></math>",
+      "lines": [
+        71,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient of the regularization term is <math><mrow><mi>λ</mi><mi>w</mi></mrow></math>. This means at every step, each weight is shrunk toward zero by a fraction proportional to its magnitude. Large weights get penalized more. The model is pushed toward solutions where no single weight dominates.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this helps generalization: overfit models tend to have large weights that amplify noise in the training data. Weight decay keeps weights small, which limits the model's effective capacity and forces it to rely on robust, generalizable features rather than memorized quirks.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <math><mi>λ</mi></math> hyperparameter controls the strength. Typical values:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>0.01 for AdamW on transformers</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>1e-4 for SGD on CNNs</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>0.1 for heavily overfit models</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>As discussed in lesson 06: weight decay and L2 regularization are equivalent in SGD but not in Adam. Always use AdamW (decoupled weight decay) when training with Adam.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Batch Normalization</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Normalize the output of each layer across the mini-batch before passing it to the next layer.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a mini-batch of activations at some layer:</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>μ</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>B</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(batch mean)</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msup><mi>σ</mi><mn>2</mn></msup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>B</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(batch variance)</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi></mrow><msqrt><mrow><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mi>ϵ</mi></mrow></msqrt></mfrac></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(normalize)</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>γ</mi><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>+</mo><mi>β</mi></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(scale and shift)</mtext></mtd></mtr></mtable></math>",
+      "lines": [
+        93,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gamma and beta are learnable parameters that let the network undo the normalization if that's optimal. Without them, you'd be forcing every layer's output to be zero-mean unit-variance, which might not be what the network wants.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training vs inference split:</strong> During training, <math><mi>μ</mi></math> and <math><mi>σ</mi></math> come from the current mini-batch. During inference, you use running averages accumulated during training (exponential moving average with momentum = 0.1, meaning 90% old + 10% new).</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why BatchNorm works is still debated. The original paper claimed it reduces &quot;internal covariate shift&quot; (the distribution of layer inputs changing as earlier layers update). Santurkar et al. (2018) showed this explanation is wrong. The actual reason: BatchNorm makes the loss landscape smoother. The gradients are more predictive, the Lipschitz constants are smaller, and the optimizer can take larger steps safely. This is why BatchNorm lets you use higher learning rates and converge faster.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BatchNorm has a fundamental limitation: it depends on batch statistics. With batch size 1, the mean and variance are meaningless. With small batches (&lt; 32), the statistics are noisy and hurt performance. This matters for tasks like object detection (where memory limits batch size) and language modeling (where sequence lengths vary).</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Layer Normalization</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Normalize across features instead of across the batch. For a single sample:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>μ</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>D</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>j</mi></munder></mrow><msub><mi>x</mi><mi>j</mi></msub></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(feature mean)</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msup><mi>σ</mi><mn>2</mn></msup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>D</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>j</mi></munder></mrow><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><mi>μ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>(feature variance)</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><mi>μ</mi></mrow><msqrt><mrow><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mi>ϵ</mi></mrow></msqrt></mfrac></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-right\"></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>γ</mi><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>+</mo><mi>β</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-right\"></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"></mtd></mtr></mtable></math>",
+      "lines": [
+        114,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mi>D</mi></math> is the feature dimension. Each sample is normalized independently -- no dependence on batch size. This is why transformers use LayerNorm instead of BatchNorm. Sequences have variable lengths, batch sizes are often small (or 1 during generation), and the computation is identical between training and inference.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LayerNorm in transformers is applied after each self-attention block and each feed-forward block (Post-LN), or before them (Pre-LN, which is more stable for training).</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>RMSNorm</h3>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LayerNorm without the mean subtraction. Proposed by Zhang &amp; Sennrich (2019).</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>rms</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mi>D</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>j</mi></munder></mrow><msubsup><mi>x</mi><mi>j</mi><mn class=\"tml-sml-pad\">2</mn></msubsup></mrow></msqrt></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>γ</mi><mo>⋅</mo><mfrac><mi>x</mi><mtext>rms</mtext></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        131,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That's it. No mean computation, no beta parameter. The observation: the re-centering (mean subtraction) in LayerNorm contributes very little to the model's performance, but costs computation. Removing it gives the same accuracy with about 10% less overhead.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LLaMA, LLaMA 2, LLaMA 3, Mistral, and most modern LLMs use RMSNorm instead of LayerNorm. At the scale of billions of parameters and trillions of tokens, that 10% savings is significant.</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Normalization Comparison</h3>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;Batch Normalization&quot;\n        BN_D[&quot;Normalize across BATCH&lt;br/&gt;for each feature&quot;]\n        BN_S[&quot;Batch: [x1, x2, x3, x4]&lt;br/&gt;Feature 1: normalize [x1f1, x2f1, x3f1, x4f1]&quot;]\n        BN_P[&quot;Needs batch &gt; 32&lt;br/&gt;Different train vs eval&lt;br/&gt;Used in CNNs&quot;]\n    end\n    subgraph &quot;Layer Normalization&quot;\n        LN_D[&quot;Normalize across FEATURES&lt;br/&gt;for each sample&quot;]\n        LN_S[&quot;Sample x1: normalize [f1, f2, f3, f4]&quot;]\n        LN_P[&quot;Batch-independent&lt;br/&gt;Same train vs eval&lt;br/&gt;Used in Transformers&quot;]\n    end\n    subgraph &quot;RMS Normalization&quot;\n        RN_D[&quot;Like LayerNorm&lt;br/&gt;but skip mean subtraction&quot;]\n        RN_S[&quot;Just divide by RMS&lt;br/&gt;No centering&quot;]\n        RN_P[&quot;10% faster than LayerNorm&lt;br/&gt;Same accuracy&lt;br/&gt;Used in LLaMA, Mistral&quot;]\n    end\n</code></pre>",
+      "lines": [
+        144,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data Augmentation as Regularization</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not a model modification but a data modification. Transform training inputs while preserving labels:</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Images: random crop, flip, rotation, color jitter, cutout</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Text: synonym replacement, back-translation, random deletion</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Audio: time stretch, pitch shift, noise addition</li></ul>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The effect is identical to regularization: it increases the effective size of the training set, making it harder for the model to memorize specific examples. A model that only sees each image once in its original form can memorize it. A model that sees 50 augmented versions of each image is forced to learn the invariant structure.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Early Stopping</h3>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest regularizer: stop training when validation loss starts increasing. The model hasn't overfit yet at that point. In practice, you track validation loss every epoch, save the best model, and continue training for a &quot;patience&quot; window (typically 5-20 epochs). If validation loss doesn't improve within the patience window, you stop and load the best saved model.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to Apply What</h3>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    Gap{&quot;Train-test&lt;br/&gt;accuracy gap?&quot;} --&gt;|&quot;&gt; 10%&quot;| Heavy[&quot;Heavy regularization&quot;]\n    Gap --&gt;|&quot;5-10%&quot;| Medium[&quot;Moderate regularization&quot;]\n    Gap --&gt;|&quot;&lt; 5%&quot;| Light[&quot;Light regularization&quot;]\n\n    Heavy --&gt; D5[&quot;Dropout p=0.3-0.5&quot;]\n    Heavy --&gt; WD2[&quot;Weight decay 0.01-0.1&quot;]\n    Heavy --&gt; Aug[&quot;Aggressive data augmentation&quot;]\n    Heavy --&gt; ES[&quot;Early stopping&quot;]\n\n    Medium --&gt; D3[&quot;Dropout p=0.1-0.2&quot;]\n    Medium --&gt; WD1[&quot;Weight decay 0.001-0.01&quot;]\n    Medium --&gt; Norm[&quot;BatchNorm or LayerNorm&quot;]\n\n    Light --&gt; D1[&quot;Dropout p=0.05-0.1&quot;]\n    Light --&gt; WD0[&quot;Weight decay 1e-4&quot;]\n</code></pre>",
+      "lines": [
+        179,
+        196
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-07/p03-U052--l2-regularization.webp\" width=\"1280\" height=\"800\" alt=\"l2-regularization\" loading=\"lazy\"><figcaption>l2-regularization</figcaption></figure>",
+      "lines": [
+        198,
+        200
+      ],
+      "asset": "book/assets/p03-07/p03-U052--l2-regularization.webp"
+    }
+  ]
+}

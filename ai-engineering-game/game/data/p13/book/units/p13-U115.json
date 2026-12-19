@@ -1,0 +1,71 @@
+{
+  "id": "p13-U115",
+  "heading": "Cancellation Is Cooperative",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>tasks/cancel</code> signals intent and returns an empty complete acknowledgement. That acknowledgement does not guarantee the worker stopped. Work may finish first, ignore cancellation, or transition later.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>POST /mcp HTTP/1.1\nContent-Type: application/json\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: tasks/cancel\nMcp-Name: tsk_786512e29e0d\n</code></pre>",
+      "lines": [
+        317,
+        323
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 5,\n  &quot;method&quot;: &quot;tasks/cancel&quot;,\n  &quot;params&quot;: {\n    &quot;taskId&quot;: &quot;tsk_786512e29e0d&quot;,\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {\n        &quot;extensions&quot;: {\n          &quot;io.modelcontextprotocol/tasks&quot;: {}\n        }\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        325,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For all three task methods, <code>Mcp-Name</code> mirrors <code>params.taskId</code>. It does not repeat the JSON-RPC method name. <code>code/main.py</code> centralizes this rule in <code>make_http_request</code>.</p>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lesson worker honors cancellation immediately, making repeated calls idempotent. A production client must still treat cancellation as cooperative rather than infer a final task status from the acknowledgement.</p>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not use <code>notifications/cancelled</code> to cancel a task. That notification belongs to request cancellation, not durable Tasks.</p>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The distinction matters at the routing boundary. Request cancellation targets one in-flight JSON-RPC operation or its request-scoped HTTP response. If <code>tools/call</code> has already returned <code>resultType: &quot;task&quot;</code>, that request is complete and closing its transport cannot name or stop the durable job. <code>tasks/cancel</code> is a new authorized RPC. It carries <code>params.taskId</code>, mirrors that id in <code>Mcp-Name</code>, resolves the task's owning backend, records cooperative cancellation intent, and returns an acknowledgement without claiming the worker has stopped.</p>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A gateway must therefore keep request coordinators and task routes in different tables. The request table can disappear when the response finishes. The task route must survive until terminal state and retention expiry. <a href=\"../../29-mcp-reliability-cancellation-and-flow-control/docs/en.md\" target=\"_blank\" rel=\"noopener noreferrer\">Lesson 29: MCP Reliability, Cancellation, and Flow Control</a> builds the race, timeout, idempotency, backpressure, and retry rules for both paths.</p>",
+      "lines": [
+        352,
+        352
+      ]
+    }
+  ]
+}

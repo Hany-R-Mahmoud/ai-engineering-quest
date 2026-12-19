@@ -1,0 +1,544 @@
+{
+  "id": "p13-U053",
+  "heading": "The Concept",
+  "header": "<p>A modern MCP client repeats its contract on every request. Its hardest compatibility decision is knowing when an old server is truly old and when a modern server is reporting a correctable error.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lesson 07</dd></div><div><dt>Time</dt><dd>~85 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>A peer, not a protocol session</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keep one transport peer record for each server process or endpoint:</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>transport handle or send function;</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>selected protocol era and version;</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>last discovered server capabilities;</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>last deterministic tool list;</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>pending request ids for correlation;</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>transport health.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is client bookkeeping. It is not protocol session state. On modern MCP, the server still receives current version and capabilities on every request.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Build every modern request from scratch</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def modern_request(request_id, method, params, version, capabilities):\n    return {\n        &quot;jsonrpc&quot;: &quot;2.0&quot;,\n        &quot;id&quot;: request_id,\n        &quot;method&quot;: method,\n        &quot;params&quot;: {\n            **params,\n            &quot;_meta&quot;: {\n                &quot;io.modelcontextprotocol/protocolVersion&quot;: version,\n                &quot;io.modelcontextprotocol/clientCapabilities&quot;: capabilities,\n                &quot;io.modelcontextprotocol/clientInfo&quot;: CLIENT_INFO,\n            },\n        },\n    }\n</code></pre>",
+      "lines": [
+        49,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not attach metadata once to a connection object and assume it reached the wire. Stamp and inspect the final serialized request.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Modern discovery</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>server/discover</code> returns supported versions, server capabilities, instructions, cache hints, and recommended server identity. A client chooses the highest mutually supported modern version.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Discovery is optional for a modern-only client, but it is recommended on stdio. Some legacy servers accept an operation before initialization, so sending <code>tools/list</code> first can produce an ambiguous success. <code>server/discover</code> creates a clean era boundary.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The stdio compatibility probe</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A dual-era stdio client sends <code>server/discover</code> with its preferred modern metadata before any other request. There are three outcome classes:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>DiscoverResult.</strong> The server is modern. Select a mutually supported version and continue with per-request metadata.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Recognized modern error.</strong> The server is modern. For <code>-32022</code>, choose from <code>data.supported</code> and retry with a new request id. For header or capability errors, correct the request. Do not send <code>initialize</code>.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Ambiguous signal.</strong> An unrecognized JSON-RPC error, timeout, connection close, or empty response does not identify an era. Fail closed unless that exact peer is configured for legacy compatibility.</li></ol>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Recognized modern protocol errors include:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>-32020</code> HeaderMismatch</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>-32021</code> MissingRequiredClientCapability</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>-32022</code> UnsupportedProtocolVersion</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Recognized modern errors remain modern even when the peer is on the legacy allowlist. Once a server proves that it understands the modern error vocabulary, sending <code>initialize</code> would be a downgrade.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not treat <code>-32601</code> as positive legacy evidence. It only makes an explicitly allowlisted peer eligible for one legacy probe. The same rule applies to a timeout, connection close, or empty response.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Allowlisting is operator intent, not evidence</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Legacy compatibility must be an explicit property of one pinned peer configuration:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>client.add_server(&quot;archive&quot;, archive_transport, allow_legacy=True)\n</code></pre>",
+      "lines": [
+        96,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bind that choice to the configured command or endpoint. Do not use a wildcard that lets an arbitrary server opt itself into weaker semantics. A peer without <code>allow_legacy=True</code> fails after an ambiguous discovery outcome and never receives <code>initialize</code>.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The allowlist grants permission to probe. It does not select the era. The client sends one <code>initialize</code> under a transport-enforced deadline, then requires all of the following:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>a JSON-RPC <code>2.0</code> response with the matching request id;</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>exactly one <code>result</code> and no <code>error</code>;</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>a <code>protocolVersion</code> in the client's configured legacy revision set;</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>an object-valued <code>capabilities</code> field;</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>a <code>serverInfo</code> object with non-empty string <code>name</code> and <code>version</code> fields.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A timeout, connection close, error response, malformed result, mismatched id, or unsupported revision fails closed. Only a structurally valid positive result selects the legacy era. The code passes <code>legacy_probe_timeout_ms</code> to the transport adapter; a real stdio or HTTP adapter must enforce that deadline rather than merely record it.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cache the selected era for the transport peer. Do not probe again before every call.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Legacy is a compatibility branch</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once the bounded probe returns valid positive legacy evidence, the client uses the selected legacy version exactly as defined by that revision:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Verify the response envelope and correlation id.</li></ol>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Verify the negotiated revision is in the configured legacy set.</li></ol>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Record validated capabilities and server identity.</li></ol>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Send <code>notifications/initialized</code> only after all checks pass.</li></ol>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Use legacy request shapes for that transport lifetime.</li></ol>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This branch exists for interoperability with known peers. It is not the default design for new servers or new requests. If the transport restarts or its endpoint changes, discard the peer-era cache and negotiate again.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Discovering and caching tools</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For each active peer, call <code>tools/list</code>. A modern result includes <code>resultType</code>, <code>ttlMs</code>, and <code>cacheScope</code>. Honor the freshness hint within the correct authorization context. Re-fetch after expiry or a subscribed list-change event.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Clients must treat a missing <code>resultType</code> from a legacy server as <code>&quot;complete&quot;</code>. Do not require modern cache fields on a response from an earlier negotiated era.</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The server should return deterministic ordering. The client should also sort before merging so local registry order does not depend on process startup timing.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Collision-safe namespace merge</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two servers may both expose <code>search</code>. Choose a declared policy:</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Prefix on collision.</strong> Keep the first canonical name and expose later collisions as <code>&lt;server&gt;/&lt;tool&gt;</code>.</li></ol>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Reject on collision.</strong> Do not load the duplicate and surface a clear configuration error.</li></ol>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Silent overwrite.</strong> Never use this. It hides which server receives a model-selected action.</li></ol>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Store both canonical and local names. The model sees the canonical name. The outgoing <code>tools/call</code> uses the local name the owning server declared.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Routing a call</h3>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Routing is a pure lookup:</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>canonical tool name\n  -&gt; peer name + local tool name\n  -&gt; new JSON-RPC request id\n  -&gt; modern request metadata or explicit legacy shape\n  -&gt; matching response id\n</code></pre>",
+      "lines": [
+        148,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not send a call when its owning transport is unavailable. Reconnect or restart the transport, then re-run discovery and <code>tools/list</code>. Modern in-flight requests lost on a broken transport can be retried with a new JSON-RPC id when the operation's safety policy permits it.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Notifications and subscriptions</h3>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern list and resource changes arrive only on a client-opened <code>subscriptions/listen</code> stream. The client sends the notification filter, waits for <code>notifications/subscriptions/acknowledged</code>, and correlates events with the listen request id in notification metadata.</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On disconnect, open a new listen request and refetch relevant lists or resources. Modern streams do not resume with <code>Last-Event-ID</code>.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>No server-initiated requests</h3>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern servers do not call the client with independent JSON-RPC requests for sampling, elicitation, or roots. They return <code>input_required</code>, and the client retries the original request after fulfilling the embedded input requests.</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not block the peer's response reader while fulfilling input. Preserve correlation and create a new JSON-RPC id for the retry.</p>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-08/client-routing.svg\" width=\"960\" height=\"540\" alt=\"tp client merge\" loading=\"lazy\"><figcaption>tp client merge</figcaption></figure>",
+      "lines": [
+        170,
+        172
+      ],
+      "asset": "book/assets/p13-08/client-routing.svg"
+    }
+  ]
+}

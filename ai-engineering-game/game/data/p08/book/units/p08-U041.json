@@ -1,0 +1,31 @@
+{
+  "id": "p08-U041",
+  "heading": "The Problem",
+  "header": "<p>Most generators stir <math><mi>z</mi></math> into every layer at the same time. StyleGAN split it apart: first map <math><mi>z</mi></math> to an intermediate <math><mi>w</mi></math>, then <em>inject</em> <math><mi>w</mi></math> at every resolution level through AdaIN. That single change untangled the latent space and made photorealistic faces a solved problem for seven years running.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A DCGAN maps <math><mi>z</mi></math> to an image through a stack of transposed convolutions. The problem: <math><mi>z</mi></math> controls everything — pose, lighting, identity, background — entangled together. Move along one axis of <math><mi>z</mi></math>, all four change. You cannot ask the model &quot;same person, different pose&quot; because the representation does not factor that way.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Karras et al. (2019, NVIDIA) proposed: stop feeding <math><mi>z</mi></math> directly into conv layers. Feed a constant <code>4×4×512</code> tensor as the network input. Learn an 8-layer MLP that maps <math><mrow><mi>z</mi><mo>∈</mo><mi>Z</mi><mo>→</mo><mi>w</mi><mo>∈</mo><mi>W</mi></mrow></math>. Inject <math><mi>w</mi></math> at every resolution via <em>adaptive instance normalization</em> (AdaIN): normalize each conv feature map, then scale and shift by affine projections of <math><mi>w</mi></math>. Add per-layer noise for stochastic detail (skin pores, hair strands).</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The result: <math><mi>W</mi></math> has roughly orthogonal axes for &quot;high-level style&quot; (pose, identity) vs &quot;fine style&quot; (lighting, color). You can swap styles between two images by using image A's <math><mi>w</mi></math> for the low-resolution levels and image B's <math><mi>w</mi></math> for the high. This unlocked editing, cross-domain stylization, and the entire &quot;StyleGAN-inversion&quot; line of research.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    }
+  ]
+}

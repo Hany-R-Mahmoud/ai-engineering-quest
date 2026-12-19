@@ -1,0 +1,47 @@
+{
+  "id": "p08-U009",
+  "heading": "Production note: five families, five inference shapes",
+  "header": "<p>Every image model, text model, video model, and 3D model fits in one of five buckets. Pick the wrong bucket and you will fight the math for weeks. Pick the right one and the field's last twelve years of progress stacks cleanly in your head.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2 (ML Fundamentals), Phase 3 (Deep Learning Core), Phase 7 · 14 (Transformers)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Each family maps to a different inference-server cost curve. production-inference literature frames LLM inference as prefill + decode; the same decomposition applies here:</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Autoregressive (bucket 1 and 5).</strong> Sequential decode dominates latency; KV-cache, continuous batching, and speculative decoding all apply directly.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>VAE / diffusion / flow-matching (buckets 2 and 4).</strong> There is no decode in the LLM sense. Cost = <code>num_steps × step_cost</code>, and the <code>step_cost</code> is a transformer or U-Net forward at the full latent resolution. The production knobs are step count (DDIM / DPM-Solver / distillation), batch size, and precision (bf16 / fp8 / int4).</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GAN (bucket 3).</strong> One forward pass. No schedule, no KV-cache. TTFT ≈ total latency. This is why StyleGAN still wins on narrow-domain UX.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you see &quot;faster than diffusion&quot; in a paper abstract, translate it to &quot;fewer steps × same step cost&quot; or &quot;same steps × cheaper step cost&quot;. Everything else is marketing.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    }
+  ]
+}

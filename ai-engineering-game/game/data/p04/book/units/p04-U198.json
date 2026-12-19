@@ -1,0 +1,55 @@
+{
+  "id": "p04-U198",
+  "heading": "Use It",
+  "header": "<p>A vision encoder converts an image into tokens. An MLP projector maps those tokens into the LLM's embedding space. A language model does the rest. That pattern — ViT-MLP-LLM — is every production VLM in 2026.</p><dl><div><dt>Type</dt><dd>Learn + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Three ways production teams use VLMs in 2026:</p>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hosted API</strong> — OpenAI Vision, Anthropic Claude Vision, Google Gemini Vision. Zero infra, vendor risk.</li></ul>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Open-source self-host</strong> — Qwen3-VL or InternVL3.5 via <code>transformers</code> and <code>vllm</code>. Full control, higher up-front effort.</li></ul>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fine-tune on domain</strong> — load Qwen2.5-VL-7B or LLaVA-1.6-7B, LoRA on 5k-50k custom examples, serve with <code>vllm</code> or <code>TGI</code>.</li></ul>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoProcessor, AutoModelForVision2Seq\nimport torch\nfrom PIL import Image\n\nmodel_id = &quot;Qwen/Qwen3-VL-8B-Instruct&quot;\nprocessor = AutoProcessor.from_pretrained(model_id)\nmodel = AutoModelForVision2Seq.from_pretrained(model_id, torch_dtype=torch.bfloat16, device_map=&quot;auto&quot;)\n\nmessages = [{\n    &quot;role&quot;: &quot;user&quot;,\n    &quot;content&quot;: [\n        {&quot;type&quot;: &quot;image&quot;, &quot;image&quot;: Image.open(&quot;plot.png&quot;)},\n        {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What does this chart show?&quot;},\n    ],\n}]\ninputs = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=True, return_dict=True, return_tensors=&quot;pt&quot;).to(&quot;cuda&quot;)\ngenerated = model.generate(**inputs, max_new_tokens=256)\nanswer = processor.decode(generated[0][inputs[&quot;input_ids&quot;].shape[1]:], skip_special_tokens=True)\n</code></pre>",
+      "lines": [
+        230,
+        249
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>apply_chat_template</code> hides the <code>&lt;image&gt;</code> placeholder tokenisation; the model handles the merge internally.</p>",
+      "lines": [
+        251,
+        251
+      ]
+    }
+  ]
+}

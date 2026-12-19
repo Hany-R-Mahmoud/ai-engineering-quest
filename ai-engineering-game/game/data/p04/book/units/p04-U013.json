@@ -1,0 +1,215 @@
+{
+  "id": "p04-U013",
+  "heading": "Build It",
+  "header": "<p>A convolution is a tiny dense layer you slide across an image, sharing the same weights at every location.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 (Deep Learning Core), Phase 4 Lesson 01 (Image Fundamentals)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Pad an array</h3>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start with the smallest primitive: a function that pads with zeros around an H x W array.</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef pad2d(x, p):\n    if p == 0:\n        return x\n    h, w = x.shape[-2:]\n    out = np.zeros(x.shape[:-2] + (h + 2 * p, w + 2 * p), dtype=x.dtype)\n    out[..., p:p + h, p:p + w] = x\n    return out\n\nx = np.arange(9).reshape(3, 3)\nprint(x)\nprint()\nprint(pad2d(x, 1))\n</code></pre>",
+      "lines": [
+        193,
+        208
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The trailing-axes trick <code>x.shape[:-2]</code> means the same function works on <code>(H, W)</code>, <code>(C, H, W)</code>, or <code>(N, C, H, W)</code> without modification.</p>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: 2D convolution with nested loops</h3>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reference implementation — slow, but unambiguous. This is what <code>torch.nn.functional.conv2d</code> does in principle.</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def conv2d_naive(x, w, b=None, stride=1, padding=0):\n    c_in, h, w_in = x.shape\n    c_out, c_in_w, kh, kw = w.shape\n    assert c_in == c_in_w\n\n    x_pad = pad2d(x, padding)\n    h_out = (h + 2 * padding - kh) // stride + 1\n    w_out = (w_in + 2 * padding - kw) // stride + 1\n\n    out = np.zeros((c_out, h_out, w_out), dtype=np.float32)\n    for oc in range(c_out):\n        for i in range(h_out):\n            for j in range(w_out):\n                hs = i * stride\n                ws = j * stride\n                patch = x_pad[:, hs:hs + kh, ws:ws + kw]\n                out[oc, i, j] = np.sum(patch * w[oc])\n        if b is not None:\n            out[oc] += b[oc]\n    return out\n</code></pre>",
+      "lines": [
+        216,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four nested loops (output channel, row, column, plus the implicit sum over C_in, kh, kw). This is the ground truth you will check every faster implementation against.</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Verify with a hand-designed kernel</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a vertical Sobel kernel, apply it to a synthetic step image, and watch the vertical edge light up.</p>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def synthetic_step_image():\n    img = np.zeros((1, 16, 16), dtype=np.float32)\n    img[:, :, 8:] = 1.0\n    return img\n\nsobel_x = np.array([\n    [[-1, 0, 1],\n     [-2, 0, 2],\n     [-1, 0, 1]]\n], dtype=np.float32)[None]\n\nx = synthetic_step_image()\ny = conv2d_naive(x, sobel_x, padding=1)\nprint(y[0].round(1))\n</code></pre>",
+      "lines": [
+        245,
+        260
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expect large positive values on column 7 (left-to-right brightness increase) and zeros everywhere else. That single print is your sanity check that the math is right.</p>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: im2col</h3>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Convert every kernel-sized window in the input into a column of a matrix. For <code>C_in=3, K=3</code>, each column is 27 numbers.</p>",
+      "lines": [
+        266,
+        266
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def im2col(x, kh, kw, stride=1, padding=0):\n    c_in, h, w = x.shape\n    x_pad = pad2d(x, padding)\n    h_out = (h + 2 * padding - kh) // stride + 1\n    w_out = (w + 2 * padding - kw) // stride + 1\n\n    cols = np.zeros((c_in * kh * kw, h_out * w_out), dtype=x.dtype)\n    col = 0\n    for i in range(h_out):\n        for j in range(w_out):\n            hs = i * stride\n            ws = j * stride\n            patch = x_pad[:, hs:hs + kh, ws:ws + kw]\n            cols[:, col] = patch.reshape(-1)\n            col += 1\n    return cols, h_out, w_out\n</code></pre>",
+      "lines": [
+        268,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It is still a Python loop, but now the heavy lifting will be a single vectorised matmul.</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Fast conv via im2col + matmul</h3>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace the quadruple loop with one matrix multiplication.</p>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def conv2d_im2col(x, w, b=None, stride=1, padding=0):\n    c_out, c_in, kh, kw = w.shape\n    cols, h_out, w_out = im2col(x, kh, kw, stride, padding)\n    w_flat = w.reshape(c_out, -1)\n    out = w_flat @ cols\n    if b is not None:\n        out += b[:, None]\n    return out.reshape(c_out, h_out, w_out)\n</code></pre>",
+      "lines": [
+        293,
+        302
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Correctness check: run both implementations and compare.</p>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>rng = np.random.default_rng(0)\nx = rng.normal(0, 1, (3, 16, 16)).astype(np.float32)\nw = rng.normal(0, 1, (8, 3, 3, 3)).astype(np.float32)\nb = rng.normal(0, 1, (8,)).astype(np.float32)\n\ny_naive = conv2d_naive(x, w, b, padding=1)\ny_im2col = conv2d_im2col(x, w, b, padding=1)\n\nprint(f&quot;max abs diff: {np.max(np.abs(y_naive - y_im2col)):.2e}&quot;)\n</code></pre>",
+      "lines": [
+        306,
+        316
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>max abs diff</code> should be around <code>1e-5</code> — the difference is floating-point accumulation order, not a bug.</p>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: A bank of hand-designed kernels</h3>",
+      "lines": [
+        320,
+        320
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five filters that show what a single conv layer can express before any training.</p>",
+      "lines": [
+        322,
+        322
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>KERNELS = {\n    &quot;identity&quot;: np.array([[0, 0, 0], [0, 1, 0], [0, 0, 0]], dtype=np.float32),\n    &quot;blur_3x3&quot;: np.ones((3, 3), dtype=np.float32) / 9.0,\n    &quot;sharpen&quot;: np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32),\n    &quot;sobel_x&quot;: np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float32),\n    &quot;sobel_y&quot;: np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]], dtype=np.float32),\n}\n\ndef apply_kernel(img2d, kernel):\n    x = img2d[None].astype(np.float32)\n    w = kernel[None, None]\n    return conv2d_im2col(x, w, padding=1)[0]\n</code></pre>",
+      "lines": [
+        324,
+        337
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Applied to any grayscale image, blur softens, sharpen crisps up edges, Sobel-x lights up vertical edges, Sobel-y lights up horizontal edges. These are exactly the patterns that the <em>first</em> trained conv layer in AlexNet and VGG ended up learning — because a good image model needs edge and blob detectors no matter what task comes later.</p>",
+      "lines": [
+        339,
+        339
+      ]
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "id": "p04-U036",
+  "heading": "The Concept",
+  "header": "<p>Somebody else spent a million GPU hours teaching a network what edges, textures, and object parts look like. You should borrow those features before training your own.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Feature extraction vs fine-tuning</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two regimes, picked by how much you trust the pretrained features and how much data you have.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TB\n    subgraph FE[&quot;Feature extraction — backbone frozen&quot;]\n        FE1[&quot;Pretrained backbone&lt;br/&gt;(no gradient)&quot;] --&gt; FE2[&quot;New head&lt;br/&gt;(trained)&quot;]\n    end\n    subgraph FT[&quot;Fine-tuning — end-to-end&quot;]\n        FT1[&quot;Pretrained backbone&lt;br/&gt;(tiny LR)&quot;] --&gt; FT2[&quot;New head&lt;br/&gt;(normal LR)&quot;]\n    end\n\n    style FE1 fill:#e5e7eb,stroke:#6b7280\n    style FE2 fill:#dcfce7,stroke:#16a34a\n    style FT1 fill:#fef3c7,stroke:#d97706\n    style FT2 fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        31,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rules of thumb:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Dataset size</th>\n<th>Domain distance</th>\n<th>Recipe</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>&lt; 1k images</td>\n<td>close to ImageNet</td>\n<td>Freeze backbone, train head only</td>\n</tr>\n<tr>\n<td>1k-10k</td>\n<td>close</td>\n<td>Freeze first 2-3 stages, fine-tune the rest</td>\n</tr>\n<tr>\n<td>10k-100k</td>\n<td>any</td>\n<td>Fine-tune end-to-end with discriminative LR</td>\n</tr>\n<tr>\n<td>100k+</td>\n<td>far</td>\n<td>Fine-tune everything; consider training from scratch if domain is far enough</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        48,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Close to ImageNet&quot; roughly means natural RGB photos with object-like content. Medical CT scans, overhead satellite imagery, and microscopy are far domains — the features still help, but you will need to let more layers adapt.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why freezing works at all</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The ImageNet features a CNN learns are not specialised to the 1,000 categories. They are specialised to the statistics of natural images: edges at specific orientations, textures, contrast patterns, shape primitives. Those statistics are stable across almost every visual domain a human can name. That is why a model trained on ImageNet and evaluated zero-shot on CIFAR-10 with just a new linear head (no fine-tuning of the backbone) reaches 80%+ accuracy. The head is learning which of the already-learnt features to weight for this task.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Discriminative learning rates</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you do unfreeze, early layers should train slower than late layers. Early layers encode generic features that you want to preserve; late layers encode task-specific structure that you need to move a lot.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Typical recipe:\n\n  stage 0 (stem + first group): lr = base_lr / 100    (mostly fixed)\n  stage 1:                       lr = base_lr / 10\n  stage 2:                       lr = base_lr / 3\n  stage 3 (last backbone group): lr = base_lr\n  head:                          lr = base_lr  (or slightly higher)\n</code></pre>",
+      "lines": [
+        65,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In PyTorch this is just a list of parameter groups passed to the optimizer. One model, five learning rates, zero extra code.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The BatchNorm problem</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BN layers hold <code>running_mean</code> and <code>running_var</code> buffers that were computed on ImageNet. If your task has a different pixel distribution — different lighting, different sensor, different colour space — those buffers are wrong. Three options in order of preference:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Fine-tune with BN in train mode.</strong> Let BN update its running statistics along with everything else. Default choice when the task dataset is medium-sized (&gt;= 5k examples).</li></ol>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Freeze BN in eval mode.</strong> Keep the ImageNet statistics and train only the weights. Correct when your dataset is small enough that BN's moving average would be noisy.</li></ol>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Replace BN with GroupNorm.</strong> Removes the moving-average problem entirely. Used in detection and segmentation backbones where batch size per GPU is tiny.</li></ol>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Getting this wrong silently tanks accuracy by 5-15%.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Head design</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The classifier head is 1-3 linear layers plus an optional dropout. Every torchvision backbone ships a default head that you replace:</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>backbone.fc = nn.Linear(backbone.fc.in_features, num_classes)          # ResNet\nbackbone.classifier[1] = nn.Linear(..., num_classes)                    # EfficientNet, MobileNet\nbackbone.heads.head = nn.Linear(..., num_classes)                       # torchvision ViT\n</code></pre>",
+      "lines": [
+        91,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For small datasets, a single linear layer is usually enough. Adding a hidden layer (Linear -&gt; ReLU -&gt; Dropout -&gt; Linear) helps when the task distribution is farther from the backbone's training distribution.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Layer-wise LR decay</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A smoother version of discriminative LR used in modern fine-tuning (BEiT, DINOv2, ViT-B fine-tunes). Instead of grouping layers into stages, give every layer a slightly smaller LR than the one above it:</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mtext>lr_layer</mtext><mi>k</mi></msub><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>base_lr</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><msup><mtext>decay</mtext><mrow><mi>L</mi><mo>−</mo><mi>k</mi></mrow></msup></mrow></math>",
+      "lines": [
+        103,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With decay = 0.75 and L = 12 transformer blocks, the first block trains at <code>0.75^11 ≈ 0.04x</code> the head's LR. Matters more for transformer fine-tunes than for CNNs, where stage-grouped LRs are usually enough.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What to evaluate</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Transfer-learning runs need two numbers you would not track on a scratch run:</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pretrained-only accuracy</strong> — the head's accuracy with the backbone frozen. This is your floor.</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fine-tuned accuracy</strong> — the same model after end-to-end training. This is your ceiling.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If fine-tuned is less than pretrained-only, you have a learning-rate or BN bug. Always print both.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-05/p04-U036--transfer-learning.webp\" width=\"1280\" height=\"800\" alt=\"transfer-learning\" loading=\"lazy\"><figcaption>transfer-learning</figcaption></figure>",
+      "lines": [
+        118,
+        120
+      ],
+      "asset": "book/assets/p04-05/p04-U036--transfer-learning.webp"
+    }
+  ]
+}

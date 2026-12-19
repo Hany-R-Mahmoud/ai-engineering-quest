@@ -1,0 +1,111 @@
+{
+  "id": "p05-U061",
+  "heading": "Use It",
+  "header": "<p>Two RNNs pretending to be a translator. The bottleneck they hit is the reason attention exists.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 08 (CNNs + RNNs for Text), Phase 3 · 11 (PyTorch Intro)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch has <code>nn.Transformer</code> and <code>nn.LSTM</code>-based seq2seq templates. Hugging Face's <code>transformers</code> library ships full encoder-decoder models (BART, T5, mBART, NLLB) trained on billions of tokens.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoTokenizer, AutoModelForSeq2SeqLM\n\ntok = AutoTokenizer.from_pretrained(&quot;facebook/bart-base&quot;)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(&quot;facebook/bart-base&quot;)\n\nsrc = tok(&quot;Translate this to French: Hello, how are you?&quot;, return_tensors=&quot;pt&quot;)\nout = model.generate(**src, max_new_tokens=50, num_beams=4)\nprint(tok.decode(out[0], skip_special_tokens=True))\n</code></pre>",
+      "lines": [
+        144,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern encoder-decoders dropped RNNs for transformers. The high-level shape (encoder, decoder, generate-token-by-token) is identical to the 2014 seq2seq paper. The mechanism inside each block is different.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to still reach for RNN-based seq2seq</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Almost never, for new projects. Specific exceptions:</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Streaming translation where you consume input one token at a time with bounded memory.</li></ul>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>On-device text generation where transformer memory cost is prohibitive.</li></ul>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pedagogy. Understanding the encoder-decoder bottleneck is the fastest path to understanding why transformers won.</li></ul>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Exposure bias and its mitigations</h3>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Scheduled sampling.</strong> Anneal teacher forcing ratio during training so the model learns to recover from its own mistakes.</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Minimum risk training.</strong> Train on sentence-level BLEU score instead of token-level cross-entropy. Closer to what you actually want.</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Reinforcement learning fine-tuning.</strong> Reward the sequence generator with a metric. Used in modern LLM RLHF.</li></ul>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All three still apply to transformer-based generation.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    }
+  ]
+}

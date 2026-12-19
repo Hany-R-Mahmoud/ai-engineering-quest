@@ -1,0 +1,47 @@
+{
+  "id": "p14-U306",
+  "heading": "Production patterns in the wild",
+  "header": "<p>The model does not know where the work ends. A scope contract is a per-task file that says where the work begins, where it ends, and how to roll back if it spills. The contract turns &quot;stay in scope&quot; from a wish into a check.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench), Phase 14 · 33 (Rules as Constraints)</dd></div><div><dt>Time</dt><dd>~50 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A practitioner running &quot;specsmaxxing&quot; (scope contracts in YAML before invoking the agent) reports rabbit-hole rate dropped from 52% to 21% in three weeks without changing the agent. The contract did the work, not the model. Three patterns make the gain stick.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Violation budgets, not binary failures.</strong> <code>agent-guardrails</code> (the OSS merge gate used by Claude Code, Cursor, Windsurf, Codex via MCP) ships a <code>violationBudget</code> per task: minor scope slips within budget are surfaced as warnings; only when the budget is exceeded does the merge gate refuse. Pair with <code>violationSeverity: &quot;error&quot; | &quot;warning&quot;</code>. The budget is the difference between a gate that ships and a gate that gets disabled by the team that hated it.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Severity asymmetry by path family.</strong> Off-scope writes to <code>docs/**</code> are usually <code>warn</code>; off-scope writes to <code>scripts/**</code>, <code>migrations/**</code>, <code>config/prod/**</code> are always <code>block</code>. This asymmetry has to live in the contract, not in the runtime, because it is project-specific and changes per task.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Time and network budgets next to file budgets.</strong> A <code>time_budget_minutes</code> field bounds the wall clock; the runtime refuses to continue past it without re-approval. A <code>network_egress</code> allowlist on hostnames prevents the agent from quietly hitting an external API that was not part of the task. These are scope dimensions too; the file globs are necessary, not sufficient.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Multi-contract merge semantics (least privilege).</strong> When two scope contracts apply (e.g., a project-wide contract plus a task-specific one), the merge is: <strong>intersect</strong> <code>allowed_files</code> (both contracts must permit the path), <strong>union</strong> <code>forbidden_files</code> (either can prohibit), <code>time_budget_minutes</code> is the most restrictive (min), <code>approvals_required</code> accumulates. <code>network_egress</code> is <code>None</code> for no enforcement, <code>[]</code> for deny-all, <code>[...]</code> as an allowlist; under merge, <code>None</code> defers to the other side, two lists intersect, and deny-all stays deny-all. State this in the contract schema so the merge is mechanical and reviewable.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    }
+  ]
+}

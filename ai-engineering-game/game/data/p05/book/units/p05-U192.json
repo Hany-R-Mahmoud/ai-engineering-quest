@@ -1,0 +1,127 @@
+{
+  "id": "p05-U192",
+  "heading": "Build It",
+  "header": "<p>NER found the entities. Entity linking anchored them. Relation extraction finds the edges between them. A knowledge graph is the sum of nodes, edges, and their provenance.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 06 (NER), Phase 5 · 25 (Entity Linking)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: pattern-based extraction</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>PATTERNS = [\n    (r&quot;(?P&lt;s&gt;[A-Z]\\w+) (?:is|was) (?:a|an|the) (?P&lt;o&gt;[A-Z]?\\w+)&quot;, &quot;isA&quot;),\n    (r&quot;(?P&lt;s&gt;[A-Z]\\w+) (?:is|was) born in (?P&lt;o&gt;\\w+)&quot;, &quot;bornIn&quot;),\n    (r&quot;(?P&lt;s&gt;[A-Z]\\w+) works? (?:at|for) (?P&lt;o&gt;[A-Z]\\w+)&quot;, &quot;worksAt&quot;),\n    (r&quot;(?P&lt;s&gt;[A-Z]\\w+) founded (?P&lt;o&gt;[A-Z]\\w+)&quot;, &quot;founded&quot;),\n]\n</code></pre>",
+      "lines": [
+        59,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for the full toy extractor. Hearst patterns still ship in domain-specific pipelines because they are debuggable.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: supervised seq2seq relation extraction</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoTokenizer, AutoModelForSeq2SeqLM\n\ntok = AutoTokenizer.from_pretrained(&quot;Babelscape/rebel-large&quot;)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(&quot;Babelscape/rebel-large&quot;)\n\ntext = &quot;Tim Cook was born in Alabama. He later became CEO of Apple.&quot;\nencoded = tok(text, return_tensors=&quot;pt&quot;, truncation=True)\noutput = model.generate(**encoded, max_length=200)\ndecoded = tok.batch_decode(output, skip_special_tokens=False)\n</code></pre>",
+      "lines": [
+        72,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>REBEL is a BART-based seq2seq relation extractor: it generates triples instead of classifying entity pairs. Text in, triples out, with relation names taken from Wikidata properties. The decoded strings still carry REBEL's <code>&lt;triplet&gt;</code>, <code>&lt;subj&gt;</code> and <code>&lt;obj&gt;</code> markers, so split on them (as the model card's parser does) to get <code>(subject, relation, object)</code> records. Fine-tuned on distant-supervision data. Standard open-weights baseline.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: LLM-prompted extraction with anchoring</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>prompt = f&quot;&quot;&quot;Extract (subject, relation, object) triples from the text.\nFor each triple, include the exact character span in the source text.\n\nText: {text}\n\nOutput JSON:\n[{{&quot;subject&quot;: {{&quot;text&quot;: &quot;...&quot;, &quot;span&quot;: [start, end]}},\n   &quot;relation&quot;: &quot;...&quot;,\n   &quot;object&quot;: {{&quot;text&quot;: &quot;...&quot;, &quot;span&quot;: [start, end]}}}}, ...]\n\nOnly include triples fully supported by the text. No inference beyond what is stated.\n&quot;&quot;&quot;\n</code></pre>",
+      "lines": [
+        88,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verify every returned span against the source. Reject anything where <code>text[start:end] != triple_entity</code>. This is the AEVS &quot;verify&quot; step in its minimal form.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: canonicalize onto a closed ontology</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>RELATION_MAP = {\n    &quot;is the CEO of&quot;: &quot;P169&quot;,       # &quot;chief executive officer&quot;\n    &quot;was born in&quot;:   &quot;P19&quot;,         # &quot;place of birth&quot;\n    &quot;founded&quot;:        &quot;P112&quot;,       # &quot;founded by&quot; (inverted subject/object)\n    &quot;works at&quot;:       &quot;P108&quot;,       # &quot;employer&quot;\n}\n\n\ndef canonicalize(relation):\n    rel_low = relation.lower().strip()\n    if rel_low in RELATION_MAP:\n        return RELATION_MAP[rel_low]\n    return None   # drop unmapped open relations or route to manual review\n</code></pre>",
+      "lines": [
+        107,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Canonicalization is often 60-80% of the engineering work. Budget for it.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: build a small graph and query</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>triples = extract(text)\ngraph = {}\nfor s, r, o in triples:\n    graph.setdefault(s, []).append((r, o))\n\n\ndef neighbors(node, relation=None):\n    return [(r, o) for r, o in graph.get(node, []) if relation is None or r == relation]\n\n\nprint(neighbors(&quot;Tim Cook&quot;, relation=&quot;P108&quot;))    # -&gt; [(P108, Apple)]\n</code></pre>",
+      "lines": [
+        127,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the atom of every RAG-over-KG system. Scale it with RDF triple stores (Blazegraph, Virtuoso), property graphs (Neo4j), or vector-augmented graph stores.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "p04-U197",
+  "heading": "Build It",
+  "header": "<p>A vision encoder converts an image into tokens. An MLP projector maps those tokens into the LLM's embedding space. A language model does the rest. That pattern — ViT-MLP-LLM — is every production VLM in 2026.</p><dl><div><dt>Type</dt><dd>Learn + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The projector</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The part you will train most often. 2-4 layer MLP with GELU.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\n\nclass Projector(nn.Module):\n    def __init__(self, vit_dim=768, llm_dim=4096, hidden=4096):\n        super().__init__()\n        self.net = nn.Sequential(\n            nn.Linear(vit_dim, hidden),\n            nn.GELU(),\n            nn.Linear(hidden, llm_dim),\n        )\n\n    def forward(self, x):\n        return self.net(x)\n</code></pre>",
+      "lines": [
+        118,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input is a <code>(N_patches, d_vit)</code> token tensor. Output is <code>(N_patches, d_llm)</code>. The LLM treats every output row as just another token.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Assemble ViT-MLP-LLM end-to-end</h3>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Skeleton of the forward pass for a minimal VLM. Real code uses <code>transformers</code>; this is the conceptual layout.</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class MinimalVLM(nn.Module):\n    def __init__(self, vit, projector, llm, image_token_id):\n        super().__init__()\n        self.vit = vit\n        self.projector = projector\n        self.llm = llm\n        self.image_token_id = image_token_id  # placeholder token in text prompt\n\n    def forward(self, image, input_ids, attention_mask):\n        # 1. vision features\n        vision_tokens = self.vit(image)                     # (B, N_patches, d_vit)\n        vision_embeds = self.projector(vision_tokens)       # (B, N_patches, d_llm)\n\n        # 2. text embeddings\n        text_embeds = self.llm.get_input_embeddings()(input_ids)  # (B, M, d_llm)\n\n        # 3. replace image placeholder tokens with vision embeds\n        merged = self._merge(text_embeds, vision_embeds, input_ids)\n\n        # 4. run LLM\n        return self.llm(inputs_embeds=merged, attention_mask=attention_mask)\n\n    def _merge(self, text_embeds, vision_embeds, input_ids):\n        out = text_embeds.clone()\n        expected = vision_embeds.size(1)\n        for b in range(input_ids.size(0)):\n            positions = (input_ids[b] == self.image_token_id).nonzero(as_tuple=True)[0]\n            if len(positions) != expected:\n                raise ValueError(\n                    f&quot;batch item {b} has {len(positions)} image tokens but vision_embeds has {expected} patches.&quot;\n                    &quot; Every sample in the batch must be pre-padded to the same number of image placeholder tokens.&quot;)\n            out[b, positions] = vision_embeds[b]\n        return out\n</code></pre>",
+      "lines": [
+        142,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>&lt;image&gt;</code> placeholder token in the text gets replaced with real image embeddings — same pattern LLaVA, Qwen-VL, and InternVL use.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: CMER computation</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A lightweight runtime check.</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn.functional as F\n\n\ndef cross_modal_error_rate(image_emb, text_emb, text_confidence, sim_threshold=0.25, conf_threshold=0.8):\n    &quot;&quot;&quot;\n    image_emb, text_emb: embeddings of image and generated text (normalised internally)\n    text_confidence:     mean per-token probability in [0, 1]\n    Returns:             fraction of high-confidence outputs with low image-text alignment\n    &quot;&quot;&quot;\n    image_emb = F.normalize(image_emb, dim=-1)\n    text_emb = F.normalize(text_emb, dim=-1)\n    sim = (image_emb * text_emb).sum(dim=-1)        # cosine similarity\n    high_conf_low_sim = (text_confidence &gt; conf_threshold) &amp; (sim &lt; sim_threshold)\n    return high_conf_low_sim.float().mean().item()\n</code></pre>",
+      "lines": [
+        184,
+        199
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Treat CMER as a production KPI. Monitor it per endpoint, per prompt type, per customer. Rising CMER indicates the model is starting to hallucinate on some input distribution.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Toy VLM classifier (runnable)</h3>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Demonstrate the projector trains. Fake &quot;ViT features&quot; go in; a tiny LLM-style token predicts a class.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ToyVLM(nn.Module):\n    def __init__(self, vit_dim=32, llm_dim=64, num_classes=5):\n        super().__init__()\n        self.projector = Projector(vit_dim, llm_dim, hidden=64)\n        self.head = nn.Linear(llm_dim, num_classes)\n\n    def forward(self, vision_tokens):\n        projected = self.projector(vision_tokens)\n        pooled = projected.mean(dim=1)\n        return self.head(pooled)\n</code></pre>",
+      "lines": [
+        207,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One can fit this on synthetic (feature, class) pairs in under 200 steps — enough to show the projector pattern works.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    }
+  ]
+}

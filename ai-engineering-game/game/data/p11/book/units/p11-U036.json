@@ -1,0 +1,336 @@
+{
+  "id": "p11-U036",
+  "heading": "The Concept",
+  "header": "<p>Prompt engineering is a subset. Context engineering is the whole game. A prompt is a string you type. Context is everything that goes into the model's window: system instructions, retrieved documents, tool definitions, conversation history, few-shot examples, and the prompt itself. The best AI engineers in 2026 are context engineers. They decide what goes in, what stays out, and in what order.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 (LLMs from Scratch), Phase 11 Lesson 01-02</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Context Window is a Scarce Resource</h3>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Think of the context window as RAM, not disk. It is fast and directly accessible, but limited. You cannot fit everything. You must choose.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Window[&quot;Context Window (128K tokens)&quot;]\n        direction TB\n        S[&quot;System Prompt\\n~500 tokens&quot;] --&gt; T[&quot;Tool Definitions\\n~2K-8K tokens&quot;]\n        T --&gt; R[&quot;Retrieved Context\\n~2K-10K tokens&quot;]\n        R --&gt; H[&quot;Conversation History\\n~2K-20K tokens&quot;]\n        H --&gt; F[&quot;Few-shot Examples\\n~1K-3K tokens&quot;]\n        F --&gt; Q[&quot;User Query\\n~100-500 tokens&quot;]\n        Q --&gt; G[&quot;Generation Budget\\n~2K-8K tokens&quot;]\n    end\n\n    style S fill:#1a1a2e,stroke:#e94560,color:#fff\n    style T fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style R fill:#1a1a2e,stroke:#ffa500,color:#fff\n    style H fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style F fill:#1a1a2e,stroke:#9b59b6,color:#fff\n    style Q fill:#1a1a2e,stroke:#e94560,color:#fff\n    style G fill:#1a1a2e,stroke:#0f3460,color:#fff\n</code></pre>",
+      "lines": [
+        36,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each component competes for space. Adding more tool definitions means less room for conversation history. Adding more retrieved context means less room for few-shot examples. Context engineering is the art of allocating this budget to maximize task performance.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Lost-in-the-Middle</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The most important empirical finding in context engineering. Models attend better to information at the beginning and end of the context. Information in the middle gets lower attention scores and is more likely to be ignored.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Liu et al. (2023) tested this systematically. They placed a relevant document among 20 irrelevant documents at various positions and measured answer accuracy. When the relevant document was first or last, accuracy was 85-90%. When it was in the middle (position 10 of 20), accuracy dropped to 60-70%.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This has direct engineering implications:</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Put the most important information first (system prompt, critical instructions)</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Put the current query and most relevant context last (recency bias helps)</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Treat the middle of the context as the lowest-priority zone</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If you must include information in the middle, duplicate the key point at the end</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Attention[&quot;Attention Distribution Across Context&quot;]\n        direction LR\n        P1[&quot;Position 0-20%\\nHIGH attention\\n(system prompt)&quot;]\n        P2[&quot;Position 20-40%\\nMODERATE&quot;]\n        P3[&quot;Position 40-70%\\nLOW attention\\n(lost in middle)&quot;]\n        P4[&quot;Position 70-90%\\nMODERATE&quot;]\n        P5[&quot;Position 90-100%\\nHIGH attention\\n(current query)&quot;]\n    end\n\n    style P1 fill:#51cf66,color:#000\n    style P2 fill:#ffa500,color:#000\n    style P3 fill:#ff6b6b,color:#fff\n    style P4 fill:#ffa500,color:#000\n    style P5 fill:#51cf66,color:#000\n</code></pre>",
+      "lines": [
+        72,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Context Components</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>System prompt</strong>: sets the persona, constraints, and behavioral rules. This goes first and stays constant across turns. Claude Code uses roughly 6,000 tokens for its system prompt including tool definitions and behavioral instructions. Keep it tight. Every word in the system prompt is repeated on every API call.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Tool definitions</strong>: each tool adds 50-200 tokens (name, description, parameter schema). 50 tools at 150 tokens each is 7,500 tokens before any conversation happens. Dynamic tool selection -- only including tools relevant to the current query -- can reduce this by 60-80%.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Retrieved context</strong>: documents from a vector database, search results, file contents. The quality of retrieval directly determines the quality of the response. Bad retrieval is worse than no retrieval -- it fills the window with noise and actively misleads the model.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Conversation history</strong>: every previous user message and assistant response. Grows linearly with conversation length. A 50-turn conversation at 200 tokens per turn is 10,000 tokens of history. Most of it is irrelevant to the current query.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Few-shot examples</strong>: input/output pairs that demonstrate the desired behavior. Two to three well-chosen examples often improve output quality more than thousands of tokens of instructions. But they cost space.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Generation budget</strong>: the tokens reserved for the model's response. If you fill the window to capacity, the model has no room to answer. Reserve at least 2,000-4,000 tokens for generation.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Context Compression Strategies</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>History summarization</strong>: instead of keeping all previous turns verbatim, periodically summarize the conversation. &quot;We discussed X, decided Y, and the user wants Z&quot; in 100 tokens replaces 10 turns that took 2,000 tokens. Run summarization when history exceeds a threshold (e.g., 5,000 tokens).</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Relevance filtering</strong>: score each retrieved document against the current query and drop documents below a threshold. If you retrieved 10 chunks but only 3 are relevant, discard the other 7. Better to have 3 highly relevant chunks than 10 mediocre ones.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Tool pruning</strong>: classify the user's query intent and only include tools relevant to that intent. A code question does not need calendar tools. A scheduling question does not need file system tools. This can reduce tool definitions from 8,000 tokens to 1,000.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recursive summarization</strong>: for very long documents, summarize in stages. First summarize each section, then summarize the summaries. A 50-page document becomes a 500-token digest that captures the key points.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Memory Systems</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Context engineering spans three time horizons.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Short-term memory</strong>: the current conversation. Stored in the context window directly. Grows with each turn. Managed by summarization and truncation.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Long-term memory</strong>: facts and preferences that persist across conversations. &quot;The user prefers TypeScript.&quot; &quot;The project uses PostgreSQL.&quot; Stored in a database, retrieved on session start. Claude Code stores this in CLAUDE.md files. ChatGPT stores it in its memory feature.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Episodic memory</strong>: specific past interactions that might be relevant. &quot;Last Tuesday, we debugged a similar issue in the auth module.&quot; Stored as embeddings, retrieved when the current conversation matches a past episode.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Memory[&quot;Memory Architecture&quot;]\n        direction TB\n        STM[&quot;Short-term Memory\\n(current conversation)\\nDirect in context window&quot;]\n        LTM[&quot;Long-term Memory\\n(facts, preferences)\\nDB -&gt; retrieved on session start&quot;]\n        EM[&quot;Episodic Memory\\n(past interactions)\\nEmbeddings -&gt; retrieved on similarity&quot;]\n    end\n\n    Q[&quot;Current Query&quot;] --&gt; STM\n    Q --&gt; LTM\n    Q --&gt; EM\n\n    STM --&gt; CW[&quot;Context Window&quot;]\n    LTM --&gt; CW\n    EM --&gt; CW\n\n    style STM fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style LTM fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style EM fill:#1a1a2e,stroke:#e94560,color:#fff\n    style CW fill:#1a1a2e,stroke:#ffa500,color:#fff\n</code></pre>",
+      "lines": [
+        124,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Dynamic Context Assembly</h3>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: different queries need different context. A static system prompt + static tools + static history is wasteful. The best systems dynamically assemble context per query.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Classify the query intent</li></ol>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Select relevant tools (not all tools)</li></ol>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Retrieve relevant documents (not a fixed set)</li></ol>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Include relevant history turns (not all history)</li></ol>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Add few-shot examples that match the task type</li></ol>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>Order everything by importance: critical first, important last, optional in the middle</li></ol>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is what separates a good AI application from a great one. The model is the same. The context is the differentiator.</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-05/p11-U036--lost-in-the-middle.webp\" width=\"1280\" height=\"800\" alt=\"lost-in-the-middle\" loading=\"lazy\"><figcaption>lost-in-the-middle</figcaption></figure>",
+      "lines": [
+        160,
+        162
+      ],
+      "asset": "book/assets/p11-05/p11-U036--lost-in-the-middle.webp"
+    }
+  ]
+}

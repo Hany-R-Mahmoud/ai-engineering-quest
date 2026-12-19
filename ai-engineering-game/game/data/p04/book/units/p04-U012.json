@@ -1,0 +1,264 @@
+{
+  "id": "p04-U012",
+  "heading": "The Concept",
+  "header": "<p>A convolution is a tiny dense layer you slide across an image, sharing the same weights at every location.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 (Deep Learning Core), Phase 4 Lesson 01 (Image Fundamentals)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>One kernel, sliding</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 2D convolution takes a small weight matrix called the kernel (or filter), slides it across the input, and at each location computes the sum of element-wise products. That sum becomes one output pixel.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph IN[&quot;Input (H x W)&quot;]\n        direction LR\n        I1[&quot;5 x 5 image&quot;]\n    end\n    subgraph K[&quot;Kernel (3 x 3)&quot;]\n        K1[&quot;learned&lt;br/&gt;weights&quot;]\n    end\n    subgraph OUT[&quot;Output (H-2 x W-2)&quot;]\n        O1[&quot;3 x 3 map&quot;]\n    end\n    I1 --&gt; |&quot;slide kernel&lt;br/&gt;compute dot product&lt;br/&gt;at each position&quot;| O1\n    K1 --&gt; O1\n\n    style IN fill:#dbeafe,stroke:#2563eb\n    style K fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        31,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A concrete 3x3 example on a 5x5 input (no padding, stride 1):</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Input X (5 x 5):                Kernel W (3 x 3):\n\n  1  2  0  1  2                   1  0 -1\n  0  1  3  1  0                   2  0 -2\n  2  1  0  2  1                   1  0 -1\n  1  0  2  1  3\n  2  1  1  0  1\n\nThe kernel slides across every valid 3 x 3 window. Output Y is 3 x 3:\n\n Y[0,0] = sum( W * X[0:3, 0:3] )\n Y[0,1] = sum( W * X[0:3, 1:4] )\n Y[0,2] = sum( W * X[0:3, 2:5] )\n Y[1,0] = sum( W * X[1:4, 0:3] )\n ... and so on\n</code></pre>",
+      "lines": [
+        53,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That one formula — <strong>shared weights, locality, sliding window</strong> — is the entire idea. Everything else is bookkeeping.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Output size formula</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given input spatial size <code>H</code>, kernel size <code>K</code>, padding <code>P</code>, stride <code>S</code>:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>H</mi><mtext>out</mtext></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">⌊</mo><mfrac><mrow><mi>H</mi><mo>−</mo><mi>K</mi><mo>+</mo><mn>2</mn><mi>P</mi></mrow><mi>S</mi></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">⌋</mo></mrow><mo>+</mo><mn>1</mn></mrow></math>",
+      "lines": [
+        77,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Memorise this. You will compute it dozens of times per architecture.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scenario</th>\n<th>H</th>\n<th>K</th>\n<th>P</th>\n<th>S</th>\n<th>H_out</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Valid conv, no padding</td>\n<td>32</td>\n<td>3</td>\n<td>0</td>\n<td>1</td>\n<td>30</td>\n</tr>\n<tr>\n<td>Same conv (preserves size)</td>\n<td>32</td>\n<td>3</td>\n<td>1</td>\n<td>1</td>\n<td>32</td>\n</tr>\n<tr>\n<td>Downsample by 2</td>\n<td>32</td>\n<td>3</td>\n<td>1</td>\n<td>2</td>\n<td>16</td>\n</tr>\n<tr>\n<td>Pool 2x2</td>\n<td>32</td>\n<td>2</td>\n<td>0</td>\n<td>2</td>\n<td>16</td>\n</tr>\n<tr>\n<td>Large receptive field</td>\n<td>32</td>\n<td>7</td>\n<td>3</td>\n<td>2</td>\n<td>16</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        83,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Same padding&quot; means pick <math><mi>P</mi></math> so that <math><mrow><msub><mi>H</mi><mtext>out</mtext></msub><mo>=</mo><mi>H</mi></mrow></math> when <math><mrow><mi>S</mi><mo>=</mo><mn>1</mn></mrow></math>. For odd <math><mi>K</mi></math>, that is <math><mrow><mi>P</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>K</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mn>2</mn></mrow></math>. That is why 3x3 kernels dominate — they are the smallest odd kernel that still has a centre.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Padding</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without padding, every convolution shrinks the feature map. Stack 20 of them and your 224x224 image becomes 184x184, which wastes compute on the border and complicates residual connections that need matching shapes.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Zero padding (P = 1) on a 5 x 5 input:\n\n  0  0  0  0  0  0  0\n  0  1  2  0  1  2  0\n  0  0  1  3  1  0  0\n  0  2  1  0  2  1  0       Now the kernel can centre on pixel\n  0  1  0  2  1  3  0       (0, 0) and still have three rows and\n  0  2  1  1  0  1  0       three columns of values to multiply.\n  0  0  0  0  0  0  0\n</code></pre>",
+      "lines": [
+        97,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modes you meet in practice: <code>zero</code> (most common), <code>reflect</code> (mirror the edge, avoids hard borders in generative models), <code>replicate</code> (copy the edge), <code>circular</code> (wrap around, used in toroidal problems).</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stride</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stride is the step size of the slide. <code>stride=1</code> is the default. <code>stride=2</code> halves the spatial dimensions and is the classic way to downsample inside a CNN without a separate pooling layer — every modern architecture (ResNet, ConvNeXt, MobileNet) uses strided convs in place of max-pool somewhere.</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Stride 1 on a 5 x 5 input, 3 x 3 kernel:\n\n  starts: (0,0) (0,1) (0,2)        -&gt; output row 0\n          (1,0) (1,1) (1,2)        -&gt; output row 1\n          (2,0) (2,1) (2,2)        -&gt; output row 2\n\n  Output: 3 x 3\n\nStride 2 on the same input:\n\n  starts: (0,0) (0,2)              -&gt; output row 0\n          (2,0) (2,2)              -&gt; output row 1\n\n  Output: 2 x 2\n</code></pre>",
+      "lines": [
+        115,
+        130
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multiple input channels</h3>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real images have three channels. A 3x3 convolution on an RGB input is actually a 3x3x3 volume: one 3x3 slice per input channel. At each spatial position, you multiply and sum across all three slices and add a bias.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Input:   (C_in,  H,  W)        3 x 5 x 5\nKernel:  (C_in,  K,  K)        3 x 3 x 3 (one kernel)\nOutput:  (1,     H', W')       2D map\n\nFor a layer that produces C_out output channels, you stack C_out kernels:\n\nWeight:  (C_out, C_in, K, K)   e.g. 64 x 3 x 3 x 3\nOutput:  (C_out, H', W')       64 x 3 x 3\n\nParameter count: C_out * C_in * K * K + C_out   (the + C_out is biases)\n</code></pre>",
+      "lines": [
+        136,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That last line is the one you will calculate when planning a model. A 64-channel 3x3 conv on a 3-channel input has <code>64 * 3 * 3 * 3 + 64 = 1,792</code> parameters. Cheap.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The im2col trick</h3>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Nested loops are easy to read but slow. GPUs want big matrix multiplies. The trick: flatten every receptive-field window of the input into one column of a big matrix, flatten the kernel into a row, and the whole convolution becomes a single matmul.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    X[&quot;Input&lt;br/&gt;(C_in, H, W)&quot;] --&gt; IM2COL[&quot;im2col&lt;br/&gt;(extract patches)&quot;]\n    IM2COL --&gt; COLS[&quot;Cols matrix&lt;br/&gt;(C_in * K * K, H_out * W_out)&quot;]\n    W[&quot;Weight&lt;br/&gt;(C_out, C_in, K, K)&quot;] --&gt; FLAT[&quot;Flatten&lt;br/&gt;(C_out, C_in * K * K)&quot;]\n    FLAT --&gt; MM[&quot;matmul&quot;]\n    COLS --&gt; MM\n    MM --&gt; OUT[&quot;Output&lt;br/&gt;(C_out, H_out * W_out)&lt;br/&gt;reshape to (C_out, H_out, W_out)&quot;]\n\n    style X fill:#dbeafe,stroke:#2563eb\n    style W fill:#fef3c7,stroke:#d97706\n    style OUT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        155,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every production conv implementation is some variant of this plus cache-tiling tricks (direct conv, Winograd, FFT conv for large kernels). Understand im2col and you understand the core.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Receptive field</h3>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single 3x3 conv looks at 9 input pixels. Stack two 3x3 convs and a neuron in the second layer looks at 5x5 input pixels. Three 3x3 convs give 7x7. In general:</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>RF after L stacked K x K convs (stride 1) = 1 + L * (K - 1)\n\nWith strides:   RF grows multiplicatively with stride along each layer.\n</code></pre>",
+      "lines": [
+        175,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The entire reason &quot;3x3 all the way down&quot; works (VGG, ResNet, ConvNeXt) is that two 3x3 convs see the same input area as one 5x5 conv but with fewer parameters and an extra non-linearity in between.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-02/p04-U012--convolution-kernel.webp\" width=\"1280\" height=\"800\" alt=\"convolution-kernel\" loading=\"lazy\"><figcaption>convolution-kernel</figcaption></figure>",
+      "lines": [
+        183,
+        185
+      ],
+      "asset": "book/assets/p04-02/p04-U012--convolution-kernel.webp"
+    }
+  ]
+}

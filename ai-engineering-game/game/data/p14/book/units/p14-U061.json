@@ -1,0 +1,224 @@
+{
+  "id": "p14-U061",
+  "heading": "The Concept",
+  "header": "<p>Discrete functional memory blocks the model can edit directly, and a sleep-time agent that consolidates memory asynchronously while the primary agent is idle. These two ideas are how you scale memory beyond one conversation.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 07 (MemGPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three tiers</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Tier</th>\n<th>Scope</th>\n<th>Where it lives</th>\n<th>Written by</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Core</td>\n<td>Always visible</td>\n<td>Inside the main prompt</td>\n<td>Agent tool call + sleep-time rewrites</td>\n</tr>\n<tr>\n<td>Recall</td>\n<td>Conversation history</td>\n<td>Retrievable</td>\n<td>Automatic turn logging</td>\n</tr>\n<tr>\n<td>Archival</td>\n<td>Arbitrary facts</td>\n<td>Vector + KV + graph</td>\n<td>Agent tool call + sleep-time ingest</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        31,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Core is the MemGPT core. Recall is the conversation buffer with its evicted tail. Archival is the external store. The split cleans up MemGPT's two-tier overloading.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Memory blocks</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A block is a typed, persistent, editable section of the core tier. The original MemGPT paper defined two:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Human block</strong> — facts about the user (name, role, preferences, goals).</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Persona block</strong> — the agent's self-concept (identity, tone, constraints).</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Letta generalizes to arbitrary user-defined blocks: a <code>Task</code> block for the current goal, a <code>Project</code> block for codebase facts, a <code>Safety</code> block for hard constraints. Each block has an <code>id</code>, <code>label</code>, <code>value</code>, <code>limit</code> (character cap), <code>description</code> (so the model knows when to edit it).</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Blocks are editable via the tool surface:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>block_append(label, text)</code></li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>block_replace(label, old, new)</code></li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>block_read(label)</code></li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>block_summarize(label)</code> — condense a block that is near its limit.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sleep-time compute</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2025 Letta addition: run a second agent in background, off the critical path. Sleep-time agents process conversation transcripts and codebase context, write <code>learned_context</code> into shared blocks, and consolidate or invalidate archival records.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Properties that fall out:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No latency cost.</strong> Primary responses do not wait for memory ops.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Stronger model allowed.</strong> The sleep-time agent can be a more expensive, slower model because it is not latency-constrained.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Natural consolidation window.</strong> Dedup, summarize, invalidate contradicted facts when the user is not waiting.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The shape matches how humans work: you do the task, you sleep on it, the long-term memory settles overnight.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Native reasoning</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Letta V1 (<code>letta_v1_agent</code>, 2026) deprecates <code>send_message</code>/heartbeat and inline <code>Thought:</code> tokens in favor of native reasoning. The Responses API (OpenAI) and the Messages API with extended thinking (Anthropic) emit reasoning on a separate channel, passed through turns (encrypted across providers in production). The control loop is still ReAct. The thought trace is structural, not prompt-shaped.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Block bloat.</strong> Infinite <code>block_append</code> hits the limit fast. Wire a block summarizer before the write that pushes over the cap.</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Silent drift.</strong> Sleep-time agent rewrites a block and the primary agent never notices. Version blocks and surface diffs in the trace.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Poisoned consolidation.</strong> Sleep-time agent processes attacker-reachable content into core. Lesson 27 applies to the sleep-time surface too.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-08/sleep-time-compute.svg\" width=\"960\" height=\"560\" alt=\"Memory Blocks and Sleep-Time Compute\" loading=\"lazy\"><figcaption>Memory Blocks and Sleep-Time Compute</figcaption></figure>",
+      "lines": [
+        77,
+        79
+      ],
+      "asset": "book/assets/p14-08/sleep-time-compute.svg"
+    }
+  ]
+}

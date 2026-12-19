@@ -1,0 +1,31 @@
+{
+  "id": "p10-U175",
+  "heading": "The Problem",
+  "header": "<p>A frontier LLM generating one token requires a full forward pass over billions of parameters. That forward pass is massively over-provisioned: most of the time a much smaller model can guess the next 3-5 tokens correctly, and the big model only needs to <em>verify</em> the guess. When the guess is right you got 5 tokens for the price of one. Speculative decoding (Leviathan et al. 2023) made this exact, and EAGLE-3 (2025) pushed acceptance rates to ~4.5 tokens per verify — a 4-5x speedup at matched output distribution.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 Lesson 12 (Inference Optimization), Phase 10 Lesson 04 (Pre-training Mini-GPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Decode throughput for a 70B-class model on H100 is typically 40-80 tokens/second. Each token requires a full forward pass reading all model weights from HBM. You cannot make the model smaller without changing its output. You cannot increase batch size beyond memory. You're stuck — unless you can let the model output more than one token per forward pass.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Autoregressive generation looks inherently serial: <code>x_{t+1} = sample(p(· | x_{1:t}))</code>. But there is a concurrency opportunity. If you had a cheap predictor that said &quot;the next 4 tokens are probably [a, b, c, d]&quot; you could verify all 5 positions in a <strong>single forward pass of the big model</strong> and accept the longest matching prefix.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Leviathan, Kalai, Matias (2023, &quot;Fast Inference from Transformers via Speculative Decoding&quot;) made this exact via a clever accept/reject rule that preserves the target model's sampling distribution. The same output distribution, 2-4× faster.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    }
+  ]
+}

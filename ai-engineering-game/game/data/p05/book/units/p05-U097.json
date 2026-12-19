@@ -1,0 +1,111 @@
+{
+  "id": "p05-U097",
+  "heading": "Use It",
+  "header": "<p>BM25 is precise but brittle. Dense casts a wide net but misses keywords. Hybrid is the 2026 default. Everything else is tuning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 04 (GloVe, FastText, Subword)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The 2026 stack:</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scale</th>\n<th>Stack</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1k-100k docs</td>\n<td>In-memory BM25 + <code>all-MiniLM-L6-v2</code> embeddings + RRF. No separate DB.</td>\n</tr>\n<tr>\n<td>100k-10M docs</td>\n<td>FAISS or pgvector for dense + Elasticsearch / OpenSearch for BM25. Run in parallel.</td>\n</tr>\n<tr>\n<td>10M+ docs</td>\n<td>Qdrant / Weaviate / Vespa / Milvus with hybrid support. Cross-encoder rerank on top-30.</td>\n</tr>\n<tr>\n<td>Best-quality frontier</td>\n<td>Three-way (BM25 + dense + SPLADE) + ColBERT late-interaction reranking</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        165,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Whatever you pick, budget for evaluation. Benchmark retrieval recall before benchmarking end-to-end RAG accuracy. A reader cannot fix what the retriever missed.</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The hard-won lessons from 2026 production RAG</h3>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>80% of RAG failures trace to ingestion and chunking, not the model.</strong> Teams spend weeks swapping LLMs and tuning prompts while the retrieval quietly returns the wrong context every third query. Fix chunking first.</li></ul>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Chunking strategy matters more than chunk size.</strong> Fixed-size splits break tables, code, and nested headers. Sentence-aware is the default; semantic or LLM-based chunking pays off for technical docs and product manuals.</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Parent-doc pattern.</strong> Retrieve small &quot;child&quot; chunks for precision. When multiple children from the same parent section appear, swap in the parent block to preserve context. This consistently lifts answer quality without retraining.</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>k_rerank=3 is usually optimal.</strong> Every extra chunk past that adds token cost and generation latency without lifting answer quality. If k=8 is still better than k=3 for you, the reranker is underperforming.</li></ul>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>HyDE / query expansion.</strong> Generate a hypothetical answer from the query, embed that, retrieve. Bridges the phrasing gap between short questions and long documents. Free precision lift with no training.</li></ul>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Context budget under 8K tokens.</strong> Consistent hits at that limit mean the reranker threshold is too loose.</li></ul>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Version everything.</strong> Prompts, chunking rules, embedding model, reranker. Any drift silently breaks answer quality. CI gates on faithfulness, context precision, and unanswered-question rate block regressions before users see them.</li></ul>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Three-way retrieval (BM25 + dense + learned-sparse like SPLADE) outperforms two-way</strong> on 2026 benchmarks, especially for queries mixing proper nouns with semantics. Ship it when infrastructure supports SPLADE indexes.</li></ul>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Proper retrieval design reduces hallucinations by 70-90% according to 2026 industry measurements. Most RAG performance gains come from better retrieval, not model fine-tuning.</p>",
+      "lines": [
+        185,
+        185
+      ]
+    }
+  ]
+}

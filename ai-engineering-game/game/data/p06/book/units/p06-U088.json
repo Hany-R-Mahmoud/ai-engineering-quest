@@ -1,0 +1,103 @@
+{
+  "id": "p06-U088",
+  "heading": "Build It",
+  "header": "<p>2026 audio generation is almost all tokens. EnCodec, SNAC, Mimi, and DAC turn continuous waveforms into discrete sequences that a transformer can predict. The semantic-vs-acoustic token split — first-codebook as semantic, rest as acoustic — is the most important architectural shift since the Transformer for audio.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 10 · 11 (Quantization), Phase 5 · 19 (Subword Tokenization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: encode with EnCodec</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from encodec import EncodecModel\nimport torch\n\nmodel = EncodecModel.encodec_model_24khz()\nmodel.set_target_bandwidth(6.0)  # kbps\n\nwav = torch.randn(1, 1, 24000)\nwith torch.no_grad():\n    encoded = model.encode(wav)\ncodes, scale = encoded[0]\n# codes: (1, n_codebooks, n_frames), dtype=int64\n</code></pre>",
+      "lines": [
+        85,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>n_codebooks=8</code> at 6 kbps. Each code is 0-1023 (10-bit).</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: decode and measure reconstruction</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>with torch.no_grad():\n    wav_recon = model.decode([(codes, scale)])\n\nfrom torchaudio.functional import compute_deltas\nimport torch.nn.functional as F\n\nmse = F.mse_loss(wav_recon[:, :, :wav.shape[-1]], wav).item()\n</code></pre>",
+      "lines": [
+        103,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: the semantic-acoustic split (Mimi-style)</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from moshi.models import loaders\nmimi = loaders.get_mimi()\n\nwith torch.no_grad():\n    codes = mimi.encode(wav)  # shape (1, 8, frames@12.5Hz)\n\nsemantic = codes[:, 0]\nacoustic = codes[:, 1:]\n</code></pre>",
+      "lines": [
+        115,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Semantic codebook 0 is WavLM-aligned. You can train a text-to-semantic transformer — much smaller vocabulary than going direct-to-audio. Then a separate acoustic-to-waveform decoder conditions on a speaker reference.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: why AR LM over codec tokens works</h3>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 10 s speech clip at Mimi's 12.5 Hz × 8 codebooks:</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>N</mi><mtext>tokens</mtext></msub><mo>=</mo><mn>10</mn><mo>×</mo><mn>12.5</mn><mo>×</mo><mn>8</mn><mo>=</mo><mn>1000</mn><mtext> tokens</mtext></mrow></math>",
+      "lines": [
+        132,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>1000 tokens is a trivial context for a transformer. A 256M-parameter transformer can generate 10 seconds of speech in milliseconds on a modern GPU.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    }
+  ]
+}

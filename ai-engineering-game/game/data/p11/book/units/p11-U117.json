@@ -1,0 +1,167 @@
+{
+  "id": "p11-U117",
+  "heading": "Build It",
+  "header": "<p>Your system prompt is 4,000 tokens. Your RAG context is 20,000 tokens. You send both with every request. You also pay for both — every time. Prompt caching lets the provider keep that prefix warm on their side and bill you 10% of the normal rate on reuse. Used correctly, it cuts inference cost by 50–90% and first-token latency by 40–85%.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 01 (Prompt Engineering), Phase 11 · 05 (Context Engineering), Phase 11 · 11 (Caching and Cost)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Anthropic prompt caching with explicit markers</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import anthropic\n\nclient = anthropic.Anthropic()\n\nSYSTEM = [\n    {\n        &quot;type&quot;: &quot;text&quot;,\n        &quot;text&quot;: &quot;You are a senior Python reviewer. Follow the rubric exactly.\\n\\n&quot; + RUBRIC_15K_TOKENS,\n        &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;},\n    }\n]\n\ndef review(code: str):\n    return client.messages.create(\n        model=&quot;claude-opus-4-7&quot;,\n        max_tokens=1024,\n        system=SYSTEM,\n        messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: code}],\n    )\n</code></pre>",
+      "lines": [
+        59,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>cache_control</code> marker tells Anthropic to store the block for 5 minutes. Reuse within that window hits; reuse after expires and writes again.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Response usage fields:</strong></p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>response = review(code_a)\nresponse.usage\n# InputTokensUsage(\n#     input_tokens=120,\n#     cache_creation_input_tokens=15023,   # paid at 1.25x\n#     cache_read_input_tokens=0,\n#     output_tokens=340,\n# )\n\nresponse_b = review(code_b)\nresponse_b.usage\n# cache_creation_input_tokens=0\n# cache_read_input_tokens=15023           # paid at 0.1x\n</code></pre>",
+      "lines": [
+        85,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Check both fields in CI — if <code>cache_read_input_tokens</code> stays at zero across requests, your cache keys are drifting.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: one-hour extended TTL</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For long-running batch jobs, the 5-minute default expires between jobs. Set <code>ttl</code>:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: RUBRIC, &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;, &quot;ttl&quot;: &quot;1h&quot;}}\n</code></pre>",
+      "lines": [
+        107,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>1-hour TTL costs 2x the write premium (50% over baseline instead of 25%) but pays back fast on any batch reusing the prefix more than 5 times.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: OpenAI automatic caching</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenAI gives you nothing to configure. Any prefix over 1,024 tokens that matches a recent request gets a 50% discount automatically.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from openai import OpenAI\nclient = OpenAI()\n\nresp = client.chat.completions.create(\n    model=&quot;gpt-5&quot;,\n    messages=[\n        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: SYSTEM_PROMPT},   # long and stable\n        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_msg},\n    ],\n)\nresp.usage.prompt_tokens_details.cached_tokens  # the discounted portion\n</code></pre>",
+      "lines": [
+        117,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same cache-friendly layout rule applies. Two things kill OpenAI's cache that don't kill Anthropic's: changing the <code>user</code> field (used as a cache key component) and reordering tools.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Gemini explicit context caching</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gemini treats the cache as a first-class object you create and name:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from google import genai\nfrom google.genai import types\n\nclient = genai.Client()\n\ncache = client.caches.create(\n    model=&quot;gemini-3.8-flash&quot;,\n    config=types.CreateCachedContentConfig(\n        display_name=&quot;rubric-v3&quot;,\n        system_instruction=RUBRIC,\n        contents=[FEW_SHOT_EXAMPLES],\n        ttl=&quot;3600s&quot;,\n    ),\n)\n\nresp = client.models.generate_content(\n    model=&quot;gemini-3.8-flash&quot;,\n    contents=[&quot;Review this code:\\n&quot; + code],\n    config=types.GenerateContentConfig(cached_content=cache.name),\n)\n</code></pre>",
+      "lines": [
+        137,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gemini charges storage per token·hour for as long as the cache lives, and reads at ~25% of normal input rate. This is the right shape when you reuse the same giant prompt across many sessions over days.</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: measuring hit rate in production</h3>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for a simulated three-provider accountant that tracks write/read/miss counts and computes blended cost per 1K requests. Gate deploys on a target hit rate — most production Anthropic setups should see &gt;80% read fraction after warmup.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    }
+  ]
+}

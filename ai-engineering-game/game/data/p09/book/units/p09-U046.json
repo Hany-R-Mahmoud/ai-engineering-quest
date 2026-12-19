@@ -1,0 +1,127 @@
+{
+  "id": "p09-U046",
+  "heading": "Build It",
+  "header": "<p>REINFORCE is noisy. Add a critic that learns <math><mrow><mover><mi>V</mi><mo stretchy=\"false\" class=\"wbk-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, subtract it from the return, and you get an advantage that has the same expectation but far lower variance. That is actor-critic. A2C runs it synchronously; A3C runs it across threads. Both are the mental model for every modern deep-RL method.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 04 (TD Learning), Phase 9 · 06 (REINFORCE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a critic</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Linear critic <math><mrow><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>w</mi><mo>⋅</mo><mtext>features</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> updated with MSE:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def critic_update(w, x, target, lr):\n    v_hat = dot(w, x)\n    err = target - v_hat\n    for j in range(len(w)):\n        w[j] += lr * err * x[j]\n    return v_hat\n</code></pre>",
+      "lines": [
+        74,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On a tabular env the critic converges in a few hundred episodes. On Atari, replace the linear critic with a shared CNN trunk + value head.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: n-step advantage</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a rollout of length <math><mi>T</mi></math> and a bootstrapped final <math><mrow><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>T</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):\n    advantages = [0.0] * len(rewards)\n    gae = 0.0\n    for t in reversed(range(len(rewards))):\n        next_v = values[t + 1] if t + 1 &lt; len(values) else last_value\n        delta = rewards[t] + gamma * next_v - values[t]\n        gae = delta + gamma * lam * gae\n        advantages[t] = gae\n    returns = [a + v for a, v in zip(advantages, values)]\n    return advantages, returns\n</code></pre>",
+      "lines": [
+        89,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>returns</code> is the critic target. <code>advantages</code> is what multiplies <math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>π</mi></mrow></math>.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: combined update</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>for step_i, (x, a, _r, probs) in enumerate(traj):\n    adv = advantages[step_i]\n    target_v = returns[step_i]\n\n    # critic\n    critic_update(w, x, target_v, lr_v)\n\n    # actor\n    for i in range(N_ACTIONS):\n        grad_logpi = (1.0 if i == a else 0.0) - probs[i]\n        for j in range(N_FEAT):\n            theta[i][j] += lr_a * adv * grad_logpi * x[j]\n</code></pre>",
+      "lines": [
+        106,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On-policy, one rollout per update, separate learning rates for actor and critic.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: parallelization (A3C vs A2C)</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>A3C:</strong> spin up <math><mi>N</mi></math> threads. Each runs its own env and its own forward pass. Periodically push gradient updates to a shared master. No locks on the master — races are ok, they just add noise.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>A2C:</strong> run <math><mi>N</mi></math> env instances in a single process, stack observations into a <code>[N, obs_dim]</code> batch, batched forward pass, batched backward pass. Higher GPU utilization, deterministic, easier to reason about. The default in 2026.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Our toy code is single-threaded for clarity; rewriting to batched A2C is three lines of numpy.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    }
+  ]
+}

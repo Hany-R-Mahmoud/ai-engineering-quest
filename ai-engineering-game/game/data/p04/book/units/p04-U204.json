@@ -1,0 +1,312 @@
+{
+  "id": "p04-U204",
+  "heading": "The Concept",
+  "header": "<p>A depth map is a single-channel image where each pixel is a distance from the camera. Predicting it from one RGB frame used to be impossible without stereo or LiDAR. In 2026 a frozen ViT encoder plus a lightweight head gets within a few percent of ground truth.</p><dl><div><dt>Type</dt><dd>Build + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised Vision), Phase 4 Lesson 07 (U-Net)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Relative vs metric depth</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Relative depth</strong> — ordered <code>z</code> values without a real-world unit. &quot;Pixel A is closer than pixel B, but the ratio of distances is not anchored to metres.&quot;</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Metric depth</strong> — absolute distance in metres from the camera. Requires the model to have learnt the statistical relationship between image cues and real distance.</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MiDaS and Depth Anything V3 produce relative depth. Marigold produces relative depth. ZoeDepth, UniDepth, and Metric3D produce metric depth. Metric models are sensitive to camera intrinsics; relative models are not.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The encoder-decoder pattern</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Image (H x W x 3)&quot;] --&gt; ENC[&quot;Frozen ViT encoder&lt;br/&gt;(DINOv2 / DINOv3)&quot;]\n    ENC --&gt; FEATS[&quot;Dense features&lt;br/&gt;(H/14, W/14, d)&quot;]\n    FEATS --&gt; DEC[&quot;Depth decoder&lt;br/&gt;(conv upsampler,&lt;br/&gt;DPT-style)&quot;]\n    DEC --&gt; DEPTH[&quot;Depth map&lt;br/&gt;(H, W, 1)&quot;]\n\n    style ENC fill:#dbeafe,stroke:#2563eb\n    style DEC fill:#fef3c7,stroke:#d97706\n    style DEPTH fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        36,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Depth Anything V3 freezes the encoder and trains only the DPT-style decoder. The encoder provides rich features; the decoder interpolates them back to image resolution and regresses depth.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why a single image produces depth at all</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 2D image contains many monocular cues that correlate with depth:</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Perspective</strong> — parallel lines in 3D converge in 2D.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Texture gradient</strong> — surfaces far away have smaller, denser texture.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Occlusion order</strong> — nearer objects occlude farther ones.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Size constancy</strong> — known objects (cars, humans) give approximate scale.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Atmospheric perspective</strong> — distant objects appear hazier and bluer in outdoor scenes.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A ViT trained on billions of images internalises these cues. With enough data and a strong backbone, monocular depth hits reasonable accuracy without any explicit 3D supervision.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What monocular depth cannot do</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Absolute metric scale</strong> without intrinsics or a known object in the scene. The network can predict &quot;the cup is twice as far as the spoon&quot; without knowing whether the cup is 1 m or 10 m away.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Occluded geometry</strong> — the back of a chair is unseen and cannot be inferred reliably.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Truly untextured / reflective surfaces</strong> — mirrors, glass, uniform walls. The network reports plausible but wrong depth.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Depth Anything V3 in 2026</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Vanilla DINOv2 ViT-L/14 as encoder (frozen).</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DPT decoder.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Trained on posed image pairs from diverse sources (no explicit depth supervision needed beyond photometric consistency).</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Predicts spatially consistent geometry from <strong>an arbitrary number of visual inputs, with or without known camera poses</strong>.</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SOTA across monocular depth, any-view geometry, visual rendering, camera pose estimation.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the drop-in model to call when you need depth in 2026.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Marigold — diffusion for depth</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Marigold (Ke et al., CVPR 2024) reframes depth estimation as conditional image-to-image diffusion. Conditioning: RGB. Target: depth map. Uses a pretrained Stable Diffusion 2 U-Net as backbone. Output depth maps are exceptionally sharp at object boundaries. Trade-off: slower inference than feed-forward models (10-50 denoising steps).</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Intrinsics and the pinhole camera</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To lift a pixel <code>(u, v)</code> with depth <code>d</code> to a 3D point <code>(X, Y, Z)</code> in camera coordinates:</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msub><mi>f</mi><mi>x</mi></msub><mo separator=\"true\">,</mo><msub><mi>f</mi><mi>y</mi></msub><mo separator=\"true\">,</mo><msub><mi>c</mi><mi>x</mi></msub><mo separator=\"true\">,</mo><msub><mi>c</mi><mi>y</mi></msub></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>camera intrinsics</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>X</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>u</mi><mo>−</mo><msub><mi>c</mi><mi>x</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>d</mi><mi>/</mi><msub><mi>f</mi><mi>x</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>Y</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>v</mi><mo>−</mo><msub><mi>c</mi><mi>y</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>d</mi><mi>/</mi><msub><mi>f</mi><mi>y</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>Z</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>d</mi></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        86,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Intrinsics come from EXIF metadata, a calibration pattern, or a monocular intrinsics estimator (Perspective Fields, UniDepth). Without intrinsics, you can still render a point cloud by assuming a 60-70° FOV and a principal point at the image centre. That is usable for visualisation, not for measurement.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two standard metrics:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AbsRel</strong> (absolute relative error): <code>mean(|d_pred - d_gt| / d_gt)</code>. Lower is better. 0.05-0.1 for production models.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>delta &lt; 1.25</strong> (threshold accuracy): fraction of pixels where <code>max(d_pred/d_gt, d_gt/d_pred) &lt; 1.25</code>. Higher is better. 0.9+ for SOTA.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For relative depth (Depth Anything V3, MiDaS), evaluation uses scale-and-shift invariant versions of both metrics.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-26/p04-U204--depth-sweep.webp\" width=\"1280\" height=\"800\" alt=\"depth-sweep\" loading=\"lazy\"><figcaption>depth-sweep</figcaption></figure>",
+      "lines": [
+        106,
+        108
+      ],
+      "asset": "book/assets/p04-26/p04-U204--depth-sweep.webp"
+    }
+  ]
+}

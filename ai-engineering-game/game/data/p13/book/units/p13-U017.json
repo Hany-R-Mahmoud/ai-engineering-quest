@@ -1,0 +1,63 @@
+{
+  "id": "p13-U017",
+  "heading": "The Problem",
+  "header": "<p>Three independent weather lookups serialized is three round trips. Run them in parallel and total time collapses to the slowest single call. Every frontier provider now emits multiple tool calls in a single turn. The payoff is real; the plumbing is subtle. This lesson walks both halves: the parallel fan-out and the streamed-argument reassembly, with emphasis on the id-correlation trap.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, thread pool + streaming harness)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 02 (function calling deep dive)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Without parallel calls, an agent answering &quot;what is the weather in Bengaluru, Tokyo, and Zurich&quot; does this:</p>",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>user -&gt; LLM\nLLM -&gt; call get_weather(Bengaluru)\nhost -&gt; run executor, reply with result\nLLM -&gt; call get_weather(Tokyo)\nhost -&gt; run executor, reply with result\nLLM -&gt; call get_weather(Zurich)\nhost -&gt; run executor, reply with result\nLLM -&gt; final text answer\n</code></pre>",
+      "lines": [
+        21,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three LLM round trips, each of which also pays the executor latency. Roughly 4x the ideal wall-clock time.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With parallel calls:</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>user -&gt; LLM\nLLM -&gt; call get_weather(Bengaluru); call get_weather(Tokyo); call get_weather(Zurich)\nhost -&gt; run all three executors concurrently, reply with three results\nLLM -&gt; final text answer\n</code></pre>",
+      "lines": [
+        36,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One LLM round trip. Executor time is the maximum of the three, not the sum. Production benchmarks on OpenAI, Anthropic, and Gemini show 60 to 70 percent wall-clock reduction on fan-out workloads.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The price is correlation complexity. When the three calls complete out of order, your results must carry the matching <code>tool_call_id</code> so the model can line them up. When results stream, you must assemble partial argument fragments into complete JSON before executing. Gemini 3 added unique ids in part to solve a real-world issue where two parallel calls to the same tool were indistinguishable.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    }
+  ]
+}

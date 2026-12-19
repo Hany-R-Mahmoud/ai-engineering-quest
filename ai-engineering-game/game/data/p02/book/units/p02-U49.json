@@ -1,0 +1,424 @@
+{
+  "id": "p02-U49",
+  "heading": "The Concept",
+  "header": "<p>No labels, no teacher. The algorithm finds structure on its own.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Norms &amp; Distances, Probability &amp; Distributions), Phase 2 Lessons 1-6</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Clustering: Grouping Similar Things Together</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Clustering assigns each data point to a group (cluster) so that points within the same group are more similar to each other than to points in other groups. The question is always: what does &quot;similar&quot; mean?</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Raw Data] --&gt; B{Choose Method}\n    B --&gt; C[K-Means]\n    B --&gt; D[DBSCAN]\n    B --&gt; E[Hierarchical]\n    B --&gt; F[GMM]\n    C --&gt; G[Flat, spherical clusters]\n    D --&gt; H[Arbitrary shapes, noise detection]\n    E --&gt; I[Tree of nested clusters]\n    F --&gt; J[Soft assignments, elliptical clusters]\n</code></pre>",
+      "lines": [
+        31,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>K-Means: The Workhorse</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>K-Means partitions data into exactly K clusters. Each cluster has a centroid (its center of mass), and every point belongs to the nearest centroid.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lloyd's algorithm:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Pick K random points as initial centroids</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Assign each data point to the nearest centroid</li></ol>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Recompute each centroid as the mean of its assigned points</li></ol>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Repeat steps 2-3 until assignments stop changing</li></ol>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The objective function (inertia) measures the total squared distance from each point to its assigned centroid. K-Means minimizes this, but only finds a local minimum. Different initializations can give different results.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Choosing K</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two standard methods:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Elbow method:</strong> Run K-Means for <math><mrow><mi>K</mi><mo>=</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>2</mn><mo separator=\"true\">,</mo><mn>3</mn><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><mi>n</mi></mrow></math>. Plot inertia vs K. Look for the &quot;elbow&quot; where adding more clusters stops reducing inertia significantly.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Silhouette score:</strong> For each point, measure how similar it is to its own cluster (<math><mi>a</mi></math>) versus the nearest other cluster (<math><mi>b</mi></math>). The silhouette coefficient is <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>b</mi><mo>−</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mspace width=\"0.1667em\"></mspace><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, ranging from -1 (wrong cluster) to +1 (well-clustered). Average across all points for a global score.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DBSCAN: Density-Based Clustering</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>K-Means assumes clusters are spherical and requires you to pick K upfront. DBSCAN makes neither assumption. It finds clusters as dense regions separated by sparse regions.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two parameters:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>eps</strong>: the radius of a neighborhood</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>min_samples</strong>: the minimum number of points needed to form a dense region</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three types of points:</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Core point</strong>: has at least min_samples points within eps distance</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Border point</strong>: within eps of a core point but not itself a core point</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Noise point</strong>: neither core nor border. These are outliers.</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DBSCAN connects core points that are within eps of each other into the same cluster. Border points join the cluster of a nearby core point. Noise points belong to no cluster.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strengths: finds clusters of any shape, automatically determines the number of clusters, identifies outliers. Weakness: struggles with clusters of varying densities.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hierarchical Clustering</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Builds a tree (dendrogram) of nested clusters.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Agglomerative (bottom-up):</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Start with each point as its own cluster</li></ol>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Merge the two closest clusters</li></ol>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Repeat until only one cluster remains</li></ol>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Cut the dendrogram at the desired level to get K clusters</li></ol>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;closeness&quot; between clusters can be measured as:</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Single linkage</strong>: minimum distance between any two points in the two clusters</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Complete linkage</strong>: maximum distance between any two points</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Average linkage</strong>: average distance between all pairs</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Ward's method</strong>: the merge that causes the smallest increase in total within-cluster variance</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gaussian Mixture Models (GMM)</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>K-Means gives hard assignments: each point belongs to exactly one cluster. GMM gives soft assignments: each point has a probability of belonging to each cluster.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GMM assumes the data is generated from a mixture of K Gaussian distributions, each with its own mean and covariance. The Expectation-Maximization (EM) algorithm alternates between:</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>E-step</strong>: compute the probability that each point belongs to each Gaussian</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>M-step</strong>: update the mean, covariance, and mixing weight of each Gaussian to maximize the likelihood of the data</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GMM can model elliptical clusters (not just spherical like K-Means) and naturally handles overlapping clusters.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to Use Which</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Best for</th>\n<th>Avoid when</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>K-Means</td>\n<td>Large datasets, spherical clusters, known K</td>\n<td>Irregular shapes, outliers present</td>\n</tr>\n<tr>\n<td>DBSCAN</td>\n<td>Unknown K, arbitrary shapes, outlier detection</td>\n<td>Varying densities, very high dimensions</td>\n</tr>\n<tr>\n<td>Hierarchical</td>\n<td>Small datasets, need dendrogram, unknown K</td>\n<td>Large datasets (<math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> memory)</td>\n</tr>\n<tr>\n<td>GMM</td>\n<td>Overlapping clusters, soft assignments needed</td>\n<td>Very large datasets, too many dimensions</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        111,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Anomaly Detection with Clustering</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Clustering naturally supports anomaly detection:</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>K-Means</strong>: points far from any centroid are anomalies</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DBSCAN</strong>: noise points are anomalies by definition</li></ul>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GMM</strong>: points with low probability under all Gaussians are anomalies</li></ul>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-07/p02-U49--kmeans-step.webp\" width=\"1280\" height=\"800\" alt=\"kmeans-step\" loading=\"lazy\"><figcaption>kmeans-step</figcaption></figure>",
+      "lines": [
+        125,
+        127
+      ],
+      "asset": "book/assets/p02-07/p02-U49--kmeans-step.webp"
+    }
+  ]
+}

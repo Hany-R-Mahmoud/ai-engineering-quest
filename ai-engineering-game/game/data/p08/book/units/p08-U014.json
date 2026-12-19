@@ -1,0 +1,103 @@
+{
+  "id": "p08-U014",
+  "heading": "Build It",
+  "header": "<p>A plain autoencoder compresses then reconstructs. It memorizes. It does not generate. Add one trick — force the code to look Gaussian — and you get a sampler. That single trick, the reparameterization of <math><mrow><mi>z</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>σ</mi><mo>⋅</mo><mi>ϵ</mi></mrow></math>, is why every latent-diffusion and flow-matching image model you use in 2026 has a VAE at the input.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 3 · 07 (CNNs), Phase 8 · 01 (Taxonomy)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a tiny VAE without numpy or torch. Input is 8-dimensional synthetic data drawn from a 2-component Gaussian mixture in 8-D. Encoder and decoder are single hidden-layer MLPs. We implement tanh activation, forward pass, loss, and a hand-written backward pass. Not production — pedagogy.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: encoder forward</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def encode(x, enc):\n    h = tanh(add(matmul(enc[&quot;W1&quot;], x), enc[&quot;b1&quot;]))\n    mu = add(matmul(enc[&quot;W_mu&quot;], h), enc[&quot;b_mu&quot;])\n    log_sigma2 = add(matmul(enc[&quot;W_sig&quot;], h), enc[&quot;b_sig&quot;])\n    return mu, log_sigma2\n</code></pre>",
+      "lines": [
+        53,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow></math> instead of <math><mi>σ</mi></math> so the network output is unconstrained (softplus of σ is a trap — gradients die at <math><mrow><mi>σ</mi><mo>≈</mo><mn>0</mn></mrow></math>).</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: reparameterize and decode</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def reparameterize(mu, log_sigma2, rng):\n    eps = [rng.gauss(0, 1) for _ in mu]\n    sigma = [math.exp(0.5 * lv) for lv in log_sigma2]\n    return [m + s * e for m, s, e in zip(mu, sigma, eps)]\n\ndef decode(z, dec):\n    h = tanh(add(matmul(dec[&quot;W1&quot;], z), dec[&quot;b1&quot;]))\n    return add(matmul(dec[&quot;W_out&quot;], h), dec[&quot;b_out&quot;])\n</code></pre>",
+      "lines": [
+        65,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: the ELBO</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def elbo(x, x_hat, mu, log_sigma2, beta=1.0):\n    recon = sum((a - b) ** 2 for a, b in zip(x, x_hat))\n    kl = 0.5 * sum(math.exp(lv) + m * m - lv - 1 for m, lv in zip(mu, log_sigma2))\n    return recon + beta * kl, recon, kl\n</code></pre>",
+      "lines": [
+        78,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Exact closed-form KL because both distributions are Gaussian. Do not integrate numerically. People still ship code with monte-carlo KL estimates in 2026 — it is 3x slower for no reason.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: generate</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sample(dec, z_dim, rng):\n    z = [rng.gauss(0, 1) for _ in range(z_dim)]\n    return decode(z, dec)\n</code></pre>",
+      "lines": [
+        89,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the generative model. Five lines.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    }
+  ]
+}

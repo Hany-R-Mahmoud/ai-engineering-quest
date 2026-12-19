@@ -1,0 +1,103 @@
+{
+  "id": "p04-U133",
+  "heading": "Build It",
+  "header": "<p>Labels are the bottleneck of supervised vision. Self-supervised pretraining removes them: learn visual features from 100M unlabelled images, fine-tune on 10k labelled ones.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 14 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Two-view augmentation pipeline</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torchvision.transforms as T\n\ntwo_view_train = lambda: T.Compose([\n    T.RandomResizedCrop(96, scale=(0.2, 1.0)),\n    T.RandomHorizontalFlip(),\n    T.ColorJitter(0.4, 0.4, 0.4, 0.1),\n    T.RandomGrayscale(p=0.2),\n    T.ToTensor(),\n])\n\n\nclass TwoViewDataset(torch.utils.data.Dataset):\n    def __init__(self, base):\n        self.base = base\n        self.aug = two_view_train()\n\n    def __len__(self):\n        return len(self.base)\n\n    def __getitem__(self, i):\n        img, _ = self.base[i]\n        v1 = self.aug(img)\n        v2 = self.aug(img)\n        return v1, v2\n</code></pre>",
+      "lines": [
+        116,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each <strong>getitem</strong> returns two augmented views of the same image; labels are not needed.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: InfoNCE loss</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn.functional as F\n\ndef info_nce(z1, z2, tau=0.1):\n    &quot;&quot;&quot;\n    z1, z2: (N, D) L2-normalised embeddings of paired views\n    &quot;&quot;&quot;\n    N, D = z1.shape\n    z = torch.cat([z1, z2], dim=0)  # (2N, D)\n    sim = z @ z.T / tau              # (2N, 2N)\n\n    mask = torch.eye(2 * N, dtype=torch.bool, device=z.device)\n    sim = sim.masked_fill(mask, float(&quot;-inf&quot;))\n\n    targets = torch.cat([torch.arange(N, 2 * N), torch.arange(0, N)]).to(z.device)\n    return F.cross_entropy(sim, targets)\n</code></pre>",
+      "lines": [
+        148,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L2-normalise embeddings before calling. <code>tau=0.1</code> is the SimCLR default; lower makes the loss sharper and requires more negatives.</p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Sanity check InfoNCE</h3>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>z1 = F.normalize(torch.randn(16, 32), dim=-1)\nz2 = z1.clone()\nloss_same = info_nce(z1, z2, tau=0.1).item()\nz2_random = F.normalize(torch.randn(16, 32), dim=-1)\nloss_random = info_nce(z1, z2_random, tau=0.1).item()\nprint(f&quot;InfoNCE with identical pairs:  {loss_same:.3f}&quot;)\nprint(f&quot;InfoNCE with random pairs:     {loss_random:.3f}&quot;)\n</code></pre>",
+      "lines": [
+        170,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Identical pairs should give a low loss (close to 0 for a large batch and cold temperature). Random pairs should give <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mi>N</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>31</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mn>3.4</mn></mrow></math> with a 16-pair batch.</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: MAE-style masking</h3>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def random_mask_indices(num_patches, mask_ratio=0.75, seed=0):\n    g = torch.Generator().manual_seed(seed)\n    n_keep = int(num_patches * (1 - mask_ratio))\n    perm = torch.randperm(num_patches, generator=g)\n    visible = perm[:n_keep]\n    masked = perm[n_keep:]\n    return visible.sort().values, masked.sort().values\n\n\nnum_patches = 196\nvisible, masked = random_mask_indices(num_patches, mask_ratio=0.75)\nprint(f&quot;visible: {len(visible)} / {num_patches}&quot;)\nprint(f&quot;masked:  {len(masked)} / {num_patches}&quot;)\n</code></pre>",
+      "lines": [
+        184,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simple, fast, and deterministic for a given seed. Real MAE implementations batch this and keep per-sample masks.</p>",
+      "lines": [
+        200,
+        200
+      ]
+    }
+  ]
+}

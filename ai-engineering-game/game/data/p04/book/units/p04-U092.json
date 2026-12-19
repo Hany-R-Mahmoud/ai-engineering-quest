@@ -1,0 +1,432 @@
+{
+  "id": "p04-U092",
+  "heading": "The Concept",
+  "header": "<p>A video is a sequence of images plus the physics that connects them. Every video model either treats time as an extra axis (3D conv), a sequence to attend over (transformer), or a feature to extract once and pool (2D+pool).</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The three architectural families</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    V[&quot;Video clip&lt;br/&gt;(T frames)&quot;] --&gt; A1[&quot;2D + pool&lt;br/&gt;run 2D CNN per frame,&lt;br/&gt;average over time&quot;]\n    V --&gt; A2[&quot;3D conv&lt;br/&gt;convolve over&lt;br/&gt;T x H x W&quot;]\n    V --&gt; A3[&quot;Spatio-temporal&lt;br/&gt;transformer&lt;br/&gt;attention over&lt;br/&gt;(t, h, w) tokens&quot;]\n\n    A1 --&gt; C[&quot;Logits&quot;]\n    A2 --&gt; C\n    A3 --&gt; C\n\n    style A1 fill:#dbeafe,stroke:#2563eb\n    style A2 fill:#fef3c7,stroke:#d97706\n    style A3 fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2D + pool</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take a 2D CNN (ResNet, EfficientNet, ViT). Run it independently on every sampled frame. Average (or max-pool, or attention-pool) the per-frame embeddings. Feed the pooled vector to a classifier.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>ImageNet pretraining transfers directly.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Simplest to implement.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cheap: T frames * single-image inference cost.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cons:</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cannot model motion. Action = aggregate of appearances.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temporal pooling is order-invariant; &quot;open door&quot; and &quot;close door&quot; look the same.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use: appearance-heavy tasks, transfer learning on small video datasets, initial baselines.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>3D convolutions</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace 2D (H, W) kernels with 3D (T, H, W) kernels. The network convolves over both space and time. Early family: C3D, I3D, SlowFast.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>I3D trick: take a pretrained 2D ImageNet model, &quot;inflate&quot; each 2D kernel by copying it along a new time axis. A 3x3 2D conv becomes a 3x3x3 3D conv. This gives the 3D model strong pretrained weights instead of training from scratch.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros:</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Directly models motion.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>I3D inflation gives free transfer learning.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cons:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>About 3x the FLOPs of the 2D network run frame by frame, because each 3x3 kernel becomes 3x3x3.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temporal kernels are small; long-range motion needs a pyramid or dual-stream approach.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use: action recognition where motion is the signal (Something-Something V2, Kinetics with motion-heavy classes).</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Spatio-temporal transformers</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tokenise the video into a grid of space-time patches and attend across all of them. TimeSformer, ViViT, Video Swin, VideoMAE.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Attention patterns that matter:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Joint</strong> — one big attention over (t, h, w). Quadratic in <code>T*H*W</code>; expensive.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Divided</strong> — two attentions per block: one over time, one over space. Linear-ish scaling.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Factorised</strong> — time attention alternates with space attention across blocks.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros:</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SOTA accuracy on every major benchmark.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Transfers from image transformers (ViT) via patch inflation.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Supports long-context video via sparse attention.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cons:</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compute-hungry.</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Requires careful attention pattern choice or runtime balloons.</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use: large datasets, high-fidelity video understanding, multi-modal video+text tasks.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Frame sampling</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 10-second clip at 30 fps is 300 frames; feeding all 300 to any model is wasteful. Standard strategies:</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Uniform sampling</strong> — pick T frames evenly across the clip. Default for 2D+pool.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dense sampling</strong> — random contiguous T-frame window. Common for 3D convs because motion requires neighbouring frames.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Multi-clip</strong> — sample multiple T-frame windows from the same video, classify each, average predictions at test time.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>T is usually 8, 16, 32, or 64. Higher T = more temporal signal at more compute.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Evaluation</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two levels:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Clip-level accuracy</strong> — model sees one T-frame clip, reports top-k.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Video-level accuracy</strong> — average clip-level predictions across multiple clips per video; higher and more stable.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always report both. A model that scores 78% clip / 82% video is relying heavily on test-time averaging; one that scores 80% / 81% is more robust per-clip.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Datasets you will meet</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Kinetics-400 / 600 / 700</strong> — the general-purpose action dataset. 400k clips; YouTube URLs (many now dead).</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Something-Something V2</strong> — motion-defined actions (&quot;moving X from left to right&quot;). Cannot be solved by 2D+pool.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>UCF-101</strong>, <strong>HMDB-51</strong> — older, smaller, still reported.</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AVA</strong> — action <em>localisation</em> in space and time; harder than classification.</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-12/p04-U092--v4-video-temporal.webp\" width=\"1280\" height=\"800\" alt=\"v4-video-temporal\" loading=\"lazy\"><figcaption>v4-video-temporal</figcaption></figure>",
+      "lines": [
+        120,
+        122
+      ],
+      "asset": "book/assets/p04-12/p04-U092--v4-video-temporal.webp"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "p08-U137",
+  "heading": "Production note: evaluation is an inference workload too",
+  "header": "<p>Every generative model leaderboard cites FID, CLIP score, and a win rate from a human-preference arena. Each number has a failure mode a determined researcher can game. If you do not know the failure modes, you cannot tell a real improvement from a gaming run.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 01 (Taxonomy), Phase 2 · 04 (Evaluation Metrics)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Running FID on 10k samples means generating 10k images. For a 50-step SDXL base at 1024² on a single L4, that is ~11 hours of single-request inference. Evaluation budgets are real, and the framing is exactly the offline-inference scenario (maximize throughput, ignore TTFT):</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Batch hard, forget latency.</strong> Offline eval = static batching at the largest size that fits in memory. <code>pipe(...).images</code> with <code>num_images_per_prompt=8</code> on an 80GB H100 runs 4-6× faster wall-clock than single-request.</li></ul>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cache the real features.</strong> The Inception (FID) or CLIP (CLIP-score, CMMD) feature extraction over the real reference set is run <em>once</em>, stored as a <code>.npz</code>. Do not recompute per eval.</li></ul>",
+      "lines": [
+        175,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For CI / regression gates: run FID + CLIP score on a 500-sample subset per PR (~30 min); run full 10k FID + HPSv2 + Elo nightly.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    }
+  ]
+}

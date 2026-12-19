@@ -1,0 +1,160 @@
+{
+  "id": "p12-U005",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Before anything multimodal, an image has to become a sequence of tokens a transformer can eat. The 2020 ViT paper answered this with 16x16 pixel patches, a linear projection, and a position embedding. Five years later every 2026 frontier model (Claude Opus 4.7 at 2576px native, Gemini 3.1 Pro, Qwen3.5-Omni) still begins this way — the encoder changed from ViT to DINOv2 to SigLIP 2, register tokens were added, the positional scheme became 2D-RoPE, but the primitive held. This lesson reads the patch-token pipeline end to end and builds it in stdlib Python so the rest of Phase 12 has a concrete mental model for &quot;visual tokens.&quot;</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, patch tokenizer + geometry calculator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 (Transformers), Phase 4 (Computer Vision)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Scaling laws</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ViT scaling (Zhai et al. 2022) established that a ViT's quality obeys predictable laws in model size, data size, and compute. At fixed compute:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Bigger model + more data → better quality.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Patch size is a lever on sequence length vs fidelity. Patch 14 (typical for DINOv2/SigLIP SO400m) gives more tokens per image than patch 16; better for OCR and dense tasks, worse for speed.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Resolution is the other big lever. Going from 224 to 384 to 512 almost always helps, at quadratic cost in FLOPs.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ViT-g/14 (1B params, patch 14, resolution 224 → 256 tokens) and SigLIP SO400m/14 (400M params, patch 14) are the two workhorse encoders for 2026 open VLMs.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parameter count for a ViT</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The full calculation lives in <code>code/main.py</code>. For ViT-B/16 at 224:</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>patch_embed = 3 * 16 * 16 * 768 + 768  =  591k\ncls + pos    = 768 + 197 * 768          =  152k\nblock        = 4 * 768^2 (QKVO) + 2 * 4 * 768^2 (MLP) + 2 * 2*768 (LN)\n             = 12 * 768^2 + 3k          =  7.1M\n12 blocks    = 85M\nfinal LN    = 1.5k\ntotal       ≈ 86M\n</code></pre>",
+      "lines": [
+        80,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ball-park every ViT this way before you load the checkpoint. The backbone size sets your VRAM floor in any downstream VLM.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 production config</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The encoder most open VLMs ship with in 2026 is SigLIP 2 SO400m/14 at native resolution (NaFlex). It has:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>400M parameters.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Patch size 14, default resolution 384 → 729 patch tokens per image.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Mean pool for image-level tasks; all 729 patches flow into the LLM for VQA.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>4 register tokens, discarded before LLM handoff.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>2D-RoPE with image-level scaling for native aspect ratio.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every decision in that config traces back to a paper you can read.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-01/p12-U005--image-patch-tokens.webp\" width=\"1280\" height=\"800\" alt=\"image-patch-tokens\" loading=\"lazy\"><figcaption>image-patch-tokens</figcaption></figure>",
+      "lines": [
+        103,
+        105
+      ],
+      "asset": "book/assets/p12-01/p12-U005--image-patch-tokens.webp"
+    }
+  ]
+}

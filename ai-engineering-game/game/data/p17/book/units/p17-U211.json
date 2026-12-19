@@ -1,0 +1,200 @@
+{
+  "id": "p17-U211",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Traditional FinOps breaks on LLM spend. Costs are token-transactions, not resource-uptime. Tags don't map — an API call is a transaction, not an asset. Engineering decisions (prompt design, context window, output length) are financial decisions. The 2026 playbook has three attribution dimensions to instrument on day one: per-user (<code>user_id</code>) for seat pricing and expansion, per-task (<code>task_id</code> + <code>route</code>) for product surface cost and prioritization, per-tenant (<code>tenant_id</code>) for unit economics and renewal. Four token layers — prompt, tool, memory, response — one bucket hides spend. Enforcement ladder for multi-tenant products: rate limits per tenant (2-3x expected peak, clear 429 + retry-after); daily spend cap (1.5-3x contracted ceiling; triggers rate tightening + alert); kill switches on spend z-score &gt; 4 (auto-pause + page on-call). Attribution patterns: tag-and-aggregate, telemetry-joiner (trace-ID → billing; highest accuracy), sampling-and-extrapolation, model-based allocation, event-sourced, real-time streaming. Unit metric: cost per resolved query, cost per generated artifact — not $/M tokens. Retroactive tagging always misses; instrument at request creation.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy cost-attribution simulator with kill switch)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 13 (Observability), Phase 17 · 14 (Caching)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Cost per X is the unit metric</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>$/M tokens is vendor speak. Product metrics:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost per resolved support ticket.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost per generated article.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost per successful agent task.</li></ul>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cost per user-session-minute.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tie cost to a product outcome. Otherwise optimization is unanchored.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cost attribution trace shape</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>trace_id: abc123\n  user_id: u_42\n  tenant_id: t_7\n  task_id: task_classify_doc\n  route: model_haiku\n  layers:\n    prompt_tokens: 1800\n    tool_tokens: 600\n    memory_tokens: 400\n    response_tokens: 150\n  cost_usd: 0.0135\n  cached_input: true\n  batch: false\n</code></pre>",
+      "lines": [
+        80,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Emit on every call. Store in data lake. Aggregate per dimension. Phase 17 · 13 observability stack is where this lives.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The compounded-savings stack</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stack: cache + batch + route + gateway. With all four:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cache L2 (Phase 17 · 14): ~10x cheaper input.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Batch (Phase 17 · 15): 50% off.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Route to cheap model (Phase 17 · 16): 60% cost reduction.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Gateway efficiency (Phase 17 · 19): redundancy + retries.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Best-case stacked: ~5-10% of naive baseline. Most teams have 2-3 levers engaged; few stack all four.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Attribution dimensions: per-user, per-task, per-tenant.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Four token layers: prompt, tool, memory, response.</li></ul>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Kill switch: spend z-score &gt; 4.</li></ul>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Unit metric: cost per resolved query, not $/M tokens.</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Stacked optimizations: ~5-10% of baseline possible.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-27/p17-U211--i4-spend-ladder.webp\" width=\"1280\" height=\"800\" alt=\"i4-spend-ladder\" loading=\"lazy\"><figcaption>i4-spend-ladder</figcaption></figure>",
+      "lines": [
+        116,
+        118
+      ],
+      "asset": "book/assets/p17-27/p17-U211--i4-spend-ladder.webp"
+    }
+  ]
+}

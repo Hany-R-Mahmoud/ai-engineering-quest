@@ -1,0 +1,183 @@
+{
+  "id": "p10-U170",
+  "heading": "Build It",
+  "header": "<p>Speculative decoding (Phase 10 · 15) parallelizes tokens within one sequence. Multi-agent frameworks parallelize across whole sequences but force explicit coordination (voting, sub-task splitting). Hogwild! Inference (Rodionov et al., arXiv:2504.06261) does something else: run N instances of the same LLM in parallel against a SHARED key-value cache. Each worker sees every other worker's generated tokens instantly. Modern reasoning models — QwQ, DeepSeek-R1 — can self-coordinate through that shared cache without any fine-tuning. The approach is experimental but it opens an entirely new axis of inference parallelism that sits orthogonal to spec decode. This lesson implements a two-worker Hogwild! simulator in stdlib Python and explains why the shared-cache collaboration emerges from the existing model's reasoning abilities.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 12 (inference optimization), Phase 10 · 15 (speculative decoding)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a toy Hogwild! simulator:</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Two worker processes, each a deterministic &quot;LLM&quot; that produces one of several token categories (work-token, observe-token, coordinate-token) with known probabilities.</li></ul>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A shared cache (just a list of tokens) that both workers read and write.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A simple coordination logic: when a worker sees that the other has already produced enough work tokens in a category, it picks a different category.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simulator runs for a fixed step budget and reports:</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Total work-tokens produced.</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Total wall time (number of worker steps).</li></ul>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Effective speedup over a single worker.</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A trace of which worker wrote which token.</li></ul>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the shared cache</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A list that both workers append to. Simple locking (Python <code>threading.Lock</code>) in a real implementation; we simulate with a counter.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: the worker loop</h3>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each worker, on each step:</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reads the current shared cache.</li></ul>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Decides what category of token to write based on what is already there.</li></ul>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Writes one token.</li></ul>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: the coordination heuristic</h3>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If category X already has K tokens in the cache and worker's intended category is X, worker switches to category Y. This is a toy stand-in for the reasoning-model behavior of &quot;notice this is already covered, do something else instead.&quot;</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: measured speedup</h3>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run the simulator with N=1 worker and with N=2 workers, same total step budget. Count work-tokens produced. N=2 should produce roughly 1.5-1.8x more work-tokens because of the coordination-driven task division.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: stress the coordination</h3>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reduce the coordination heuristic's sensitivity. Run again. Observe that without good coordination, N=2 redundantly produces the same tokens and the speedup drops below 1. This matches the paper's observation: the trick only works if the workers have the reasoning capacity to self-coordinate.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    }
+  ]
+}

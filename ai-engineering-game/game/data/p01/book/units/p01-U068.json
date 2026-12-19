@@ -1,0 +1,87 @@
+{
+  "id": "p01-U068",
+  "heading": "Build It",
+  "header": "<p>Information theory measures surprise. Loss functions are built on it.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 06 (Probability)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Information content and entropy</h3>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef information_content(p, base=2):\n    if p &lt;= 0 or p &gt; 1:\n        return float('inf') if p &lt;= 0 else 0.0\n    return -math.log(p) / math.log(base)\n\ndef entropy(probs, base=2):\n    return sum(\n        p * information_content(p, base)\n        for p in probs if p &gt; 0\n    )\n\nfair_coin = [0.5, 0.5]\nbiased_coin = [0.99, 0.01]\nfair_die = [1/6] * 6\n\nprint(f&quot;Fair coin entropy:   {entropy(fair_coin):.4f} bits&quot;)\nprint(f&quot;Biased coin entropy: {entropy(biased_coin):.4f} bits&quot;)\nprint(f&quot;Fair die entropy:    {entropy(fair_die):.4f} bits&quot;)\n</code></pre>",
+      "lines": [
+        296,
+        317
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Cross-entropy and KL divergence</h3>",
+      "lines": [
+        319,
+        319
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cross_entropy(p, q, base=2):\n    total = 0.0\n    for pi, qi in zip(p, q):\n        if pi &gt; 0:\n            if qi &lt;= 0:\n                return float('inf')\n            total += pi * (-math.log(qi) / math.log(base))\n    return total\n\ndef kl_divergence(p, q, base=2):\n    return cross_entropy(p, q, base) - entropy(p, base)\n\ntrue_dist = [0.7, 0.2, 0.1]\ngood_model = [0.6, 0.25, 0.15]\nbad_model = [0.1, 0.1, 0.8]\n\nprint(f&quot;Entropy of true dist:     {entropy(true_dist):.4f} bits&quot;)\nprint(f&quot;CE (good model):          {cross_entropy(true_dist, good_model):.4f} bits&quot;)\nprint(f&quot;CE (bad model):           {cross_entropy(true_dist, bad_model):.4f} bits&quot;)\nprint(f&quot;KL divergence (good):     {kl_divergence(true_dist, good_model):.4f} bits&quot;)\nprint(f&quot;KL divergence (bad):      {kl_divergence(true_dist, bad_model):.4f} bits&quot;)\n</code></pre>",
+      "lines": [
+        321,
+        343
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Cross-entropy as classification loss</h3>",
+      "lines": [
+        345,
+        345
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def softmax(logits):\n    max_logit = max(logits)\n    exps = [math.exp(z - max_logit) for z in logits]\n    total = sum(exps)\n    return [e / total for e in exps]\n\ndef cross_entropy_loss(true_class, logits):\n    probs = softmax(logits)\n    return -math.log(probs[true_class])\n\nlogits = [2.0, 1.0, 0.1]\ntrue_class = 0\n\nprobs = softmax(logits)\nloss = cross_entropy_loss(true_class, logits)\n\nprint(f&quot;Logits:      {logits}&quot;)\nprint(f&quot;Softmax:     {[f'{p:.4f}' for p in probs]}&quot;)\nprint(f&quot;True class:  {true_class}&quot;)\nprint(f&quot;Loss:        {loss:.4f} nats&quot;)\nprint(f&quot;Perplexity:  {math.exp(loss):.2f}&quot;)\n</code></pre>",
+      "lines": [
+        347,
+        369
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Cross-entropy equals negative log-likelihood</h3>",
+      "lines": [
+        371,
+        371
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\nrandom.seed(42)\n\nn_samples = 1000\nn_classes = 3\ntrue_labels = [random.randint(0, n_classes - 1) for _ in range(n_samples)]\nmodel_logits = [[random.gauss(0, 1) for _ in range(n_classes)] for _ in range(n_samples)]\n\nce_loss = sum(\n    cross_entropy_loss(label, logits)\n    for label, logits in zip(true_labels, model_logits)\n) / n_samples\n\nnll = -sum(\n    math.log(softmax(logits)[label])\n    for label, logits in zip(true_labels, model_logits)\n) / n_samples\n\nprint(f&quot;Cross-entropy loss:      {ce_loss:.6f}&quot;)\nprint(f&quot;Negative log-likelihood: {nll:.6f}&quot;)\nprint(f&quot;Difference:              {abs(ce_loss - nll):.2e}&quot;)\n</code></pre>",
+      "lines": [
+        373,
+        396
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Mutual information</h3>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mutual_information(joint_probs, base=2):\n    rows = len(joint_probs)\n    cols = len(joint_probs[0])\n\n    margin_x = [sum(joint_probs[i][j] for j in range(cols)) for i in range(rows)]\n    margin_y = [sum(joint_probs[i][j] for i in range(rows)) for j in range(cols)]\n\n    mi = 0.0\n    for i in range(rows):\n        for j in range(cols):\n            pxy = joint_probs[i][j]\n            if pxy &gt; 0:\n                mi += pxy * math.log(pxy / (margin_x[i] * margin_y[j])) / math.log(base)\n    return mi\n\nindependent = [[0.25, 0.25], [0.25, 0.25]]\ndependent = [[0.45, 0.05], [0.05, 0.45]]\n\nprint(f&quot;MI (independent): {mutual_information(independent):.4f} bits&quot;)\nprint(f&quot;MI (dependent):   {mutual_information(dependent):.4f} bits&quot;)\n</code></pre>",
+      "lines": [
+        400,
+        421
+      ]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "id": "p06-U087",
+  "heading": "The Concept",
+  "header": "<p>2026 audio generation is almost all tokens. EnCodec, SNAC, Mimi, and DAC turn continuous waveforms into discrete sequences that a transformer can predict. The semantic-vs-acoustic token split — first-codebook as semantic, rest as acoustic — is the most important architectural shift since the Transformer for audio.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 10 · 11 (Quantization), Phase 5 · 19 (Subword Tokenization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-13/codec-comparison.svg\" width=\"880\" height=\"460\" alt=\"Four codec landscape: EnCodec, DAC, SNAC (multi-scale), Mimi (semantic+acoustic)\" loading=\"lazy\"><figcaption>Four codec landscape: EnCodec, DAC, SNAC (multi-scale), Mimi (semantic+acoustic)</figcaption></figure>",
+      "lines": [
+        23,
+        23
+      ],
+      "asset": "book/assets/p06-13/codec-comparison.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The core trick: Residual Vector Quantization (RVQ)</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rather than one big codebook (which would need millions of codes for good quality), all modern audio codecs use <strong>RVQ</strong>: a cascade of small codebooks. The first codebook quantizes the encoder output; the second quantizes the residual; etc. Each codebook is 1024 codes. 8 codebooks = effective vocabulary of <math><mrow><msup><mn>1024</mn><mn>8</mn></msup><mo>=</mo><msup><mn>10</mn><mn>24</mn></msup></mrow></math>.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference time, the decoder sums all chosen codes per frame to reconstruct.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The four codecs that matter in 2026</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>EnCodec (Meta, 2022).</strong> The baseline. Encoder-decoder over waveform, RVQ bottleneck. 24 kHz, 32 codebooks possible, default 4 codebooks @ 1.5 kbps. Uses <code>1D conv + transformer + 1D conv</code> architecture. Used by MusicGen.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>DAC (Descript, 2023).</strong> RVQ with L2-normalized codebooks, periodic activation functions, improved losses. Highest reconstruction fidelity of any open codec — sometimes indistinguishable from original speech with 12 codebooks. 44.1 kHz full-band.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SNAC (Hubert Siuzdak, 2024).</strong> Multi-scale RVQ — the coarse codebooks operate at a lower frame rate than fine ones. Effectively models audio hierarchically: a coarse &quot;sketch&quot; at ~12 Hz plus detail at 50 Hz. Used by Orpheus-3B because the hierarchical structure maps well onto LM-based generation.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Mimi (Kyutai, 2024).</strong> The 2026 game-changer. 12.5 Hz frame rate (extremely low), 8 codebooks @ 4.4 kbps. Codebook 0 is <strong>distilled from WavLM</strong> — trained to predict WavLM's speech-content features. Codebooks 1-7 are acoustic residuals. This split powers Moshi (Lesson 15) and Sesame CSM.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Frame rates matter for language modeling</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lower frame rate = shorter sequence = faster LM.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Codec</th>\n<th>Frame rate</th>\n<th>1 s = N frames</th>\n<th>Good for</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>EnCodec-24k</td>\n<td>75 Hz</td>\n<td>75</td>\n<td>music, general audio</td>\n</tr>\n<tr>\n<td>DAC-44.1k</td>\n<td>86 Hz</td>\n<td>86</td>\n<td>high-fidelity music</td>\n</tr>\n<tr>\n<td>SNAC-24k (coarse)</td>\n<td>~12 Hz</td>\n<td>12</td>\n<td>AR-LM efficient</td>\n</tr>\n<tr>\n<td>Mimi</td>\n<td>12.5 Hz</td>\n<td>12.5</td>\n<td>streaming speech</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        45,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At 12.5 Hz, a 10-second utterance is only 125 codec frames — a transformer can easily predict them.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Semantic vs acoustic tokens</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>frame_t → [semantic_token_t, acoustic_token_0_t, acoustic_token_1_t, ..., acoustic_token_6_t]\n</code></pre>",
+      "lines": [
+        56,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Semantic token (codebook 0 in Mimi).</strong> Encodes what was said — phonemes, words, content. Distilled from WavLM via an auxiliary prediction loss.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Acoustic tokens (codebooks 1-7).</strong> Encode timbre, speaker identity, prosody, background noise, fine detail.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An AR LM predicts the semantic token first (conditioned on text), then predicts acoustic tokens (conditioned on semantic + speaker reference). This factorization is why modern TTS can zero-shot-clone voices: the semantic model handles content; the acoustic model handles timbre.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 reconstruction quality (bits per sec, lower bitrate is better)</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Codec</th>\n<th>Bitrate</th>\n<th>PESQ</th>\n<th>ViSQOL</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Opus-20kbps</td>\n<td>20 kbps</td>\n<td>4.0</td>\n<td>4.3</td>\n</tr>\n<tr>\n<td>EnCodec-6kbps</td>\n<td>6 kbps</td>\n<td>3.2</td>\n<td>3.8</td>\n</tr>\n<tr>\n<td>DAC-6kbps</td>\n<td>6 kbps</td>\n<td>3.5</td>\n<td>4.0</td>\n</tr>\n<tr>\n<td>SNAC-3kbps</td>\n<td>3 kbps</td>\n<td>3.3</td>\n<td>3.8</td>\n</tr>\n<tr>\n<td>Mimi-4.4kbps</td>\n<td>4.4 kbps</td>\n<td>3.1</td>\n<td>3.7</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        67,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Traditional codecs like Opus still win per bit on perceptual quality. Neural codecs win on <strong>discrete tokens</strong> (which Opus does not produce) and <strong>generative-model quality</strong> (what the LM can do with those tokens).</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-13/codec-comparison.svg\" width=\"880\" height=\"460\" alt=\"Four codec landscape: EnCodec, DAC, SNAC (multi-scale), Mimi (semantic+acoustic)\" loading=\"lazy\"><figcaption>Four codec landscape: EnCodec, DAC, SNAC (multi-scale), Mimi (semantic+acoustic)</figcaption></figure>",
+      "lines": [
+        77,
+        79
+      ],
+      "asset": "book/assets/p06-13/codec-comparison.svg"
+    }
+  ]
+}

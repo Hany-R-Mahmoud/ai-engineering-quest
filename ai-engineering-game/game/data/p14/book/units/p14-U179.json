@@ -1,0 +1,296 @@
+{
+  "id": "p14-U179",
+  "heading": "The Concept",
+  "header": "<p>Voice agents are a first-class production category in 2026. Pipecat gives you a Python frame-based pipeline (VAD → STT → LLM → TTS → transport). LiveKit Agents bridges AI models to users over WebRTC. Production latency targets land at 450–600ms end-to-end for premium stacks.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Pipecat (pipecat-ai/pipecat)</h3>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Python frame-based pipeline framework.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Frame</code> → <code>FrameProcessor</code> chain.</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Two flow directions:</li></ul>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DOWNSTREAM</strong> — source → sink (audio in, TTS out).</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>UPSTREAM</strong> — feedback and control (cancellation, metrics, barge-in).</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>PipelineTask</code> manages lifecycle with events (<code>on_pipeline_started</code>, <code>on_pipeline_finished</code>, <code>on_idle_timeout</code>) and observers for metrics/tracing/RTVI.</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Typical pipeline:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>VAD (Silero) → STT → LLM (context alternates user/assistant) → TTS → transport\n</code></pre>",
+      "lines": [
+        34,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Transports: Daily, LiveKit, SmallWebRTCTransport, FastAPI WebSocket, WhatsApp.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pipecat Flows adds structured conversations (state machines). Pipecat Cloud is the managed runtime.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LiveKit Agents (livekit/agents)</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Bridges AI models to users over WebRTC.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Key concepts: <code>Agent</code>, <code>AgentSession</code>, <code>entrypoint</code>, <code>AgentServer</code>.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Two voice agent classes:</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MultimodalAgent</strong> — direct audio via OpenAI Realtime or equivalent.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>VoicePipelineAgent</strong> — STT → LLM → TTS cascade; gives text-level control.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Semantic turn detection via a transformer model.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Native MCP integration.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Telephony via SIP.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>50+ models with no API keys via LiveKit Inference; 200+ more via plugins.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Commercial platforms</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Vapi (~450–600ms on an optimized premium stack) and Retell (~600ms end-to-end across 180 test calls) build on top of these. Pick a platform when you want a managed voice stack without a WebRTC team.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No barge-in handling.</strong> User interrupts; agent keeps talking. Requires UPSTREAM cancel frames in Pipecat, equivalent in LiveKit.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>STT confidence ignored.</strong> Low-confidence transcripts fed to the LLM as if gospel. Gate on confidence or request confirmation.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TTS mid-sentence cutoff.</strong> When the pipeline cancels mid-utterance, TTS needs to know or cut audio.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Latency budget ignored.</strong> Every component adds 50–200ms. Sum your chain before shipping.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Typical 2026 latencies</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>VAD: 20–60ms</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>STT partial: 100–250ms</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LLM first token: 150–400ms</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>TTS first audio: 100–200ms</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Transport RTT: 30–80ms</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>End-to-end 450–600ms is premium. 800–1200ms is common. Anything &gt; 1500ms feels broken.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-22/voice-pipeline.svg\" width=\"960\" height=\"560\" alt=\"voice-pipeline\" loading=\"lazy\"><figcaption>voice-pipeline</figcaption></figure>",
+      "lines": [
+        75,
+        77
+      ],
+      "asset": "book/assets/p14-22/voice-pipeline.svg"
+    }
+  ]
+}

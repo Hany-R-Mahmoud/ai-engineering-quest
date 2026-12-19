@@ -1,0 +1,159 @@
+{
+  "id": "p05-U216",
+  "heading": "Build It",
+  "header": "<p>&quot;I want a cheap restaurant in the north... actually make it moderate... and add Italian.&quot; Three turns, three state updates. DST keeps the slot-value dict in sync so the booking works.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 17 (Chatbots), Phase 5 · 20 (Structured Outputs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: rule-based slot extractor</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. Regex + synonym dictionaries cover 70% of canonical utterances in narrow domains:</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>CUISINE_SYNONYMS = {\n    &quot;italian&quot;: [&quot;italian&quot;, &quot;pasta&quot;, &quot;pizza&quot;, &quot;italy&quot;],\n    &quot;chinese&quot;: [&quot;chinese&quot;, &quot;chow mein&quot;, &quot;noodles&quot;],\n}\n\n\ndef extract_cuisine(utterance):\n    for canonical, synonyms in CUISINE_SYNONYMS.items():\n        if any(syn in utterance.lower() for syn in synonyms):\n            return canonical\n    return None\n</code></pre>",
+      "lines": [
+        63,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Brittle outside the canonical vocabulary. Works for deterministic slot confirmations.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: state update loop</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def update_state(state, utterance):\n    new_state = dict(state)\n    for slot, extractor in SLOT_EXTRACTORS.items():\n        value = extractor(utterance)\n        if value is not None:\n            new_state[slot] = value\n    for slot in NEGATION_CLEARS:\n        if is_negated(utterance, slot):\n            new_state[slot] = None\n    return new_state\n</code></pre>",
+      "lines": [
+        81,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three invariants:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Never reset a slot the user did not touch.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Explicit negation (&quot;never mind the cuisine&quot;) must clear.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>User correction (&quot;actually...&quot;) must overwrite, not append.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: LLM-driven DST with structured output</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from pydantic import BaseModel\nfrom typing import Literal, Optional\nimport instructor\n\nclass RestaurantState(BaseModel):\n    cuisine: Optional[Literal[&quot;italian&quot;, &quot;chinese&quot;, &quot;indian&quot;, &quot;thai&quot;, &quot;any&quot;]] = None\n    area: Optional[Literal[&quot;north&quot;, &quot;south&quot;, &quot;east&quot;, &quot;west&quot;, &quot;center&quot;]] = None\n    price: Optional[Literal[&quot;cheap&quot;, &quot;moderate&quot;, &quot;expensive&quot;]] = None\n    people: Optional[int] = None\n    day: Optional[str] = None\n\n\ndef llm_dst(history, llm):\n    prompt = f&quot;&quot;&quot;You track the slot values of a restaurant booking across turns.\nDialogue so far:\n{render(history)}\n\nUpdate the state based on the latest user turn. Output only the JSON state.&quot;&quot;&quot;\n    return llm(prompt, response_model=RestaurantState)\n</code></pre>",
+      "lines": [
+        102,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instructor + Pydantic guarantees a valid state object. No regex, no schema mismatches, no hallucinated slots.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: JGA evaluation</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def joint_goal_accuracy(predicted_states, gold_states):\n    correct = sum(1 for p, g in zip(predicted_states, gold_states) if p == g)\n    return correct / len(predicted_states)\n</code></pre>",
+      "lines": [
+        128,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Calibrate: what fraction of turns does the system get ALL slots right? For MultiWOZ 2.4, top 2026 systems: 80-83%. Your in-domain system should exceed that on your narrow vocabulary or the LLM baseline beats you.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: handling correction</h3>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>CORRECTION_CUES = {&quot;actually&quot;, &quot;no wait&quot;, &quot;on second thought&quot;, &quot;change that to&quot;}\n\n\ndef is_correction(utterance):\n    return any(cue in utterance.lower() for cue in CORRECTION_CUES)\n</code></pre>",
+      "lines": [
+        138,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On a detected correction, overwrite the last-updated slot rather than appending. Hard to get right without LLM help. The modern pattern: always let the LLM regenerate the whole state from history rather than incrementally updating — this naturally handles corrections.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    }
+  ]
+}

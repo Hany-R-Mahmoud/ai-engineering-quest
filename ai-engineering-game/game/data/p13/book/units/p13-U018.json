@@ -1,0 +1,264 @@
+{
+  "id": "p13-U018",
+  "heading": "The Concept",
+  "header": "<p>Three independent weather lookups serialized is three round trips. Run them in parallel and total time collapses to the slowest single call. Every frontier provider now emits multiple tool calls in a single turn. The payoff is real; the plumbing is subtle. This lesson walks both halves: the parallel fan-out and the streamed-argument reassembly, with emphasis on the id-correlation trap.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, thread pool + streaming harness)</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 02 (function calling deep dive)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Enabling parallel</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> <code>parallel_tool_calls: true</code> on by default. Set <code>false</code> to force serial.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> Parallel via <code>disable_parallel_tool_use: false</code> (default on Claude 3.5 and up). Set <code>true</code> for serial.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> Always parallel-capable; <code>tool_config.function_calling_config.mode = &quot;AUTO&quot;</code> lets the model decide.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Disable parallel when tools have ordering dependencies (<code>create_file</code> then <code>write_file</code>), when one call's output informs another's input, or when the rate limiter cannot handle fan-out.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Id correlation</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every call the model emits has an <code>id</code>. Every result the host returns must include the same id. Without this, results are ambiguous.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> <code>tool_call_id</code> on each tool-role message.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> <code>tool_use_id</code> on each <code>tool_result</code> block.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> <code>id</code> on each <code>functionResponse</code> (Gemini 3 and up; Gemini 2 matched by name which broke for same-name parallel calls).</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Running calls concurrently</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host runs each call's executor on its own thread, coroutine, or remote worker. The simplest harness uses a thread pool; production uses asyncio with <code>asyncio.gather</code> or structured concurrency. Order of completion is unpredictable — the id is the identifier.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One common bug: reply with results in call-list order instead of completion order. This usually works because the model only cares about <code>tool_call_id</code>, but if a result is dropped or duplicated, a reply list that is reordered away from the order the results arrived in makes the gap harder to find in logs. Prefer to reply in completion order with explicit ids.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Streaming tool calls</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the model streams, <code>arguments</code> arrive in pieces. Three separate streams of chunks for three parallel calls interleave on the wire. You need one accumulator per id.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Shape by provider:</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI.</strong> Each chunk is <code>choices[0].delta.tool_calls[i].function.arguments</code> (partial string). The chunk carries <code>index</code> (position in the call list). You accumulate per-index, read <code>id</code> when it first appears, and parse JSON when <code>finish_reason = &quot;tool_calls&quot;</code>.</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Anthropic.</strong> Stream events are <code>message_start</code>, then one <code>content_block_start</code> per block with type <code>tool_use</code> (containing id, name, empty input). <code>content_block_delta</code> events carry <code>input_json_delta</code> chunks. <code>content_block_stop</code> closes each block.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Gemini.</strong> <code>streamFunctionCallArguments</code> (Gemini 3 and up) emits chunks with a <code>functionCallId</code> so calls interleave cleanly. Before Gemini 3, streaming returned one complete call at a time.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Partial JSON and the parse-early trap</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You cannot parse <code>arguments</code> until it is complete. Partial JSON such as <code>{&quot;city&quot;: &quot;Beng</code> is not valid and will raise. The correct gate is the provider's end-of-call signal: OpenAI's <code>finish_reason = &quot;tool_calls&quot;</code>, Anthropic's <code>content_block_stop</code>, or Gemini's stream-end event. Only then attempt <code>json.loads</code>. A more robust approach uses an incremental JSON parser that yields events as structure completes; OpenAI's streaming guide recommends this for UX that shows a live &quot;thinking&quot; indicator. Brace-counting is unreliable as a completeness test (braces inside quoted strings or escaped content cause false positives) and should only be used as an informal debug heuristic.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Out-of-order completion</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>call_A: fast API, returns first\ncall_B: slow API, returns second\ncall_C: median API, returns third\n</code></pre>",
+      "lines": [
+        87,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host reply must still cite the ids:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[{role: &quot;tool&quot;, tool_call_id: &quot;call_A&quot;, content: ...},\n {role: &quot;tool&quot;, tool_call_id: &quot;call_B&quot;, content: ...},\n {role: &quot;tool&quot;, tool_call_id: &quot;call_C&quot;, content: ...}]\n</code></pre>",
+      "lines": [
+        95,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Order in the reply does not matter for correctness on OpenAI or Anthropic. Gemini accepts any order so long as ids match.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Benchmark: sequential vs parallel</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The harness in <code>code/main.py</code> simulates three executors with 400, 600, and 800 ms latency. Sequential runs it in 1800 ms total. Parallel runs it in max(400, 600, 800) = 800 ms. The difference is constant, not proportional, so the savings grow with tool count.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real-world caveat: parallel calls stress downstream APIs. A 10-way fan-out to a rate-limited service will fail. Phase 13 · 17 covers gateway-level backpressure; retry semantics are planned for a future phase.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Streaming fan-out wall-clock</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the model itself streams, you can start executing as soon as one call's arguments are complete, rather than waiting for all calls to finalize. This is an optimization OpenAI documents but not all SDKs expose. The harness in this lesson does it: as soon as the simulated stream yields a complete argument object, the host kicks off that call.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-03/parallel-streaming.svg\" width=\"960\" height=\"560\" alt=\"tp parallel fanout\" loading=\"lazy\"><figcaption>tp parallel fanout</figcaption></figure>",
+      "lines": [
+        113,
+        115
+      ],
+      "asset": "book/assets/p13-03/parallel-streaming.svg"
+    }
+  ]
+}

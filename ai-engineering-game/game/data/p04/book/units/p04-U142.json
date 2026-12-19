@@ -1,0 +1,31 @@
+{
+  "id": "p04-U142",
+  "heading": "Use It",
+  "header": "<p>Train an image encoder and a text encoder together so that matching (image, caption) pairs land at the same point in a shared space. That is the whole trick.</p><dl><div><dt>Type</dt><dd>Build + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>OpenCLIP is the community default in 2026:</p>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import open_clip\nimport torch\nfrom PIL import Image\n\nmodel, _, preprocess = open_clip.create_model_and_transforms(&quot;ViT-B-32&quot;, pretrained=&quot;laion2b_s34b_b79k&quot;)\ntokenizer = open_clip.get_tokenizer(&quot;ViT-B-32&quot;)\n\nimage = preprocess(Image.open(&quot;dog.jpg&quot;)).unsqueeze(0)\ntext = tokenizer([&quot;a photo of a dog&quot;, &quot;a photo of a cat&quot;, &quot;a photo of a car&quot;])\n\nwith torch.no_grad():\n    image_features = model.encode_image(image)\n    text_features = model.encode_text(text)\n    image_features = image_features / image_features.norm(dim=-1, keepdim=True)\n    text_features = text_features / text_features.norm(dim=-1, keepdim=True)\n    probs = (100.0 * image_features @ text_features.T).softmax(dim=-1)\n\nprint(probs)\n</code></pre>",
+      "lines": [
+        175,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SigLIP is newer, trains better at small scales, and is preferred for new work: <code>google/siglip-base-patch16-224</code>. Hugging Face ships both.</p>",
+      "lines": [
+        196,
+        196
+      ]
+    }
+  ]
+}

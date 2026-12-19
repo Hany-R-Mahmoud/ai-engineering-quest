@@ -1,0 +1,185 @@
+{
+  "id": "p07-U095",
+  "heading": "The Concept",
+  "header": "<p>Thirteen lessons. One model. No shortcuts.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 01 through 13. Don't skip.</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-14/capstone.svg\" width=\"900\" height=\"620\" alt=\"Transformer-from-scratch block diagram\" loading=\"lazy\"><figcaption>Transformer-from-scratch block diagram</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p07-14/capstone.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p>The architecture, annotated:</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>input tokens (B, N)\n   │\n   ▼\ntoken embedding + positional embedding  ◀── Lesson 04 (RoPE option)\n   │\n   ▼\n┌──── block × L ────────────────────┐\n│  RMSNorm                          │  ◀── Lesson 05\n│  MultiHeadAttention (causal)      │  ◀── Lesson 03 + 07 (causal mask)\n│  residual                         │\n│  RMSNorm                          │\n│  SwiGLU FFN                       │  ◀── Lesson 05\n│  residual                         │\n└────────────────────────────────── ┘\n   │\n   ▼\nfinal RMSNorm\n   │\n   ▼\nlm_head (tied to token embedding)\n   │\n   ▼\nlogits (B, N, V)\n   │\n   ▼\nshift-by-one cross-entropy            ◀── Lesson 07\n</code></pre>",
+      "lines": [
+        24,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What we ship</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>GPTConfig</code> — one place to configure all hyperparameters.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>MultiHeadAttention</code> — causal, batched, with optional Flash-style pathway (PyTorch's <code>scaled_dot_product_attention</code>).</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>SwiGLUFFN</code> — modern FFN.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>Block</code> — pre-norm, residual-wrapped attention + FFN.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>GPT</code> — embeddings, stacked blocks, LM head, generate().</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training loop with AdamW, cosine LR, gradient clipping.</li></ul>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Char-level tokenizer on Shakespeare text.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What we don't ship</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>RoPE — implemented conceptually in Lesson 04. Here we use learned positional embeddings for simplicity. The exercises ask you to swap in RoPE.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>KV cache during generation — each generation step recomputes attention over the full prefix. Slower but simpler. The exercises ask you to add a KV cache.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Flash Attention — PyTorch 2.0+ auto-dispatches if the inputs match; we use <code>F.scaled_dot_product_attention</code>.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MoE — single FFN per block. You saw MoE in Lesson 11.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Target metrics</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On a Mac M2 laptop, a 4-layer, 4-head, d_model=128 GPT trained for 2,000 steps on <code>tinyshakespeare.txt</code>:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training loss converges from ~4.2 (random) to ~1.5 in about 6 minutes.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sampled output looks Shakespeare-shaped: archaic words, line breaks, proper names like &quot;ROMEO:&quot; emerge.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Val loss (held-out final 10% of text) tracks training loss closely; no overfitting at this size/budget.</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-14/capstone.svg\" width=\"900\" height=\"620\" alt=\"Transformer-from-scratch block diagram\" loading=\"lazy\"><figcaption>Transformer-from-scratch block diagram</figcaption></figure>",
+      "lines": [
+        78,
+        80
+      ],
+      "asset": "book/assets/p07-14/capstone.svg"
+    }
+  ]
+}

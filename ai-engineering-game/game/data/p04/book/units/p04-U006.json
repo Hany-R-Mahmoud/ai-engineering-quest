@@ -1,0 +1,31 @@
+{
+  "id": "p04-U006",
+  "heading": "Use It",
+  "header": "<p>An image is a tensor of light samples. Every vision model you will ever use starts from this one fact.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 Lesson 12 (Tensor Operations), Phase 3 Lesson 11 (Intro to PyTorch)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch performs the same operations on batched, device-aware tensors. The code below resizes the shorter side, takes a center crop, standardizes each channel, and produces the NCHW tensor a pretrained model expects.</p>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn.functional as F\n\nimage_hwc = torch.from_numpy(synthetic_rgb(256, 320))\nbatch = image_hwc.permute(2, 0, 1).unsqueeze(0).float() / 255.0\n\nheight, width = batch.shape[-2:]\nscale = 256 / min(height, width)\nresized_height = round(height * scale)\nresized_width = round(width * scale)\nbatch = F.interpolate(\n    batch,\n    size=(resized_height, resized_width),\n    mode=&quot;bilinear&quot;,\n    align_corners=False,\n    antialias=True,\n)\n\ntop = (resized_height - 224) // 2\nleft = (resized_width - 224) // 2\nbatch = batch[:, :, top:top + 224, left:left + 224]\n\nmean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)\nstd = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)\nbatch = (batch - mean) / std\n\nprint(f&quot;tensor dtype: {batch.dtype}&quot;)\nprint(f&quot;batched shape: {tuple(batch.shape)}&quot;)\nprint(f&quot;per-channel mean: {batch.mean(dim=(0, 2, 3)).tolist()}&quot;)\nprint(f&quot;per-channel std:  {batch.std(dim=(0, 2, 3)).tolist()}&quot;)\n</code></pre>",
+      "lines": [
+        380,
+        411
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four steps, in this exact order: convert bytes to float and swap HWC to NCHW, resize the shorter side to 256, take a 224x224 center crop, then subtract the ImageNet mean and divide by its standard deviation. Reversing that order silently changes what reaches the model.</p>",
+      "lines": [
+        413,
+        413
+      ]
+    }
+  ]
+}

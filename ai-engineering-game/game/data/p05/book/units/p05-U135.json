@@ -1,0 +1,97 @@
+{
+  "id": "p05-U135",
+  "heading": "The Concept",
+  "header": "<p>Word tokenizers choke on unseen words. Character tokenizers blow up sequence length. Subword tokenizers split the difference. Every modern LLM ships on one.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 01 (Text Processing), Phase 5 · 04 (GloVe / FastText / Subword)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-19/subword-tokenization.svg\" width=\"900\" height=\"460\" alt=\"BPE vs Unigram vs WordPiece, character-by-character\" loading=\"lazy\"><figcaption>BPE vs Unigram vs WordPiece, character-by-character</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p05-19/subword-tokenization.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>BPE (Byte-Pair Encoding).</strong> Start with a character-level vocabulary. Count every adjacent pair. Merge the most frequent pair into a new token. Repeat until you hit the target vocabulary size. Dominant algorithm: GPT-2/3/4, Llama, Gemma, Qwen2, Mistral.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Byte-level BPE.</strong> Same algorithm but over raw bytes (256 base tokens) instead of Unicode characters. Guarantees zero <code>[UNK]</code> tokens — any byte sequence encodes. GPT-2 uses 50,257 tokens (256 bytes + 50,000 merges + 1 special).</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Unigram.</strong> Start with a huge vocabulary. Assign each token a unigram probability. Iteratively prune tokens whose removal least increases the corpus log-likelihood. Probabilistic at inference: can sample tokenizations (useful for data augmentation via subword regularization). Used by T5, mBART, ALBERT, XLNet, Gemma.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WordPiece.</strong> Merge pairs that maximize likelihood of the training corpus rather than raw frequency. Used by BERT, DistilBERT, ELECTRA.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SentencePiece vs tiktoken.</strong> SentencePiece is the library that <em>trains</em> vocabularies (BPE or Unigram) directly on raw Unicode text, encoding whitespace as <code>▁</code>. tiktoken is OpenAI's fast <em>encoder</em> against pre-built vocabularies; it does not train.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb:</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Training a new vocabulary:</strong> SentencePiece (multilingual, no pre-tokenization) or HF Tokenizers.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fast inference against GPT vocab:</strong> tiktoken (cl100k_base, o200k_base).</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Both:</strong> HF Tokenizers — one library, training + serving.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-19/subword-tokenization.svg\" width=\"900\" height=\"460\" alt=\"bpe-merge\" loading=\"lazy\"><figcaption>bpe-merge</figcaption></figure>",
+      "lines": [
+        38,
+        40
+      ],
+      "asset": "book/assets/p05-19/subword-tokenization.svg"
+    }
+  ]
+}

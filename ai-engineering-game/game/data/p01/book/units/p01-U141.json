@@ -1,0 +1,191 @@
+{
+  "id": "p01-U141",
+  "heading": "Build It",
+  "header": "<p>The square root of -1 is not imaginary. It is the key to rotations, frequencies, and half of signal processing.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04 (linear algebra, calculus)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Complex class</h3>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a Complex number class that supports arithmetic, magnitude, phase, and conversion between rectangular and polar forms.</p>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\nclass Complex:\n    def __init__(self, real, imag=0.0):\n        self.real = real\n        self.imag = imag\n\n    def __add__(self, other):\n        return Complex(self.real + other.real, self.imag + other.imag)\n\n    def __mul__(self, other):\n        r = self.real * other.real - self.imag * other.imag\n        i = self.real * other.imag + self.imag * other.real\n        return Complex(r, i)\n\n    def __truediv__(self, other):\n        denom = other.real ** 2 + other.imag ** 2\n        r = (self.real * other.real + self.imag * other.imag) / denom\n        i = (self.imag * other.real - self.real * other.imag) / denom\n        return Complex(r, i)\n\n    def magnitude(self):\n        return math.sqrt(self.real ** 2 + self.imag ** 2)\n\n    def phase(self):\n        return math.atan2(self.imag, self.real)\n\n    def conjugate(self):\n        return Complex(self.real, -self.imag)\n</code></pre>",
+      "lines": [
+        286,
+        316
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Polar conversion and Euler's formula</h3>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def to_polar(z):\n    return z.magnitude(), z.phase()\n\ndef from_polar(r, theta):\n    return Complex(r * math.cos(theta), r * math.sin(theta))\n\ndef euler(theta):\n    return Complex(math.cos(theta), math.sin(theta))\n</code></pre>",
+      "lines": [
+        320,
+        329
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verify: <code>euler(theta).magnitude()</code> should always be 1.0. <code>euler(0)</code> should give (1, 0). <code>euler(pi)</code> should give (-1, 0).</p>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Rotation</h3>",
+      "lines": [
+        333,
+        333
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rotating a point <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> by angle <math><mi>θ</mi></math> is one complex multiplication:</p>",
+      "lines": [
+        335,
+        335
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>point = Complex(3, 4)\nrotated = point * euler(math.pi / 4)\n</code></pre>",
+      "lines": [
+        337,
+        340
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The magnitude stays the same. Only the angle changes.</p>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: DFT from complex arithmetic</h3>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dft(signal):\n    N = len(signal)\n    result = []\n    for k in range(N):\n        total = Complex(0, 0)\n        for n in range(N):\n            angle = -2 * math.pi * k * n / N\n            total = total + Complex(signal[n], 0) * euler(angle)\n        result.append(total)\n    return result\n</code></pre>",
+      "lines": [
+        346,
+        357
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> DFT. Each output <math><mrow><mi>X</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>k</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> is the sum of the signal samples multiplied by roots of unity.</p>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Inverse DFT</h3>",
+      "lines": [
+        361,
+        361
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The inverse DFT reconstructs the original signal from its spectrum. The only changes from the forward DFT: flip the sign in the exponent and divide by <math><mi>N</mi></math>.</p>",
+      "lines": [
+        363,
+        363
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def idft(spectrum):\n    N = len(spectrum)\n    result = []\n    for n in range(N):\n        total = Complex(0, 0)\n        for k in range(N):\n            angle = 2 * math.pi * k * n / N\n            total = total + spectrum[k] * euler(angle)\n        result.append(Complex(total.real / N, total.imag / N))\n    return result\n</code></pre>",
+      "lines": [
+        365,
+        376
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This gives you perfect reconstruction. Apply DFT, then IDFT, and you get back the original signal to machine precision. No information is lost.</p>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Roots of unity</h3>",
+      "lines": [
+        380,
+        380
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def roots_of_unity(N):\n    return [euler(2 * math.pi * k / N) for k in range(N)]\n</code></pre>",
+      "lines": [
+        382,
+        385
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verify two properties:</p>",
+      "lines": [
+        387,
+        387
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Every root has magnitude exactly 1.</li></ul>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The sum of all <math><mi>N</mi></math> roots is zero (they cancel out by symmetry).</li></ul>",
+      "lines": [
+        389,
+        389
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These properties are what make the DFT invertible. The roots of unity form an orthogonal basis for the frequency domain.</p>",
+      "lines": [
+        391,
+        391
+      ]
+    }
+  ]
+}

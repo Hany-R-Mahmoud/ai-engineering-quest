@@ -1,0 +1,112 @@
+{
+  "id": "p12-U092",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>BAAI's Emu3 (Wang et al., September 2024) is the 2024 result that should have ended the diffusion-versus-autoregressive debate. A single Llama-style decoder-only transformer, trained only on the next-token-prediction objective, across a unified vocabulary of text + VQ image tokens + 3D VQ video tokens, beats SDXL on image generation and LLaVA-1.6 on perception. No CLIP loss. No diffusion schedule. Classifier-free guidance is used at inference for quality, but the core training objective is next-token prediction with teacher forcing. Published in Nature. This lesson reads the Emu3 thesis — why a better tokenizer plus scale is all you need — and contrasts with diffusion approaches.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, 3D video tokenizer math + autoregressive sampler skeleton)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 11 (Chameleon)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Benchmarks</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From Emu3 paper (September 2024):</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image generation: beats SDXL on MJHQ-30K FID (5.4 vs 5.6), GenEval overall (0.54 vs 0.55 — statistical tie), and Deep-Eval's composite on-par.</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image perception: trails LLaVA-1.6 on VQAv2 (75.1 vs 81.8) and MMMU (31.6 vs 35.1), but beats it on SEED-Bench, OCRBench, and ChartQA.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Video generation: 4-second-clip quality at competitive FVD with Sora-era publicly benchmarked models.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The numbers are not always winning — Emu3 trades a point here for a point there — but the claim &quot;next-token prediction is all you need&quot; is defensible across modalities.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Compute cost</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Emu3 is an 8B-parameter model. The paper does not publish a GPU-hour total; for scale, Llama-2-7B pretraining used about 184k A100 GPU-hours, roughly 21 GPU-years. Diffusion models like Stable Diffusion 3 train in similar budgets but need separate text encoders and more complex pipelines.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference, Emu3 is slower than SDXL per image: 4096 image tokens at 30 tok/s is ~2 minutes per 512x512 image, vs 2-5 seconds for SDXL. Speculative decoding and KV-cache optimization narrow the gap but do not close it. Autoregressive image gen is compute-heavy; this is the standing trade-off.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why it matters</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Emu3's deep contribution is conceptual. If next-token prediction scales to match diffusion on image generation, the unified-model path (one loss, one backbone, any modality) is viable. Future models do not need separate text encoders, separate diffusion schedulers, separate VAEs. One transformer, one tokenizer per modality, scale.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show-o, Janus-Pro, and InternVL-U all build on or challenge this thesis. Chinese labs (BAAI, DeepSeek) publish more aggressively in this direction than US labs through 2025.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-12/p12-U092--l5-emu3-next-token.webp\" width=\"1280\" height=\"800\" alt=\"l5-emu3-next-token\" loading=\"lazy\"><figcaption>l5-emu3-next-token</figcaption></figure>",
+      "lines": [
+        88,
+        90
+      ],
+      "asset": "book/assets/p12-12/p12-U092--l5-emu3-next-token.webp"
+    }
+  ]
+}

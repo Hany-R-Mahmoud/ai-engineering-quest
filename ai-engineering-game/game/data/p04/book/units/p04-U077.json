@@ -1,0 +1,151 @@
+{
+  "id": "p04-U077",
+  "heading": "Build It",
+  "header": "<p>A diffusion model learns to denoise. Train it to remove a tiny bit of noise from a noisy image, repeat that backwards a thousand times, and you have an image generator.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 07 (U-Net), Phase 1 Lesson 06 (Probability), Phase 3 Lesson 06 (Optimizers)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Noise schedule</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\n\ndef linear_beta_schedule(T=1000, beta_start=1e-4, beta_end=2e-2):\n    return torch.linspace(beta_start, beta_end, T)\n\n\ndef precompute_schedule(betas):\n    alphas = 1.0 - betas\n    alphas_cumprod = torch.cumprod(alphas, dim=0)\n    return {\n        &quot;betas&quot;: betas,\n        &quot;alphas&quot;: alphas,\n        &quot;alphas_cumprod&quot;: alphas_cumprod,\n        &quot;sqrt_alphas_cumprod&quot;: torch.sqrt(alphas_cumprod),\n        &quot;sqrt_one_minus_alphas_cumprod&quot;: torch.sqrt(1.0 - alphas_cumprod),\n        &quot;sqrt_recip_alphas&quot;: torch.sqrt(1.0 / alphas),\n    }\n\nschedule = precompute_schedule(linear_beta_schedule(T=1000))\n</code></pre>",
+      "lines": [
+        128,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Precompute once, gather by index during training and sampling.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Forward diffusion (q_sample)</h3>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def q_sample(x0, t, noise, schedule):\n    sqrt_a = schedule[&quot;sqrt_alphas_cumprod&quot;][t].view(-1, 1, 1, 1)\n    sqrt_one_minus_a = schedule[&quot;sqrt_one_minus_alphas_cumprod&quot;][t].view(-1, 1, 1, 1)\n    return sqrt_a * x0 + sqrt_one_minus_a * noise\n</code></pre>",
+      "lines": [
+        154,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One-line closed form. <code>t</code> is a batch of timesteps, one per image in the batch.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: A tiny time-conditioned U-Net</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\nimport torch.nn.functional as F\nimport math\n\ndef timestep_embedding(t, dim=64):\n    half = dim // 2\n    freqs = torch.exp(-math.log(10000) * torch.arange(half, device=t.device) / half)\n    args = t[:, None].float() * freqs[None]\n    emb = torch.cat([args.sin(), args.cos()], dim=-1)\n    return emb\n\n\nclass TinyUNet(nn.Module):\n    def __init__(self, img_channels=3, base=32, t_dim=64):\n        super().__init__()\n        self.t_mlp = nn.Sequential(\n            nn.Linear(t_dim, base * 4),\n            nn.SiLU(),\n            nn.Linear(base * 4, base * 4),\n        )\n        self.t_dim = t_dim\n        self.enc1 = nn.Conv2d(img_channels, base, 3, padding=1)\n        self.enc2 = nn.Conv2d(base, base * 2, 4, stride=2, padding=1)\n        self.mid = nn.Conv2d(base * 2, base * 2, 3, padding=1)\n        self.dec1 = nn.ConvTranspose2d(base * 2, base, 4, stride=2, padding=1)\n        self.dec2 = nn.Conv2d(base * 2, img_channels, 3, padding=1)\n        self.time_proj = nn.Linear(base * 4, base * 2)\n\n    def forward(self, x, t):\n        t_emb = timestep_embedding(t, self.t_dim)\n        t_emb = self.t_mlp(t_emb)\n        t_proj = self.time_proj(t_emb)[:, :, None, None]\n\n        h1 = F.silu(self.enc1(x))\n        h2 = F.silu(self.enc2(h1)) + t_proj\n        h3 = F.silu(self.mid(h2))\n        d1 = F.silu(self.dec1(h3))\n        d2 = torch.cat([d1, h1], dim=1)\n        return self.dec2(d2)\n</code></pre>",
+      "lines": [
+        165,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two-level U-Net with time conditioning injected at the bottleneck. Scale up the depth and width for real images.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Training loop</h3>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_step(model, x0, schedule, optimizer, device, T=1000):\n    model.train()\n    x0 = x0.to(device)\n    bs = x0.size(0)\n    t = torch.randint(0, T, (bs,), device=device)\n    noise = torch.randn_like(x0)\n    x_t = q_sample(x0, t, noise, schedule)\n    pred = model(x_t, t)\n    loss = F.mse_loss(pred, noise)\n    optimizer.zero_grad()\n    loss.backward()\n    optimizer.step()\n    return loss.item()\n</code></pre>",
+      "lines": [
+        211,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire training loop. No GAN game, no specialised loss, one MSE call.</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Sampler (DDPM)</h3>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@torch.no_grad()\ndef sample(model, schedule, shape, T=1000, device=&quot;cpu&quot;):\n    model.eval()\n    x = torch.randn(shape, device=device)\n    betas = schedule[&quot;betas&quot;].to(device)\n    sqrt_one_minus_a = schedule[&quot;sqrt_one_minus_alphas_cumprod&quot;].to(device)\n    sqrt_recip_alphas = schedule[&quot;sqrt_recip_alphas&quot;].to(device)\n\n    for t in reversed(range(T)):\n        t_batch = torch.full((shape[0],), t, dtype=torch.long, device=device)\n        eps = model(x, t_batch)\n        coef = betas[t] / sqrt_one_minus_a[t]\n        mean = sqrt_recip_alphas[t] * (x - coef * eps)\n        if t &gt; 0:\n            x = mean + torch.sqrt(betas[t]) * torch.randn_like(x)\n        else:\n            x = mean\n    return x\n</code></pre>",
+      "lines": [
+        231,
+        250
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>1000 forward passes to produce one batch of samples. In real code you would swap this for a DDIM 50-step sampler.</p>",
+      "lines": [
+        252,
+        252
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: DDIM sampler (deterministic, ~20x faster)</h3>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@torch.no_grad()\ndef sample_ddim(model, schedule, shape, steps=50, T=1000, device=&quot;cpu&quot;, eta=0.0):\n    model.eval()\n    x = torch.randn(shape, device=device)\n    alphas_cumprod = schedule[&quot;alphas_cumprod&quot;].to(device)\n\n    ts = torch.linspace(T - 1, -1, steps + 1).round().long()\n    for i in range(steps):\n        t = ts[i]\n        t_prev = ts[i + 1]\n        t_batch = torch.full((shape[0],), t, dtype=torch.long, device=device)\n        eps = model(x, t_batch)\n        a_t = alphas_cumprod[t]\n        a_prev = alphas_cumprod[t_prev] if t_prev &gt;= 0 else torch.tensor(1.0, device=device)\n        x0_pred = (x - torch.sqrt(1 - a_t) * eps) / torch.sqrt(a_t)\n        sigma = eta * torch.sqrt((1 - a_prev) / (1 - a_t) * (1 - a_t / a_prev))\n        dir_xt = torch.sqrt(1 - a_prev - sigma ** 2) * eps\n        noise = sigma * torch.randn_like(x) if eta &gt; 0 else 0\n        x = torch.sqrt(a_prev) * x0_pred + dir_xt + noise\n    return x\n</code></pre>",
+      "lines": [
+        256,
+        277
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The schedule ends at <code>t_prev = -1</code>, so the last step uses <code>a_prev = 1.0</code> and returns the clean <code>x0_pred</code> with no leftover noise. <code>eta=0</code> is fully deterministic (same noise input always produces the same output). <code>eta=1</code> recovers DDPM when the schedule visits every timestep (<code>steps=T</code>).</p>",
+      "lines": [
+        279,
+        279
+      ]
+    }
+  ]
+}

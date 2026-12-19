@@ -1,0 +1,175 @@
+{
+  "id": "p04-U037",
+  "heading": "Build It",
+  "header": "<p>Somebody else spent a million GPU hours teaching a network what edges, textures, and object parts look like. You should borrow those features before training your own.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Load a pretrained backbone and inspect it</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nfrom torchvision.models import resnet18, ResNet18_Weights\n\nbackbone = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)\nprint(backbone)\nprint()\nprint(&quot;classifier head:&quot;, backbone.fc)\nprint(&quot;feature dim:&quot;, backbone.fc.in_features)\n</code></pre>",
+      "lines": [
+        126,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>ResNet18</code> has four stages (<code>layer1..layer4</code>) plus a stem and a <code>fc</code> head. Every torchvision classification backbone has an analogous structure.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Feature extraction — freeze everything, replace the head</h3>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_feature_extractor(num_classes=10):\n    model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)\n    for p in model.parameters():\n        p.requires_grad = False\n    model.fc = nn.Linear(model.fc.in_features, num_classes)\n    return model\n\nmodel = make_feature_extractor(num_classes=10)\ntrainable = sum(p.numel() for p in model.parameters() if p.requires_grad)\nfrozen = sum(p.numel() for p in model.parameters() if not p.requires_grad)\nprint(f&quot;trainable: {trainable:&gt;10,}&quot;)\nprint(f&quot;frozen:    {frozen:&gt;10,}&quot;)\n</code></pre>",
+      "lines": [
+        142,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Only <code>model.fc</code> is trainable. The backbone is a frozen feature extractor.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Discriminative fine-tuning</h3>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A utility that builds parameter groups with stage-specific learning rates.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def discriminative_param_groups(model, base_lr=1e-3, decay=0.3):\n    stages = [\n        [&quot;conv1&quot;, &quot;bn1&quot;],\n        [&quot;layer1&quot;],\n        [&quot;layer2&quot;],\n        [&quot;layer3&quot;],\n        [&quot;layer4&quot;],\n        [&quot;fc&quot;],\n    ]\n    groups = []\n    for i, names in enumerate(stages):\n        lr = base_lr * (decay ** (len(stages) - 1 - i))\n        params = [p for n, p in model.named_parameters()\n                  if any(n.startswith(k) for k in names)]\n        if params:\n            groups.append({&quot;params&quot;: params, &quot;lr&quot;: lr, &quot;name&quot;: &quot;_&quot;.join(names)})\n    return groups\n\nmodel = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)\nmodel.fc = nn.Linear(model.fc.in_features, 10)\nfor p in model.parameters():\n    p.requires_grad = True\n\ngroups = discriminative_param_groups(model)\nfor g in groups:\n    print(f&quot;{g['name']:&gt;10s}  lr={g['lr']:.2e}  params={sum(p.numel() for p in g['params']):&gt;8,}&quot;)\n</code></pre>",
+      "lines": [
+        163,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>decay=0.3</code> means each stage trains at 30% of the rate of the next one. <code>fc</code> gets <code>base_lr</code>, <code>layer4</code> gets <code>0.3 * base_lr</code>, <code>conv1</code> gets <code>0.3^5 * base_lr ≈ 0.00243 * base_lr</code>. Extreme sounding; empirically it works.</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: BatchNorm handling</h3>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Helper to freeze BN running statistics without freezing its weights.</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def freeze_bn_stats(model):\n    for m in model.modules():\n        if isinstance(m, (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d)):\n            m.eval()\n            for p in m.parameters():\n                p.requires_grad = False\n    return model\n</code></pre>",
+      "lines": [
+        198,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Call it after you set <code>model.train()</code> at the start of every epoch. <code>model.train()</code> flips everything to training mode; this reverses it only for BN layers.</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: A minimal end-to-end fine-tuning loop</h3>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.optim import SGD\nfrom torch.utils.data import DataLoader\nfrom torch.optim.lr_scheduler import CosineAnnealingLR\nimport torch.nn.functional as F\n\ndef fine_tune(model, train_loader, val_loader, device, epochs=5, base_lr=1e-3, freeze_bn=False):\n    model = model.to(device)\n    groups = discriminative_param_groups(model, base_lr=base_lr)\n    optimizer = SGD(groups, momentum=0.9, weight_decay=1e-4, nesterov=True)\n    scheduler = CosineAnnealingLR(optimizer, T_max=epochs)\n\n    for epoch in range(epochs):\n        model.train()\n        if freeze_bn:\n            freeze_bn_stats(model)\n        tr_loss, tr_correct, tr_total = 0.0, 0, 0\n        for x, y in train_loader:\n            x, y = x.to(device), y.to(device)\n            logits = model(x)\n            loss = F.cross_entropy(logits, y, label_smoothing=0.1)\n            optimizer.zero_grad()\n            loss.backward()\n            optimizer.step()\n            tr_loss += loss.item() * x.size(0)\n            tr_total += x.size(0)\n            tr_correct += (logits.argmax(-1) == y).sum().item()\n        scheduler.step()\n\n        model.eval()\n        va_total, va_correct = 0, 0\n        with torch.no_grad():\n            for x, y in val_loader:\n                x, y = x.to(device), y.to(device)\n                pred = model(x).argmax(-1)\n                va_total += x.size(0)\n                va_correct += (pred == y).sum().item()\n        print(f&quot;epoch {epoch}  train {tr_loss/tr_total:.3f}/{tr_correct/tr_total:.3f}  &quot;\n              f&quot;val {va_correct/va_total:.3f}&quot;)\n    return model\n</code></pre>",
+      "lines": [
+        212,
+        252
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five epochs with the above recipe on CIFAR-10 takes <code>ResNet18-IMAGENET1K_V1</code> from ~70% zero-shot linear-probe accuracy to ~93% fine-tuned accuracy. The head alone would plateau around 86% without ever touching the backbone.</p>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Progressive unfreezing</h3>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A schedule that unfreezes one stage per epoch from the end toward the beginning. Mitigates feature drift at the cost of some extra epochs.</p>",
+      "lines": [
+        258,
+        258
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def progressive_unfreeze_schedule(model):\n    stages = [&quot;layer4&quot;, &quot;layer3&quot;, &quot;layer2&quot;, &quot;layer1&quot;]\n    yielded = set()\n\n    def start():\n        for p in model.parameters():\n            p.requires_grad = False\n        for p in model.fc.parameters():\n            p.requires_grad = True\n\n    def unfreeze(epoch):\n        if epoch &lt; len(stages):\n            name = stages[epoch]\n            yielded.add(name)\n            for n, p in model.named_parameters():\n                if n.startswith(name):\n                    p.requires_grad = True\n            return name\n        return None\n\n    return start, unfreeze\n</code></pre>",
+      "lines": [
+        260,
+        282
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Call <code>start()</code> once before the first epoch. Call <code>unfreeze(epoch)</code> at the start of each epoch. Rebuild the optimizer whenever the set of trainable parameters changes, otherwise the frozen params still hold cached moments that confuse it.</p>",
+      "lines": [
+        284,
+        284
+      ]
+    }
+  ]
+}

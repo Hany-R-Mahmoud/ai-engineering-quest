@@ -1,0 +1,72 @@
+{
+  "id": "p12-U060",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>LLaVA-OneVision is an open vision-language model that handles single images, multiple images, and video in one model. In this lesson you work through its visual-token budget and its training curriculum, and build a token budget solver and a curriculum planner to see why single-image skills transfer to video. Before LLaVA-OneVision (Li et al., August 2024) the open-VLM world had separate lineages: LLaVA-1.5 for single images, multi-image models like Mantis and VILA, video models like Video-LLaVA and Video-LLaMA. Each won its benchmark and failed at the others. LLaVA-OneVision argued a single curriculum could train one model to dominate all three scenarios, and that the emergent task-transfer effects (single-image skills exported to video, multi-image reasoning exported to single-image) beat the sum of specialists. The recipe is deceptively simple: a visual-token budget balanced across scenarios, plus an explicit curriculum that moves from single-image to OneVision (multi-image) to video. This lesson reads the budget, the curriculum, and the emergent behaviors.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, token budget solver + curriculum planner)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05 (LLaVA), Phase 12 · 06 (any-resolution)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Visual-token pooling</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The token budget requires pooling. OneVision uses bilinear interpolation on the 2D patch grid: 24x24 = 576 patches becomes 12x12 = 144 (2x factor) or 8x8 = 64 (3x factor). Pooling is done in patch-grid space, not token space, to preserve locality.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The choice of pooling factor per scenario is itself a hyperparameter. Less pooling = more tokens = richer representation. More pooling = fewer tokens = more frames / images fit.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>LLaVA-OneVision-1.5</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2025 follow-up (LLaVA-OneVision-1.5, arXiv 2509.23661) is &quot;fully open&quot; in training data, model weights, and code. Matches the proprietary gap on some benchmarks and democratizes the recipe. Same curriculum, more data, better base LLM. No architecture change.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Contrast with Qwen2.5-VL</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Qwen2.5-VL (Lesson 12.09) makes different choices. It uses M-RoPE and dynamic FPS instead of fixed pooling. Its budget scales with input — a 1-minute video uses more tokens than a 5-second video. LLaVA-OneVision fixes the budget and scales the pooling. Both work; they trade configurability for predictability.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-08/p12-U060--l5-onevision-budget.webp\" width=\"1280\" height=\"800\" alt=\"l5-onevision-budget\" loading=\"lazy\"><figcaption>l5-onevision-budget</figcaption></figure>",
+      "lines": [
+        85,
+        87
+      ],
+      "asset": "book/assets/p12-08/p12-U060--l5-onevision-budget.webp"
+    }
+  ]
+}

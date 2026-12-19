@@ -1,0 +1,127 @@
+{
+  "id": "p16-U073",
+  "heading": "Concept",
+  "header": "<p>Shared-conversation orchestration puts N agents in one conversation; a selector function (LLM, round-robin, or custom) picks who speaks next. This is the archetype of emergent multi-agent conversation — agents do not know their role in a static graph, they just react to the shared pool. AutoGen GroupChat and AG2 GroupChat are the reference implementations: AutoGen v0.2's GroupChat semantics were preserved in the AG2 fork; AutoGen v0.4 rewrote it as an event-driven actor model. Microsoft put AutoGen into maintenance mode in February 2026 and merged it with Semantic Kernel into Microsoft Agent Framework (RC February 2026). The GroupChat primitive survives in both AG2 and Microsoft Agent Framework — learn it once, use it everywhere.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The shape</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>              ┌─── shared pool ────┐\n              │   m1  m2  m3  ...  │\n              └─────────┬──────────┘\n                        │ (everyone reads all)\n      ┌───────┬─────────┼─────────┬───────┐\n      ▼       ▼         ▼         ▼       ▼\n    Agent A  Agent B  Agent C  Agent D  Selector\n                                           │\n                                           ▼\n                                  &quot;next speaker = C&quot;\n</code></pre>",
+      "lines": [
+        20,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every agent sees every message. A selector function is invoked at each turn to pick who speaks next.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three selector flavors</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Round-robin.</strong> Fixed cycle. Deterministic. Scales linearly in N but ignores context — a coder gets the turn even when the topic is legal review.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>LLM-selected.</strong> A call to an LLM that reads the recent pool and returns the best next speaker. Context-aware but slow: every turn adds an LLM call. AutoGen's default.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Custom.</strong> A Python function with whatever logic you want. Typical: LLM-selected with fallback rules (e.g., &quot;always give the verifier the turn after the coder&quot;).</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The ConversableAgent API</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>agent = ConversableAgent(\n    name=&quot;coder&quot;,\n    system_message=&quot;You write Python.&quot;,\n    llm_config={...},\n)\nchat = GroupChat(agents=[coder, reviewer, tester], messages=[])\nmanager = GroupChatManager(groupchat=chat, llm_config={...})\n</code></pre>",
+      "lines": [
+        45,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>GroupChatManager</code> holds the selector. When an agent completes a turn, the manager calls the selector, which returns the next agent. Loop continues until a termination condition.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Termination</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three common patterns:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Max rounds.</strong> Hard cap on total turns.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>&quot;TERMINATE&quot; token.</strong> Agents can emit a sentinel message; the manager stops when one appears.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Goal-reached check.</strong> A lightweight verifier runs each turn and stops the chat when done.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    }
+  ]
+}

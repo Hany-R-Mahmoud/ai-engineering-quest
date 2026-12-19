@@ -1,0 +1,159 @@
+{
+  "id": "p10-U053",
+  "heading": "Build It",
+  "header": "<p>SFT teaches the model to follow instructions. But it doesn't teach the model which response is BETTER. Two grammatically correct, factually accurate answers can differ enormously in helpfulness. RLHF is how you encode human judgment into the model's behavior. It's what makes Claude helpful and GPT polite.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 06 (Instruction Tuning / SFT)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Synthetic Preference Data</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In production, human annotators create preference data. We'll create synthetic pairs where the &quot;preferred&quot; response is objectively better (more concise, more accurate, more helpful).</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nPREFERENCE_DATA = [\n    {\n        &quot;prompt&quot;: &quot;What is the capital of France?&quot;,\n        &quot;preferred&quot;: &quot;The capital of France is Paris.&quot;,\n        &quot;rejected&quot;: &quot;France is a country in Europe. It has many cities. The capital is Paris. Paris is known for the Eiffel Tower.&quot;,\n    },\n    {\n        &quot;prompt&quot;: &quot;Explain gravity in one sentence.&quot;,\n        &quot;preferred&quot;: &quot;Gravity is the force that attracts objects with mass toward each other.&quot;,\n        &quot;rejected&quot;: &quot;Gravity is something that makes things fall down when you drop them.&quot;,\n    },\n    {\n        &quot;prompt&quot;: &quot;What is 15 times 7?&quot;,\n        &quot;preferred&quot;: &quot;15 times 7 is 105.&quot;,\n        &quot;rejected&quot;: &quot;Let me think about this. 15 times 7. Well, 10 times 7 is 70, and 5 times 7 is 35, so the answer might be around 105.&quot;,\n    },\n    {\n        &quot;prompt&quot;: &quot;Name three programming languages.&quot;,\n        &quot;preferred&quot;: &quot;Python, Rust, and TypeScript.&quot;,\n        &quot;rejected&quot;: &quot;There are many programming languages. Some popular ones include various languages like Python and others.&quot;,\n    },\n    {\n        &quot;prompt&quot;: &quot;What year did World War II end?&quot;,\n        &quot;preferred&quot;: &quot;World War II ended in 1945.&quot;,\n        &quot;rejected&quot;: &quot;World War II was a major global conflict. It involved many countries. The war ended in the mid-1940s, specifically in 1945.&quot;,\n    },\n    {\n        &quot;prompt&quot;: &quot;Define machine learning.&quot;,\n        &quot;preferred&quot;: &quot;Machine learning is a field where algorithms learn patterns from data to make predictions without being explicitly programmed.&quot;,\n        &quot;rejected&quot;: &quot;Machine learning is a type of AI. AI stands for artificial intelligence. Machine learning uses data to learn.&quot;,\n    },\n]\n</code></pre>",
+      "lines": [
+        192,
+        227
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The preferred responses are concise and direct. The rejected responses exhibit common failure modes: unnecessary padding, hedging, redundant explanation, and imprecision. This is exactly the kind of distinction that SFT cannot capture but RLHF can.</p>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Reward Model Architecture</h3>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reward model reuses the transformer architecture from the mini GPT, but replaces the vocabulary-sized output head with a single scalar projection.</p>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sys\nimport os\nsys.path.insert(0, os.path.join(os.path.dirname(__file__), &quot;..&quot;, &quot;..&quot;, &quot;04-pre-training-mini-gpt&quot;, &quot;code&quot;))\nfrom main import MiniGPT, LayerNorm, Embedding, TransformerBlock\n\n\nclass RewardModel:\n    def __init__(self, vocab_size=256, embed_dim=128, num_heads=4,\n                 num_layers=4, max_seq_len=128, ff_dim=512):\n        self.embedding = Embedding(vocab_size, embed_dim, max_seq_len)\n        self.blocks = [\n            TransformerBlock(embed_dim, num_heads, ff_dim)\n            for _ in range(num_layers)\n        ]\n        self.ln_f = LayerNorm(embed_dim)\n        self.reward_head = np.random.randn(embed_dim) * 0.02\n\n    def forward(self, token_ids):\n        seq_len = token_ids.shape[-1]\n        mask = np.triu(np.full((seq_len, seq_len), -1e9), k=1)\n\n        x = self.embedding.forward(token_ids)\n        for block in self.blocks:\n            x = block.forward(x, mask)\n        x = self.ln_f.forward(x)\n\n        last_hidden = x[:, -1, :]\n        reward = last_hidden @ self.reward_head\n\n        return reward\n</code></pre>",
+      "lines": [
+        235,
+        266
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reward model takes the hidden state at the <em>last</em> token position and projects it to a scalar. Why the last token? Because the causal attention mask means the last position has attended to every previous token. It has the most complete representation of the entire (prompt, response) sequence.</p>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Bradley-Terry Loss</h3>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train the reward model on preference pairs using the Bradley-Terry pairwise loss.</p>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def tokenize_for_reward(prompt, response, vocab_size=256):\n    prompt_tokens = [min(t, vocab_size - 1) for t in list(prompt.encode(&quot;utf-8&quot;))]\n    response_tokens = [min(t, vocab_size - 1) for t in list(response.encode(&quot;utf-8&quot;))]\n    return prompt_tokens + [0] + response_tokens\n\n\ndef sigmoid(x):\n    return np.where(\n        x &gt;= 0,\n        1.0 / (1.0 + np.exp(-x)),\n        np.exp(x) / (1.0 + np.exp(x))\n    )\n\n\ndef bradley_terry_loss(reward_preferred, reward_rejected):\n    diff = reward_preferred - reward_rejected\n    loss = -np.log(sigmoid(diff) + 1e-8)\n    return loss\n\n\ndef train_reward_model(rm, preference_data, num_epochs=10, lr=1e-4, max_seq_len=128):\n    print(f&quot;Training Reward Model: {len(preference_data)} preference pairs, {num_epochs} epochs&quot;)\n    print()\n\n    losses = []\n    accuracies = []\n\n    for epoch in range(num_epochs):\n        epoch_loss = 0.0\n        epoch_correct = 0\n        num_pairs = 0\n\n        indices = np.random.permutation(len(preference_data))\n\n        for idx in indices:\n            pair = preference_data[idx]\n\n            preferred_tokens = tokenize_for_reward(pair[&quot;prompt&quot;], pair[&quot;preferred&quot;])\n            rejected_tokens = tokenize_for_reward(pair[&quot;prompt&quot;], pair[&quot;rejected&quot;])\n\n            preferred_tokens = preferred_tokens[:max_seq_len]\n            rejected_tokens = rejected_tokens[:max_seq_len]\n\n            preferred_ids = np.array(preferred_tokens).reshape(1, -1)\n            rejected_ids = np.array(rejected_tokens).reshape(1, -1)\n\n            r_preferred = rm.forward(preferred_ids)[0]\n            r_rejected = rm.forward(rejected_ids)[0]\n\n            loss = bradley_terry_loss(r_preferred, r_rejected)\n\n            if r_preferred &gt; r_rejected:\n                epoch_correct += 1\n\n            diff = r_preferred - r_rejected\n            grad = sigmoid(diff) - 1.0\n\n            rm.reward_head -= lr * grad * rm.ln_f.forward(\n                rm.embedding.forward(preferred_ids)\n            )[:, -1, :].flatten()\n\n            epoch_loss += loss\n            num_pairs += 1\n\n        avg_loss = epoch_loss / max(num_pairs, 1)\n        accuracy = epoch_correct / max(num_pairs, 1)\n        losses.append(avg_loss)\n        accuracies.append(accuracy)\n\n        if epoch % 2 == 0:\n            print(f&quot;  Epoch {epoch + 1:3d} | Loss: {avg_loss:.4f} | Accuracy: {accuracy:.1%}&quot;)\n\n    return rm, losses, accuracies\n</code></pre>",
+      "lines": [
+        274,
+        348
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The accuracy metric is straightforward: what fraction of preference pairs does the reward model rank correctly? A random model scores 50%. A well-trained reward model on clean data should exceed 70%. InstructGPT's reward model achieved about 72% accuracy on held-out comparisons, which sounds low but is actually good -- many preference pairs are ambiguous even to humans (inter-annotator agreement was about 73%).</p>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Simplified PPO Loop</h3>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full PPO is complex. This implementation captures the core mechanism: generate responses, score them, compute the advantage, and update the policy with a KL penalty.</p>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compute_kl_divergence(policy_logits, reference_logits):\n    policy_probs = np.exp(policy_logits - policy_logits.max(axis=-1, keepdims=True))\n    policy_probs = policy_probs / policy_probs.sum(axis=-1, keepdims=True)\n    policy_probs = np.clip(policy_probs, 1e-10, 1.0)\n\n    ref_probs = np.exp(reference_logits - reference_logits.max(axis=-1, keepdims=True))\n    ref_probs = ref_probs / ref_probs.sum(axis=-1, keepdims=True)\n    ref_probs = np.clip(ref_probs, 1e-10, 1.0)\n\n    kl = np.sum(policy_probs * np.log(policy_probs / ref_probs), axis=-1)\n    return kl.mean()\n\n\ndef generate_response(model, prompt_tokens, max_new_tokens=30, temperature=0.8, max_seq_len=128):\n    tokens = list(prompt_tokens)\n\n    for _ in range(max_new_tokens):\n        context = np.array(tokens[-max_seq_len:]).reshape(1, -1)\n        logits = model.forward(context)\n        next_logits = logits[0, -1, :]\n\n        next_logits = next_logits / max(temperature, 1e-8)\n        probs = np.exp(next_logits - next_logits.max())\n        probs = probs / probs.sum()\n        probs = np.clip(probs, 1e-10, 1.0)\n        probs = probs / probs.sum()\n\n        next_token = np.random.choice(len(probs), p=probs)\n        tokens.append(int(next_token))\n\n    return tokens\n\n\ndef copy_model_weights(source, target):\n    target.embedding.token_embed = source.embedding.token_embed.copy()\n    target.embedding.pos_embed = source.embedding.pos_embed.copy()\n    target.ln_f.gamma = source.ln_f.gamma.copy()\n    target.ln_f.beta = source.ln_f.beta.copy()\n    for s_block, t_block in zip(source.blocks, target.blocks):\n        t_block.attn.W_q = s_block.attn.W_q.copy()\n        t_block.attn.W_k = s_block.attn.W_k.copy()\n        t_block.attn.W_v = s_block.attn.W_v.copy()\n        t_block.attn.W_out = s_block.attn.W_out.copy()\n        t_block.ffn.W1 = s_block.ffn.W1.copy()\n        t_block.ffn.W2 = s_block.ffn.W2.copy()\n        t_block.ffn.b1 = s_block.ffn.b1.copy()\n        t_block.ffn.b2 = s_block.ffn.b2.copy()\n        t_block.ln1.gamma = s_block.ln1.gamma.copy()\n        t_block.ln1.beta = s_block.ln1.beta.copy()\n        t_block.ln2.gamma = s_block.ln2.gamma.copy()\n        t_block.ln2.beta = s_block.ln2.beta.copy()\n\n\ndef ppo_training(policy_model, reference_model, reward_model, prompts,\n                 num_episodes=20, lr=1.5e-5, kl_coeff=0.02, max_seq_len=128):\n    print(f&quot;PPO Training: {num_episodes} episodes, lr={lr}, KL coeff={kl_coeff}&quot;)\n    print()\n\n    rewards_history = []\n    kl_history = []\n\n    for episode in range(num_episodes):\n        prompt_text = prompts[episode % len(prompts)]\n        prompt_tokens = [min(t, 252) for t in list(prompt_text.encode(&quot;utf-8&quot;))]\n\n        response_tokens = generate_response(\n            policy_model, prompt_tokens,\n            max_new_tokens=20, temperature=0.8, max_seq_len=max_seq_len\n        )\n\n        response_ids = np.array(response_tokens[:max_seq_len]).reshape(1, -1)\n        reward = reward_model.forward(response_ids)[0]\n\n        policy_logits = policy_model.forward(response_ids)\n        ref_logits = reference_model.forward(response_ids)\n        kl = compute_kl_divergence(policy_logits, ref_logits)\n\n        total_reward = reward - kl_coeff * kl\n\n        rewards_history.append(float(reward))\n        kl_history.append(float(kl))\n\n        for block in policy_model.blocks:\n            update_scale = lr * total_reward\n            block.ffn.W1 += update_scale * np.random.randn(*block.ffn.W1.shape) * 0.01\n            block.ffn.W2 += update_scale * np.random.randn(*block.ffn.W2.shape) * 0.01\n\n        if episode % 5 == 0:\n            avg_reward = np.mean(rewards_history[-5:]) if rewards_history else 0\n            avg_kl = np.mean(kl_history[-5:]) if kl_history else 0\n            print(f&quot;  Episode {episode:3d} | Reward: {reward:.4f} | KL: {kl:.4f} | &quot;\n                  f&quot;Avg Reward: {avg_reward:.4f}&quot;)\n\n    return policy_model, rewards_history, kl_history\n</code></pre>",
+      "lines": [
+        356,
+        451
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core loop: (1) sample a prompt, (2) generate a response, (3) score it with the reward model, (4) compute KL divergence against the frozen reference, (5) compute the adjusted reward (reward minus KL penalty), (6) update the policy. The KL penalty grows as the policy diverges from the reference, automatically preventing reward hacking.</p>",
+      "lines": [
+        453,
+        453
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Reward Score Comparison</h3>",
+      "lines": [
+        455,
+        455
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After RLHF, the policy model's responses should score higher on the reward model than the original SFT model's responses.</p>",
+      "lines": [
+        457,
+        457
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128):\n    print(&quot;Model Comparison (reward scores)&quot;)\n    print(&quot;-&quot; * 60)\n    print(f&quot;  {'Prompt':&lt;35} {'SFT':&gt;10} {'RLHF':&gt;10}&quot;)\n    print(&quot;  &quot; + &quot;-&quot; * 55)\n\n    sft_total = 0.0\n    rlhf_total = 0.0\n\n    for prompt in prompts:\n        prompt_tokens = [min(t, 252) for t in list(prompt.encode(&quot;utf-8&quot;))]\n\n        sft_response = generate_response(\n            sft_model, prompt_tokens,\n            max_new_tokens=20, temperature=0.6, max_seq_len=max_seq_len\n        )\n        rlhf_response = generate_response(\n            rlhf_model, prompt_tokens,\n            max_new_tokens=20, temperature=0.6, max_seq_len=max_seq_len\n        )\n\n        sft_ids = np.array(sft_response[:max_seq_len]).reshape(1, -1)\n        rlhf_ids = np.array(rlhf_response[:max_seq_len]).reshape(1, -1)\n\n        sft_reward = reward_model.forward(sft_ids)[0]\n        rlhf_reward = reward_model.forward(rlhf_ids)[0]\n\n        sft_total += sft_reward\n        rlhf_total += rlhf_reward\n\n        truncated_prompt = prompt[:33] + &quot;..&quot; if len(prompt) &gt; 35 else prompt\n        print(f&quot;  {truncated_prompt:&lt;35} {sft_reward:&gt;10.4f} {rlhf_reward:&gt;10.4f}&quot;)\n\n    n = len(prompts)\n    print(&quot;  &quot; + &quot;-&quot; * 55)\n    print(f&quot;  {'Average':&lt;35} {sft_total/n:&gt;10.4f} {rlhf_total/n:&gt;10.4f}&quot;)\n\n    return sft_total / n, rlhf_total / n\n</code></pre>",
+      "lines": [
+        459,
+        498
+      ]
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "id": "p13-U271",
+  "heading": "Backpressure Is Part of Correctness",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>An SSE producer can generate progress faster than a client, proxy, or network can consume it. An unbounded queue converts slowness into memory exhaustion.</p>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use a bounded queue and define what can be lost.</p>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Progress is replaceable. A later progress value supersedes an earlier one for the same token. A final JSON-RPC response is not replaceable.</p>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lesson buffer applies this policy:</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Coalesce adjacent progress for the same token.</li></ol>",
+      "lines": [
+        229,
+        229
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Drop the oldest progress when capacity is reached.</li></ol>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Mark the stream as needing authoritative refetch.</li></ol>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Preserve the final response.</li></ol>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Refuse a state where preserving the final response would require dropping another final response.</li></ol>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is bounded loss with explicit recovery. Silent loss is not a strategy.</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Proxy buffering</h3>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A server can stream correctly while a reverse proxy holds events in a buffer.</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For an SSE response, send:</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>Content-Type: text/event-stream\nCache-Control: no-cache\nX-Accel-Buffering: no\n</code></pre>",
+      "lines": [
+        243,
+        247
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2026 Streamable HTTP specification recommends <code>X-Accel-Buffering: no</code> so compatible proxies deliver events immediately.</p>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For quiet long-lived streams, periodically emit an SSE comment:</p>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>:\n</code></pre>",
+      "lines": [
+        253,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The client ignores comment lines. Intermediaries see traffic and are less likely to close an idle connection.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keepalive is not progress. Do not reset an operation's semantic idle timeout merely because a transport comment arrived.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    }
+  ]
+}

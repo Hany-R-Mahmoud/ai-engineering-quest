@@ -1,0 +1,304 @@
+{
+  "id": "p14-U069",
+  "heading": "The Concept",
+  "header": "<p>Hybrid memory runs three stores in parallel — vector for semantic similarity, KV for fast fact lookup, graph for entity-relationship reasoning — with a scoring layer that fuses them on retrieval. This is a widely used production pattern for external memory; Mem0 (Chhikara et al., 2025) is one reference implementation.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three stores in parallel</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mem0 (arXiv:2504.19413, April 2025) on <code>add(text, user_id, metadata)</code>:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Extract candidate facts from the text (an LLM-driven step).</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Write each fact to the vector store (embedding) for semantic search.</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Write each fact to the KV store keyed on (user_id, fact_type, entity) for <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> lookup.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Write each fact to the graph store (Mem0g) as typed edges for relationship queries.</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On <code>search(query, user_id)</code>:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Vector store returns top-k by embedding cosine.</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>KV store returns direct hits keyed on query-derived (user_id, type, entity).</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Graph store returns subgraph reachable from query entities.</li></ol>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>A scoring layer fuses the three.</li></ol>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fusion scoring</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>score = w_relevance * relevance(q, record)\n      + w_importance * importance(record)\n      + w_recency * recency(record)\n</code></pre>",
+      "lines": [
+        47,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Relevance</strong> — vector cosine, KV exact match, graph path weight.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Importance</strong> — tagged at write time or learned (some facts matter more: names, IDs, policies).</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Recency</strong> — exponential decay over time since last write or read.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Weights are tuned per product. Higher <code>w_recency</code> for chat agents; higher <code>w_importance</code> for compliance agents; higher <code>w_relevance</code> for retrieval agents.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mem0g and temporal reasoning</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mem0g adds a conflict detector. When a new fact contradicts an existing edge, the existing edge is marked invalid but not deleted. Temporal queries (&quot;what was the user's city in March?&quot;) traverse the valid-at-time subgraph.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the compliance-grade behavior Letta's invalidation pattern generalizes.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Benchmark numbers</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Mem0 paper reports (2025):</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LoCoMo</strong> (long-form conversation memory): 91.6</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>LongMemEval</strong> (long-horizon episodic memory): 93.4</li></ul>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>BEAM 1M</strong> (1M-token memory benchmark): 64.1</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Comparison baselines (full-context 128k LLM, flat vector store, flat KV) all lose by 10+ points. Benchmarks alone don't justify choice — operational shape does — but the numbers show the fusion design is not a rounding error.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scope taxonomy</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mem0 splits memory by scope:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>User memory</strong> — persists across sessions, keyed on <code>user_id</code>.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Session memory</strong> — persists within one thread.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agent memory</strong> — per-agent instance state.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every write picks one scope. Retrieval can query across scopes with per-scope weights. Mixing scopes without thought is how you get &quot;the assistant told Alice about Bob's project&quot; incidents.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Embedding drift.</strong> Vector results that look right on the first hundred queries degrade as the corpus grows. Add periodic re-embedding of the top-N-used records.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>KV schema creep.</strong> <code>(user_id, type, entity)</code> looks simple until every team adds their own <code>type</code>. Audit the type set quarterly.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Graph explosion.</strong> One noisy extractor adds 50 edges per message. Cap graph writes per <code>add</code> call; drop low-confidence edges.</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-09/mem0-fusion.svg\" width=\"960\" height=\"560\" alt=\"Hybrid Memory: Vector + Graph + KV\" loading=\"lazy\"><figcaption>Hybrid Memory: Vector + Graph + KV</figcaption></figure>",
+      "lines": [
+        91,
+        93
+      ],
+      "asset": "book/assets/p14-09/mem0-fusion.svg"
+    }
+  ]
+}

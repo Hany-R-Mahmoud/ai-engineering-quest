@@ -1,0 +1,111 @@
+{
+  "id": "p06-U004",
+  "heading": "Build It",
+  "header": "<p>Waveforms are the raw signal. Spectrograms are the representation. Mel features are the ML-friendly form. Every modern ASR and TTS pipeline walks this ladder, and the first rung is understanding sampling and Fourier.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 · 06 (Vectors &amp; Matrices), Phase 1 · 14 (Probability Distributions)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: read a clip and plot the waveform</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> uses only the stdlib <code>wave</code> module to keep the demo dependency-free. For production you will use <code>soundfile</code> or <code>torchaudio.load</code> (both return <code>(waveform, sr)</code> tuples):</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import soundfile as sf\nwaveform, sr = sf.read(&quot;clip.wav&quot;, dtype=&quot;float32&quot;)  # shape (T,), sr=int\n</code></pre>",
+      "lines": [
+        59,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: synthesize a sine wave from first principles</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef sine(freq_hz, sr, seconds, amp=0.5):\n    n = int(sr * seconds)\n    return [amp * math.sin(2 * math.pi * freq_hz * i / sr) for i in range(n)]\n</code></pre>",
+      "lines": [
+        66,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 440 Hz sine (concert A) at 16 kHz for 1 second is 16,000 floats. Write with <code>wave.open(..., &quot;wb&quot;)</code> using 16-bit PCM encoding.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: compute the DFT by hand</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dft(x):\n    N = len(x)\n    out = []\n    for k in range(N):\n        re = sum(x[n] * math.cos(-2 * math.pi * k * n / N) for n in range(N))\n        im = sum(x[n] * math.sin(-2 * math.pi * k * n / N) for n in range(N))\n        out.append((re, im))\n    return out\n</code></pre>",
+      "lines": [
+        78,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>O(N²)</code> — fine for <code>N=256</code> to confirm correctness, useless for real audio. Real code calls <code>numpy.fft.rfft</code> or <code>torch.fft.rfft</code>.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: find the dominant frequency</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Magnitude peak index <code>k_star</code> maps to frequency <code>k_star * sr / N</code>. Running this on the 440 Hz sine should return a peak at bin <code>440 * N / sr</code>.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: demonstrate aliasing</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sample a 7 kHz sine at 10 kHz (Nyquist = 5 kHz). The 7 kHz tone is above Nyquist and folds to <code>10 − 7 = 3 kHz</code>. The FFT peak appears at 3 kHz. This is the classic aliasing demo and the reason every DAC/ADC ships with a brick-wall low-pass filter.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    }
+  ]
+}

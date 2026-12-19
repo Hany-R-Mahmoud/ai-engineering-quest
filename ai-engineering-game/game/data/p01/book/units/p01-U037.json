@@ -1,0 +1,271 @@
+{
+  "id": "p01-U037",
+  "heading": "Build It",
+  "header": "<p>The chain rule is the engine behind every neural network that learns.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 04 (Derivatives &amp; Gradients)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The Value class</h3>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Value:\n    def __init__(self, data, children=(), op=''):\n        self.data = data\n        self.grad = 0.0\n        self._backward = lambda: None\n        self._prev = set(children)\n        self._op = op\n\n    def __repr__(self):\n        return f&quot;Value(data={self.data:.4f}, grad={self.grad:.4f})&quot;\n</code></pre>",
+      "lines": [
+        176,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every <code>Value</code> stores its numeric data, its gradient (initially zero), a backward function, and pointers to child nodes that produced it.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Arithmetic operations with gradient tracking</h3>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>    def __add__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data + other.data, (self, other), '+')\n        def _backward():\n            self.grad += out.grad\n            other.grad += out.grad\n        out._backward = _backward\n        return out\n\n    def __mul__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data * other.data, (self, other), '*')\n        def _backward():\n            self.grad += other.data * out.grad\n            other.grad += self.data * out.grad\n        out._backward = _backward\n        return out\n\n    def relu(self):\n        out = Value(max(0, self.data), (self,), 'relu')\n        def _backward():\n            self.grad += (1.0 if out.data &gt; 0 else 0.0) * out.grad\n        out._backward = _backward\n        return out\n</code></pre>",
+      "lines": [
+        193,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each operation creates a closure that knows how to compute local gradients and multiply by the upstream gradient (<code>out.grad</code>). The <code>+=</code> handles the case where a value is used in multiple operations.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: The backward pass</h3>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>    def backward(self):\n        topo = []\n        visited = set()\n        def build_topo(v):\n            if v not in visited:\n                visited.add(v)\n                for child in v._prev:\n                    build_topo(child)\n                topo.append(v)\n        build_topo(self)\n\n        self.grad = 1.0\n        for v in reversed(topo):\n            v._backward()\n</code></pre>",
+      "lines": [
+        224,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Topological sort ensures every node's gradient is fully computed before it propagates to its children. The seed gradient is 1.0 (<math><mrow><mi>d</mi><mi>y</mi><mi>/</mi><mi>d</mi><mi>y</mi><mo>=</mo><mn>1</mn></mrow></math>).</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: More operations for a complete engine</h3>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The basic Value class handles addition, multiplication, and relu. A real autograd engine needs more. Here are the operations you need to build neural networks:</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>    def __neg__(self):\n        return self * -1\n\n    def __sub__(self, other):\n        return self + (-other)\n\n    def __radd__(self, other):\n        return self + other\n\n    def __rmul__(self, other):\n        return self * other\n\n    def __rsub__(self, other):\n        return other + (-self)\n\n    def __pow__(self, n):\n        out = Value(self.data ** n, (self,), f'**{n}')\n        def _backward():\n            self.grad += n * (self.data ** (n - 1)) * out.grad\n        out._backward = _backward\n        return out\n\n    def __truediv__(self, other):\n        return self * (other ** -1) if isinstance(other, Value) else self * (Value(other) ** -1)\n\n    def exp(self):\n        import math\n        e = math.exp(self.data)\n        out = Value(e, (self,), 'exp')\n        def _backward():\n            self.grad += e * out.grad\n        out._backward = _backward\n        return out\n\n    def log(self):\n        import math\n        out = Value(math.log(self.data), (self,), 'log')\n        def _backward():\n            self.grad += (1.0 / self.data) * out.grad\n        out._backward = _backward\n        return out\n\n    def tanh(self):\n        import math\n        t = math.tanh(self.data)\n        out = Value(t, (self,), 'tanh')\n        def _backward():\n            self.grad += (1 - t ** 2) * out.grad\n        out._backward = _backward\n        return out\n</code></pre>",
+      "lines": [
+        247,
+        298
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why each operation matters:</strong></p>",
+      "lines": [
+        300,
+        300
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Operation</th>\n<th>Backward rule</th>\n<th>Used in</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>__sub__</code></td>\n<td>Reuses add + neg</td>\n<td>Loss computation (pred - target)</td>\n</tr>\n<tr>\n<td><code>__pow__</code></td>\n<td><math><mrow><mi>n</mi><mo>⋅</mo><msup><mi>x</mi><mrow class=\"tml-sml-pad\"><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup></mrow></math></td>\n<td>Polynomial activations, MSE (<math><msup><mtext>error</mtext><mn>2</mn></msup></math>)</td>\n</tr>\n<tr>\n<td><code>__truediv__</code></td>\n<td>Reuses mul + pow(-1)</td>\n<td>Normalization, learning rate scaling</td>\n</tr>\n<tr>\n<td><code>exp</code></td>\n<td><math><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>upstream</mtext></mrow></math></td>\n<td>Softmax, log-likelihood</td>\n</tr>\n<tr>\n<td><code>log</code></td>\n<td><math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mi>/</mi><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>upstream</mtext></mrow></math></td>\n<td>Cross-entropy loss, log probabilities</td>\n</tr>\n<tr>\n<td><code>tanh</code></td>\n<td><math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msup><mi>tanh</mi><mn>2</mn></msup><mo>⁡</mo><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>upstream</mtext></mrow></math></td>\n<td>Classic activation function</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        302,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The clever part: <code>__sub__</code> and <code>__truediv__</code> are defined in terms of existing operations. They get correct gradients for free because the chain rule composes through the underlying add/mul/pow operations.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Mini MLP from scratch</h3>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With a complete Value class, you can build a neural network. No PyTorch. No NumPy. Just Values and the chain rule.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\nclass Neuron:\n    def __init__(self, n_inputs):\n        self.w = [Value(random.uniform(-1, 1)) for _ in range(n_inputs)]\n        self.b = Value(0.0)\n\n    def __call__(self, x):\n        act = sum((wi * xi for wi, xi in zip(self.w, x)), self.b)\n        return act.tanh()\n\n    def parameters(self):\n        return self.w + [self.b]\n\nclass Layer:\n    def __init__(self, n_inputs, n_outputs):\n        self.neurons = [Neuron(n_inputs) for _ in range(n_outputs)]\n\n    def __call__(self, x):\n        return [n(x) for n in self.neurons]\n\n    def parameters(self):\n        return [p for n in self.neurons for p in n.parameters()]\n\nclass MLP:\n    def __init__(self, sizes):\n        self.layers = [Layer(sizes[i], sizes[i+1]) for i in range(len(sizes)-1)]\n\n    def __call__(self, x):\n        for layer in self.layers:\n            x = layer(x)\n        return x[0] if len(x) == 1 else x\n\n    def parameters(self):\n        return [p for layer in self.layers for p in layer.parameters()]\n</code></pre>",
+      "lines": [
+        317,
+        353
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A <code>Neuron</code> computes <code>tanh(w1*x1 + w2*x2 + ... + b)</code>. A <code>Layer</code> is a list of neurons. An <code>MLP</code> stacks layers. Every weight is a <code>Value</code>, so calling <code>loss.backward()</code> propagates gradients to every parameter.</p>",
+      "lines": [
+        355,
+        355
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training on XOR:</strong></p>",
+      "lines": [
+        357,
+        357
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>random.seed(42)\nmodel = MLP([2, 4, 1])  # 2 inputs, 4 hidden neurons, 1 output\n\nxs = [[0, 0], [0, 1], [1, 0], [1, 1]]\nys = [-1, 1, 1, -1]  # XOR pattern (using -1/1 for tanh)\n\nfor step in range(100):\n    preds = [model(x) for x in xs]\n    loss = sum((p - y) ** 2 for p, y in zip(preds, ys))\n\n    for p in model.parameters():\n        p.grad = 0.0\n    loss.backward()\n\n    lr = 0.05\n    for p in model.parameters():\n        p.data -= lr * p.grad\n\n    if step % 20 == 0:\n        print(f&quot;step {step:3d}  loss = {loss.data:.4f}&quot;)\n\nprint(&quot;\\nPredictions after training:&quot;)\nfor x, y in zip(xs, ys):\n    print(f&quot;  input={x}  target={y:2d}  pred={model(x).data:6.3f}&quot;)\n</code></pre>",
+      "lines": [
+        359,
+        384
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is micrograd. A complete neural network training loop in pure Python with automatic differentiation. Every commercial deep learning framework does the same thing at massive scale.</p>",
+      "lines": [
+        386,
+        386
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Gradient checking</h3>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How do you know your autodiff is correct? Compare it against numerical derivatives. This is gradient checking.</p>",
+      "lines": [
+        390,
+        390
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def gradient_check(build_expr, x_val, h=1e-7):\n    x = Value(x_val)\n    y = build_expr(x)\n    y.backward()\n    autodiff_grad = x.grad\n\n    y_plus = build_expr(Value(x_val + h)).data\n    y_minus = build_expr(Value(x_val - h)).data\n    numerical_grad = (y_plus - y_minus) / (2 * h)\n\n    diff = abs(autodiff_grad - numerical_grad)\n    return autodiff_grad, numerical_grad, diff\n</code></pre>",
+      "lines": [
+        392,
+        405
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Test it on a complex expression:</p>",
+      "lines": [
+        407,
+        407
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def expr(x):\n    return (x ** 3 + x * 2 + 1).tanh()\n\nad, num, diff = gradient_check(expr, 0.5)\nprint(f&quot;Autodiff:  {ad:.8f}&quot;)\nprint(f&quot;Numerical: {num:.8f}&quot;)\nprint(f&quot;Difference: {diff:.2e}&quot;)\n# Difference should be &lt; 1e-5\n</code></pre>",
+      "lines": [
+        409,
+        418
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient checking is essential when implementing new operations. If your backward pass has a bug, the numerical check catches it. Every serious deep learning implementation runs gradient checks during development.</p>",
+      "lines": [
+        420,
+        420
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When to use gradient checking:</strong></p>",
+      "lines": [
+        422,
+        422
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>Do gradient check?</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Adding a new operation to your autograd</td>\n<td>Yes, always</td>\n</tr>\n<tr>\n<td>Debugging a training loop that won't converge</td>\n<td>Yes, check gradients first</td>\n</tr>\n<tr>\n<td>Production training</td>\n<td>No, too slow (2x forward passes per parameter)</td>\n</tr>\n<tr>\n<td>Unit tests for autograd code</td>\n<td>Yes, automate it</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        424,
+        429
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Verify against manual calculation</h3>",
+      "lines": [
+        431,
+        431
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>x1 = Value(2.0)\nx2 = Value(3.0)\na = x1 * x2          # a = 6.0\nb = a + Value(1.0)    # b = 7.0\ny = b.relu()          # y = 7.0\n\ny.backward()\n\nprint(f&quot;y = {y.data}&quot;)          # 7.0\nprint(f&quot;dy/dx1 = {x1.grad}&quot;)   # 3.0 (= x2)\nprint(f&quot;dy/dx2 = {x2.grad}&quot;)   # 2.0 (= x1)\n</code></pre>",
+      "lines": [
+        433,
+        445
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Manual check: <code>y = relu(x1*x2 + 1)</code>. Since <code>x1*x2 + 1 = 7 &gt; 0</code>, relu is identity.\n<code>dy/dx1 = x2 = 3</code>. <code>dy/dx2 = x1 = 2</code>. The engine matches.</p>",
+      "lines": [
+        447,
+        448
+      ]
+    }
+  ]
+}

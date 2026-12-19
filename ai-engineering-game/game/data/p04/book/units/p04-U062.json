@@ -1,0 +1,39 @@
+{
+  "id": "p04-U062",
+  "heading": "Use It",
+  "header": "<p>Add a tiny mask branch to a Faster R-CNN detector and you have instance segmentation. The hard part is RoIAlign, and it is harder than it looks.</p><dl><div><dt>Type</dt><dd>Build + Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (YOLO), Phase 4 Lesson 07 (U-Net)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The full training loop for Mask R-CNN in torchvision is 40 lines and does not change meaningfully between tasks — swap datasets and go.</p>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_step(model, images, targets, optimizer):\n    model.train()\n    loss_dict = model(images, targets)\n    losses = sum(loss for loss in loss_dict.values())\n    optimizer.zero_grad()\n    losses.backward()\n    optimizer.step()\n    return {k: v.item() for k, v in loss_dict.items()}\n</code></pre>",
+      "lines": [
+        253,
+        262
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>targets</code> list must have per-image dicts with <code>boxes</code>, <code>labels</code>, and <code>masks</code> (as <code>(num_instances, H, W)</code> binary tensors). The model returns a dict of five losses during training and a list of predictions during eval, keyed on <code>model.training</code>.</p>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>pycocotools</code> evaluator produces mAP@IoU=0.5:0.95 both for boxes and for masks; you need both numbers to know if the box head or the mask head is the bottleneck.</p>",
+      "lines": [
+        266,
+        266
+      ]
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "id": "p10-U133",
+  "heading": "Build It",
+  "header": "<p>At 64k tokens, attention eats 70-80% of decode latency. Every open-model lab has a plan to fix it. DeepSeek's NSA (ACL 2025 best paper) is the one that stuck: three parallel attention branches — compressed coarse-grained tokens, selectively retained fine-grained tokens, and sliding windows for local context — combined through a learned gate. It is hardware-aligned (kernel-friendly), natively trainable (works in pre-training, not bolted on at inference), and on 64k decodes it runs faster than FlashAttention while matching or beating full attention quality. This lesson builds the three branches end-to-end and shows why the sparsity is end-to-end differentiable.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 12 (KV cache, flash-attention), Phase 7 · 15 (attention variants), Phase 10 · 16 (differential attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements the three branches on a short synthetic sequence and shows:</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The compression MLP (a simple mean-pool baseline is used for pedagogical clarity; the real NSA uses a learned MLP).</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The top-k block selection driven by compressed-branch scores.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The sliding-window attention on the last <code>w</code> tokens.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The gated combination.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A compute-count printout comparing to full attention.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: compress tokens into blocks</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compress(K, l):\n    n = len(K)\n    n_blocks = (n + l - 1) // l\n    out = []\n    for b in range(n_blocks):\n        start, end = b * l, min((b + 1) * l, n)\n        block = K[start:end]\n        summary = [sum(row[d] for row in block) / len(block) for d in range(len(K[0]))]\n        out.append(summary)\n    return out\n</code></pre>",
+      "lines": [
+        101,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: compressed-branch attention</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run softmax attention of the query against the compressed keys. The compressed-branch scores double as the signal for top-k selection.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: top-k block selection</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick the indices of the <code>k</code> highest-scoring compressed blocks. Load the original uncompressed tokens from those blocks and run attention on them.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: sliding-window attention</h3>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take the last <code>w</code> tokens and run standard attention against them.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: gate + combine</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A small MLP on the query produces three gate weights. The final output is a weighted sum of the three branch outputs.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: compute counting</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print the number of keys attended per query for each branch and the total. Compare to <code>N</code> (full attention). On a 1024-token synthetic with <code>l = 32, k = 4, w = 128</code>, NSA sees <code>32 + 128 + 128 = 288</code> keys per query versus 1024 for full attention — 3.5x fewer.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    }
+  ]
+}

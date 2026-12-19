@@ -1,0 +1,159 @@
+{
+  "id": "p05-U004",
+  "heading": "Build It",
+  "header": "<p>Language is continuous. Models are discrete. Preprocessing is the bridge.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2 · 14 (Naive Bayes)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a regex word tokenizer</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest useful tokenizer splits on non-alphanumeric characters while keeping punctuation as its own tokens. Not perfect, not final, but it runs in one line.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import re\n\ndef tokenize(text):\n    return re.findall(r&quot;[A-Za-z]+(?:'[A-Za-z]+)?|[0-9]+|[^\\sA-Za-z0-9]&quot;, text)\n</code></pre>",
+      "lines": [
+        42,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three patterns in order of precedence. Words with optional inner apostrophe (<code>don't</code>, <code>it's</code>). Pure numbers. Any single non-whitespace non-alphanumeric character as a standalone token (punctuation).</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; tokenize(&quot;The cats weren't running at 3pm.&quot;)\n['The', 'cats', &quot;weren't&quot;, 'running', 'at', '3', 'pm', '.']\n</code></pre>",
+      "lines": [
+        51,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Failure modes to notice. <code>3pm</code> splits to <code>['3', 'pm']</code> because we alternated between letter runs and digit runs. Good enough for most tasks. URLs, emails, hashtags all break. For production, add patterns before the general ones.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: a Porter stemmer (step 1a only)</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The full Porter algorithm has five phases of rules. Step 1a alone covers the most frequent English suffixes and teaches the pattern.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def stem_step_1a(word):\n    if word.endswith(&quot;sses&quot;):\n        return word[:-2]\n    if word.endswith(&quot;ies&quot;):\n        return word[:-2]\n    if word.endswith(&quot;ss&quot;):\n        return word\n    if word.endswith(&quot;s&quot;) and len(word) &gt; 1:\n        return word[:-1]\n    return word\n</code></pre>",
+      "lines": [
+        62,
+        73
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; [stem_step_1a(w) for w in [&quot;caresses&quot;, &quot;ponies&quot;, &quot;caress&quot;, &quot;cats&quot;]]\n['caress', 'poni', 'caress', 'cat']\n</code></pre>",
+      "lines": [
+        75,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Read the rules top-down. The <code>ies -&gt; i</code> rule is why <code>ponies -&gt; poni</code>, not <code>pony</code>. Real Porter has step 1b that would fix it. Rules compete. Earlier rules win. The order matters more than any single rule.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: a lookup-based lemmatizer</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Lemmatization proper needs morphology. A tractable teaching version uses a small lemma table and a fallback.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>LEMMA_TABLE = {\n    (&quot;running&quot;, &quot;VERB&quot;): &quot;run&quot;,\n    (&quot;ran&quot;, &quot;VERB&quot;): &quot;run&quot;,\n    (&quot;runs&quot;, &quot;VERB&quot;): &quot;run&quot;,\n    (&quot;better&quot;, &quot;ADJ&quot;): &quot;good&quot;,\n    (&quot;best&quot;, &quot;ADJ&quot;): &quot;good&quot;,\n    (&quot;cats&quot;, &quot;NOUN&quot;): &quot;cat&quot;,\n    (&quot;cat&quot;, &quot;NOUN&quot;): &quot;cat&quot;,\n    (&quot;were&quot;, &quot;VERB&quot;): &quot;be&quot;,\n    (&quot;was&quot;, &quot;VERB&quot;): &quot;be&quot;,\n    (&quot;is&quot;, &quot;VERB&quot;): &quot;be&quot;,\n}\n\ndef lemmatize(word, pos):\n    key = (word.lower(), pos)\n    if key in LEMMA_TABLE:\n        return LEMMA_TABLE[key]\n    if pos == &quot;VERB&quot; and word.endswith(&quot;ing&quot;):\n        return word[:-3]\n    if pos == &quot;NOUN&quot; and word.endswith(&quot;s&quot;):\n        return word[:-1]\n    return word.lower()\n</code></pre>",
+      "lines": [
+        86,
+        109
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; lemmatize(&quot;running&quot;, &quot;VERB&quot;)\n'run'\n&gt;&gt;&gt; lemmatize(&quot;cats&quot;, &quot;NOUN&quot;)\n'cat'\n&gt;&gt;&gt; lemmatize(&quot;better&quot;, &quot;ADJ&quot;)\n'good'\n&gt;&gt;&gt; lemmatize(&quot;watched&quot;, &quot;VERB&quot;)\n'watched'\n</code></pre>",
+      "lines": [
+        111,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The last case is the key teaching moment. <code>watched</code> is not in our table and our fallback only handles <code>ing</code>. Real lemmatization covers <code>ed</code>, irregular verbs, comparative adjectives, plurals with sound changes (<code>children -&gt; child</code>). This is why production systems use WordNet, spaCy's morphologizer, or a full morphological analyzer.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: pipe them together</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def preprocess(text, pos_tagger=None):\n    tokens = tokenize(text)\n    stems = [stem_step_1a(t.lower()) for t in tokens]\n    tags = pos_tagger(tokens) if pos_tagger else [(t, &quot;NOUN&quot;) for t in tokens]\n    lemmas = [lemmatize(word, pos) for word, pos in tags]\n    return {&quot;tokens&quot;: tokens, &quot;stems&quot;: stems, &quot;lemmas&quot;: lemmas}\n</code></pre>",
+      "lines": [
+        126,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The missing piece is a POS tagger. Phase 5 · 07 (POS Tagging) builds one. For now, default everything to <code>NOUN</code> and acknowledge the limitation.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    }
+  ]
+}

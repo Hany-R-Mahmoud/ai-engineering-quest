@@ -1,0 +1,863 @@
+{
+  "id": "p01-U113",
+  "heading": "The Concept",
+  "header": "<p>Statistics is how you know if your model actually works or just got lucky.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 06 (Probability and Distributions), 07 (Bayes' Theorem)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Descriptive Statistics: Summarizing Your Data</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before you model anything, you need to know what your data looks like. Descriptive statistics compress a dataset into a few numbers that capture its shape.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Measures of central tendency</strong> answer &quot;where is the middle?&quot;</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Mean:   sum of all values / count\n        mu = (1/n) * sum(x_i)\n\nMedian: middle value when sorted\n        Robust to outliers. If you have [1, 2, 3, 4, 1000], the mean is 202\n        but the median is 3.\n\nMode:   most frequent value\n        Useful for categorical data. For continuous data, rarely informative.\n</code></pre>",
+      "lines": [
+        35,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The mean is the balance point. The median is the halfway mark. When they diverge, your distribution is skewed. Income distributions have <math><mrow><mtext>mean</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>≫</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>median</mtext></mrow></math> (right skew from billionaires). Loss distributions during training often have <math><mrow><mtext>mean</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>≪</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>median</mtext></mrow></math> (left skew from easy samples).</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Measures of spread</strong> answer &quot;how dispersed is the data?&quot;</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Variance:   average squared deviation from the mean\n            sigma^2 = (1/n) * sum((x_i - mu)^2)\n\nStandard deviation:  square root of variance\n                     sigma = sqrt(sigma^2)\n                     Same units as the data, so more interpretable.\n\nRange:      max - min\n            Sensitive to outliers. Almost never useful alone.\n\nIQR:        Q3 - Q1 (interquartile range)\n            The range of the middle 50% of the data.\n            Robust to outliers. Used for box plots and outlier detection.\n</code></pre>",
+      "lines": [
+        51,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Percentiles</strong> divide sorted data into 100 equal parts. The 25th percentile (Q1) means 25% of values fall below this point. The 50th percentile is the median. The 75th percentile is Q3.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>For latency monitoring:\n  P50 = median latency        (typical user experience)\n  P95 = 95th percentile       (bad but not worst case)\n  P99 = 99th percentile       (tail latency, often 10x the median)\n</code></pre>",
+      "lines": [
+        69,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML, you care about percentiles for inference latency, prediction confidence distributions, and understanding error distributions. A model with low average error but terrible P99 error might be useless for safety-critical applications.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Sample vs population statistics.</strong> When computing variance from a sample, divide by <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> instead of <math><mi>n</mi></math>. This is Bessel's correction. It compensates for the fact that your sample mean is not the true population mean. With <math><mi>n</mi></math> in the denominator, you systematically underestimate the true variance. With <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>, the estimate is unbiased.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Population variance:</mtext><mspace width=\"1em\"></mspace><msup><mi>σ</mi><mn>2</mn></msup></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mo movablelimits=\"false\">∑</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Sample variance:</mtext><mspace width=\"1em\"></mspace><msup><mi>s</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo movablelimits=\"false\">∑</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">‾</mo></mover><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        80,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice: if <math><mi>n</mi></math> is large (thousands of samples), the difference is negligible. If <math><mi>n</mi></math> is small (dozens of samples), it matters.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Correlation: How Variables Move Together</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Correlation measures the strength and direction of a linear relationship between two variables.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Pearson correlation coefficient</strong> measures linear association:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>r = sum((x_i - x_bar)(y_i - y_bar)) / (n * s_x * s_y)\n\nr = +1:  perfect positive linear relationship\nr = -1:  perfect negative linear relationship\nr =  0:  no linear relationship (but there might be a nonlinear one!)\n\nRange: [-1, 1]\n</code></pre>",
+      "lines": [
+        95,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pearson assumes the relationship is linear and both variables are roughly normally distributed. It is sensitive to outliers. A single extreme point can drag <math><mi>r</mi></math> from 0.1 to 0.9.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Spearman rank correlation</strong> measures monotonic association:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Replace each value with its rank (1, 2, 3, ...)\n2. Compute Pearson correlation on the ranks\n\nSpearman catches any monotonic relationship, not just linear.\nIf y = x^3, Pearson gives r &lt; 1 but Spearman gives rho = 1.\n</code></pre>",
+      "lines": [
+        109,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When to use each:</strong></p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Pearson:    Both variables are continuous and roughly normal.\n            You care about the linear relationship specifically.\n            No extreme outliers.\n\nSpearman:   Ordinal data (rankings, ratings).\n            Data is not normally distributed.\n            You suspect a monotonic but not linear relationship.\n            Outliers are present.\n</code></pre>",
+      "lines": [
+        119,
+        128
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The golden rule:</strong> correlation does not imply causation. Ice cream sales and drowning deaths are correlated because both increase in summer. Your model's accuracy and the number of parameters are correlated, but adding parameters does not automatically improve accuracy (see: overfitting).</p>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Covariance Matrix</h3>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The covariance between two variables measures how they vary together:</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Cov(X, Y) = (1/n) * sum((x_i - x_bar)(y_i - y_bar))\n\nCov(X, Y) &gt; 0:  X and Y tend to increase together\nCov(X, Y) &lt; 0:  when X increases, Y tends to decrease\nCov(X, Y) = 0:  no linear co-movement\n</code></pre>",
+      "lines": [
+        136,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mi>d</mi></math> features, the covariance matrix <math><mi>C</mi></math> is a <math><mrow><mi>d</mi><mo>×</mo><mi>d</mi></mrow></math> matrix where <math><mrow><mi>C</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>Cov</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>feature</mtext><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mtext>feature</mtext><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The diagonal entries <math><mrow><mi>C</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> are the variances of each feature.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>C = | Var(x1)      Cov(x1,x2)  Cov(x1,x3) |\n    | Cov(x2,x1)  Var(x2)      Cov(x2,x3) |\n    | Cov(x3,x1)  Cov(x3,x2)  Var(x3)     |\n\nProperties:\n  - Symmetric: C[i][j] = C[j][i]\n  - Positive semi-definite: all eigenvalues &gt;= 0\n  - Diagonal = variances\n  - Off-diagonal = covariances\n</code></pre>",
+      "lines": [
+        146,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Connection to PCA.</strong> PCA eigendecomposes the covariance matrix. The eigenvectors are the principal components (directions of maximum variance). The eigenvalues tell you how much variance each component captures. This is exactly what Lesson 10 covered, but now you see why the covariance matrix is the right thing to decompose: it encodes all pairwise linear relationships in your data.</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Connection to correlation.</strong> The correlation matrix is the covariance matrix of standardized variables (each divided by its standard deviation). Correlation normalizes covariance so all values fall in <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math>.</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hypothesis Testing</h3>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hypothesis testing is a framework for making decisions under uncertainty. You start with a claim, collect data, and determine if the data is consistent with the claim.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The setup:</strong></p>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Null hypothesis (H0):        the default assumption, usually &quot;no effect&quot;\nAlternative hypothesis (H1): what you are trying to show\n\nExample:\n  H0: Model A and Model B have the same accuracy\n  H1: Model B has higher accuracy than Model A\n</code></pre>",
+      "lines": [
+        168,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The p-value</strong> is the probability of seeing data as extreme as what you observed, assuming H0 is true. It is NOT the probability that H0 is true. This is the single most common misunderstanding in statistics.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>p-value = P(data this extreme | H0 is true)\n\nIf p-value &lt; alpha (typically 0.05):\n    Reject H0. The result is &quot;statistically significant.&quot;\nIf p-value &gt;= alpha:\n    Fail to reject H0. You do not have enough evidence.\n    This does NOT mean H0 is true.\n</code></pre>",
+      "lines": [
+        179,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Confidence intervals</strong> give a range of plausible values for a parameter:</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>95% confidence interval for the mean:\n    x_bar +/- z * (s / sqrt(n))\n\nwhere z = 1.96 for 95% confidence\n\nInterpretation: if you repeated this experiment many times, 95% of the\ncomputed intervals would contain the true mean. It does NOT mean there\nis a 95% probability the true mean is in this specific interval.\n</code></pre>",
+      "lines": [
+        191,
+        200
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The width of the confidence interval tells you about precision. Wide intervals mean high uncertainty. Narrow intervals mean your estimate is precise (but not necessarily accurate, if your data is biased).</p>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The t-test</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The t-test compares means. There are several flavors.</p>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>One-sample t-test:</strong> is the population mean different from a hypothesized value?</p>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>t</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><mover><mi>x</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">‾</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><mrow><mi>s</mi><mi>/</mi><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></mrow></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>degrees of freedom</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        210,
+        215
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Two-sample t-test (independent):</strong> are two group means different?</p>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>t = (x_bar_1 - x_bar_2) / sqrt(s1^2/n1 + s2^2/n2)\n\nThis is Welch's t-test, which does not assume equal variances.\nAlways use Welch's unless you have a specific reason for equal variances.\n</code></pre>",
+      "lines": [
+        219,
+        224
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Paired t-test:</strong> when measurements come in pairs (same model evaluated on same data splits):</p>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Compute d_i = x_i - y_i for each pair\nThen run a one-sample t-test on the d_i values against mu_0 = 0\n</code></pre>",
+      "lines": [
+        228,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML, the paired t-test is common: you run both models on the same 10 cross-validation folds and compare their scores pairwise.</p>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Chi-squared Test</h3>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The chi-squared test checks if observed frequencies match expected frequencies. Useful for categorical data.</p>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>chi^2 = sum((observed - expected)^2 / expected)\n\nExample: does a language model's output distribution match the\ntraining distribution across categories?\n\nCategory    Observed   Expected\nPositive       120        100\nNegative        80        100\nchi^2 = (120-100)^2/100 + (80-100)^2/100 = 4 + 4 = 8\n\nWith 1 degree of freedom, chi^2 = 8 gives p &lt; 0.005.\nThe difference is significant.\n</code></pre>",
+      "lines": [
+        239,
+        252
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A/B Testing for ML Models</h3>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A/B testing in ML is not the same as web A/B testing. Model comparison has specific challenges:</p>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Same test set:    Both models must be evaluated on identical data.\n                     Different test sets make comparison meaningless.\n\n2. Multiple metrics: Accuracy alone is not enough. You need precision,\n                     recall, F1, latency, and fairness metrics.\n\n3. Variance:         Use cross-validation or bootstrap to estimate\n                     the variance of each metric, not just point estimates.\n\n4. Data leakage:     If the test set was used during model selection,\n                     your comparison is biased. Hold out a final test set.\n</code></pre>",
+      "lines": [
+        258,
+        270
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The procedure:</strong></p>",
+      "lines": [
+        272,
+        272
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Define your metric and significance level (alpha = 0.05)\n2. Run both models on the same k-fold cross-validation splits\n3. Collect paired scores: [(a1, b1), (a2, b2), ..., (ak, bk)]\n4. Compute differences: d_i = b_i - a_i\n5. Run a paired t-test on the differences\n6. Check: is the mean difference significantly different from 0?\n7. Compute a confidence interval for the mean difference\n8. Compute effect size (Cohen's d) to judge practical significance\n</code></pre>",
+      "lines": [
+        274,
+        283
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Statistical Significance vs Practical Significance</h3>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A result can be statistically significant but practically meaningless. With enough data, even a trivial difference becomes statistically significant.</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Example:\n  Model A accuracy: 0.9234\n  Model B accuracy: 0.9237\n  n = 1,000,000 test samples\n  p-value = 0.001\n\nStatistically significant? Yes.\nPractically significant? A 0.03% improvement is not worth the\nengineering cost of deploying a new model.\n</code></pre>",
+      "lines": [
+        289,
+        299
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Effect size</strong> quantifies how big the difference is, independent of sample size:</p>",
+      "lines": [
+        301,
+        301
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Cohen’s </mtext><mi>d</mi></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mrow><msub><mtext>mean</mtext><mn>1</mn></msub><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><msub><mtext>mean</mtext><mn>2</mn></msub></mrow><mtext>pooled_std</mtext></mfrac></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>d</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>0.2</mn><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><mspace width=\"1em\"></mspace><mtext>small effect</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>d</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>0.5</mn><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><mspace width=\"1em\"></mspace><mtext>medium effect</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>d</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>0.8</mn><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><mspace width=\"1em\"></mspace><mtext>large effect</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        303,
+        310
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always report both the p-value and the effect size. The p-value tells you if the difference is real. The effect size tells you if it matters.</p>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multiple Comparison Problem</h3>",
+      "lines": [
+        314,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you test many hypotheses, some will be &quot;significant&quot; by chance. If you test 20 things at <math><mrow><mi>α</mi><mo>=</mo><mn>0.05</mn></mrow></math>, you expect 1 false positive even when nothing is real.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>P(at least one false positive) = 1 - (1 - alpha)^m\n\nm = 20 tests, alpha = 0.05:\nP(false positive) = 1 - 0.95^20 = 0.64\n\nYou have a 64% chance of at least one false positive.\n</code></pre>",
+      "lines": [
+        318,
+        325
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bonferroni correction:</strong> divide <math><mi>α</mi></math> by the number of tests.</p>",
+      "lines": [
+        327,
+        327
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Adjusted alpha = alpha / m = 0.05 / 20 = 0.0025\n\nOnly reject H0 if p-value &lt; 0.0025.\nConservative but simple. Works when tests are independent.\n</code></pre>",
+      "lines": [
+        329,
+        334
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML, this matters when you compare a model across multiple metrics, test many hyperparameter configurations, or evaluate on multiple datasets.</p>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Bootstrap Methods</h3>",
+      "lines": [
+        338,
+        338
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bootstrapping estimates the sampling distribution of a statistic by resampling your data with replacement. No assumptions about the underlying distribution required.</p>",
+      "lines": [
+        340,
+        340
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The algorithm:</strong></p>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. You have n data points\n2. Draw n samples WITH replacement (some points appear multiple times,\n   some not at all)\n3. Compute your statistic on this bootstrap sample\n4. Repeat B times (typically B = 1000 to 10000)\n5. The distribution of bootstrap statistics approximates the\n   sampling distribution\n</code></pre>",
+      "lines": [
+        344,
+        352
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bootstrap confidence interval (percentile method):</strong></p>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Sort the B bootstrap statistics\n95% CI = [2.5th percentile, 97.5th percentile]\n</code></pre>",
+      "lines": [
+        356,
+        359
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why bootstrap matters for ML:</strong></p>",
+      "lines": [
+        361,
+        361
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>- Test set accuracy is a point estimate. Bootstrap gives you\n  confidence intervals.\n- You cannot assume metric distributions are normal (especially\n  for AUC, F1, precision at k).\n- Bootstrap works for ANY statistic: median, ratio of two means,\n  difference in AUC between two models.\n- No closed-form formula needed.\n</code></pre>",
+      "lines": [
+        363,
+        371
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bootstrap for model comparison:</strong></p>",
+      "lines": [
+        373,
+        373
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. You have predictions from Model A and Model B on the same test set\n2. For each bootstrap iteration:\n   a. Resample test indices with replacement\n   b. Compute metric_A and metric_B on the resampled set\n   c. Store diff = metric_B - metric_A\n3. 95% CI for the difference:\n   [2.5th percentile of diffs, 97.5th percentile of diffs]\n4. If the CI does not contain 0, the difference is significant\n</code></pre>",
+      "lines": [
+        375,
+        384
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is more robust than the paired t-test because it makes no distributional assumptions.</p>",
+      "lines": [
+        386,
+        386
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parametric vs Non-parametric Tests</h3>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Parametric tests</strong> assume a specific distribution (usually normal):</p>",
+      "lines": [
+        390,
+        390
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>t-test:         assumes normally distributed data (or large n by CLT)\nANOVA:          assumes normality and equal variances\nPearson r:      assumes bivariate normality\n</code></pre>",
+      "lines": [
+        392,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Non-parametric tests</strong> make no distributional assumptions:</p>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Mann-Whitney U:     compares two groups (replaces independent t-test)\nWilcoxon signed-rank: compares paired data (replaces paired t-test)\nSpearman rho:       correlation on ranks (replaces Pearson)\nKruskal-Wallis:     compares multiple groups (replaces ANOVA)\n</code></pre>",
+      "lines": [
+        400,
+        405
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When to use non-parametric:</strong></p>",
+      "lines": [
+        407,
+        407
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>- Small sample size (n &lt; 30) and data is clearly non-normal\n- Ordinal data (ratings, rankings)\n- Heavy outliers you cannot remove\n- Skewed distributions\n</code></pre>",
+      "lines": [
+        409,
+        414
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>When to use parametric:</strong></p>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>- Large sample size (CLT makes the test statistic approximately normal)\n- Data is roughly symmetric without extreme outliers\n- More statistical power (better at detecting real differences)\n</code></pre>",
+      "lines": [
+        418,
+        422
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML experiments, you typically have small <math><mi>n</mi></math> (5 or 10 cross-validation folds), so non-parametric tests like Wilcoxon signed-rank are often more appropriate than t-tests.</p>",
+      "lines": [
+        424,
+        424
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Central Limit Theorem: Practical Implications</h3>",
+      "lines": [
+        426,
+        426
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The CLT says the distribution of sample means approaches a normal distribution as <math><mi>n</mi></math> grows, regardless of the underlying population distribution.</p>",
+      "lines": [
+        428,
+        428
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>If X_1, X_2, ..., X_n are iid with mean mu and variance sigma^2:\n\n    X_bar ~ Normal(mu, sigma^2 / n)    as n -&gt; infinity\n\nWorks for n &gt;= 30 in most cases.\nFor highly skewed distributions, you might need n &gt;= 100.\n</code></pre>",
+      "lines": [
+        430,
+        437
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why this matters for ML:</strong></p>",
+      "lines": [
+        439,
+        439
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Justifies confidence intervals and t-tests on aggregated metrics\n2. Explains why averaging over cross-validation folds gives stable\n   estimates even when individual folds vary wildly\n3. Mini-batch gradient descent works because the average gradient\n   over a batch approximates the true gradient (CLT in action)\n4. Ensemble methods: averaging predictions from many models gives\n   more stable output than any single model\n</code></pre>",
+      "lines": [
+        441,
+        449
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>What CLT does NOT do:</strong></p>",
+      "lines": [
+        451,
+        451
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>- Does NOT make your data normal. It makes the MEAN of samples normal.\n- Does NOT work for heavy-tailed distributions with infinite variance\n  (Cauchy distribution).\n- Does NOT apply to dependent data (time series without correction).\n</code></pre>",
+      "lines": [
+        453,
+        458
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common Statistical Mistakes in ML Papers</h3>",
+      "lines": [
+        460,
+        460
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Testing on the training set.</strong> Guarantees overfitting. Always hold out data the model never sees during training.</li></ol>",
+      "lines": [
+        462,
+        462
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>No confidence intervals.</strong> Reporting a single accuracy number without uncertainty makes results unreproducible and unverifiable.</li></ol>",
+      "lines": [
+        464,
+        464
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Ignoring multiple comparisons.</strong> Testing 50 configurations and reporting the best one without correction inflates false positive rates.</li></ol>",
+      "lines": [
+        466,
+        466
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Confusing statistical and practical significance.</strong> A p-value of 0.001 on a 0.01% accuracy improvement is not meaningful.</li></ol>",
+      "lines": [
+        468,
+        468
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Using accuracy on imbalanced data.</strong> 99% accuracy on a dataset with 99% negative class means the model learned nothing. Use precision, recall, F1, or AUC.</li></ol>",
+      "lines": [
+        470,
+        470
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Cherry-picking metrics.</strong> Reporting only the metric where your model wins. Honest evaluation reports all relevant metrics.</li></ol>",
+      "lines": [
+        472,
+        472
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Leaking information across train/test splits.</strong> Normalizing before splitting, or using future data to predict the past.</li></ol>",
+      "lines": [
+        474,
+        474
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"8\"><li><strong>Small test sets with no variance estimates.</strong> Evaluating on 100 samples and claiming 2% improvement is noise, not signal.</li></ol>",
+      "lines": [
+        476,
+        476
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"9\"><li><strong>Assuming independence when data is not independent.</strong> Medical images from the same patient, multiple sentences from the same document. Observations within a group are correlated.</li></ol>",
+      "lines": [
+        478,
+        478
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"10\"><li><strong>P-hacking.</strong> Trying different tests, subsets, or exclusion criteria until you get <math><mrow><mi>p</mi><mo>&lt;</mo><mn>0.05</mn></mrow></math>. The result is an artifact of the search.</li></ol>",
+      "lines": [
+        480,
+        480
+      ]
+    }
+  ]
+}

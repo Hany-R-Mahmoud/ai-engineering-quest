@@ -1,0 +1,79 @@
+{
+  "id": "p01-U014",
+  "heading": "Build It",
+  "header": "<p>Every neural network is just matrix multiplication with extra steps.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 01 (Linear Algebra Intuition)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Vector class</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Vector:\n    def __init__(self, data):\n        self.data = list(data)\n        self.size = len(self.data)\n\n    def __repr__(self):\n        return f&quot;Vector({self.data})&quot;\n\n    def __add__(self, other):\n        return Vector([a + b for a, b in zip(self.data, other.data)])\n\n    def __sub__(self, other):\n        return Vector([a - b for a, b in zip(self.data, other.data)])\n\n    def __mul__(self, scalar):\n        return Vector([x * scalar for x in self.data])\n\n    def dot(self, other):\n        return sum(a * b for a, b in zip(self.data, other.data))\n\n    def magnitude(self):\n        return sum(x ** 2 for x in self.data) ** 0.5\n</code></pre>",
+      "lines": [
+        121,
+        144
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Matrix class with core operations</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Matrix:\n    def __init__(self, data):\n        self.data = [list(row) for row in data]\n        self.rows = len(self.data)\n        self.cols = len(self.data[0])\n        self.shape = (self.rows, self.cols)\n\n    def __repr__(self):\n        rows_str = &quot;\\n  &quot;.join(str(row) for row in self.data)\n        return f&quot;Matrix({self.shape}):\\n  {rows_str}&quot;\n\n    def __add__(self, other):\n        return Matrix([\n            [self.data[i][j] + other.data[i][j] for j in range(self.cols)]\n            for i in range(self.rows)\n        ])\n\n    def __sub__(self, other):\n        return Matrix([\n            [self.data[i][j] - other.data[i][j] for j in range(self.cols)]\n            for i in range(self.rows)\n        ])\n\n    def scalar_multiply(self, scalar):\n        return Matrix([\n            [self.data[i][j] * scalar for j in range(self.cols)]\n            for i in range(self.rows)\n        ])\n\n    def element_wise_multiply(self, other):\n        return Matrix([\n            [self.data[i][j] * other.data[i][j] for j in range(self.cols)]\n            for i in range(self.rows)\n        ])\n\n    def matmul(self, other):\n        return Matrix([\n            [\n                sum(self.data[i][k] * other.data[k][j] for k in range(self.cols))\n                for j in range(other.cols)\n            ]\n            for i in range(self.rows)\n        ])\n\n    def transpose(self):\n        return Matrix([\n            [self.data[j][i] for j in range(self.rows)]\n            for i in range(self.cols)\n        ])\n\n    def determinant(self):\n        if self.shape == (1, 1):\n            return self.data[0][0]\n        if self.shape == (2, 2):\n            return self.data[0][0] * self.data[1][1] - self.data[0][1] * self.data[1][0]\n        det = 0\n        for j in range(self.cols):\n            minor = Matrix([\n                [self.data[i][k] for k in range(self.cols) if k != j]\n                for i in range(1, self.rows)\n            ])\n            det += ((-1) ** j) * self.data[0][j] * minor.determinant()\n        return det\n\n    def inverse_2x2(self):\n        det = self.determinant()\n        if det == 0:\n            raise ValueError(&quot;Matrix is singular, no inverse exists&quot;)\n        return Matrix([\n            [self.data[1][1] / det, -self.data[0][1] / det],\n            [-self.data[1][0] / det, self.data[0][0] / det]\n        ])\n\n    @staticmethod\n    def identity(n):\n        return Matrix([\n            [1 if i == j else 0 for j in range(n)]\n            for i in range(n)\n        ])\n</code></pre>",
+      "lines": [
+        148,
+        228
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: See it work</h3>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>A = Matrix([[1, 2], [3, 4]])\nB = Matrix([[5, 6], [7, 8]])\n\nprint(&quot;A + B =&quot;, (A + B).data)\nprint(&quot;A @ B =&quot;, A.matmul(B).data)\nprint(&quot;A^T =&quot;, A.transpose().data)\nprint(&quot;det(A) =&quot;, A.determinant())\nprint(&quot;A^-1 =&quot;, A.inverse_2x2().data)\n\nI = Matrix.identity(2)\nprint(&quot;A @ A^-1 =&quot;, A.matmul(A.inverse_2x2()).data)\n</code></pre>",
+      "lines": [
+        232,
+        244
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Connect to neural networks</h3>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\ninputs = Matrix([[0.5], [0.8], [0.2]])\nweights = Matrix([\n    [random.uniform(-1, 1) for _ in range(3)]\n    for _ in range(2)\n])\nbias = Matrix([[0.1], [0.1]])\n\ndef relu_matrix(m):\n    return Matrix([[max(0, val) for val in row] for row in m.data])\n\npre_activation = weights.matmul(inputs) + bias\noutput = relu_matrix(pre_activation)\n\nprint(f&quot;Input shape: {inputs.shape}&quot;)\nprint(f&quot;Weight shape: {weights.shape}&quot;)\nprint(f&quot;Output shape: {output.shape}&quot;)\nprint(f&quot;Output: {output.data}&quot;)\n</code></pre>",
+      "lines": [
+        248,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a single dense layer: <code>output = relu(W @ x + b)</code>. Every dense layer in every neural network does exactly this.</p>",
+      "lines": [
+        270,
+        270
+      ]
+    }
+  ]
+}

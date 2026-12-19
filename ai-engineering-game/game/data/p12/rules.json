@@ -1,0 +1,552 @@
+{
+  "p12-K01": {
+    "id": "p12-K01",
+    "catalogueId": "p12-01-r1",
+    "lesson": "p12-01",
+    "statement": "With non-overlapping square patches of side P, the patch count is (H/P) times (W/P) for divisible image dimensions.",
+    "source": "source/phases/12-multimodal-ai/01-vision-transformer-patch-tokens/docs/en.md",
+    "lines": [
+      31,
+      31
+    ],
+    "ranges": [
+      [
+        31,
+        31
+      ]
+    ],
+    "scope": "Patch count and token slots",
+    "misconception": "Reserve one token per pixel regardless of patch size.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Size the patch cutter on an image grid and allocate one token slot per resulting patch."
+  },
+  "p12-K02": {
+    "id": "p12-K02",
+    "catalogueId": "p12-02-r1",
+    "lesson": "p12-02",
+    "statement": "In the batch contrastive objective, each image should score its matching caption above the other captions in the batch.",
+    "source": "source/phases/12-multimodal-ai/02-clip-contrastive-pretraining/docs/en.md",
+    "lines": [
+      56,
+      56
+    ],
+    "ranges": [
+      [
+        56,
+        56
+      ]
+    ],
+    "scope": "Contrastive batch scoring",
+    "misconception": "Score each pair without comparing it against the other captions.",
+    "family": "rank-list",
+    "mode": "score",
+    "move": "Order each caption strip by its score for an image and clip the correct pair ahead of the negatives."
+  },
+  "p12-K03": {
+    "id": "p12-K03",
+    "catalogueId": "p12-03-r1",
+    "lesson": "p12-03",
+    "statement": "In this Q-Former, 32 learned queries attend to the patches, serving as the bridge in place of direct text-token attention to the patches.",
+    "source": "source/phases/12-multimodal-ai/03-blip2-qformer-bridge/docs/en.md",
+    "lines": [
+      29,
+      29
+    ],
+    "ranges": [
+      [
+        29,
+        29
+      ]
+    ],
+    "scope": "Learned queries as the bridge",
+    "misconception": "Wire every raw image patch directly into the language queries.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "move": "Patch image tiles into the 32 query sockets and feed the resulting summaries to the text side."
+  },
+  "p12-K04": {
+    "id": "p12-K04",
+    "catalogueId": "p12-04-r1",
+    "lesson": "p12-04",
+    "statement": "The fixed set of Flamingo resampler latents yields 64 output tokens regardless of the number of input patches.",
+    "source": "source/phases/12-multimodal-ai/04-flamingo-gated-cross-attention/docs/en.md",
+    "lines": [
+      33,
+      38
+    ],
+    "ranges": [
+      [
+        33,
+        38
+      ]
+    ],
+    "scope": "Resampler output size",
+    "misconception": "Grow the output tray with every input patch.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Feed two differently sized patch batches through the resampler and size the output trays."
+  },
+  "p12-K05": {
+    "id": "p12-K05",
+    "catalogueId": "p12-05-r1",
+    "lesson": "p12-05",
+    "statement": "In the first LLaVA alignment stage, image-caption training updates only the projector while the vision and language models stay frozen.",
+    "source": "source/phases/12-multimodal-ai/05-llava-visual-instruction-tuning/docs/en.md",
+    "lines": [
+      55,
+      55
+    ],
+    "ranges": [
+      [
+        55,
+        55
+      ]
+    ],
+    "scope": "Projector-only alignment stage",
+    "misconception": "Update the whole language model during the projector-only stage.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "move": "Connect the image-caption loss to the projector update port and cap the two frozen weight ports."
+  },
+  "p12-K06": {
+    "id": "p12-K06",
+    "catalogueId": "p12-06-r1",
+    "lesson": "p12-06",
+    "statement": "Native-resolution packing produces a sequence sized to each image's own patch grid.",
+    "source": "source/phases/12-multimodal-ai/06-any-resolution-patch-n-pack/docs/en.md",
+    "lines": [
+      37,
+      38
+    ],
+    "ranges": [
+      [
+        37,
+        38
+      ]
+    ],
+    "scope": "Native-resolution packing",
+    "misconception": "Force every image into the same number of patch slots before packing.",
+    "family": "compression",
+    "mode": "keep",
+    "move": "Cut native patch grids and pack the resulting variable-length strips into a batch rail."
+  },
+  "p12-K07": {
+    "id": "p12-K07",
+    "catalogueId": "p12-07-r1",
+    "lesson": "p12-07",
+    "statement": "In the lesson's VLM recipe, the language model is the dominant parameter cost.",
+    "source": "source/phases/12-multimodal-ai/07-open-weight-vlm-recipes/docs/en.md",
+    "lines": [
+      33,
+      33
+    ],
+    "ranges": [
+      [
+        33,
+        33
+      ]
+    ],
+    "scope": "Language model as the main parameter cost",
+    "misconception": "Spend the entire size-reduction budget shrinking the connector alone.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Fit the language model, vision encoder and connector blocks into a parameter rack, then compare two language-model sizes."
+  },
+  "p12-K08": {
+    "id": "p12-K08",
+    "catalogueId": "p12-08-r1",
+    "lesson": "p12-08",
+    "statement": "OneVision uses a base view plus up to nine tiles for a single image, but one 729-token untiled view per image for multi-image input.",
+    "source": "source/phases/12-multimodal-ai/08-llava-onevision-single-multi-video/docs/en.md",
+    "lines": [
+      37,
+      38
+    ],
+    "ranges": [
+      [
+        37,
+        38
+      ]
+    ],
+    "scope": "Token budgets by scenario",
+    "misconception": "Multiply every image in a multi-image batch by the single-image tile cap.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Pack base-view and tile strips for single-image input and untiled strips for a multi-image request."
+  },
+  "p12-K09": {
+    "id": "p12-K09",
+    "catalogueId": "p12-09-r1",
+    "lesson": "p12-09",
+    "statement": "The stated multimodal rotary coordinates use time zero for a still image and the frame index for video.",
+    "source": "source/phases/12-multimodal-ai/09-qwen-vl-family-dynamic-fps/docs/en.md",
+    "lines": [
+      46,
+      46
+    ],
+    "ranges": [
+      [
+        46,
+        46
+      ]
+    ],
+    "scope": "Time coordinate for still and video patches",
+    "misconception": "Give every video frame the same zero time coordinate.",
+    "family": "attention",
+    "mode": "grid",
+    "move": "Set time, row and column markers for still patches and video patches before passing them to attention."
+  },
+  "p12-K10": {
+    "id": "p12-K10",
+    "catalogueId": "p12-10-r1",
+    "lesson": "p12-10",
+    "statement": "Encoding at high resolution wastes tokens when a simple image can be answered at lower resolution.",
+    "source": "source/phases/12-multimodal-ai/10-internvl3-native-multimodal/docs/en.md",
+    "lines": [
+      62,
+      62
+    ],
+    "ranges": [
+      [
+        62,
+        62
+      ]
+    ],
+    "scope": "Resolution matched to detail",
+    "misconception": "Send every image through the highest resolution.",
+    "family": "parameter-tuning",
+    "mode": null,
+    "move": "Slide resolution for photos with different detail demands and balance the token tray."
+  },
+  "p12-K11": {
+    "id": "p12-K11",
+    "catalogueId": "p12-11-r1",
+    "lesson": "p12-11",
+    "statement": "Chameleon's quantizer replaces a continuous spatial feature with the index of its nearest codebook entry under L2 distance.",
+    "source": "source/phases/12-multimodal-ai/11-chameleon-early-fusion-tokens/docs/en.md",
+    "lines": [
+      37,
+      37
+    ],
+    "ranges": [
+      [
+        37,
+        37
+      ]
+    ],
+    "scope": "Nearest codebook entry",
+    "misconception": "Keep the continuous feature as the token ID.",
+    "family": "rank-list",
+    "mode": "score",
+    "move": "Order codebook beads by squared distance from a spatial feature and drop the nearest index onto the image strip."
+  },
+  "p12-K12": {
+    "id": "p12-K12",
+    "catalogueId": "p12-12-r1",
+    "lesson": "p12-12",
+    "statement": "Emu3 learns to emit image tokens after the image tag.",
+    "source": "source/phases/12-multimodal-ai/12-emu3-next-token-for-generation/docs/en.md",
+    "lines": [
+      42,
+      48
+    ],
+    "ranges": [
+      [
+        42,
+        48
+      ]
+    ],
+    "scope": "Image tokens after the image tag",
+    "misconception": "Send the tag after the image data and expect it to start the image span.",
+    "family": "messages",
+    "mode": "packet",
+    "move": "Insert the image delimiter into a mixed text-and-image generation strip and fit image tokens after it."
+  },
+  "p12-K13": {
+    "id": "p12-K13",
+    "catalogueId": "p12-13-r1",
+    "lesson": "p12-13",
+    "statement": "Transfusion trains on continuous image patches by predicting their added noise.",
+    "source": "source/phases/12-multimodal-ai/13-transfusion-autoregressive-diffusion/docs/en.md",
+    "lines": [
+      37,
+      42
+    ],
+    "ranges": [
+      [
+        37,
+        42
+      ]
+    ],
+    "scope": "Denoising loss for image patches",
+    "misconception": "Send continuous image patches to a discrete token cross-entropy target.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "move": "Connect image patch tiles to their denoising loss socket in a mixed training batch."
+  },
+  "p12-K14": {
+    "id": "p12-K14",
+    "catalogueId": "p12-14-r1",
+    "lesson": "p12-14",
+    "statement": "The MaskGIT procedure keeps the highest-confidence predictions each step and masks the rest again.",
+    "source": "source/phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified/docs/en.md",
+    "lines": [
+      27,
+      27
+    ],
+    "ranges": [
+      [
+        27,
+        27
+      ]
+    ],
+    "scope": "Confidence-based unmasking",
+    "misconception": "Freeze the least confident predictions first.",
+    "family": "rank-list",
+    "mode": "score",
+    "move": "Sort predicted tile values by confidence and re-mask the low-confidence tail for the next pass."
+  },
+  "p12-K15": {
+    "id": "p12-K15",
+    "catalogueId": "p12-15-r1",
+    "lesson": "p12-15",
+    "statement": "Janus-Pro uses semantic vision features for understanding and uses a VQ tokenizer for image conditioning on the generation path.",
+    "source": "source/phases/12-multimodal-ai/15-janus-pro-decoupled-encoders/docs/en.md",
+    "lines": [
+      32,
+      44
+    ],
+    "ranges": [
+      [
+        32,
+        44
+      ]
+    ],
+    "scope": "Separate encoders for understanding and generation",
+    "misconception": "Use semantic SigLIP features as the image generation codebook IDs.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "move": "Connect image evidence to the understanding encoder and image conditioning to the generation encoder."
+  },
+  "p12-K16": {
+    "id": "p12-K16",
+    "catalogueId": "p12-16-r1",
+    "lesson": "p12-16",
+    "statement": "The first speech codebook gives coarse content, and later levels add prosody and speaker identity.",
+    "source": "source/phases/12-multimodal-ai/16-mio-any-to-any-streaming/docs/en.md",
+    "lines": [
+      36,
+      36
+    ],
+    "ranges": [
+      [
+        36,
+        36
+      ]
+    ],
+    "scope": "Speech codebook levels",
+    "misconception": "Keep only the first level and expect the full timbre detail.",
+    "family": "compression",
+    "mode": "keep",
+    "move": "Keep codebook strips needed for content and the selected timbre levels under the speech vocabulary budget."
+  },
+  "p12-K17": {
+    "id": "p12-K17",
+    "catalogueId": "p12-17-r1",
+    "lesson": "p12-17",
+    "statement": "Qwen2.5-VL anchors temporal rotary positions to actual timestamps, so the index alone is insufficient.",
+    "source": "source/phases/12-multimodal-ai/17-video-language-temporal-grounding/docs/en.md",
+    "lines": [
+      51,
+      51
+    ],
+    "ranges": [
+      [
+        51,
+        51
+      ]
+    ],
+    "scope": "Timestamps for temporal positions",
+    "misconception": "Space irregularly sampled frames evenly because their indices are consecutive.",
+    "family": "schedule-board",
+    "mode": null,
+    "move": "Place frame tokens along the time rail using their timestamps after changing the frame sampling rate."
+  },
+  "p12-K18": {
+    "id": "p12-K18",
+    "catalogueId": "p12-18-r1",
+    "lesson": "p12-18",
+    "statement": "Ring attention spreads per-device memory and work across devices while total full attention compute remains quadratic.",
+    "source": "source/phases/12-multimodal-ai/18-long-video-million-token/docs/en.md",
+    "lines": [
+      37,
+      39
+    ],
+    "ranges": [
+      [
+        37,
+        39
+      ]
+    ],
+    "scope": "Ring attention across devices",
+    "misconception": "Treat distributing the chunks as removing the quadratic total.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "move": "Connect chunk-owning devices into a ring and fit partial work and memory on each device."
+  },
+  "p12-K19": {
+    "id": "p12-K19",
+    "catalogueId": "p12-19-r1",
+    "lesson": "p12-19",
+    "statement": "In the reported AF3 results, enabling optional thinking tokens improved complex audio reasoning accuracy by three to five points.",
+    "source": "source/phases/12-multimodal-ai/19-audio-language-whisper-to-af3/docs/en.md",
+    "lines": [
+      75,
+      75
+    ],
+    "ranges": [
+      [
+        75,
+        75
+      ]
+    ],
+    "scope": "Optional thinking tokens",
+    "misconception": "Suppress thinking tokens and assume complex reasoning accuracy stays constant.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Reserve extra thinking-token slots for challenging audio clips before testing the answer rack."
+  },
+  "p12-K20": {
+    "id": "p12-K20",
+    "catalogueId": "p12-20-r1",
+    "lesson": "p12-20",
+    "statement": "In the stated split, reasoning needs the larger Thinker; making the local speech Talker bigger adds latency without making it more expressive.",
+    "source": "source/phases/12-multimodal-ai/20-omni-models-thinker-talker/docs/en.md",
+    "lines": [
+      40,
+      40
+    ],
+    "ranges": [
+      [
+        40,
+        40
+      ]
+    ],
+    "scope": "Thinker and Talker sizes",
+    "misconception": "Move reasoning capacity into Talker to improve reasoning.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Allocate capacity blocks to Thinker and Talker and inspect the reasoning and speech latency gauges."
+  },
+  "p12-K21": {
+    "id": "p12-K21",
+    "catalogueId": "p12-21-r1",
+    "lesson": "p12-21",
+    "statement": "The stated FAST encoding compresses a 30-step trajectory into about ten tokens instead of 300 discrete-bin tokens.",
+    "source": "source/phases/12-multimodal-ai/21-embodied-vlas-openvla-pi0-groot/docs/en.md",
+    "lines": [
+      55,
+      55
+    ],
+    "ranges": [
+      [
+        55,
+        55
+      ]
+    ],
+    "scope": "FAST action tokens",
+    "misconception": "Budget one token per joint and step for FAST.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "move": "Pack the same action trajectory under the token cap using compressed and per-joint-bin token strips."
+  },
+  "p12-K22": {
+    "id": "p12-K22",
+    "catalogueId": "p12-22-r1",
+    "lesson": "p12-22",
+    "statement": "The basic OCR path works for clean printed text but has trouble with inputs such as handwriting, skew and complex tables.",
+    "source": "source/phases/12-multimodal-ai/22-document-diagram-understanding/docs/en.md",
+    "lines": [
+      42,
+      42
+    ],
+    "ranges": [
+      [
+        42,
+        42
+      ]
+    ],
+    "scope": "Plain OCR versus exception path",
+    "misconception": "Send a skewed handwritten table through as a clean page.",
+    "family": "sort-bins",
+    "mode": null,
+    "move": "Route mixed scan tiles to the plain OCR line or to an exception processing tray."
+  },
+  "p12-K23": {
+    "id": "p12-K23",
+    "catalogueId": "p12-23-r1",
+    "lesson": "p12-23",
+    "statement": "MaxSim takes the best document-token score for each query token, then sums those scores.",
+    "source": "source/phases/12-multimodal-ai/23-colpali-vision-native-rag/docs/en.md",
+    "lines": [
+      43,
+      43
+    ],
+    "ranges": [
+      [
+        43,
+        43
+      ]
+    ],
+    "scope": "MaxSim page scoring",
+    "misconception": "Average every token-pair score instead.",
+    "family": "rank-list",
+    "mode": "score",
+    "move": "Order document strips using the sum of their best token matches for each query token."
+  },
+  "p12-K24": {
+    "id": "p12-K24",
+    "catalogueId": "p12-24-r1",
+    "lesson": "p12-24",
+    "statement": "Score fusion normalizes scores within each modality before adding them.",
+    "source": "source/phases/12-multimodal-ai/24-multimodal-rag-cross-modal/docs/en.md",
+    "lines": [
+      46,
+      46
+    ],
+    "ranges": [
+      [
+        46,
+        46
+      ]
+    ],
+    "scope": "Per-modality score fusion",
+    "misconception": "Add raw scores on different scales.",
+    "family": "rank-list",
+    "mode": "score",
+    "move": "Align normalized score slips from two modality lanes and order results by fused totals."
+  },
+  "p12-K25": {
+    "id": "p12-K25",
+    "catalogueId": "p12-25-r1",
+    "lesson": "p12-25",
+    "statement": "A semantic element description helps the agent re-ground when screenshot coordinates move.",
+    "source": "source/phases/12-multimodal-ai/25-multimodal-agents-computer-use/docs/en.md",
+    "lines": [
+      44,
+      50
+    ],
+    "ranges": [
+      [
+        44,
+        50
+      ]
+    ],
+    "scope": "Element descriptions for re-grounding",
+    "misconception": "Repeat the old click coordinates without checking the new view.",
+    "family": "run-loop",
+    "mode": "event-verify",
+    "move": "After a layout shift in a toy desktop, place the action marker on the re-observed element using its description."
+  }
+}

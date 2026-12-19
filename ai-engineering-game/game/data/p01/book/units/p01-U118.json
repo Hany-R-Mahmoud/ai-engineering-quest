@@ -1,0 +1,1040 @@
+{
+  "id": "p01-U118",
+  "heading": "The Concept",
+  "header": "<p>Sampling is how AI explores the space of possibilities.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 06-07 (Probability, Bayes' Theorem)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why Sampling Matters</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sampling appears in four fundamental roles across AI and machine learning:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Generation.</strong> Language models, diffusion models, and GANs all produce output by sampling. The sampling algorithm directly controls creativity, coherence, and diversity. Temperature, top-k, and nucleus sampling are the knobs that engineers turn daily.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training.</strong> Stochastic gradient descent samples mini-batches. Dropout samples neurons to deactivate. Data augmentation samples random transformations. Importance sampling reweights samples to reduce gradient variance in reinforcement learning (PPO, TRPO).</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Estimation.</strong> Many quantities in ML have no closed-form solution. The expected loss over a data distribution, the partition function of an energy-based model, the evidence in Bayesian inference. Monte Carlo estimation approximates all of these by averaging over samples.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Exploration.</strong> MCMC algorithms explore posterior distributions in Bayesian inference. Evolutionary strategies sample parameter perturbations. Thompson sampling balances exploration and exploitation in bandits.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The core challenge: you can only sample directly from simple distributions (uniform, normal). For everything else, you need a method to convert simple samples into samples from your target distribution.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Uniform Random Sampling</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every sampling method starts here. A uniform random number generator produces values in <math><mrow><mo form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> where every sub-interval of equal length has equal probability.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>U ~ Uniform(0, 1)\n\nP(a &lt;= U &lt;= b) = b - a    for 0 &lt;= a &lt;= b &lt;= 1\n\nProperties:\n  E[U] = 0.5\n  Var(U) = 1/12\n</code></pre>",
+      "lines": [
+        47,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To sample uniformly from a discrete set of <math><mi>n</mi></math> items, generate <math><mi>U</mi></math> and return <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">⌊</mo><mi>n</mi><mi>U</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">⌋</mo></mrow></math>. To sample from a continuous range <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></math>, compute <math><mrow><mi>a</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>b</mi><mo>−</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>U</mi></mrow></math>.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: a single uniform random number contains exactly the right amount of randomness to produce one sample from any distribution. The trick is finding the right transformation.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Inverse CDF Method (Inverse Transform Sampling)</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The cumulative distribution function (CDF) maps values to probabilities:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>F(x) = P(X &lt;= x)\n\nProperties:\n  F is non-decreasing\n  F(-inf) = 0\n  F(+inf) = 1\n  F maps the real line to [0, 1]\n</code></pre>",
+      "lines": [
+        65,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The inverse CDF maps probabilities back to values. If <math><mrow><mi>U</mi><mo>∼</mo><mtext>Uniform</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, then <math><mrow><mi>X</mi><mo>=</mo><msup><mi>F</mi><mrow class=\"tml-med-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>U</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> follows the target distribution.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Algorithm:\n  1. Generate u ~ Uniform(0, 1)\n  2. Return F_inverse(u)\n\nWhy it works:\n  P(X &lt;= x) = P(F_inverse(U) &lt;= x) = P(U &lt;= F(x)) = F(x)\n</code></pre>",
+      "lines": [
+        77,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Exponential distribution example:</strong></p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>PDF: f(x) = lambda * exp(-lambda * x),   x &gt;= 0\nCDF: F(x) = 1 - exp(-lambda * x)\n\nSolve F(x) = u for x:\n  u = 1 - exp(-lambda * x)\n  exp(-lambda * x) = 1 - u\n  x = -ln(1 - u) / lambda\n\nSince (1 - U) and U have the same distribution:\n  x = -ln(u) / lambda\n</code></pre>",
+      "lines": [
+        88,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This works perfectly when you can write down <math><msup><mi>F</mi><mrow class=\"tml-med-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup></math> in closed form. For the normal distribution, there is no closed-form inverse CDF, so we use other methods (Box-Muller, or numerical approximation).</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Discrete version:</strong> For discrete distributions, build the CDF as a cumulative sum, generate <math><mi>U</mi></math>, and find the first index where the cumulative sum exceeds <math><mi>U</mi></math>. This is how <code>sample_categorical</code> works in Lesson 06.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rejection Sampling</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you cannot invert the CDF but can evaluate the target PDF up to a constant, rejection sampling works.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Target distribution: p(x)  (can evaluate, possibly unnormalized)\nProposal distribution: q(x)  (can sample from)\nBound: M such that p(x) &lt;= M * q(x) for all x\n\nAlgorithm:\n  1. Sample x ~ q(x)\n  2. Sample u ~ Uniform(0, 1)\n  3. If u &lt; p(x) / (M * q(x)), accept x\n  4. Otherwise, reject and go to step 1\n\nAcceptance rate = Z/M, where Z is the integral of p(x)\n                (Z = 1, so the rate is 1/M, when p is normalized)\n</code></pre>",
+      "lines": [
+        109,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The tighter the bound <math><mi>M</mi></math>, the higher the acceptance rate. In low dimensions (1-3), rejection sampling works well. In high dimensions, the acceptance rate drops exponentially because most of the proposal volume gets rejected. This is the curse of dimensionality for rejection sampling.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Example: sampling from a truncated normal.</strong> Use a uniform proposal over the truncated range. The envelope <math><mi>M</mi></math> is the maximum of the normal PDF in that range.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Example: sampling from a semicircle.</strong> Propose uniformly in the bounding rectangle. Accept if the point falls inside the semicircle. This is how Monte Carlo computes <math><mi>π</mi></math>: the acceptance rate equals the area ratio <math><mrow><mi>π</mi><mi>/</mi><mn>4</mn></mrow></math>.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Importance Sampling</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sometimes you do not need samples from the target distribution <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. You need to estimate an expectation under <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, and you have samples from a different distribution <math><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Goal: estimate E_p[f(x)] = integral of f(x) * p(x) dx\n\nRewrite:\n  E_p[f(x)] = integral of f(x) * (p(x)/q(x)) * q(x) dx\n            = E_q[f(x) * w(x)]\n\nwhere w(x) = p(x) / q(x)  are the importance weights.\n\nEstimator:\n  E_p[f(x)] ~ (1/N) * sum(f(x_i) * w(x_i))    where x_i ~ q(x)\n</code></pre>",
+      "lines": [
+        134,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is critical in reinforcement learning. In PPO (Proximal Policy Optimization), you collect trajectories under an old policy <math><msub><mi>π</mi><mtext>old</mtext></msub></math> but want to optimize a new policy <math><msub><mi>π</mi><mtext>new</mtext></msub></math>. The importance weight is <math><mrow><msub><mi>π</mi><mtext>new</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><msub><mi>π</mi><mtext>old</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. PPO clips these weights to prevent the new policy from diverging too far from the old one.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The variance of the importance sampling estimator depends on how similar <math><mi>q</mi></math> is to <math><mi>p</mi></math>. If <math><mi>q</mi></math> is very different from <math><mi>p</mi></math>, a few samples get enormous weights and dominate the estimate. Self-normalized importance sampling divides by the sum of weights to reduce this problem:</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>𝔼</mi><mi>p</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>≈</mo><mfrac><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><mspace width=\"0.1667em\"></mspace><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mo movablelimits=\"false\">∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac></mrow></math>",
+      "lines": [
+        151,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Monte Carlo Estimation</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Monte Carlo estimation approximates integrals by averaging random samples. The law of large numbers guarantees convergence.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Goal: estimate I = integral of g(x) dx over domain D\n\nMethod:\n  1. Sample x_1, ..., x_N uniformly from D\n  2. I ~ (Volume of D / N) * sum(g(x_i))\n\nError: O(1 / sqrt(N))   regardless of dimension\n</code></pre>",
+      "lines": [
+        159,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The error rate is dimension-independent. This is why Monte Carlo methods dominate in high dimensions where grid-based integration is impossible.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Estimating pi:</strong></p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Sample (x, y) uniformly from [-1, 1] x [-1, 1]\nCount how many fall inside the unit circle: x^2 + y^2 &lt;= 1\npi ~ 4 * (count inside) / (total count)\n</code></pre>",
+      "lines": [
+        173,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Estimating expectations:</strong></p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>E[f(X)] ~ (1/N) * sum(f(x_i))    where x_i ~ p(x)\n\nThe sample mean converges to the true expectation.\nVariance of the estimator = Var(f(X)) / N\n</code></pre>",
+      "lines": [
+        181,
+        186
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Markov Chain Monte Carlo (MCMC): Metropolis-Hastings</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCMC constructs a Markov chain whose stationary distribution is the target distribution <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. After enough steps, samples from the chain are (approximately) samples from <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Target: p(x)  (known up to a normalizing constant)\nProposal: q(x'|x)  (how to propose the next state given the current state)\n\nMetropolis-Hastings algorithm:\n  1. Start at some x_0\n  2. For t = 1, 2, ..., T:\n     a. Propose x' ~ q(x'|x_t)\n     b. Compute acceptance ratio:\n        alpha = [p(x') * q(x_t|x')] / [p(x_t) * q(x'|x_t)]\n     c. Accept with probability min(1, alpha):\n        - If u &lt; alpha (u ~ Uniform(0,1)): x_{t+1} = x'\n        - Otherwise: x_{t+1} = x_t\n  3. Discard first B samples (burn-in)\n  4. Return remaining samples\n</code></pre>",
+      "lines": [
+        192,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For symmetric proposals <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>, the ratio simplifies to <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. This is the original Metropolis algorithm.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it works.</strong> The acceptance rule ensures detailed balance: the probability of being at <math><mi>x</mi></math> and moving to <math><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup></math> equals the probability of being at <math><msup><mi>x</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup></math> and moving to <math><mi>x</mi></math>. Detailed balance implies that <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> is the stationary distribution of the chain.</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Practical considerations:</strong></p>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Burn-in: discard early samples before the chain reaches equilibrium</li></ul>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Thinning: keep every <math><mi>k</mi></math>-th sample to reduce autocorrelation</li></ul>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Proposal scale: too small and the chain moves slowly (high acceptance, slow exploration); too large and most proposals are rejected (low acceptance, stuck in place)</li></ul>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The optimal acceptance rate for a Gaussian proposal in high dimensions is approximately 0.234</li></ul>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gibbs Sampling</h3>",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gibbs sampling is a special case of MCMC for multivariate distributions. Instead of proposing a move in all dimensions at once, it updates one variable at a time from its conditional distribution.</p>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Target: p(x_1, x_2, ..., x_d)\n\nAlgorithm:\n  For each iteration t:\n    Sample x_1^{t+1} ~ p(x_1 | x_2^t, x_3^t, ..., x_d^t)\n    Sample x_2^{t+1} ~ p(x_2 | x_1^{t+1}, x_3^t, ..., x_d^t)\n    ...\n    Sample x_d^{t+1} ~ p(x_d | x_1^{t+1}, x_2^{t+1}, ..., x_{d-1}^{t+1})\n</code></pre>",
+      "lines": [
+        223,
+        232
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gibbs sampling requires that you can sample from each conditional distribution <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>x</mi><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>i</mi></mrow></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. This is straightforward for many models:</p>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Bayesian networks: conditionals follow from the graph structure</li></ul>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Gaussian mixtures: conditionals are Gaussian</li></ul>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Ising models: each spin's conditional depends only on its neighbors</li></ul>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The acceptance rate is always 1 (every proposal is accepted) because sampling from the exact conditional automatically satisfies detailed balance.</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Limitation.</strong> When variables are highly correlated, Gibbs sampling mixes slowly because updating one variable at a time cannot make large diagonal moves through the distribution.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Temperature Sampling (Used in LLMs)</h3>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Language models output logits <math><mrow><msub><mi>z</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>z</mi><mi>V</mi></msub></mrow></math> for each token in the vocabulary. Softmax converts these to probabilities. Temperature rescales the logits before softmax:</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>p_i = exp(z_i / T) / sum(exp(z_j / T))\n\nT = 1.0: standard softmax (original distribution)\nT -&gt; 0:  argmax (deterministic, always picks highest logit)\nT -&gt; inf: uniform (all tokens equally likely)\nT &lt; 1.0: sharpens the distribution (more confident, less diverse)\nT &gt; 1.0: flattens the distribution (less confident, more diverse)\n</code></pre>",
+      "lines": [
+        247,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it works.</strong> Dividing logits by <math><mrow><mi>T</mi><mo>&lt;</mo><mn>1</mn></mrow></math> amplifies differences between logits. If <math><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mn>2</mn></mrow></math> and <math><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn></mrow></math>, dividing by <math><mrow><mi>T</mi><mo>=</mo><mn>0.5</mn></mrow></math> gives <math><mrow><msub><mi>z</mi><mn>1</mn></msub><mi>/</mi><mi>T</mi><mo>=</mo><mn>4</mn></mrow></math> and <math><mrow><msub><mi>z</mi><mn>2</mn></msub><mi>/</mi><mi>T</mi><mo>=</mo><mn>2</mn></mrow></math>, making the gap larger. After softmax, the highest-logit token gets a much larger share.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>In practice:</strong></p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>T</mi><mo>=</mo><mn>0.0</mn></mrow></math>: greedy decoding, best for factual Q&amp;A</li></ul>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>T</mi><mo>=</mo><mn>0.3</mn><mtext>-</mtext><mn>0.7</mn></mrow></math>: slightly creative, good for code generation</li></ul>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>T</mi><mo>=</mo><mn>0.7</mn><mtext>-</mtext><mn>1.0</mn></mrow></math>: balanced, good for general conversation</li></ul>",
+      "lines": [
+        262,
+        262
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>T</mi><mo>=</mo><mn>1.0</mn><mtext>-</mtext><mn>1.5</mn></mrow></math>: creative writing, brainstorming</li></ul>",
+      "lines": [
+        263,
+        263
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>T</mi><mo>&gt;</mo><mn>1.5</mn></mrow></math>: increasingly random, rarely useful</li></ul>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Temperature does not change which tokens are possible. It changes the probability mass allocated to each token.</p>",
+      "lines": [
+        266,
+        266
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Top-k Sampling</h3>",
+      "lines": [
+        268,
+        268
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-k sampling restricts the candidate set to the <math><mi>k</mi></math> tokens with the highest probabilities, then renormalizes and samples from that restricted set.</p>",
+      "lines": [
+        270,
+        270
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Algorithm:\n  1. Compute softmax probabilities for all V tokens\n  2. Sort tokens by probability (descending)\n  3. Keep only the top k tokens\n  4. Renormalize: p_i' = p_i / sum(p_j for j in top-k)\n  5. Sample from the renormalized distribution\n\nk = 1:  greedy decoding\nk = V:  no filtering (standard sampling)\nk = 40: typical setting, removes long tail of unlikely tokens\n</code></pre>",
+      "lines": [
+        272,
+        283
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-k prevents the model from selecting extremely unlikely tokens (typos, nonsense) that exist in the long tail of the vocabulary distribution. The problem: <math><mi>k</mi></math> is fixed regardless of context. When the model is confident (one token has 95% probability), <math><mrow><mi>k</mi><mo>=</mo><mn>40</mn></mrow></math> still allows 39 alternatives. When the model is uncertain (probability is spread across 1000 tokens), <math><mrow><mi>k</mi><mo>=</mo><mn>40</mn></mrow></math> cuts off plausible options.</p>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Top-p (Nucleus) Sampling</h3>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-p sampling dynamically adjusts the candidate set size. Instead of keeping a fixed number of tokens, it keeps the smallest set of tokens whose cumulative probability exceeds <math><mi>p</mi></math>.</p>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Algorithm:\n  1. Compute softmax probabilities for all V tokens\n  2. Sort tokens by probability (descending)\n  3. Find smallest k such that sum of top-k probabilities &gt;= p\n  4. Keep only those k tokens\n  5. Renormalize and sample\n\np = 0.9:  keeps tokens covering 90% of probability mass\np = 1.0:  no filtering\np = 0.1:  very restrictive, nearly greedy\n</code></pre>",
+      "lines": [
+        291,
+        302
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the model is confident, nucleus sampling keeps few tokens (maybe 2-3). When the model is uncertain, it keeps many (maybe 200). This adaptive behavior is why nucleus sampling generally produces better text than top-k.</p>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Common combinations:</strong></p>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature 0.7 + top-p 0.9: good general-purpose setting</li></ul>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature 0.0 (greedy): best for deterministic tasks</li></ul>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Temperature 1.0 + top-k 50: Fan et al. (2018) original paper setting</li></ul>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Top-k and top-p can be combined. Apply top-k first, then top-p on the remaining set.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reparameterization Trick (Used in VAEs)</h3>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Variational autoencoders (VAEs) learn by encoding inputs into a distribution in latent space, sampling from that distribution, and decoding the sample back. The problem: you cannot backpropagate through a sampling operation.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Standard sampling (not differentiable):\n  z ~ N(mu, sigma^2)\n\n  The randomness blocks gradient flow.\n  d/d_mu [sample from N(mu, sigma^2)] = ???\n</code></pre>",
+      "lines": [
+        317,
+        323
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reparameterization trick separates the randomness from the parameters:</p>",
+      "lines": [
+        325,
+        325
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Reparameterized sampling:\n  epsilon ~ N(0, 1)          (fixed random noise, no parameters)\n  z = mu + sigma * epsilon   (deterministic function of parameters)\n\n  Now z is a deterministic, differentiable function of mu and sigma.\n  d(z)/d(mu) = 1\n  d(z)/d(sigma) = epsilon\n\n  Gradients flow through mu and sigma.\n</code></pre>",
+      "lines": [
+        327,
+        337
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This works because <math><mrow><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>μ</mi><mo separator=\"true\">,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> has the same distribution as <math><mrow><mi>μ</mi><mo>+</mo><mi>σ</mi><mo>⋅</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The key insight: move the randomness to a parameter-free source (<math><mi>ϵ</mi></math>), then express the sample as a differentiable transformation of the parameters.</p>",
+      "lines": [
+        339,
+        339
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>In the VAE training loop:</strong></p>",
+      "lines": [
+        341,
+        341
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Encoder outputs <math><mi>μ</mi></math> and <math><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>σ</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for each input</li></ol>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Sample <math><mrow><mi>ϵ</mi><mo>∼</mo><mi class=\"mathcal\">𝒩</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ol>",
+      "lines": [
+        343,
+        343
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Compute <math><mrow><mi>z</mi><mo>=</mo><mi>μ</mi><mo>+</mo><mi>σ</mi><mi>ϵ</mi></mrow></math></li></ol>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Decode <math><mi>z</mi></math> to reconstruct the input</li></ol>",
+      "lines": [
+        345,
+        345
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Backpropagate through steps 4, 3, 2, 1 (possible because step 3 is differentiable)</li></ol>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without the reparameterization trick, VAEs cannot be trained with standard backpropagation. This single insight made VAEs practical.</p>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Gumbel-Softmax (Differentiable Categorical Sampling)</h3>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reparameterization trick works for continuous distributions (Gaussian). For discrete categorical distributions, we need a different approach. Gumbel-Softmax provides a differentiable approximation to categorical sampling.</p>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The Gumbel-Max trick (non-differentiable):</strong></p>",
+      "lines": [
+        354,
+        354
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>To sample from a categorical distribution with log-probabilities log(p_1), ..., log(p_k):\n  1. Sample g_i ~ Gumbel(0, 1) for each category\n     (g = -log(-log(u)), where u ~ Uniform(0, 1))\n  2. Return argmax(log(p_i) + g_i)\n\nThis produces exact categorical samples.\n</code></pre>",
+      "lines": [
+        356,
+        363
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Gumbel-Softmax (differentiable approximation):</strong></p>",
+      "lines": [
+        365,
+        365
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Replace the hard argmax with a soft softmax:\n  y_i = exp((log(p_i) + g_i) / tau) / sum(exp((log(p_j) + g_j) / tau))\n\ntau (temperature) controls the approximation:\n  tau -&gt; 0:  approaches a one-hot vector (hard categorical)\n  tau -&gt; inf: approaches uniform (1/k, 1/k, ..., 1/k)\n  tau = 1.0: soft approximation\n</code></pre>",
+      "lines": [
+        367,
+        375
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gumbel-Softmax produces a continuous relaxation of a discrete sample. The output is a probability vector (soft one-hot) instead of a hard one-hot. Gradients flow through the softmax. During the forward pass in training, you can use the &quot;straight-through&quot; estimator: use the hard argmax for the forward pass but the soft Gumbel-Softmax gradients for the backward pass.</p>",
+      "lines": [
+        377,
+        377
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Applications:</strong></p>",
+      "lines": [
+        379,
+        379
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Discrete latent variables in VAEs</li></ul>",
+      "lines": [
+        380,
+        380
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Neural architecture search (choosing discrete operations)</li></ul>",
+      "lines": [
+        381,
+        381
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Hard attention mechanisms</li></ul>",
+      "lines": [
+        382,
+        382
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reinforcement learning with discrete actions</li></ul>",
+      "lines": [
+        383,
+        383
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stratified Sampling</h3>",
+      "lines": [
+        385,
+        385
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard Monte Carlo sampling can leave gaps in the sample space by chance. Stratified sampling forces even coverage by dividing the space into strata and sampling from each.</p>",
+      "lines": [
+        387,
+        387
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Standard Monte Carlo:\n  Sample N points uniformly from [0, 1]\n  Some regions may have clusters, others gaps\n\nStratified sampling:\n  Divide [0, 1] into N equal strata: [0, 1/N), [1/N, 2/N), ..., [(N-1)/N, 1)\n  Sample one point uniformly within each stratum\n  x_i = (i + u_i) / N   where u_i ~ Uniform(0, 1),  i = 0, ..., N-1\n</code></pre>",
+      "lines": [
+        389,
+        398
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stratified sampling always has lower or equal variance compared to standard Monte Carlo:</p>",
+      "lines": [
+        400,
+        400
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Var(stratified) &lt;= Var(standard Monte Carlo)\n\nThe improvement is largest when f(x) varies smoothly.\nFor piecewise-constant functions, stratified sampling is exact.\n</code></pre>",
+      "lines": [
+        402,
+        407
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Applications:</strong></p>",
+      "lines": [
+        409,
+        409
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Numerical integration (quasi-Monte Carlo)</li></ul>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training data splits (ensuring class balance in each fold)</li></ul>",
+      "lines": [
+        411,
+        411
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Importance sampling with stratification (combining both techniques)</li></ul>",
+      "lines": [
+        412,
+        412
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>NeRF (Neural Radiance Fields) uses stratified sampling along camera rays</li></ul>",
+      "lines": [
+        413,
+        413
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Connection to Diffusion Models</h3>",
+      "lines": [
+        415,
+        415
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Diffusion models generate images through a sampling process. The forward process adds Gaussian noise to an image over <math><mi>T</mi></math> steps until it becomes pure noise. The reverse process learns to denoise, recovering the original image step by step.</p>",
+      "lines": [
+        417,
+        417
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Forward process (known):\n  x_t = sqrt(alpha_t) * x_{t-1} + sqrt(1 - alpha_t) * epsilon\n  where epsilon ~ N(0, I)\n\n  After T steps: x_T ~ N(0, I)  (pure noise)\n\nReverse process (learned):\n  x_{t-1} = (1/sqrt(alpha_t)) * (x_t - (1 - alpha_t)/sqrt(1 - alpha_bar_t) * epsilon_theta(x_t, t)) + sigma_t * z\n  where z ~ N(0, I)\n\n  Each denoising step is a sampling step.\n</code></pre>",
+      "lines": [
+        419,
+        431
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The connection to the methods in this lesson:</p>",
+      "lines": [
+        433,
+        433
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Each denoising step uses the reparameterization trick (sample noise, apply deterministic transform)</li></ul>",
+      "lines": [
+        434,
+        434
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The noise schedule <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">{</mo><msub><mi>α</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">}</mo></mrow></math> controls a form of temperature annealing</li></ul>",
+      "lines": [
+        435,
+        435
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Training uses Monte Carlo estimation to approximate the ELBO (evidence lower bound)</li></ul>",
+      "lines": [
+        436,
+        436
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Ancestral sampling in diffusion models is a Markov chain (each step depends only on the current state)</li></ul>",
+      "lines": [
+        437,
+        437
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The entire image generation process is iterative sampling: start from noise, and at each step, sample a slightly less noisy version conditioned on the learned denoising model.</p>",
+      "lines": [
+        439,
+        439
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-16/p01-U118--monte-carlo-pi.webp\" width=\"1280\" height=\"800\" alt=\"monte-carlo-pi\" loading=\"lazy\"><figcaption>monte-carlo-pi</figcaption></figure>",
+      "lines": [
+        441,
+        443
+      ],
+      "asset": "book/assets/p01-16/p01-U118--monte-carlo-pi.webp"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "p14-U346",
+  "heading": "Production patterns in the wild",
+  "header": "<p>The session is going to end. The work is not. The handoff packet is the artifact that turns &quot;the agent worked for an hour&quot; into &quot;the next session is productive in the first minute.&quot; Build it on purpose, not as an afterthought.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 34 (Repo Memory), Phase 14 · 38 (Verification), Phase 14 · 39 (Reviewer)</dd></div><div><dt>Time</dt><dd>~50 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Codex CLI, Claude Code, and OpenCode each ship a different compaction story; the structured handoff packet sits on top of all three.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Compaction strategies vary; the packet schema does not.</strong> Codex CLI's POST /v1/responses/compact is a server-side opaque AES blob (fast path for OpenAI models); the fallback is a local &quot;handoff summary&quot; appended as a <code>_summary</code> user-role message. Claude Code runs five-stage progressive compaction at 95% of context. OpenCode does timestamp-based message hiding plus a 5-heading LLM summary. Three different mechanisms, same need: serialize what survives compression into a portable artifact. The packet is that artifact.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Fresh-session handoff is not compaction.</strong> Compaction extends a session; handoff closes one cleanly and starts the next. The Hermes Issue #20372 framing (April 2026) is right: when in-place compression starts degrading, the agent should write a compact handoff, end the session, and resume in fresh context. The packet is what makes that transition cheap. The mistake is to keep compressing until quality collapses; the fix is to budget for an early, clean handoff.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>One active handoff per branch and topic.</strong> Multi-agent coordination breaks down on stale handoffs more than on bad model output. Always include <code>branch</code>, <code>last_known_good_commit</code>, and a <code>status</code> of <code>active | superseded | archived</code>. Stale handoffs are archived; only the active one drives the next session. This is the difference between handoff-as-notes and handoff-as-state.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Wrap up before 50-75% context, not at the wall.</strong> The hand-written-pattern playbook (CLAUDE.md + HANDOVER.md) reports best results when the session ends at 50-75% context budget instead of 95%. The packet generator runs cleanly before compression artifacts pollute the source state. Cheap to write while context is intact; expensive when the model is already losing its place.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    }
+  ]
+}

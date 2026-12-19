@@ -1,0 +1,112 @@
+{
+  "id": "p05-U067",
+  "heading": "Shapes (the thing that bites everyone)",
+  "header": "<p>The decoder stops squinting at a compressed summary and starts looking at the whole source. Everything after this is attention plus engineering.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 09 (Sequence-to-Sequence Models)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>This is where every attention implementation goes wrong the first time. Read slowly.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Thing</th>\n<th>Shape</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Encoder hidden states <code>H</code></td>\n<td><code>(T_enc, d_h)</code></td>\n<td>If BiLSTM, <code>d_h = 2 * d_hidden</code></td>\n</tr>\n<tr>\n<td>Decoder hidden state <code>s_{t-1}</code></td>\n<td><code>(d_s,)</code></td>\n<td>One vector</td>\n</tr>\n<tr>\n<td>Attention score <code>e_{t,i}</code></td>\n<td>scalar</td>\n<td>One per encoder position</td>\n</tr>\n<tr>\n<td>Attention weight <code>α_{t,i}</code></td>\n<td>scalar</td>\n<td>After softmax over all <code>i</code></td>\n</tr>\n<tr>\n<td>Context vector <code>c_t</code></td>\n<td><code>(d_h,)</code></td>\n<td>Same shape as an encoder state</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        36,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Bahdanau (additive) score.</strong> <code>e_{t,i} = v_α^T * tanh(W_a * s_{t-1} + U_a * h_i)</code>.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>s_{t-1}</code> has shape <code>(d_s,)</code>, <code>h_i</code> has shape <code>(d_h,)</code>.</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>W_a</code> has shape <code>(d_attn, d_s)</code>. <code>U_a</code> has shape <code>(d_attn, d_h)</code>.</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Their sum inside the tanh has shape <code>(d_attn,)</code>.</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>v_α</code> has shape <code>(d_attn,)</code>. The inner product with <code>v_α</code> collapses to a scalar. <strong>This is what <code>v_α</code> does.</strong> It is not magic. It is the projection that turns an attention-dim vector into a scalar score.</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Luong (multiplicative) score.</strong> Three variants:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>dot</code>: <code>e_{t,i} = s_t^T * h_i</code>. Requires <code>d_s == d_h</code>. Hard constraint. Skip if your encoder is bidirectional.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>general</code>: <code>e_{t,i} = s_t^T * W * h_i</code> with <code>W</code> shape <code>(d_s, d_h)</code>. Removes the equal-dim constraint.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>concat</code>: essentially the Bahdanau form. Rarely used since the first two are cheaper.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>One Bahdanau / Luong gotcha worth naming.</strong> Bahdanau uses <code>s_{t-1}</code> (the decoder state <em>before</em> generating the current word). Luong uses <code>s_t</code> (the state <em>after</em>). Mixing them up produces subtly wrong gradients that are extremely hard to debug. Pick one paper and stick to its convention.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-10/p05-U067--attention-heatmap.webp\" width=\"1280\" height=\"800\" alt=\"attention-heatmap\" loading=\"lazy\"><figcaption>attention-heatmap</figcaption></figure>",
+      "lines": [
+        59,
+        61
+      ],
+      "asset": "book/assets/p05-10/p05-U067--attention-heatmap.webp"
+    }
+  ]
+}

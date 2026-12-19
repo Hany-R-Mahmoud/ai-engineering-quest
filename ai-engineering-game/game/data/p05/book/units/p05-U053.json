@@ -1,0 +1,135 @@
+{
+  "id": "p05-U053",
+  "heading": "Build It",
+  "header": "<p>Convolutions learn n-grams. Recurrences remember. Both are superseded by attention. Both still matter on constrained hardware.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 11 (PyTorch Intro), Phase 5 · 03 (Word Embeddings), Phase 4 · 02 (Convolutions from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: TextCNN in PyTorch</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\nclass TextCNN(nn.Module):\n    def __init__(self, vocab_size, embed_dim, n_classes, filter_widths=(2, 3, 4), n_filters=64, dropout=0.3):\n        super().__init__()\n        self.embed = nn.Embedding(vocab_size, embed_dim, padding_idx=0)\n        self.convs = nn.ModuleList([\n            nn.Conv1d(embed_dim, n_filters, kernel_size=k)\n            for k in filter_widths\n        ])\n        self.dropout = nn.Dropout(dropout)\n        self.fc = nn.Linear(n_filters * len(filter_widths), n_classes)\n\n    def forward(self, token_ids):\n        x = self.embed(token_ids).transpose(1, 2)\n        pooled = []\n        for conv in self.convs:\n            c = F.relu(conv(x))\n            p = F.max_pool1d(c, c.size(2)).squeeze(2)\n            pooled.append(p)\n        h = torch.cat(pooled, dim=1)\n        return self.fc(self.dropout(h))\n</code></pre>",
+      "lines": [
+        42,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>transpose(1, 2)</code> reshapes <code>[batch, seq_len, embed_dim]</code> to <code>[batch, embed_dim, seq_len]</code> because <code>nn.Conv1d</code> treats the middle axis as channels. The pooled output is fixed-size regardless of input length.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: LSTM classifier</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LSTMClassifier(nn.Module):\n    def __init__(self, vocab_size, embed_dim, hidden_dim, n_classes, bidirectional=True, dropout=0.3):\n        super().__init__()\n        self.embed = nn.Embedding(vocab_size, embed_dim, padding_idx=0)\n        self.lstm = nn.LSTM(embed_dim, hidden_dim, batch_first=True, bidirectional=bidirectional)\n        factor = 2 if bidirectional else 1\n        self.dropout = nn.Dropout(dropout)\n        self.fc = nn.Linear(hidden_dim * factor, n_classes)\n\n    def forward(self, token_ids):\n        x = self.embed(token_ids)\n        out, _ = self.lstm(x)\n        pooled = out.max(dim=1).values\n        return self.fc(self.dropout(pooled))\n</code></pre>",
+      "lines": [
+        74,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Max-pool over the sequence, not last-state pool. For classification, max-pooling usually beats taking the last hidden state because information at the end of a long sequence tends to dominate the last state.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: the vanishing gradient demo (intuition)</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A plain RNN without gating cannot learn long-range dependencies. Consider a toy task: predict whether token <code>A</code> appeared anywhere in a sequence. If <code>A</code> is at position 1 and the sequence is 100 tokens long, the gradient from the loss has to flow back through 99 multiplications of the recurrent weight. If the weight is less than 1, the gradient vanishes. If more than 1, it explodes.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):\n    import math\n    return math.pow(recurrent_weight, seq_len)\n\n\n# At weight=0.9 over 100 steps:\n#   0.9 ^ 100 ≈ 2.7e-5\n# The gradient from step 100 to step 1 is effectively zero.\n</code></pre>",
+      "lines": [
+        97,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LSTMs fix this with a <strong>cell state</strong> that runs through the network with only additive interactions (the forget gate scales it multiplicatively, but gradients still flow along the &quot;highway&quot;). GRUs do something similar with fewer parameters. Both give you stable training through 100+ step sequences.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: why this still was not enough</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three problems persisted even with LSTMs.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Sequential bottleneck.</strong> Training an RNN on a sequence of length 1000 requires 1000 serial forward/backward steps. Cannot parallelize across time.</li></ol>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Fixed-size context vector in encoder-decoder setups.</strong> The decoder sees only the final hidden state of the encoder, compressed over the entire input. Long inputs lose detail. Lesson 09 covers this directly.</li></ol>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Distant-dependency accuracy ceiling.</strong> LSTMs outperform plain RNNs but still struggle to propagate specific information across 200+ steps.</li></ol>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Attention solved all three. Transformers dropped recurrence entirely. Lesson 10 is the pivot.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    }
+  ]
+}

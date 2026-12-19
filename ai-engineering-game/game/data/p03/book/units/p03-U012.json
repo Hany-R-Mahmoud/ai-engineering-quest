@@ -1,0 +1,280 @@
+{
+  "id": "p03-U012",
+  "heading": "The Concept",
+  "header": "<p>One neuron draws a line. Stack them, and you can draw anything.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 01 (Math Foundations), Lesson 03.01 (The Perceptron)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Layers: Input, Hidden, Output</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A multi-layer network has three types of layers:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Input layer</strong> -- not really a layer. It holds your raw data. Two features means two input nodes. No computation happens here.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Hidden layers</strong> -- where the work happens. Each neuron takes every output from the previous layer, applies weights and a bias, then passes the result through an activation function. &quot;Hidden&quot; because you never see these values directly in the training data.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Output layer</strong> -- the final answer. For binary classification, one neuron with sigmoid. For multi-class, one neuron per class.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Input[&quot;Input Layer&quot;]\n        x1[&quot;x1&quot;]\n        x2[&quot;x2&quot;]\n    end\n    subgraph Hidden[&quot;Hidden Layer (3 neurons)&quot;]\n        h1[&quot;h1&quot;]\n        h2[&quot;h2&quot;]\n        h3[&quot;h3&quot;]\n    end\n    subgraph Output[&quot;Output Layer&quot;]\n        y[&quot;y&quot;]\n    end\n    x1 --&gt; h1\n    x1 --&gt; h2\n    x1 --&gt; h3\n    x2 --&gt; h1\n    x2 --&gt; h2\n    x2 --&gt; h3\n    h1 --&gt; y\n    h2 --&gt; y\n    h3 --&gt; y\n</code></pre>",
+      "lines": [
+        39,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is a 2-3-1 network. Two inputs, three hidden neurons, one output. Every connection carries a weight. Every neuron (except input) carries a bias.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each layer produces a vector of numbers called a hidden state. For text, hidden states increase dimensionality -- encoding a word as 768 numbers to capture semantic meaning. For images, they reduce dimensionality -- compressing millions of pixels into a manageable representation. The hidden state is where the learning lives.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Neurons and Activations</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each neuron does three things:</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Multiply every input by its corresponding weight</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Sum all the products and add a bias</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Pass the sum through an activation function</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For now, the activation is sigmoid:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mi>z</mi></mrow></msup></mrow></mfrac></mrow></math>",
+      "lines": [
+        78,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sigmoid squashes any number into the range (0, 1). Large positive inputs push toward 1. Large negative inputs push toward 0. Zero maps to 0.5. This smooth curve is what makes learning possible -- unlike the perceptron's hard step, sigmoid has a gradient everywhere.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Forward Pass: How Data Flows</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The forward pass pushes input data through the network, layer by layer, until it reaches the output. No learning happens during the forward pass. It is pure computation: multiply, add, activate, repeat.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    X[&quot;Input: [x1, x2]&quot;] --&gt; WH[&quot;Multiply by Weight Matrix W1 (2x3)&quot;]\n    WH --&gt; BH[&quot;Add Bias Vector b1 (3,)&quot;]\n    BH --&gt; AH[&quot;Apply sigmoid to each element&quot;]\n    AH --&gt; H[&quot;Hidden Output: [h1, h2, h3]&quot;]\n    H --&gt; WO[&quot;Multiply by Weight Matrix W2 (3x1)&quot;]\n    WO --&gt; BO[&quot;Add Bias Vector b2 (1,)&quot;]\n    BO --&gt; AO[&quot;Apply sigmoid&quot;]\n    AO --&gt; Y[&quot;Output: y&quot;]\n</code></pre>",
+      "lines": [
+        88,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At each layer, three operations happen in sequence:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>z</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>W</mi><mo>⋅</mo><mtext>input</mtext><mo>+</mo><mi>b</mi><mspace width=\"1em\"></mspace><mtext>(linear transformation)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>a</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"1em\"></mspace><mtext>(activation)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        102,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The output of one layer becomes the input to the next. That is the entire forward pass.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Matrix Dimensions</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tracking dimensions is the single most important debugging skill in deep learning. Here is the 2-3-1 network:</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Step</th>\n<th>Operation</th>\n<th>Dimensions</th>\n<th>Result Shape</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Input</td>\n<td><math><mi>x</mi></math></td>\n<td>--</td>\n<td>(2,)</td>\n</tr>\n<tr>\n<td>Hidden linear</td>\n<td><math><mrow><msub><mi>W</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></math></td>\n<td><math><msub><mi>W</mi><mn>1</mn></msub></math>: (3, 2), <math><msub><mi>b</mi><mn>1</mn></msub></math>: (3,)</td>\n<td>(3,)</td>\n</tr>\n<tr>\n<td>Hidden activation</td>\n<td><math><mrow><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>--</td>\n<td>(3,)</td>\n</tr>\n<tr>\n<td>Output linear</td>\n<td><math><mrow><msub><mi>W</mi><mn>2</mn></msub><mi>h</mi><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mrow></math></td>\n<td><math><msub><mi>W</mi><mn>2</mn></msub></math>: (1, 3), <math><msub><mi>b</mi><mn>2</mn></msub></math>: (1,)</td>\n<td>(1,)</td>\n</tr>\n<tr>\n<td>Output activation</td>\n<td><math><mrow><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>z</mi><mn>2</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>--</td>\n<td>(1,)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        115,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The rule: weight matrix <math><mi>W</mi></math> at layer <math><mi>k</mi></math> has shape (neurons_in_layer_k, neurons_in_layer_k_minus_1). Rows match the current layer. Columns match the previous layer. If the shapes do not line up, you have a bug.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Universal Approximation Theorem</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 1989, George Cybenko proved something remarkable: a neural network with a single hidden layer and enough neurons can approximate any continuous function to any desired accuracy.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This does not mean one hidden layer is always best. It means the architecture is theoretically capable. In practice, deeper networks (more layers, fewer neurons per layer) learn the same functions with far fewer total parameters than shallow-wide networks. That is why deep learning works.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The intuition: each neuron in the hidden layer learns one &quot;bump&quot; or feature. Enough bumps placed in the right locations can approximate any smooth curve. More neurons, more bumps, better approximation.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph FewNeurons[&quot;4 Hidden Neurons&quot;]\n        A[&quot;Rough approximation&quot;]\n    end\n    subgraph MoreNeurons[&quot;16 Hidden Neurons&quot;]\n        B[&quot;Close approximation&quot;]\n    end\n    subgraph ManyNeurons[&quot;64 Hidden Neurons&quot;]\n        C[&quot;Near-perfect fit&quot;]\n    end\n    FewNeurons --&gt; MoreNeurons --&gt; ManyNeurons\n</code></pre>",
+      "lines": [
+        133,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Composability</h3>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Neural networks are composable. You can stack them, chain them, run them in parallel. A Whisper model uses an encoder network to process audio and a separate decoder network to generate text. Modern LLMs are decoder-only. BERT is encoder-only. T5 is encoder-decoder. The architecture choice defines what the model can do.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-02/p03-U012--mlp-forward.webp\" width=\"1280\" height=\"800\" alt=\"mlp-forward\" loading=\"lazy\"><figcaption>mlp-forward</figcaption></figure>",
+      "lines": [
+        151,
+        153
+      ],
+      "asset": "book/assets/p03-02/p03-U012--mlp-forward.webp"
+    }
+  ]
+}

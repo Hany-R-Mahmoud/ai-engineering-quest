@@ -1,0 +1,217 @@
+{
+  "id": "p06-U031",
+  "heading": "The Concept",
+  "header": "<p>Whisper is a 30-second-window transformer encoder-decoder, trained on 680k hours of multilingual weakly-supervised audio-text pairs. One architecture, multiple tasks, robust across 99 languages. The 2026 reference ASR.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-05/whisper.svg\" width=\"880\" height=\"480\" alt=\"Whisper encoder-decoder, tasks, chunked inference, fine-tune\" loading=\"lazy\"><figcaption>Whisper encoder-decoder, tasks, chunked inference, fine-tune</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p06-05/whisper.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Architecture.</strong> Standard transformer encoder-decoder.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Input: 30-second log-mel spectrogram, 80 mels, 10 ms hop → 3000 frames. Clips shorter are zero-padded, clips longer are chunked.</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Encoder: conv-downsample (stride 2) + <code>N</code> transformer blocks. For Large-v3: 32 layers, 1280-dim, 20 heads.</li></ul>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Decoder: <code>N</code> transformer blocks with causal self-attn + cross-attn to encoder output. Same size as encoder.</li></ul>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Output: BPE tokens over a 51,865-token vocab.</li></ul>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Large-v3 has 1.55B params. Turbo uses a 4-layer decoder (from 32), cutting latency 8× with a &lt;1% WER hit.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The prompt format.</strong> Whisper is a multitask model steered by special tokens in the decoder prompt:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&lt;|startoftranscript|&gt;&lt;|en|&gt;&lt;|transcribe|&gt;&lt;|notimestamps|&gt; Hello world.&lt;|endoftext|&gt;\n</code></pre>",
+      "lines": [
+        35,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>&lt;|en|&gt;</code>: language tag; names the language spoken in the audio. Leave it out and Whisper detects the language first.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>&lt;|transcribe|&gt;</code> or <code>&lt;|translate|&gt;</code>: task tag; transcribe the speech in its source language, or translate it to English text.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>&lt;|notimestamps|&gt;</code>: skip word-level timestamps (faster).</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The prompt is what lets one model do many tasks. Change <code>&lt;|en|&gt;</code> to <code>&lt;|fr|&gt;</code> and it transcribes French.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>30-second window.</strong> Everything is pinned to 30 seconds. Longer clips need chunking; shorter clips are padded. Windows are not streamed natively — this is why WhisperX, Whisper-Streaming, and faster-whisper exist.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Log-mel normalization.</strong> <code>(log_mel - mean) / std</code> where the stats come from Whisper's own training corpus. You <em>must</em> use Whisper's preprocessing (<code>whisper.audio.log_mel_spectrogram</code>), not <code>librosa.feature.melspectrogram</code>.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Variants in 2026</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Variant</th>\n<th>Params</th>\n<th>Latency (A100)</th>\n<th>WER (LibriSpeech-clean)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Tiny</td>\n<td>39M</td>\n<td>1× realtime</td>\n<td>5.4%</td>\n</tr>\n<tr>\n<td>Base</td>\n<td>74M</td>\n<td>1×</td>\n<td>4.1%</td>\n</tr>\n<tr>\n<td>Small</td>\n<td>244M</td>\n<td>1×</td>\n<td>3.0%</td>\n</tr>\n<tr>\n<td>Medium</td>\n<td>769M</td>\n<td>1×</td>\n<td>2.7%</td>\n</tr>\n<tr>\n<td>Large-v3</td>\n<td>1.55B</td>\n<td>2×</td>\n<td>1.8%</td>\n</tr>\n<tr>\n<td>Large-v3-turbo</td>\n<td>809M</td>\n<td>8×</td>\n<td>1.58%</td>\n</tr>\n<tr>\n<td>Whisper-Streaming (2024)</td>\n<td>1.55B</td>\n<td>streaming</td>\n<td>2.0%</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        51,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fine-tuning</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Canonical workflow in 2026:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Collect 10–100 hours of target-domain audio with aligned transcripts.</li></ol>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Run <code>transformers.Seq2SeqTrainer</code> with <code>generate_with_loss</code> callback.</li></ol>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Parameter-efficient: LoRA on <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code> of attention layers reduces GPU memory 4× with &lt;0.3 WER cost.</li></ol>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Freeze the encoder if you have &lt;10 hours. Only tune the decoder.</li></ol>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Use Whisper's own tokenizer and prompt format; never swap tokenizers.</li></ol>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Community results: fine-tuning Medium on 20 hours of medical dictation drops WER from 12% to 4.5% on medical vocabulary. Fine-tuning Turbo on 4 hours of Icelandic drops WER from 18% to 6%.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-05/whisper.svg\" width=\"880\" height=\"480\" alt=\"Whisper encoder-decoder, tasks, chunked inference, fine-tune\" loading=\"lazy\"><figcaption>Whisper encoder-decoder, tasks, chunked inference, fine-tune</figcaption></figure>",
+      "lines": [
+        73,
+        75
+      ],
+      "asset": "book/assets/p06-05/whisper.svg"
+    }
+  ]
+}

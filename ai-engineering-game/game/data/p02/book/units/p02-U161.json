@@ -1,0 +1,71 @@
+{
+  "id": "p02-U161",
+  "heading": "Use It",
+  "header": "<p>A feature has one definition and two readers. Training reads its history as of each label time, and serving reads its latest value. When the two readers disagree, the model sees inputs that it never trained on.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 08 (Feature Engineering), 13 (ML Pipelines), 15 (Time Series), and 19 (ML System Design)</dd></div><div><dt>Time</dt><dd>~100 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Feast is an open-source feature store. Each piece of the from-scratch code has a Feast counterpart:</p>",
+      "lines": [
+        305,
+        305
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>From scratch</th>\n<th>Feast</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>FeatureDefinition</code>, <code>FeatureRegistry</code></td>\n<td><code>Entity</code>, <code>FeatureView</code>, and <code>Field</code> in a feature repository, registered with <code>feast apply</code></td>\n</tr>\n<tr>\n<td><code>FeatureRow</code> history</td>\n<td>An offline store, for example a <code>FileSource</code> over Parquet files or a warehouse table</td>\n</tr>\n<tr>\n<td><code>point_in_time_join</code> with a TTL</td>\n<td><code>store.get_historical_features(entity_df=..., features=[...])</code></td>\n</tr>\n<tr>\n<td><code>materialize</code></td>\n<td><code>feast materialize-incremental &lt;end time&gt;</code></td>\n</tr>\n<tr>\n<td><code>OnlineStore.read</code></td>\n<td><code>store.get_online_features(features=[...], entity_rows=[...])</code></td>\n</tr>\n<tr>\n<td>Created timestamp check</td>\n<td><code>created_timestamp_column</code> on the source and <code>filter_by_created_timestamp=True</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        307,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The definitions look like this. The code follows the Feast quickstart and is not needed to run this lesson.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from datetime import timedelta\n\nfrom feast import Entity, FeatureView, Field, FileSource\nfrom feast.types import Float32, Int64\n\nuser = Entity(name=&quot;user&quot;, join_keys=[&quot;user_id&quot;])\n\nuser_activity_source = FileSource(\n    name=&quot;user_activity_source&quot;,\n    path=&quot;data/user_activity.parquet&quot;,\n    timestamp_field=&quot;event_timestamp&quot;,\n    created_timestamp_column=&quot;created&quot;,\n)\n\nuser_activity = FeatureView(\n    name=&quot;user_activity&quot;,\n    entities=[user],\n    ttl=timedelta(days=10),\n    schema=[\n        Field(name=&quot;purchases_30d&quot;, dtype=Int64),\n        Field(name=&quot;spend_30d&quot;, dtype=Float32),\n        Field(name=&quot;days_since_last_purchase&quot;, dtype=Int64),\n    ],\n    source=user_activity_source,\n)\n</code></pre>",
+      "lines": [
+        318,
+        344
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training and serving then read the same feature view:</p>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from feast import FeatureStore\n\nstore = FeatureStore(repo_path=&quot;.&quot;)\n\ntraining_df = store.get_historical_features(\n    entity_df=labels_df,\n    features=[&quot;user_activity:purchases_30d&quot;, &quot;user_activity:days_since_last_purchase&quot;],\n    filter_by_created_timestamp=True,\n).to_df()\n\nonline = store.get_online_features(\n    features=[&quot;user_activity:purchases_30d&quot;, &quot;user_activity:days_since_last_purchase&quot;],\n    entity_rows=[{&quot;user_id&quot;: 42}],\n).to_dict()\n</code></pre>",
+      "lines": [
+        348,
+        363
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>labels_df</code> holds one row per label with <code>user_id</code>, <code>event_timestamp</code>, and the label. The Feast documentation states that the TTL is relative to each timestamp in the entity dataframe, not to the time of the query. That matches the TTL check in <code>point_in_time_join</code>. The same page describes <code>filter_by_created_timestamp=True</code>, which keeps backfilled values from leaking into training data. Not every offline store supports this option. A store without support raises an error instead of ignoring the option.</p>",
+      "lines": [
+        365,
+        365
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tecton, Hopsworks, and the feature stores in the large cloud ML platforms use the same split between offline and online stores. For the skew check, TensorFlow Data Validation can compare training data with serving data to detect skew. Breck et al. describe the data validation system in TFX, Google's end-to-end ML platform, including training-serving skew.</p>",
+      "lines": [
+        367,
+        367
+      ]
+    }
+  ]
+}

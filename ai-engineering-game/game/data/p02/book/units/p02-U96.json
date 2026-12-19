@@ -1,0 +1,568 @@
+{
+  "id": "p02-U96",
+  "heading": "The Concept",
+  "header": "<p>A model is not a product. A pipeline is. The pipeline is everything from raw data to deployed prediction, and every step must be reproducible.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 12 (Hyperparameter Tuning)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What a Pipeline Is</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A pipeline is an ordered sequence of data transformations followed by a model. Each step takes the output of the previous step as input. The entire pipeline is fitted once on training data. At inference time, the same fitted pipeline transforms new data and produces predictions.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Raw Data] --&gt; B[Impute Missing Values]\n    B --&gt; C[Scale Numeric Features]\n    C --&gt; D[Encode Categoricals]\n    D --&gt; E[Train Model]\n    E --&gt; F[Prediction]\n</code></pre>",
+      "lines": [
+        31,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pipeline guarantees:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Transformations are fitted only on training data (no leakage)</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The same transformations are applied at inference time</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The entire object can be serialized and deployed as one artifact</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cross-validation applies the pipeline per fold, preventing subtle leakage</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data Leakage: The Silent Killer</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Data leakage happens when information from the test set or future data contaminates training. Pipelines prevent the most common forms.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Leaky (wrong):</strong></p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>X = df.drop(&quot;target&quot;, axis=1)\ny = df[&quot;target&quot;]\n\nscaler = StandardScaler()\nX_scaled = scaler.fit_transform(X)\n\nX_train, X_test = X_scaled[:800], X_scaled[800:]\ny_train, y_test = y[:800], y[800:]\n</code></pre>",
+      "lines": [
+        51,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The scaler saw test data. The mean and standard deviation include test samples. This inflates accuracy estimates.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Correct:</strong></p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>X_train, X_test = X[:800], X[800:]\n\nscaler = StandardScaler()\nX_train_scaled = scaler.fit_transform(X_train)\nX_test_scaled = scaler.transform(X_test)\n</code></pre>",
+      "lines": [
+        65,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With a pipeline, you do not need to think about this. The pipeline handles it automatically.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>sklearn Pipeline</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>sklearn's <code>Pipeline</code> chains transformers and an estimator. It exposes <code>.fit()</code>, <code>.predict()</code>, and <code>.score()</code> that apply all steps in order.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\npipe = Pipeline([\n    (&quot;scaler&quot;, StandardScaler()),\n    (&quot;model&quot;, LogisticRegression()),\n])\n\npipe.fit(X_train, y_train)\npredictions = pipe.predict(X_test)\n</code></pre>",
+      "lines": [
+        79,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you call <code>pipe.fit(X_train, y_train)</code>:</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Scaler calls <code>fit_transform</code> on X_train</li></ol>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Model calls <code>fit</code> on the scaled X_train</li></ol>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you call <code>pipe.predict(X_test)</code>:</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Scaler calls <code>transform</code> (not fit_transform) on X_test</li></ol>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Model calls <code>predict</code> on the scaled X_test</li></ol>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The scaler never sees test data during fitting. This is the whole point.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ColumnTransformer: Different Pipelines for Different Columns</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real datasets have numeric and categorical columns that need different preprocessing. <code>ColumnTransformer</code> handles this.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\nfrom sklearn.impute import SimpleImputer\n\nnumeric_pipe = Pipeline([\n    (&quot;impute&quot;, SimpleImputer(strategy=&quot;median&quot;)),\n    (&quot;scale&quot;, StandardScaler()),\n])\n\ncategorical_pipe = Pipeline([\n    (&quot;impute&quot;, SimpleImputer(strategy=&quot;most_frequent&quot;)),\n    (&quot;encode&quot;, OneHotEncoder(handle_unknown=&quot;ignore&quot;)),\n])\n\npreprocessor = ColumnTransformer([\n    (&quot;num&quot;, numeric_pipe, [&quot;age&quot;, &quot;income&quot;, &quot;score&quot;]),\n    (&quot;cat&quot;, categorical_pipe, [&quot;city&quot;, &quot;gender&quot;, &quot;plan&quot;]),\n])\n\nfull_pipeline = Pipeline([\n    (&quot;preprocess&quot;, preprocessor),\n    (&quot;model&quot;, GradientBoostingClassifier()),\n])\n</code></pre>",
+      "lines": [
+        107,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>handle_unknown=&quot;ignore&quot;</code> in OneHotEncoder is critical for production. When a new category appears (a city the model has never seen), it produces a zero vector instead of crashing.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Experiment Tracking</h3>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A pipeline makes training reproducible, but you also need to track what happened across experiments: which hyperparameters were used, which dataset version, what the metrics were, which code was running.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>MLflow</strong> is the most common open-source solution:</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import mlflow\n\nwith mlflow.start_run():\n    mlflow.log_param(&quot;max_depth&quot;, 5)\n    mlflow.log_param(&quot;n_estimators&quot;, 100)\n    mlflow.log_param(&quot;learning_rate&quot;, 0.1)\n\n    pipe.fit(X_train, y_train)\n    accuracy = pipe.score(X_test, y_test)\n\n    mlflow.log_metric(&quot;accuracy&quot;, accuracy)\n    mlflow.sklearn.log_model(pipe, &quot;model&quot;)\n</code></pre>",
+      "lines": [
+        141,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every run is recorded with parameters, metrics, artifacts, and the full model. You can compare runs, reproduce any experiment, and deploy any model version.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Weights &amp; Biases (wandb)</strong> provides the same functionality with a hosted dashboard:</p>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import wandb\n\nwandb.init(project=&quot;my-pipeline&quot;)\nwandb.config.update({&quot;max_depth&quot;: 5, &quot;n_estimators&quot;: 100})\n\npipe.fit(X_train, y_train)\naccuracy = pipe.score(X_test, y_test)\n\nwandb.log({&quot;accuracy&quot;: accuracy})\n</code></pre>",
+      "lines": [
+        160,
+        170
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model Versioning</h3>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After experiment tracking, you need to manage model versions. Which model is in production? Which is staging? Which was last week's?</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MLflow's Model Registry provides:</p>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Version tracking:</strong> Every saved model gets a version number</li></ul>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Stage transitions:</strong> &quot;Staging&quot;, &quot;Production&quot;, &quot;Archived&quot;</li></ul>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Approval workflow:</strong> Models must be explicitly promoted to production</li></ul>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rollback:</strong> Switch back to a previous version instantly</li></ul>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data Versioning with DVC</h3>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Code is versioned with git. Data should be versioned too, but git cannot handle large files. DVC (Data Version Control) solves this.</p>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>dvc init\ndvc add data/training.csv\ngit add data/training.csv.dvc data/.gitignore\ngit commit -m &quot;Track training data&quot;\ndvc push\n</code></pre>",
+      "lines": [
+        186,
+        192
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DVC stores the actual data in remote storage (S3, GCS, Azure) and keeps a small <code>.dvc</code> file in git that records the hash. When you checkout a git commit, <code>dvc checkout</code> restores the exact data that was used.</p>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This means every git commit pins both the code and the data. Full reproducibility.</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reproducible Experiments</h3>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A reproducible experiment requires four things:</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Fixed random seeds:</strong> Set seeds for numpy, random, and the framework (torch, sklearn)</li></ol>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Pinned dependencies:</strong> requirements.txt or poetry.lock with exact versions</li></ol>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Versioned data:</strong> DVC or similar</li></ol>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Config files:</strong> All hyperparameters in a config, not hardcoded</li></ol>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\nimport random\n\ndef set_seed(seed=42):\n    random.seed(seed)\n    np.random.seed(seed)\n    try:\n        import torch\n        torch.manual_seed(seed)\n        torch.cuda.manual_seed_all(seed)\n        torch.backends.cudnn.deterministic = True\n    except ImportError:\n        pass\n</code></pre>",
+      "lines": [
+        207,
+        221
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>From Notebook to Production Pipeline</h3>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Jupyter Notebook] --&gt; B[Extract functions]\n    B --&gt; C[Build Pipeline object]\n    C --&gt; D[Add config file for hyperparameters]\n    D --&gt; E[Add experiment tracking]\n    E --&gt; F[Add data validation]\n    F --&gt; G[Add tests]\n    G --&gt; H[Package for deployment]\n\n    style A fill:#fdd,stroke:#333\n    style H fill:#dfd,stroke:#333\n</code></pre>",
+      "lines": [
+        225,
+        237
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The typical progression:</p>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Notebook exploration:</strong> Quick experiments, visualizations, feature ideas</li></ol>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Extract functions:</strong> Move preprocessing, feature engineering, evaluation into modules</li></ol>",
+      "lines": [
+        242,
+        242
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Build Pipeline:</strong> Chain transformations into a sklearn Pipeline or custom class</li></ol>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Config management:</strong> Move all hyperparameters into a YAML/JSON config</li></ol>",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Experiment tracking:</strong> Add MLflow or wandb logging</li></ol>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Data validation:</strong> Check schema, distributions, and missing value patterns before training</li></ol>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Tests:</strong> Unit tests for transformers, integration tests for the full pipeline</li></ol>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"8\"><li><strong>Deployment:</strong> Serialize the pipeline, wrap in an API (FastAPI, Flask), containerize</li></ol>",
+      "lines": [
+        248,
+        248
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common Pipeline Mistakes</h3>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Mistake</th>\n<th>Why it is bad</th>\n<th>Fix</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Fitting on full data before splitting</td>\n<td>Data leakage</td>\n<td>Use Pipeline with cross_val_score</td>\n</tr>\n<tr>\n<td>Feature engineering outside pipeline</td>\n<td>Different transforms at train vs serve</td>\n<td>Put all transforms in the Pipeline</td>\n</tr>\n<tr>\n<td>Not handling unknown categories</td>\n<td>Production crash on new values</td>\n<td>OneHotEncoder(handle_unknown=&quot;ignore&quot;)</td>\n</tr>\n<tr>\n<td>Hardcoded column names</td>\n<td>Breaks when schema changes</td>\n<td>Use column name lists from config</td>\n</tr>\n<tr>\n<td>No data validation</td>\n<td>Silently wrong predictions on bad data</td>\n<td>Add schema checks before prediction</td>\n</tr>\n<tr>\n<td>Training/serving skew</td>\n<td>Model sees different features in prod</td>\n<td>One Pipeline object for both</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        252,
+        259
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-13/p02-U96--f3-pipeline-flow.webp\" width=\"1280\" height=\"800\" alt=\"f3-pipeline-flow\" loading=\"lazy\"><figcaption>f3-pipeline-flow</figcaption></figure>",
+      "lines": [
+        261,
+        263
+      ],
+      "asset": "book/assets/p02-13/p02-U96--f3-pipeline-flow.webp"
+    }
+  ]
+}

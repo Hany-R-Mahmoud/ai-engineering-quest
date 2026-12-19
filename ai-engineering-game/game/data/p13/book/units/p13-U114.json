@@ -1,0 +1,103 @@
+{
+  "id": "p13-U114",
+  "heading": "Input During Task Execution",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Task input and core MRTR look similar but use different continuations.</p>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Input needed before task creation</h3>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Return core <code>resultType: &quot;input_required&quot;</code> from the original <code>tools/call</code>. The client fulfills it and retries that original call. Only create the task after those synchronous MRTR rounds finish.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Input needed after task creation</h3>",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Set the task to <code>input_required</code>. <code>tasks/get</code> exposes the outstanding <code>inputRequests</code>, and the client sends responses through <code>tasks/update</code>. The client does not retry the original <code>tools/call</code>.</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Snapshot:</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;resultType&quot;: &quot;complete&quot;,\n  &quot;taskId&quot;: &quot;tsk_786512e29e0d&quot;,\n  &quot;status&quot;: &quot;input_required&quot;,\n  &quot;createdAt&quot;: &quot;2026-08-21T10:30:00Z&quot;,\n  &quot;lastUpdatedAt&quot;: &quot;2026-08-21T10:31:00Z&quot;,\n  &quot;ttlMs&quot;: 900000,\n  &quot;inputRequests&quot;: {\n    &quot;approve_outline&quot;: {\n      &quot;method&quot;: &quot;elicitation/create&quot;,\n      &quot;params&quot;: {\n        &quot;mode&quot;: &quot;form&quot;,\n        &quot;message&quot;: &quot;Approve the generated report outline?&quot;,\n        &quot;requestedSchema&quot;: {\n          &quot;type&quot;: &quot;object&quot;,\n          &quot;properties&quot;: {&quot;approved&quot;: {&quot;type&quot;: &quot;boolean&quot;}},\n          &quot;required&quot;: [&quot;approved&quot;]\n        }\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        249,
+        272
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Update:</p>",
+      "lines": [
+        274,
+        274
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>POST /mcp HTTP/1.1\nContent-Type: application/json\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: tasks/update\nMcp-Name: tsk_786512e29e0d\n</code></pre>",
+      "lines": [
+        276,
+        282
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 4,\n  &quot;method&quot;: &quot;tasks/update&quot;,\n  &quot;params&quot;: {\n    &quot;taskId&quot;: &quot;tsk_786512e29e0d&quot;,\n    &quot;inputResponses&quot;: {\n      &quot;approve_outline&quot;: {\n        &quot;action&quot;: &quot;accept&quot;,\n        &quot;content&quot;: {&quot;approved&quot;: true}\n      }\n    },\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {\n        &quot;extensions&quot;: {\n          &quot;io.modelcontextprotocol/tasks&quot;: {}\n        }\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        284,
+        307
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The success response is an empty acknowledgement plus <code>resultType: &quot;complete&quot;</code>. The state change may be eventually consistent, so the client continues polling or listening.</p>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each <code>inputRequests</code> key must be unique for the entire task lifetime. Repeated <code>tasks/get</code> snapshots may show the same outstanding key; clients deduplicate the UI and servers ignore responses for unknown, superseded, or already fulfilled keys. A partial update can leave the task in <code>input_required</code> until all required keys are answered.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    }
+  ]
+}

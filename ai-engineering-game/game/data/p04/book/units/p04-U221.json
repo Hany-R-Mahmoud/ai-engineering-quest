@@ -1,0 +1,135 @@
+{
+  "id": "p04-U221",
+  "heading": "Build It",
+  "header": "<p>A video model that predicts the next seconds of a scene is a world simulator. Condition that prediction on actions and you have a learned game engine.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 10 (Diffusion), Phase 4 Lesson 12 (Video Understanding), Phase 4 Lesson 23 (DiT + Rectified Flow)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: 3D patchify for video</h3>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\n\nclass VideoPatch3D(nn.Module):\n    def __init__(self, in_channels=4, dim=64, patch_t=2, patch_h=2, patch_w=2):\n        super().__init__()\n        self.proj = nn.Conv3d(\n            in_channels, dim,\n            kernel_size=(patch_t, patch_h, patch_w),\n            stride=(patch_t, patch_h, patch_w),\n        )\n        self.patch_t = patch_t\n        self.patch_h = patch_h\n        self.patch_w = patch_w\n\n    def forward(self, x):\n        # x: (N, C, T, H, W)\n        x = self.proj(x)\n        n, c, t, h, w = x.shape\n        tokens = x.reshape(n, c, t * h * w).transpose(1, 2)\n        return tokens, (t, h, w)\n</code></pre>",
+      "lines": [
+        130,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 3D conv with stride equal to kernel acts as the spatio-temporal patchifier. <code>(T, H, W) -&gt; (T/2, H/2, W/2)</code> grid of tokens.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: 3D rotary position encoding</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rotary Position Embeddings (RoPE) separately applied along <code>t</code>, <code>h</code>, <code>w</code> axes:</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rope_3d(tokens, t_dim, h_dim, w_dim, grid):\n    &quot;&quot;&quot;\n    tokens: (N, T*H*W, D)\n    grid: (T, H, W) sizes\n    t_dim + h_dim + w_dim == D\n    &quot;&quot;&quot;\n    T, H, W = grid\n    n, seq, d = tokens.shape\n    if t_dim + h_dim + w_dim != d:\n        raise ValueError(f&quot;t_dim+h_dim+w_dim ({t_dim}+{h_dim}+{w_dim}) must equal D={d}&quot;)\n    assert seq == T * H * W\n    t_idx = torch.arange(T, device=tokens.device).repeat_interleave(H * W)\n    h_idx = torch.arange(H, device=tokens.device).repeat_interleave(W).repeat(T)\n    w_idx = torch.arange(W, device=tokens.device).repeat(T * H)\n    # Simplified: just scale channels by frequencies. Real RoPE rotates pairs.\n    freqs_t = torch.exp(-torch.log(torch.tensor(10000.0)) * torch.arange(t_dim // 2, device=tokens.device) / (t_dim // 2))\n    freqs_h = torch.exp(-torch.log(torch.tensor(10000.0)) * torch.arange(h_dim // 2, device=tokens.device) / (h_dim // 2))\n    freqs_w = torch.exp(-torch.log(torch.tensor(10000.0)) * torch.arange(w_dim // 2, device=tokens.device) / (w_dim // 2))\n    emb_t = torch.cat([torch.sin(t_idx[:, None] * freqs_t), torch.cos(t_idx[:, None] * freqs_t)], dim=-1)\n    emb_h = torch.cat([torch.sin(h_idx[:, None] * freqs_h), torch.cos(h_idx[:, None] * freqs_h)], dim=-1)\n    emb_w = torch.cat([torch.sin(w_idx[:, None] * freqs_w), torch.cos(w_idx[:, None] * freqs_w)], dim=-1)\n    return tokens + torch.cat([emb_t, emb_h, emb_w], dim=-1)\n</code></pre>",
+      "lines": [
+        161,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Simplified additive form. Real RoPE rotates paired channels at frequencies; the positional information is the same.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Divided attention block</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class DividedAttentionBlock(nn.Module):\n    def __init__(self, dim=64, heads=2):\n        super().__init__()\n        self.time_attn = nn.MultiheadAttention(dim, heads, batch_first=True)\n        self.space_attn = nn.MultiheadAttention(dim, heads, batch_first=True)\n        self.ln1 = nn.LayerNorm(dim)\n        self.ln2 = nn.LayerNorm(dim)\n        self.ln3 = nn.LayerNorm(dim)\n        self.mlp = nn.Sequential(nn.Linear(dim, 4 * dim), nn.GELU(), nn.Linear(4 * dim, dim))\n\n    def forward(self, x, grid):\n        T, H, W = grid\n        n, seq, d = x.shape\n        # time attention: same (h, w), across t\n        xt = x.view(n, T, H * W, d).permute(0, 2, 1, 3).reshape(n * H * W, T, d)\n        a, _ = self.time_attn(self.ln1(xt), self.ln1(xt), self.ln1(xt), need_weights=False)\n        xt = (xt + a).reshape(n, H * W, T, d).permute(0, 2, 1, 3).reshape(n, seq, d)\n        # space attention: same t, across (h, w)\n        xs = xt.view(n, T, H * W, d).reshape(n * T, H * W, d)\n        a, _ = self.space_attn(self.ln2(xs), self.ln2(xs), self.ln2(xs), need_weights=False)\n        xs = (xs + a).reshape(n, T, H * W, d).reshape(n, seq, d)\n        xs = xs + self.mlp(self.ln3(xs))\n        return xs\n</code></pre>",
+      "lines": [
+        190,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The time attention attends within each spatial position across time; the space attention attends within each frame across positions. Two <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>T</mi><mn class=\"tml-med-pad\">2</mn></msup><mo>+</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>H</mi><mi>W</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> operations instead of one <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>T</mi><mi>H</mi><mi>W</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. This is the core of TimeSformer and every modern video DiT.</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compose a tiny video DiT</h3>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TinyVideoDiT(nn.Module):\n    def __init__(self, in_channels=4, dim=64, depth=2, heads=2):\n        super().__init__()\n        self.patch = VideoPatch3D(in_channels=in_channels, dim=dim, patch_t=2, patch_h=2, patch_w=2)\n        self.blocks = nn.ModuleList([DividedAttentionBlock(dim, heads) for _ in range(depth)])\n        self.out = nn.Linear(dim, in_channels * 2 * 2 * 2)\n\n    def forward(self, x):\n        tokens, grid = self.patch(x)\n        for blk in self.blocks:\n            tokens = blk(tokens, grid)\n        return self.out(tokens), grid\n</code></pre>",
+      "lines": [
+        220,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not a working video generator; a structural demo that every piece shapes correctly.</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Check shapes</h3>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>vid = torch.randn(1, 4, 8, 16, 16)  # (N, C, T, H, W)\nmodel = TinyVideoDiT()\nout, grid = model(vid)\nprint(f&quot;input  {tuple(vid.shape)}&quot;)\nprint(f&quot;tokens grid {grid}&quot;)\nprint(f&quot;output {tuple(out.shape)}&quot;)\n</code></pre>",
+      "lines": [
+        239,
+        246
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expect <code>grid = (4, 8, 8)</code> and <code>out = (1, 256, 32)</code> after patching; the head then projects to per-token spatio-temporal patches, ready to be un-patchified back into a video.</p>",
+      "lines": [
+        248,
+        248
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p03-U054",
+  "heading": "Use It",
+  "header": "<p>Your model gets 99% on training data and 60% on test data. It memorized instead of learning. Regularization is the tax you impose on complexity to force generalization.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.06 (Optimizers)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch provides all normalization and regularization as modules:</p>",
+      "lines": [
+        450,
+        450
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nmodel = nn.Sequential(\n    nn.Linear(784, 256),\n    nn.BatchNorm1d(256),\n    nn.ReLU(),\n    nn.Dropout(0.3),\n    nn.Linear(256, 128),\n    nn.BatchNorm1d(128),\n    nn.ReLU(),\n    nn.Dropout(0.3),\n    nn.Linear(128, 10),\n)\n\nmodel.train()\nout_train = model(torch.randn(32, 784))\n\nmodel.eval()\nout_test = model(torch.randn(1, 784))\n</code></pre>",
+      "lines": [
+        452,
+        473
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>model.train()</code> / <code>model.eval()</code> toggle is critical. It switches dropout on/off and tells BatchNorm to use batch statistics vs running statistics. Forgetting <code>model.eval()</code> before inference is one of the most common bugs in deep learning. Your test accuracy will fluctuate randomly because dropout is still active and BatchNorm is using mini-batch statistics.</p>",
+      "lines": [
+        475,
+        475
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For transformers, the pattern is different:</p>",
+      "lines": [
+        477,
+        477
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TransformerBlock(nn.Module):\n    def __init__(self, d_model=512, nhead=8, dropout=0.1):\n        super().__init__()\n        self.attention = nn.MultiheadAttention(d_model, nhead, dropout=dropout)\n        self.norm1 = nn.LayerNorm(d_model)\n        self.ff = nn.Sequential(\n            nn.Linear(d_model, d_model * 4),\n            nn.GELU(),\n            nn.Linear(d_model * 4, d_model),\n            nn.Dropout(dropout),\n        )\n        self.norm2 = nn.LayerNorm(d_model)\n        self.dropout = nn.Dropout(dropout)\n\n    def forward(self, x):\n        attended, _ = self.attention(x, x, x)\n        x = self.norm1(x + self.dropout(attended))\n        x = self.norm2(x + self.ff(x))\n        return x\n</code></pre>",
+      "lines": [
+        479,
+        499
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LayerNorm, not BatchNorm. Dropout p=0.1, not p=0.5. These are the transformer defaults.</p>",
+      "lines": [
+        501,
+        501
+      ]
+    }
+  ]
+}

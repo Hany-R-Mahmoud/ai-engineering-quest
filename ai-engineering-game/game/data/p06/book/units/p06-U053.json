@@ -1,0 +1,119 @@
+{
+  "id": "p06-U053",
+  "heading": "Build It",
+  "header": "<p>Voice cloning reads your text in someone else's voice. Voice conversion rewrites your voice into someone else's while preserving what you said. Both hang on the same decomposition: separate speaker identity from content.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 06 (Speaker Recognition), Phase 6 · 07 (TTS)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: decompose with recognition-synthesis (code-only demo in main.py)</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def clone_pipeline(ref_audio, text, target_embedder, tts_model):\n    speaker_emb = target_embedder.encode(ref_audio)\n    mel = tts_model(text, speaker=speaker_emb)\n    return vocoder(mel)\n</code></pre>",
+      "lines": [
+        68,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Conceptually simple; implementation mass is in <code>tts_model</code> and speaker encoder.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: zero-shot clone with F5-TTS</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from f5_tts.api import F5TTS\ntts = F5TTS()\nwav = tts.infer(\n    ref_file=&quot;rohit_5s.wav&quot;,\n    ref_text=&quot;The quick brown fox jumps over the lazy dog.&quot;,\n    gen_text=&quot;Please add milk and bread to my list.&quot;,\n)\n</code></pre>",
+      "lines": [
+        79,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reference transcript must exactly match the audio; mismatch breaks alignment.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: voice conversion with KNN-VC</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nfrom knnvc import KNNVC  # 2023 model, https://github.com/bshall/knn-vc\nvc = KNNVC.load(&quot;wavlm-base-plus&quot;)\nout_wav = vc.convert(source=&quot;my_voice.wav&quot;, target_pool=[&quot;alice_1.wav&quot;, &quot;alice_2.wav&quot;])\n</code></pre>",
+      "lines": [
+        93,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>KNN-VC runs WavLM to extract per-frame embeddings for source and target pool, then replaces each source frame with its nearest neighbor in the pool. Non-parametric, works with a minute of target speech.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: embed a watermark</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from silentcipher import SilentCipher\nsc = SilentCipher(model=&quot;2024-06-01&quot;)\npayload = b&quot;consent_id:abc123;ts:1745353200&quot;\nwatermarked = sc.embed(wav, sr=24000, message=payload)\ndetected = sc.detect(watermarked, sr=24000)   # returns payload bytes\n</code></pre>",
+      "lines": [
+        104,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>~32 bits of payload, detectable after MP3 re-encode and light noise.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: consent gate</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cloned_inference(text, ref_audio, consent_record):\n    assert verify_signature(consent_record), &quot;Signed consent required&quot;\n    assert consent_record[&quot;speaker_id&quot;] == hash_speaker(ref_audio)\n    wav = tts.infer(ref_file=ref_audio, gen_text=text)\n    wav = watermark(wav, payload=consent_record[&quot;id&quot;])\n    return wav\n</code></pre>",
+      "lines": [
+        116,
+        123
+      ]
+    }
+  ]
+}

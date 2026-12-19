@@ -1,0 +1,224 @@
+{
+  "id": "p10-U132",
+  "heading": "The Concept",
+  "header": "<p>At 64k tokens, attention eats 70-80% of decode latency. Every open-model lab has a plan to fix it. DeepSeek's NSA (ACL 2025 best paper) is the one that stuck: three parallel attention branches — compressed coarse-grained tokens, selectively retained fine-grained tokens, and sliding windows for local context — combined through a learned gate. It is hardware-aligned (kernel-friendly), natively trainable (works in pre-training, not bolted on at inference), and on 64k decodes it runs faster than FlashAttention while matching or beating full attention quality. This lesson builds the three branches end-to-end and shows why the sparsity is end-to-end differentiable.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 12 (KV cache, flash-attention), Phase 7 · 15 (attention variants), Phase 10 · 16 (differential attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three parallel branches</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For each query, NSA runs attention three times, against three different views of the KV cache:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Compressed branch.</strong> Tokens are grouped into blocks of size <code>l</code> (typically 32 or 64). Each block is compressed into a single summary token via a small learned MLP. The query attends over these compressed tokens, getting a coarse-grained view of the whole sequence.</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Selected branch.</strong> Using attention scores from the compressed branch, the top-k blocks most relevant to the current query are identified. Fine-grained (uncompressed) tokens from those blocks are read and the query attends over all of them. Think of compressed-branch attention as the routing signal for the selection.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Sliding-window branch.</strong> The query attends to the most recent <code>W</code> tokens (typically 512) for local context. This branch captures the structure-heavy short-range patterns (syntax, local coreference) that the other two might miss.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The three branch outputs are combined via a learned per-position gate:</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>out</mtext><mo>=</mo><msub><mi>g</mi><mtext>cmp</mtext></msub><mo>⋅</mo><msub><mtext>out</mtext><mtext>cmp</mtext></msub><mo>+</mo><msub><mi>g</mi><mtext>sel</mtext></msub><mo>⋅</mo><msub><mtext>out</mtext><mtext>sel</mtext></msub><mo>+</mo><msub><mi>g</mi><mtext>win</mtext></msub><mo>⋅</mo><msub><mtext>out</mtext><mtext>win</mtext></msub></mrow></math>",
+      "lines": [
+        39,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>g_cmp, g_sel, g_win</code> are gate weights from a small MLP on the query. They do not have to sum to 1 — they can weight branches independently.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this is &quot;natively trainable&quot;</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The selection step (top-k blocks) is discrete. Discrete operations break gradient flow. Prior sparse-attention work either skipped backprop through selection (limiting training) or used continuous relaxations that did not give real sparsity at inference.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NSA sidesteps this: the compressed-branch attention IS a differentiable coarse-grained attention on the whole sequence. The top-k operation just reuses the top attention scores from the compressed branch to pick which fine-grained blocks to load. Gradients reach the compressed-branch scores through the compressed branch's own output, not through the choice of blocks. Inside the chosen blocks, attention over the selected keys and values is ordinary attention, so their contribution to the final output is differentiable too. The <code>top_k</code> index choice itself gets no gradient: it only controls which blocks get loaded from memory.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is why NSA can be used in pre-training end to end. The model learns to route information through the three branches jointly, producing a sparse pattern that at inference actually delivers the promised speedup.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hardware-aligned kernel</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NSA's kernel is designed for modern GPU memory hierarchies. The kernel loads queries by GQA groups (outer loop), fetches the corresponding sparse KV blocks per group (inner loop), and runs attention on SRAM. Because each query group sees the same selected blocks (selection is per-query-group, not per-query-head), the KV loads are amortized across the group. Arithmetic intensity stays high.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The paper reports Triton kernels running 9x faster than FlashAttention on 64k decodes, with the speedup ratio growing with sequence length. Forward and backward kernels are both provided.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The compute budget</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let <code>N</code> be sequence length, <code>l</code> the compression block size, <code>k</code> the top-k selection count, <code>w</code> the sliding window, <code>b</code> the selected block size (typically equals <code>l</code>).</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compressed branch: <code>O(N/l)</code> keys per query, so <code>O(N * N / l)</code> total.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Selected branch: <code>O(k * b)</code> keys per query, so <code>O(N * k * b)</code>.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Sliding branch: <code>O(w)</code> keys per query, so <code>O(N * w)</code>.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Total: <code>O(N * (N/l + k*b + w))</code>.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <code>N = 64k, l = 64, k = 16, b = 64, w = 512</code>: per-query cost is <code>1000 + 1024 + 512 = 2536 keys</code>. Full attention is <code>64000 keys</code>. 25x compute reduction.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <code>N = 128k, l = 64, k = 16, b = 64, w = 512</code>: per-query cost is <code>2000 + 1024 + 512 = 3536 keys</code>. Full attention is <code>128000 keys</code>. 36x reduction. The benefit grows with sequence length, which is the whole point.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How does it compare</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Differentiable</th>\n<th>Real inference speedup</th>\n<th>Long-range recall</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Sliding window only</td>\n<td>yes</td>\n<td>yes</td>\n<td>fails</td>\n</tr>\n<tr>\n<td>Strided / block-sparse</td>\n<td>yes</td>\n<td>yes</td>\n<td>partial</td>\n</tr>\n<tr>\n<td>KV pruning (H2O, StreamingLLM)</td>\n<td>N/A (inference-time)</td>\n<td>yes</td>\n<td>partial</td>\n</tr>\n<tr>\n<td>MoBA (Moonshot)</td>\n<td>partial</td>\n<td>yes</td>\n<td>good</td>\n</tr>\n<tr>\n<td>NSA</td>\n<td>yes (natively)</td>\n<td>yes (9x at 64k)</td>\n<td>matches full attention</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        75,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MoBA (Moonshot, arXiv:2502.13189) was concurrently published and takes a similar three-is-better-than-one approach, applying the MoE principle to attention blocks. NSA and MoBA are the two architectures to know for 2026 long-context pre-training.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-17/nsa-branches.svg\" width=\"960\" height=\"560\" alt=\"nsa branches\" loading=\"lazy\"><figcaption>nsa branches</figcaption></figure>",
+      "lines": [
+        85,
+        87
+      ],
+      "asset": "book/assets/p10-17/nsa-branches.svg"
+    }
+  ]
+}

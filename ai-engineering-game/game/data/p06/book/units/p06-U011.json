@@ -1,0 +1,151 @@
+{
+  "id": "p06-U011",
+  "heading": "Build It",
+  "header": "<p>A mel spectrogram is a picture of sound: time on one axis, frequency on the other, with the frequency bins spaced on the mel scale to match how people hear pitch. Log-mel spectrograms are the most common fixed frontend for speech and audio models, though some models learn from the raw waveform instead, so the frontend has to match the model you feed. In this lesson you build the STFT, the mel filterbank, log-mel features, and MFCCs from scratch.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 01 (Audio Fundamentals)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: frame the waveform</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def frame(signal, frame_len, hop):\n    n = 1 + (len(signal) - frame_len) // hop\n    return [signal[i * hop : i * hop + frame_len] for i in range(n)]\n</code></pre>",
+      "lines": [
+        44,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 10-second 16 kHz clip with <code>frame_len=400, hop=160</code> yields 998 frames.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Hann window</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef hann(N):\n    return [0.5 * (1 - math.cos(2 * math.pi * n / (N - 1))) for n in range(N)]\n</code></pre>",
+      "lines": [
+        54,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multiply element-wise before the FFT. Removes spectral leakage caused by truncating at non-zero endpoints.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: STFT magnitude</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def stft_magnitude(signal, frame_len=400, hop=160):\n    win = hann(frame_len)\n    frames = frame(signal, frame_len, hop)\n    return [magnitudes(dft([w * s for w, s in zip(win, f)])) for f in frames]\n</code></pre>",
+      "lines": [
+        65,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production uses <code>torch.stft</code> or <code>librosa.stft</code> (FFT-backed, vectorized). The loop here is pedagogical; it runs on short clips in <code>code/main.py</code>.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: mel filterbank</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def hz_to_mel(f):\n    return 2595.0 * math.log10(1.0 + f / 700.0)\n\ndef mel_to_hz(m):\n    return 700.0 * (10 ** (m / 2595.0) - 1)\n\ndef mel_filterbank(n_mels, n_fft, sr, fmin=0, fmax=None):\n    fmax = fmax or sr / 2\n    mels = [hz_to_mel(fmin) + (hz_to_mel(fmax) - hz_to_mel(fmin)) * i / (n_mels + 1)\n            for i in range(n_mels + 2)]\n    hzs = [mel_to_hz(m) for m in mels]\n    bins = [int(h * n_fft / sr) for h in hzs]\n    fb = [[0.0] * (n_fft // 2 + 1) for _ in range(n_mels)]\n    for m in range(n_mels):\n        for k in range(bins[m], bins[m + 1]):\n            fb[m][k] = (k - bins[m]) / max(1, bins[m + 1] - bins[m])\n        for k in range(bins[m + 1], bins[m + 2]):\n            fb[m][k] = (bins[m + 2] - k) / max(1, bins[m + 2] - bins[m + 1])\n    return fb\n</code></pre>",
+      "lines": [
+        76,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>80 mels covering 0–8 kHz with <code>n_fft=400</code> gives an <code>(80, 201)</code> matrix. Multiply the <code>(n_frames, 201)</code> STFT magnitude by the transpose to get <code>(n_frames, 80)</code> mel spectrogram.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: log-mel</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def log_mel(mel_spec, eps=1e-10):\n    return [[math.log(max(v, eps)) for v in frame] for frame in mel_spec]\n</code></pre>",
+      "lines": [
+        102,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common alternatives: <code>librosa.power_to_db</code> (reference-normalized dB), <code>10 * log10(power + eps)</code>. Whisper uses a more involved clip + normalize routine (see Whisper's <code>log_mel_spectrogram</code>).</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: MFCCs</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dct_ii(x, n_coeffs):\n    N = len(x)\n    return [\n        sum(x[n] * math.cos(math.pi * k * (2 * n + 1) / (2 * N)) for n in range(N))\n        for k in range(n_coeffs)\n    ]\n</code></pre>",
+      "lines": [
+        111,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Apply DCT to each log-mel frame, keep the first 13 coefficients. That is your MFCC matrix. The first coefficient is usually dropped (it encodes overall energy).</p>",
+      "lines": [
+        120,
+        120
+      ]
+    }
+  ]
+}

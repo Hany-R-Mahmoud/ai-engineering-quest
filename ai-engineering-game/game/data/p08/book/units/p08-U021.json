@@ -1,0 +1,47 @@
+{
+  "id": "p08-U021",
+  "heading": "The Problem",
+  "header": "<p>Goodfellow's trick in 2014 was to skip density entirely. Two networks. One makes fakes. One catches them. They fight until the fakes are indistinguishable from real. It shouldn't work. It often doesn't. When it does, the samples are still the sharpest in the literature for narrow domains.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 3 · 08 (Optimizers), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>VAEs produce blurry samples because their MSE decoder loss is Bayes-optimal for the <em>mean</em> image — and the mean of many plausible digits is a fuzzy digit. You want a loss that rewards <em>plausibility</em>, not pixel-wise proximity to any one target. There is no closed-form for plausibility. You have to learn it.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Goodfellow's idea: train a classifier <math><mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to distinguish real images from fakes. Train a generator <math><mrow><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> to fool <math><mi>D</mi></math>. The loss signal for <math><mi>G</mi></math> is whatever <math><mi>D</mi></math> currently thinks makes something look real. This signal updates as <math><mi>G</mi></math> improves, chasing a moving target. If both networks converge, <math><mi>G</mi></math> has learned the data distribution without ever writing down <code>log p(x)</code>.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is adversarial training. The math is a minimax game:</p>",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><munder><mi>min</mi><mi>G</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><munder><mi>max</mi><mi>D</mi></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mspace width=\"0.2778em\"></mspace><msub><mi>𝔼</mi><mtext>real</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>+</mo><msub><mi>𝔼</mi><mtext>fake</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>D</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>G</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        18,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2026 GANs are no longer the SOTA generator (diffusion and flow matching ate that crown). But StyleGAN 2/3 remain the sharpest face models ever shipped, GAN discriminators are used as <em>perceptual losses</em> in diffusion training, and adversarial training powers the fast 1-step distillations (SDXL-Turbo, SD3-Turbo, LCM) that let you ship real-time diffusion.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    }
+  ]
+}

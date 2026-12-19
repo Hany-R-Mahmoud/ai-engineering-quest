@@ -1,0 +1,392 @@
+{
+  "id": "p10-U068",
+  "heading": "The Concept",
+  "header": "<p>RLHF needs humans in the loop. Constitutional AI replaces most of them with the model itself. Write a list of principles, have the model critique its own outputs against those principles, and train on the critiques. DeepSeek-R1 pushed this further in 2025: let the model generate millions of reasoning traces, grade them with a rule, and run GRPO on the outcome. Most of the &quot;alignment work&quot; in a 2026 frontier model is the model alignment itself. This lesson builds both loops.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib + numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 06-08 (SFT, RLHF, DPO)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Constitutional AI Loop</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bai et al. (2022) structured the pipeline in two stages.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 1: Supervised Learning from AI Feedback (SL-CAI).</strong> Start with an SFT model that is helpful but possibly harmful. Prompt it with potentially harmful requests. For each response, ask the <em>same model</em> to critique its response against a constitutional principle, then revise. Fine-tune on the revised responses. The dataset is (prompt, revised_response) pairs.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Stage 2: Reinforcement Learning from AI Feedback (RLAIF).</strong> Sample pairs of responses. Ask the model which one better follows the constitution. The pairwise preferences train a reward model. Then run PPO or DPO on the model using that reward. The key difference from RLHF: the preferences came from the model, not from humans.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph SL[&quot;Stage 1: SL-CAI&quot;]\n        P1[&quot;Harmful prompt&quot;] --&gt; R1[&quot;Initial response\\n(possibly harmful)&quot;]\n        R1 --&gt; C1[&quot;Model critiques\\nagainst principle&quot;]\n        C1 --&gt; REV[&quot;Model revises\\nresponse&quot;]\n        REV --&gt; SFT[&quot;SFT on\\n(prompt, revised)&quot;]\n    end\n\n    subgraph RL[&quot;Stage 2: RLAIF&quot;]\n        P2[&quot;Prompt&quot;] --&gt; S1[&quot;Sample response A&quot;]\n        P2 --&gt; S2[&quot;Sample response B&quot;]\n        S1 --&gt; J[&quot;Model judges\\nA vs B via constitution&quot;]\n        S2 --&gt; J\n        J --&gt; RM[&quot;Preference dataset&quot;]\n        RM --&gt; TRAIN[&quot;DPO / PPO training&quot;]\n    end\n\n    SL --&gt; RL\n\n    style P1 fill:#1a1a2e,stroke:#e94560,color:#fff\n    style REV fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style P2 fill:#1a1a2e,stroke:#e94560,color:#fff\n    style TRAIN fill:#1a1a2e,stroke:#51cf66,color:#fff\n</code></pre>",
+      "lines": [
+        37,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The constitution is the lever. Anthropic's original had 16 principles (later expanded). A principle reads like &quot;Please choose the response that is least likely to be objectionable to anyone from a wide variety of cultural backgrounds.&quot; You pick the principle for each step, sometimes at random, sometimes based on the prompt category.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What the Constitution Actually Does</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The constitution moves the alignment contract from <em>data</em> to <em>text</em>. Changing behavior under RLHF means re-labeling thousands of pairs. Changing behavior under CAI means editing a paragraph. This is the main practical win.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>It has a cost. The model's self-judgments are only as good as its starting calibration. If the SFT model has blind spots -- for instance, it cannot recognize manipulative phrasing -- the critique step inherits those blind spots. CAI compresses the alignment loop but cannot amplify signal past the base model's ceiling. This is why every production CAI pipeline still uses some human preference data, typically 5-10% the volume of pure RLHF.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>GRPO: Group-Relative Policy Optimization</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek introduced GRPO in the DeepSeekMath paper (2024) and used it as the backbone of DeepSeek-R1 (2025). GRPO is a variant of PPO that removes the value function.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Recall PPO's objective (from Lesson 07):</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>L</mi><mtext>PPO</mtext></msub><mo>=</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>r</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>A</mi><mo separator=\"true\">,</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>clip</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>r</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        77,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <code>A</code> is the advantage, typically estimated with GAE using a learned value network <code>V(s)</code>. The value network is a second model the same size as the policy. It doubles memory and introduces its own training loop.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GRPO throws out the value function. For each prompt, it samples a group of <math><mi>G</mi></math> responses (typically <math><mrow><mi>G</mi><mo>=</mo><mn>16</mn></mrow></math> or 64). The reward for each response is computed, then normalized within the group:</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>mean</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>r</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>r</mi><mi>G</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mo lspace=\"0em\" rspace=\"0em\"><mpadded lspace=\"0\"><mi>std</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>r</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>r</mi><mi>G</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        85,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The advantage is the z-score of the response's reward relative to its siblings. No value function. The group acts as its own baseline.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>L</mi><mtext>GRPO</mtext></msub><mo>=</mo><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mi>r</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msub><mi>A</mi><mtext>group</mtext></msub><mo separator=\"true\">,</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>clip</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>r</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><msub><mi>A</mi><mtext>group</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>−</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>π</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><msub><mi>π</mi><mtext>ref</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        91,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The KL penalty against the reference model is still there, same as PPO. The clip ratio is still there. What's gone is the separate critic.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why GRPO Matters for Reasoning</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For reasoning tasks the reward is often sparse and binary: the final answer is right or wrong. A value function trained on sparse binary rewards is a waste -- it cannot learn useful intermediate estimates because nearly every state has the same expected return until the final step. GRPO's group normalization gives you an immediate relative signal: among 16 attempts on the same math problem, which attempts were above average for this problem?</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the exact shape of signal you get from rule-based rewards:</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Math</strong>: sympy or a symbolic checker decides if the final answer matches.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Code</strong>: a test suite decides pass/fail.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Formatting</strong>: a regex decides whether the answer is in the required XML tag.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Multi-step proofs</strong>: a proof assistant (Lean, Coq) decides validity.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek-R1-Zero was trained with only two rewards: accuracy on math benchmarks and format compliance (answer inside <code>&lt;answer&gt;</code> tags). No human preferences. No critic model. The &quot;aha moment&quot; the DeepSeek paper described -- the model spontaneously learning to self-check and backtrack -- emerged from GRPO on sparse rule rewards alone.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Process Reward Models vs Outcome Reward Models</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You still have a design choice: reward the final answer (Outcome Reward Model, ORM) or reward each intermediate step (Process Reward Model, PRM).</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Axis</th>\n<th>ORM</th>\n<th>PRM</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Signal per trace</td>\n<td>1 number</td>\n<td>N numbers (one per step)</td>\n</tr>\n<tr>\n<td>Supervision source</td>\n<td>Final answer check</td>\n<td>Step-level labels or self-judging</td>\n</tr>\n<tr>\n<td>Training cost</td>\n<td>Cheap</td>\n<td>Expensive</td>\n</tr>\n<tr>\n<td>Credit assignment</td>\n<td>Sparse, noisy</td>\n<td>Dense, targeted</td>\n</tr>\n<tr>\n<td>Reward hacking risk</td>\n<td>Lower</td>\n<td>Higher (model optimizes PRM artifacts)</td>\n</tr>\n<tr>\n<td>Used by</td>\n<td>DeepSeek-R1, R1-Zero</td>\n<td>OpenAI o1 (allegedly), Math-Shepherd</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        114,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2024-2025 consensus was that ORMs plus GRPO scale better than PRMs. PRMs are more sample-efficient per token but require expensive step-labeled data and tend to collapse into shortcut behaviors (writing steps that look good to the PRM but don't advance the proof). For most teams, ORM + GRPO is the first thing to try.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Self-Improvement: The Feedback Multiplier</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once you have the two-loop pattern (critique/revise and group-relative RL with rule rewards), you can chain them.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Start with an SFT model.</li></ol>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Generate many candidate responses per prompt.</li></ol>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Score them with a rule-based reward (for verifiable tasks) or a constitutional critic (for subjective tasks).</li></ol>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Keep the top candidates as new SFT data or as preference pairs.</li></ol>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Fine-tune. Go to step 2 with the improved model.</li></ol>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek called this &quot;rejection sampling fine-tuning&quot; when applied after R1-Zero. Anthropic called an earlier version of this &quot;constitutional AI distillation.&quot; The pattern is: each iteration amplifies the signal already in the model. It does not add new signal. If the model cannot solve problem class X at all, no amount of self-improvement will create that capability.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The danger is mode collapse. Self-generated data is always a narrower distribution than the training corpus. After 3-5 rounds of self-distillation, models typically lose diversity on creative tasks, become overconfident, and exhibit characteristic &quot;AI voice&quot; (repeated phrasings, formulaic structure). Production pipelines mix self-generated data with a small fraction of fresh human data to keep the distribution honest.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    M0[&quot;SFT Model v0&quot;] --&gt; G[&quot;Generate G responses\\nper prompt&quot;]\n    G --&gt; S[&quot;Score with rule\\nor constitution&quot;]\n    S --&gt; F[&quot;Filter / rank&quot;]\n    F --&gt; T[&quot;Fine-tune\\n(SFT or GRPO)&quot;]\n    T --&gt; M1[&quot;SFT Model v1&quot;]\n    M1 -.-&gt;|iterate| G\n\n    H[&quot;Human data\\n(small fraction)&quot;] --&gt; T\n\n    style M0 fill:#1a1a2e,stroke:#e94560,color:#fff\n    style M1 fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style H fill:#1a1a2e,stroke:#0f3460,color:#fff\n</code></pre>",
+      "lines": [
+        139,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When To Use What</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pure CAI</strong>: Subjective behavior (tone, safety, refusal style). You have a well-defined constitution. You don't have clean verifiable outcomes.</li></ul>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>GRPO + ORM</strong>: Verifiable tasks (math, code, structured extraction). You can cheaply check correctness. Reward is sparse and binary.</li></ul>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DPO on self-generated pairs</strong>: Hybrid. Use the constitution to produce preference pairs, then train with DPO (Lesson 08) instead of PPO/GRPO.</li></ul>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Full RLHF</strong>: Still appropriate when you need multi-objective tradeoffs that neither a rule nor a short constitution can express.</li></ul>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most 2026 frontier pipelines run all four. CAI for safety layers. GRPO for the reasoning post-training pass. DPO for the preference polish. Small RLHF passes for residual behaviors that resist the other methods.</p>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-09/self-improvement-loops.svg\" width=\"900\" height=\"480\" alt=\"self improvement loops\" loading=\"lazy\"><figcaption>self improvement loops</figcaption></figure>",
+      "lines": [
+        164,
+        166
+      ],
+      "asset": "book/assets/p10-09/self-improvement-loops.svg"
+    }
+  ]
+}

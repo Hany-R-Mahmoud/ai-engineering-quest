@@ -1,0 +1,458 @@
+{
+  "id": "p13-U189",
+  "heading": "The Concept",
+  "header": "<p>A skill is not a long prompt with a better filename. It is a discoverable package of instructions, resources, and executable helpers that enters an agent's context through a runtime contract.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 01 (The Tool Interface), Phase 13 · 05 (Tool Schema Design)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Skills encode procedural knowledge</h3>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An agent skill is a directory whose entry point is <code>SKILL.md</code>. The entry file contains YAML frontmatter followed by Markdown instructions. The directory can also contain references, scripts, and assets.</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-22/p13-U189--skill-package-anatomy.webp\" width=\"1280\" height=\"800\" alt=\"skill-package-anatomy\" loading=\"lazy\"><figcaption>skill-package-anatomy</figcaption></figure>",
+      "lines": [
+        195,
+        197
+      ],
+      "asset": "book/assets/p13-22/p13-U189--skill-package-anatomy.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>The directory, not the Markdown file alone, is the deployable unit. A copied <code>SKILL.md</code> with missing references is a broken package even if its frontmatter parses.</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The neighboring abstractions</h3>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Artifact</th>\n<th>Primary job</th>\n<th>Loaded or run when</th>\n<th>What it should not impersonate</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Prompt</td>\n<td>Shape one model interaction</td>\n<td>Included by an application or user</td>\n<td>A versioned package with resources</td>\n</tr>\n<tr>\n<td>Repository instructions</td>\n<td>Explain one codebase's standing rules</td>\n<td>A coding runtime enters that scope</td>\n<td>A reusable task workflow</td>\n</tr>\n<tr>\n<td>Agent skill</td>\n<td>Supply reusable procedural knowledge</td>\n<td>Explicit or implicit activation</td>\n<td>A hard authorization boundary</td>\n</tr>\n<tr>\n<td>MCP tool</td>\n<td>Expose a typed remote capability</td>\n<td>The model or application calls it</td>\n<td>A detailed operating procedure</td>\n</tr>\n<tr>\n<td>Hook</td>\n<td>Run deterministic logic on an event</td>\n<td>The declared event occurs</td>\n<td>Probabilistic model routing</td>\n</tr>\n<tr>\n<td>Subagent</td>\n<td>Delegate work with separate context and state</td>\n<td>An orchestrator creates or calls it</td>\n<td>A static instruction bundle</td>\n</tr>\n<tr>\n<td>Plugin</td>\n<td>Distribute a larger runtime extension</td>\n<td>The host installs or enables it</td>\n<td>The portable skill contract itself</td>\n</tr>\n<tr>\n<td>Learned skill library</td>\n<td>Store behavior discovered through experience</td>\n<td>A policy retrieves a prior program or trajectory</td>\n<td>A standards-based <code>SKILL.md</code> package</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        203,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A release skill can tell the agent how to inspect a release. An MCP server can expose the release registry. A hook can forbid direct pushes. A subagent can independently audit the candidate. These pieces compose because they keep different responsibilities.</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The word &quot;skill&quot; names two different ideas</h3>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Research systems sometimes call a learned program, successful trajectory, or environment-specific policy fragment a skill. An agent can create these artifacts during exploration, retrieve them by task similarity, execute them, and revise the library from feedback. Phase 14 · 10 builds that kind of lifelong-learning library.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An Agent Skill in this mini-track is different. It is an authored package with a declared filesystem contract, catalog metadata, progressive disclosure, runtime-mediated invocation, and host-controlled tools. It can be generated or improved by an agent, but learning is not required for the format.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Dimension</th>\n<th>Agent Skill package</th>\n<th>Learned skill library</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Primary unit</td>\n<td><code>SKILL.md</code> directory</td>\n<td>Program, policy, trajectory, or memory record</td>\n</tr>\n<tr>\n<td>Creation</td>\n<td>Authored, generated, or curated</td>\n<td>Usually discovered from environment experience</td>\n</tr>\n<tr>\n<td>Selection</td>\n<td>Catalog description plus runtime policy</td>\n<td>Retrieval or policy over task state</td>\n</tr>\n<tr>\n<td>Execution</td>\n<td>Model follows instructions and calls host tools</td>\n<td>Environment runs a stored behavior or code artifact</td>\n</tr>\n<tr>\n<td>Portability</td>\n<td>Package contract can cross compatible hosts</td>\n<td>Often tied to one environment and action space</td>\n</tr>\n<tr>\n<td>Evaluation</td>\n<td>Routing, artifact, safety, and host compatibility</td>\n<td>Reward, success rate, transfer, and library growth</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        222,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both ideas package reusable competence. They should not share implementation claims merely because they share a name.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The portable core</h3>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Agent Skills specification requires two frontmatter fields:</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">yaml</span><pre><code>---\nname: release-readiness\ndescription: Inspect a release candidate when the user asks whether a version is ready to publish.\n---\n</code></pre>",
+      "lines": [
+        237,
+        242
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>name</code> is the stable identifier. It must satisfy the specification's naming rules and match the parent directory. <code>description</code> is both documentation and routing metadata. It should say what the skill does and when it applies.</p>",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The portable optional fields are:</p>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Field</th>\n<th>Purpose</th>\n<th>Portability note</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>license</code></td>\n<td>State the terms for the package</td>\n<td>Core specification</td>\n</tr>\n<tr>\n<td><code>compatibility</code></td>\n<td>State environmental requirements</td>\n<td>Core specification</td>\n</tr>\n<tr>\n<td><code>metadata</code></td>\n<td>Carry string-valued extension data</td>\n<td>Core specification</td>\n</tr>\n<tr>\n<td><code>allowed-tools</code></td>\n<td>Suggest pre-approved tools</td>\n<td>Experimental; host support varies</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        248,
+        253
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Markdown body holds the operational instructions. It should define the workflow, decision points, failure behavior, and direct paths to supporting resources.</p>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">markdown</span><pre><code># Release readiness\n\nUse this workflow for a release candidate, not for ordinary development builds.\n\n1. Read `references/release-policy.md`.\n2. Run `python3 scripts/inspect_release.py --format json`.\n3. Stop if the report contains a blocking failure.\n4. Produce the checklist from `assets/release-checklist.md`.\n5. Ask for approval before any publish or tag action.\n</code></pre>",
+      "lines": [
+        257,
+        267
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Runtime extensions are a second layer</h3>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Some hosts accept extra frontmatter or companion configuration. Those fields can be useful, but they are not automatically portable.</p>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Behavior</th>\n<th>Example host extension</th>\n<th class=\"book-align-center\">Portable core?</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Hide a skill from model routing while keeping direct user invocation</td>\n<td><code>disable-model-invocation</code></td>\n<td class=\"book-align-center\">No</td>\n</tr>\n<tr>\n<td>Hide a skill from the user's command menu while allowing model routing</td>\n<td><code>user-invocable</code></td>\n<td class=\"book-align-center\">No</td>\n</tr>\n<tr>\n<td>Show argument help in a command menu</td>\n<td><code>argument-hint</code></td>\n<td class=\"book-align-center\">No</td>\n</tr>\n<tr>\n<td>Run the skill in delegated context</td>\n<td><code>context</code>, <code>agent</code></td>\n<td class=\"book-align-center\">No</td>\n</tr>\n<tr>\n<td>Pin model or reasoning settings</td>\n<td><code>model</code>, <code>effort</code></td>\n<td class=\"book-align-center\">No</td>\n</tr>\n<tr>\n<td>Register lifecycle automation</td>\n<td><code>hooks</code></td>\n<td class=\"book-align-center\">No</td>\n</tr>\n<tr>\n<td>Disable implicit invocation in Codex</td>\n<td><code>agents/openai.yaml</code> policy</td>\n<td class=\"book-align-center\">No</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        273,
+        281
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Treat each extension as an adapter. Keep the core workflow valid without it, document the fallback, and test the host that consumes it. A runtime may ignore an unknown field, reject it, or preserve it without implementing the behavior.</p>",
+      "lines": [
+        283,
+        283
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Frontmatter is executable metadata</h3>",
+      "lines": [
+        285,
+        285
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Metadata changes system behavior before the skill body is read.</p>",
+      "lines": [
+        287,
+        287
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A malformed <code>name</code> can make discovery fail.</li></ul>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A vague <code>description</code> can route the wrong requests.</li></ul>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A human-only flag can remove the skill from the model's catalog.</li></ul>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A tool allowance can change whether a host asks for permission.</li></ul>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A context setting can move execution into a separate agent session.</li></ul>",
+      "lines": [
+        293,
+        293
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Review frontmatter like configuration code. Validate it, version it, and include its behavior in evals.</p>",
+      "lines": [
+        295,
+        295
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The skill lifecycle</h3>",
+      "lines": [
+        297,
+        297
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-22/p13-U189--skill-runtime-lifecycle.webp\" width=\"1280\" height=\"800\" alt=\"skill-runtime-lifecycle\" loading=\"lazy\"><figcaption>skill-runtime-lifecycle</figcaption></figure>",
+      "lines": [
+        299,
+        301
+      ],
+      "asset": "book/assets/p13-22/p13-U189--skill-runtime-lifecycle.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each arrow is a boundary with its own failure modes.</p>",
+      "lines": [
+        303,
+        303
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Discovery</strong> finds possible packages in configured locations.</li></ol>",
+      "lines": [
+        305,
+        305
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Validation</strong> rejects malformed or unsafe packages before catalog publication.</li></ol>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Cataloging</strong> exposes a compact <code>name</code> and <code>description</code>, not the full package.</li></ol>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Selection</strong> decides whether the skill is relevant.</li></ol>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li><strong>Activation</strong> loads the body into model-visible context.</li></ol>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li><strong>Disclosure</strong> reads references or assets only when a branch requires them.</li></ol>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li><strong>Execution</strong> uses host tools under the host's permission and isolation rules.</li></ol>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"8\"><li><strong>Verification</strong> checks the produced artifact independently of the model's claim.</li></ol>",
+      "lines": [
+        312,
+        312
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Collapsing these stages causes bad mental models. A discovered skill is not active. An active skill is not authorized to do everything it describes. A permitted tool call is not proof that the result is correct.</p>",
+      "lines": [
+        314,
+        314
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Skills and tools are orthogonal</h3>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCP answers, &quot;Which capabilities can this application call, and what are their schemas?&quot; A skill answers, &quot;How should an agent approach this class of task?&quot;</p>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-22/p13-U189--skill-tool-orthogonality.webp\" width=\"1280\" height=\"800\" alt=\"skill-tool-orthogonality\" loading=\"lazy\"><figcaption>skill-tool-orthogonality</figcaption></figure>",
+      "lines": [
+        320,
+        322
+      ],
+      "asset": "book/assets/p13-22/p13-U189--skill-tool-orthogonality.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>The skill may name a tool, but the host owns the actual capability registry. If the tool is absent, the skill should state a fallback or fail clearly. It should never imply that naming a capability creates it.</p>",
+      "lines": [
+        324,
+        324
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Skills and repository instructions are different scopes</h3>",
+      "lines": [
+        326,
+        326
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Repository instructions describe the environment you are already in: commands, conventions, generated files, and boundaries. A skill provides reusable procedure for a task that may occur across many repositories.</p>",
+      "lines": [
+        328,
+        328
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When both apply, the active user request and repository rules constrain the skill. A generic refactoring skill must not override a repository rule that forbids editing generated files.</p>",
+      "lines": [
+        330,
+        330
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Skills do not import one another</h3>",
+      "lines": [
+        332,
+        332
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One skill can direct the agent to invoke another, but this is not a language-level import. The second skill still goes through runtime discovery, eligibility, activation, permissions, and context handling.</p>",
+      "lines": [
+        334,
+        334
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Write cross-skill dependencies as observable workflow edges:</p>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">markdown</span><pre><code>After producing the candidate changelog, invoke the `release-risk-review` skill.\nPass the candidate path and require a blocking or non-blocking verdict.\nIf that skill is unavailable, stop and report the missing dependency.\n</code></pre>",
+      "lines": [
+        338,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This makes the dependency testable and gives the host a chance to enforce policy.</p>",
+      "lines": [
+        344,
+        344
+      ]
+    }
+  ]
+}

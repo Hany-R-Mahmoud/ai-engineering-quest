@@ -1,0 +1,79 @@
+{
+  "id": "p06-U012",
+  "heading": "Use It",
+  "header": "<p>A mel spectrogram is a picture of sound: time on one axis, frequency on the other, with the frequency bins spaced on the mel scale to match how people hear pitch. Log-mel spectrograms are the most common fixed frontend for speech and audio models, though some models learn from the raw waveform instead, so the frontend has to match the model you feed. In this lesson you build the STFT, the mel filterbank, log-mel features, and MFCCs from scratch.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 01 (Audio Fundamentals)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The 2026 stack:</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Features</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>ASR (Whisper, Parakeet, SeamlessM4T)</td>\n<td>80 log-mels, 10 ms hop, 25 ms window</td>\n</tr>\n<tr>\n<td>TTS acoustic model (VITS, F5-TTS, Kokoro)</td>\n<td>80 mels, 5–12 ms hop for fine temporal control</td>\n</tr>\n<tr>\n<td>Audio classification (AST, PANNs, BEATs)</td>\n<td>128 log-mels, 10 ms hop</td>\n</tr>\n<tr>\n<td>Speaker embedding (ECAPA-TDNN, WavLM)</td>\n<td>80 log-mels or raw-waveform SSL</td>\n</tr>\n<tr>\n<td>Music (MusicGen, Stable Audio 2)</td>\n<td>EnCodec discrete tokens (not mels)</td>\n</tr>\n<tr>\n<td>Keyword spotting</td>\n<td>40 MFCCs for tiny devices</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        126,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: <strong>if you are not working on music, start with 80 log-mels.</strong> The burden of proof is on any deviation.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h2>Pitfalls that still ship in 2026</h2>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mel count mismatch.</strong> Training with 80 mels, inference with 128 mels. Silent failure. Log the feature shape at both ends.</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sample-rate mismatch upstream.</strong> Mels computed at 22.05 kHz look different from 16 kHz. Fix SR <em>before</em> featurization.</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>dB vs log.</strong> Whisper expects log-mel, not dB-mel. Some HF pipelines autodetect; your custom code will not.</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Normalization drift.</strong> Per-utterance normalization during training, global normalization during inference. Production bug that doubles WER.</li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Leakage from padding.</strong> Zero-padding the end of a clip produces a flat spectrum in the trailing frames. Pad symmetrically or replicate.</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    }
+  ]
+}

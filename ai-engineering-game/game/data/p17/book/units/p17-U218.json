@@ -1,0 +1,191 @@
+{
+  "id": "p17-U218",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Engine selection is a function of hardware, scale, and ecosystem — not a leaderboard read. Four engines dominate self-hosted inference in 2026: llama.cpp, Ollama, vLLM, SGLang, with TGI trailing in maintenance mode. <strong>llama.cpp</strong> is fastest on CPU — widest model support, full control over quantization and threading. <strong>Ollama</strong> is the dev-laptop one-command install; benchmark it against llama.cpp and vLLM on your own hardware before putting it under prod-like load. <strong>TGI entered maintenance mode December 11, 2025</strong> — only bug fixes, ~10% slower raw throughput than vLLM but historically top observability and HF-ecosystem integration. That maintenance status makes it a risky long-term bet — SGLang or vLLM are safer defaults for new projects. <strong>vLLM</strong> is the general-purpose production default — it releases often: v0.15.1 (February 2026) was a patch release with RTX Blackwell (SM120) fixes, and v0.34.0 followed in November 2026. <strong>SGLang</strong> is the agentic multi-turn / prefix-heavy specialist — 400,000+ GPUs in production (xAI, LinkedIn, Cursor, Oracle, GCP, Azure, AWS). Hardware constraints: CPU-first → llama.cpp. AMD / non-NVIDIA → vLLM is the strongest-supported path (TRT-LLM is NVIDIA-locked). 2026 pipeline pattern: dev = Ollama, staging = llama.cpp, prod = vLLM or SGLang. The engines take different weight formats — GGUF for the llama.cpp family, HF safetensors for the GPU engines — so a format conversion may sit between stages.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, engine-decision tree walker)</dd></div><div><dt>Prerequisites</dt><dd>All Phase 17 lessons covering engines (04, 06, 07, 09, 18)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The five engines</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Engine</th>\n<th>Best for</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>llama.cpp</strong></td>\n<td>CPU / edge / minimal deps / widest model support</td>\n<td>Fastest on CPU, full control</td>\n</tr>\n<tr>\n<td><strong>Ollama</strong></td>\n<td>Dev laptops, single user, one-command install</td>\n<td>Built for one machine; benchmark before prod-like load</td>\n</tr>\n<tr>\n<td><strong>TGI</strong></td>\n<td>HF ecosystem, regulated industries</td>\n<td><strong>Maintenance mode Dec 11, 2025</strong></td>\n</tr>\n<tr>\n<td><strong>vLLM</strong></td>\n<td>General-purpose production, 100+ users</td>\n<td>Broad production default; v0.34.0 Nov 2026</td>\n</tr>\n<tr>\n<td><strong>SGLang</strong></td>\n<td>Agentic multi-turn, prefix-heavy workloads</td>\n<td>400,000+ GPUs in production</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        27,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hardware-first decision</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>CPU-first</strong> → llama.cpp. Ollama works too but is slower. No other engine is competitive on CPU.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AMD GPU</strong> → vLLM is the strongest-supported path (AMD ROCm support). SGLang also works. TRT-LLM is NVIDIA-locked, so it's out.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>NVIDIA Hopper (H100 / H200)</strong> → vLLM or SGLang or TRT-LLM. All three top-tier.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>NVIDIA Blackwell (B200 / GB200)</strong> → TRT-LLM is the throughput leader (Phase 17 · 07). vLLM and SGLang follow close.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Apple Silicon (M-series)</strong> → llama.cpp (Metal). Ollama wraps this. vLLM's quickstart also lists a macOS path through vLLM-Metal.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scale-second decision</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>1 user / local dev</strong> → Ollama. One command, first-token in seconds.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>10-100 users / small team</strong> → vLLM single-GPU.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>100-10k users / production</strong> → vLLM production-stack (Phase 17 · 18) or SGLang.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>10k+ users / enterprise</strong> → vLLM production-stack + disaggregated (Phase 17 · 17) + LMCache (Phase 17 · 18).</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Workload-third decision</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>General chat / Q&amp;A</strong> → vLLM wins on broad default.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Agentic multi-turn (tools, planning, memory)</strong> → SGLang's RadixAttention (Phase 17 · 06) dominates.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>RAG with heavy prefix reuse</strong> → SGLang.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Code generation</strong> → vLLM fine; SGLang slightly better on cache.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Long context (128K+)</strong> → vLLM + chunked prefill; SGLang + tiered KV.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The TGI maintenance trap</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hugging Face TGI entered maintenance mode December 11, 2025 — only bug fixes going forward. Historically: top-tier observability, best-in-class HF-ecosystem integration (model cards, safety tools), slightly behind vLLM on raw throughput.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For new projects in 2026: default away from TGI. Existing TGI deployments can continue but should migrate eventually. SGLang and vLLM are the safer defaults.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    }
+  ]
+}

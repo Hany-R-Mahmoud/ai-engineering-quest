@@ -1,0 +1,247 @@
+{
+  "id": "p03-U021",
+  "heading": "Build It",
+  "header": "<p>Backpropagation is the algorithm that makes learning possible. Without it, neural networks are just expensive random number generators.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.02 (Multi-Layer Networks)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: The Value Node</h3>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every number in our computation becomes a Value. It stores its data, its gradient, and how it was created (so it knows how to compute gradients backward).</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Value:\n    def __init__(self, data, children=(), op=''):\n        self.data = data\n        self.grad = 0.0\n        self._backward = lambda: None\n        self._children = set(children)\n        self._op = op\n\n    def __repr__(self):\n        return f&quot;Value(data={self.data:.4f}, grad={self.grad:.4f})&quot;\n</code></pre>",
+      "lines": [
+        148,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No gradient yet (0.0). No backward function yet (no-op). The <code>_children</code> track which Values produced this one, so we can topologically sort the graph later.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Operations with Backward Functions</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each operation creates a new Value and defines how gradients flow backward through it.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def __add__(self, other):\n    other = other if isinstance(other, Value) else Value(other)\n    out = Value(self.data + other.data, (self, other), '+')\n\n    def _backward():\n        self.grad += out.grad\n        other.grad += out.grad\n\n    out._backward = _backward\n    return out\n\ndef __mul__(self, other):\n    other = other if isinstance(other, Value) else Value(other)\n    out = Value(self.data * other.data, (self, other), '*')\n\n    def _backward():\n        self.grad += other.data * out.grad\n        other.grad += self.data * out.grad\n\n    out._backward = _backward\n    return out\n</code></pre>",
+      "lines": [
+        167,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For addition: <math><mrow><mi>∂</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>∂</mi><mi>a</mi><mo>=</mo><mn>1</mn></mrow></math>, <math><mrow><mi>∂</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>∂</mi><mi>b</mi><mo>=</mo><mn>1</mn></mrow></math>. So both inputs get the output's gradient directly.</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For multiplication: <math><mrow><mi>∂</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>∂</mi><mi>a</mi><mo>=</mo><mi>b</mi></mrow></math>, <math><mrow><mi>∂</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mi>∂</mi><mi>b</mi><mo>=</mo><mi>a</mi></mrow></math>. Each input gets the other's value times the output gradient.</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>+=</code> is critical. A Value might be used in multiple operations. Its gradient is the sum of gradients from all paths.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Sigmoid and Loss</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef sigmoid(self):\n    x = self.data\n    x = max(-500, min(500, x))\n    s = 1.0 / (1.0 + math.exp(-x))\n    out = Value(s, (self,), 'sigmoid')\n\n    def _backward():\n        self.grad += (s * (1 - s)) * out.grad\n\n    out._backward = _backward\n    return out\n</code></pre>",
+      "lines": [
+        199,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sigmoid derivative: <math><mrow><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. We computed <math><mrow><mtext>sigmoid</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>s</mi></mrow></math> during the forward pass. Reuse it. No extra work.</p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mse_loss(predicted, target):\n    diff = predicted + Value(-target)\n    return diff * diff\n</code></pre>",
+      "lines": [
+        217,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MSE for a single output: <math><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>predicted</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>target</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup></math>. We express subtraction as addition with a negated Value.</p>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Backward Pass</h3>",
+      "lines": [
+        225,
+        225
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Topological sort ensures we process nodes in the right order -- a node's gradient is fully accumulated before we propagate through it.</p>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def backward(self):\n    topo = []\n    visited = set()\n\n    def build_topo(v):\n        if v not in visited:\n            visited.add(v)\n            for child in v._children:\n                build_topo(child)\n            topo.append(v)\n\n    build_topo(self)\n    self.grad = 1.0\n    for v in reversed(topo):\n        v._backward()\n</code></pre>",
+      "lines": [
+        229,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Start at the loss (gradient = 1.0, since <math><mrow><mi>d</mi><mi>L</mi><mi>/</mi><mi>d</mi><mi>L</mi><mo>=</mo><mn>1</mn></mrow></math>). Walk backward through the sorted graph. Each node's <code>_backward</code> pushes gradients to its children.</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Layer and Network</h3>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\nclass Neuron:\n    def __init__(self, n_inputs):\n        scale = (2.0 / n_inputs) ** 0.5\n        self.weights = [Value(random.uniform(-scale, scale)) for _ in range(n_inputs)]\n        self.bias = Value(0.0)\n\n    def __call__(self, x):\n        act = sum((wi * xi for wi, xi in zip(self.weights, x)), self.bias)\n        return act.sigmoid()\n\n    def parameters(self):\n        return self.weights + [self.bias]\n\n\nclass Layer:\n    def __init__(self, n_inputs, n_outputs):\n        self.neurons = [Neuron(n_inputs) for _ in range(n_outputs)]\n\n    def __call__(self, x):\n        out = [n(x) for n in self.neurons]\n        return out[0] if len(out) == 1 else out\n\n    def parameters(self):\n        params = []\n        for n in self.neurons:\n            params.extend(n.parameters())\n        return params\n\n\nclass Network:\n    def __init__(self, sizes):\n        self.layers = []\n        for i in range(len(sizes) - 1):\n            self.layers.append(Layer(sizes[i], sizes[i + 1]))\n\n    def __call__(self, x):\n        for layer in self.layers:\n            x = layer(x)\n            if not isinstance(x, list):\n                x = [x]\n        return x[0] if len(x) == 1 else x\n\n    def parameters(self):\n        params = []\n        for layer in self.layers:\n            params.extend(layer.parameters())\n        return params\n\n    def zero_grad(self):\n        for p in self.parameters():\n            p.grad = 0.0\n</code></pre>",
+      "lines": [
+        251,
+        305
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A Neuron takes inputs, computes weighted sum + bias, and applies sigmoid. Weight initialization scales by <math><msqrt><mrow><mn>2</mn><mi>/</mi><msub><mi>n</mi><mtext>inputs</mtext></msub></mrow></msqrt></math> to prevent sigmoid saturation in deeper networks. A Layer is a list of Neurons. A Network is a list of Layers. The <code>parameters()</code> method collects all learnable Values so we can update them.</p>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Train on XOR</h3>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>random.seed(42)\nnet = Network([2, 4, 1])\n\nxor_data = [\n    ([0.0, 0.0], 0.0),\n    ([0.0, 1.0], 1.0),\n    ([1.0, 0.0], 1.0),\n    ([1.0, 1.0], 0.0),\n]\n\nlearning_rate = 1.0\n\nfor epoch in range(1000):\n    total_loss = Value(0.0)\n    for inputs, target in xor_data:\n        x = [Value(i) for i in inputs]\n        pred = net(x)\n        loss = mse_loss(pred, target)\n        total_loss = total_loss + loss\n\n    net.zero_grad()\n    total_loss.backward()\n\n    for p in net.parameters():\n        p.data -= learning_rate * p.grad\n\n    if epoch % 100 == 0:\n        print(f&quot;Epoch {epoch:4d} | Loss: {total_loss.data:.6f}&quot;)\n\nprint(&quot;\\nXOR Results:&quot;)\nfor inputs, target in xor_data:\n    x = [Value(i) for i in inputs]\n    pred = net(x)\n    print(f&quot;  {inputs} -&gt; {pred.data:.4f} (expected {target})&quot;)\n</code></pre>",
+      "lines": [
+        311,
+        346
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Watch the loss decrease. From random predictions to correct XOR outputs, driven entirely by backpropagation computing gradients and nudging weights in the right direction.</p>",
+      "lines": [
+        348,
+        348
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Circle Classification</h3>",
+      "lines": [
+        350,
+        350
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In Lesson 02, you hand-tuned weights for circle classification. Now let the network learn them.</p>",
+      "lines": [
+        352,
+        352
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>random.seed(7)\n\ndef generate_circle_data(n=100):\n    data = []\n    for _ in range(n):\n        x1 = random.uniform(-1.5, 1.5)\n        x2 = random.uniform(-1.5, 1.5)\n        label = 1.0 if x1 * x1 + x2 * x2 &lt; 1.0 else 0.0\n        data.append(([x1, x2], label))\n    return data\n\ncircle_data = generate_circle_data(80)\n\ncircle_net = Network([2, 8, 1])\nlearning_rate = 0.5\n\nfor epoch in range(2000):\n    random.shuffle(circle_data)\n    total_loss_val = 0.0\n    for inputs, target in circle_data:\n        x = [Value(i) for i in inputs]\n        pred = circle_net(x)\n        loss = mse_loss(pred, target)\n        circle_net.zero_grad()\n        loss.backward()\n        for p in circle_net.parameters():\n            p.data -= learning_rate * p.grad\n        total_loss_val += loss.data\n\n    if epoch % 200 == 0:\n        correct = 0\n        for inputs, target in circle_data:\n            x = [Value(i) for i in inputs]\n            pred = circle_net(x)\n            predicted_class = 1.0 if pred.data &gt; 0.5 else 0.0\n            if predicted_class == target:\n                correct += 1\n        accuracy = correct / len(circle_data) * 100\n        print(f&quot;Epoch {epoch:4d} | Loss: {total_loss_val:.4f} | Accuracy: {accuracy:.1f}%&quot;)\n</code></pre>",
+      "lines": [
+        354,
+        394
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We use online SGD here -- update weights after each sample instead of accumulating the full batch. This breaks symmetry faster and avoids sigmoid saturation on the full loss landscape. Shuffling the data each epoch prevents the network from memorizing the order.</p>",
+      "lines": [
+        396,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No hand-tuning. The network discovers the circular decision boundary on its own. That's the power of backpropagation: you define the architecture, the loss function, and the data. The algorithm figures out the weights.</p>",
+      "lines": [
+        398,
+        398
+      ]
+    }
+  ]
+}

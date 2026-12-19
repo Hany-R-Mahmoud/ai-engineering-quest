@@ -1,0 +1,216 @@
+{
+  "id": "p01-U013",
+  "heading": "The Concept",
+  "header": "<p>Every neural network is just matrix multiplication with extra steps.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 01 (Linear Algebra Intuition)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Vectors: ordered lists of numbers</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A vector is a list of numbers with a direction and magnitude. In AI, vectors represent data points, features, or parameters.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>v = [3, 4]        -- a 2D vector\nw = [1, 0, -2]    -- a 3D vector\n</code></pre>",
+      "lines": [
+        37,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 2D vector <code>[3, 4]</code> points to coordinates (3, 4) on a plane. Its length (magnitude) is 5 (the 3-4-5 triangle).</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Matrices: grids of numbers</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A matrix is a 2D grid. Rows and columns. An <math><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></math> matrix has <math><mi>m</mi></math> rows and <math><mi>n</mi></math> columns.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>A</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>1</mn></mtd><mtd class=\"pad-left-align pad-right-align\"><mn>2</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>3</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>4</mn></mtd><mtd class=\"pad-left-align pad-right-align\"><mn>5</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>6</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mspace width=\"1em\"></mspace><mtext>2x3 matrix (2 rows, 3 columns)</mtext></mrow></math>",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In neural networks, weight matrices transform input vectors into output vectors. A layer with 784 inputs and 128 outputs uses a 128x784 weight matrix.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why shapes matter</h3>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matrix multiplication has a strict rule: <code>(m x n) @ (n x p) = (m x p)</code>. The inner dimensions must match.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>(128 x 784) @ (784 x 1) = (128 x 1)\n  weights       input       output\n\nInner dimensions: 784 = 784  -- valid\n</code></pre>",
+      "lines": [
+        58,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you get a shape mismatch error in PyTorch, this is why.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The operations map</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Operation</th>\n<th>What it does</th>\n<th>Neural network use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Addition</td>\n<td>Element-wise combine</td>\n<td>Adding bias to output</td>\n</tr>\n<tr>\n<td>Scalar multiply</td>\n<td>Scale every element</td>\n<td>Learning rate * gradients</td>\n</tr>\n<tr>\n<td>Matrix multiply</td>\n<td>Transform vectors</td>\n<td>Layer forward pass</td>\n</tr>\n<tr>\n<td>Transpose</td>\n<td>Flip rows and columns</td>\n<td>Backpropagation</td>\n</tr>\n<tr>\n<td>Determinant</td>\n<td>Single number summary</td>\n<td>Checking invertibility</td>\n</tr>\n<tr>\n<td>Inverse</td>\n<td>Undo a transformation</td>\n<td>Solving linear systems</td>\n</tr>\n<tr>\n<td>Identity</td>\n<td>Do-nothing matrix</td>\n<td>Initialization, residual connections</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        69,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Element-wise vs matrix multiplication</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This distinction trips up beginners constantly.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Element-wise: multiply matching positions. Both matrices must be the same shape.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>1</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>2</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>3</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>4</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>∗</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>5</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>6</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>7</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>8</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>5</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>12</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>21</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>32</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        85,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Matrix multiplication: dot products of rows and columns. Inner dimensions must match.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>1</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>2</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>3</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>4</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mi>@</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>5</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>6</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>7</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>8</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mrow><mn>1</mn><mo>⋅</mo><mn>5</mn><mo>+</mo><mn>2</mn><mo>⋅</mo><mn>7</mn></mrow></mtd><mtd class=\"pad-left-align pad-right-none\"><mrow><mn>1</mn><mo>⋅</mo><mn>6</mn><mo>+</mo><mn>2</mn><mo>⋅</mo><mn>8</mn></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mrow><mn>3</mn><mo>⋅</mo><mn>5</mn><mo>+</mo><mn>4</mn><mo>⋅</mo><mn>7</mn></mrow></mtd><mtd class=\"pad-left-align pad-right-none\"><mrow><mn>3</mn><mo>⋅</mo><mn>6</mn><mo>+</mo><mn>4</mn><mo>⋅</mo><mn>8</mn></mrow></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>19</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>22</mn></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mn>43</mn></mtd><mtd class=\"pad-left-align pad-right-none\"><mn>50</mn></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        91,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Different operations, different results, different rules.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Broadcasting</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you add a bias vector to a matrix of outputs, the shapes do not match. Broadcasting stretches the smaller array to fit.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>| 1  2  3 |   +   [10, 20, 30]\n| 4  5  6 |\n\nBroadcasting stretches the vector across rows:\n\n| 1  2  3 |   | 10  20  30 |   | 11  22  33 |\n| 4  5  6 | + | 10  20  30 | = | 14  25  36 |\n</code></pre>",
+      "lines": [
+        101,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every modern framework does this automatically. Understanding it prevents confusion when shapes seem wrong but the code runs.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-02/p01-U013--vector-projection.webp\" width=\"1280\" height=\"800\" alt=\"vector-projection\" loading=\"lazy\"><figcaption>vector-projection</figcaption></figure>",
+      "lines": [
+        113,
+        115
+      ],
+      "asset": "book/assets/p01-02/p01-U013--vector-projection.webp"
+    }
+  ]
+}

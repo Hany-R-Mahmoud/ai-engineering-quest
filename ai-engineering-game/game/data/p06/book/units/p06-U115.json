@@ -1,0 +1,329 @@
+{
+  "id": "p06-U115",
+  "heading": "The Concept",
+  "header": "<p>You cannot ship what you cannot measure. This lesson names the 2026 metrics for every audio task: ASR (WER, CER, RTFx), TTS (MOS, UTMOS, SECS, WER-on-ASR-round-trip), audio-language (MMAU, LongAudioBench), music (FAD, CLAP), and speaker (EER). Plus the leaderboards where you compare.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04, 06, 07, 09, 10; Phase 2 · 09 (Model Evaluation)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-17/eval-landscape.svg\" width=\"880\" height=\"500\" alt=\"Audio evaluation matrix — metrics vs tasks vs 2026 leaderboards\" loading=\"lazy\"><figcaption>Audio evaluation matrix — metrics vs tasks vs 2026 leaderboards</figcaption></figure>",
+      "lines": [
+        28,
+        28
+      ],
+      "asset": "book/assets/p06-17/eval-landscape.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ASR metrics</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WER (Word Error Rate).</strong> <code>(S + D + I) / N</code>. Lowercase, strip punctuation, normalize numbers before scoring. Use <code>jiwer</code> or OpenAI's <code>whisper_normalizer</code>. &lt; 5% = human-parity read speech.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>CER (Character Error Rate).</strong> Same formula, character-level. Used for tone languages (Mandarin, Cantonese) where word segmentation is ambiguous.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>RTFx (inverse real-time factor).</strong> Audio seconds processed per wall-clock second. Higher is better. Parakeet-TDT hits 3380×. Whisper-large-v3 is ~30×.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>First-token latency.</strong> Wall-clock from audio input to first transcript token. Critical for streaming. Deepgram Nova-3: ~150 ms.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>TTS metrics</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>MOS (Mean Opinion Score).</strong> 1-5 human rating. Gold standard but slow. Collect 20+ listeners per sample, 100+ samples per model.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>UTMOS (2022-2026).</strong> Learned MOS predictor. Correlates ~0.9 with human MOS on standard benchmarks. F5-TTS: UTMOS 3.95; ground truth: 4.08.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SECS (Speaker Encoder Cosine Similarity).</strong> For voice cloning. ECAPA embedding cosine between reference and cloned output. &gt; 0.75 = recognizable clone.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WER-on-ASR-round-trip.</strong> Run Whisper over TTS output, compute WER against the input text. Catches intelligibility regressions. 2026 SOTA: &lt; 2% WER on English test sets (Mandarin sets report CER instead).</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>TTFA (time-to-first-audio).</strong> Wall-clock latency. Kokoro-82M: ~100 ms; F5-TTS: ~1 s.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Voice-cloning-specific</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SECS + MOS + CER</strong> as a triple. Cloning that scores high SECS but low MOS means timbre-right-but-unnatural; the opposite means natural voice but wrong speaker.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Speaker verification</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>EER (Equal Error Rate).</strong> The threshold where False Accept Rate equals False Reject Rate. ECAPA on VoxCeleb1-O: 0.87%.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>minDCF (min Detection Cost).</strong> Weighted cost at a chosen operating point (often FAR=0.01). More production-relevant than EER.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Diarization</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>DER (Diarization Error Rate).</strong> <code>(FA + Miss + Confusion) / total_speaker_time</code>. Missed speech + false-alarm speech + speaker-confusion, each as a fraction. AMI meetings: DER ~10-20% is realistic. pyannote 3.1 + Precision-2 commercial: &lt;10% DER on well-recorded audio.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>JER (Jaccard Error Rate).</strong> Alternative to DER, robust to short-segment bias.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Audio classification</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-label: <strong>mAP (mean Average Precision)</strong> over all classes. AudioSet: 0.548 mAP for BEATs-iter3.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-class exclusive: <strong>top-1, top-5 accuracy</strong>. Speech Commands v2: 99.0% top-1 (Audio-MAE).</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Imbalanced: <strong>macro F1</strong> + <strong>per-class recall</strong>. Report per-class — aggregate accuracy hides which classes fail.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Music generation</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>FAD (Fréchet Audio Distance).</strong> Distance between VGGish-embedding distributions of real vs generated audio. MusicGen-small on MusicCaps: 4.5. MusicLM: 4.0. Lower better.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>CLAP Score.</strong> Text-audio alignment score using CLAP embeddings. &gt; 0.3 = reasonable alignment.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Listening panel MOS.</strong> Still the final word for consumer-grade music. Suno v5 scored ELO 1293 on Suno's own paired-preference benchmark. That is a vendor number; TTS Arena ranks speech, not music.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Audio-language benchmarks</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>MMAU (Massive Multi-Audio Understanding).</strong> 10k audio-QA pairs.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>MMAU-Pro.</strong> 1800 hard items, four categories: speech / sound / music / multi-audio. Random chance 25% on 4-way. Gemini 2.5 Pro overall ~60%; multi-audio ~22% across all models.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>LongAudioBench.</strong> Multi-minute clips with semantic queries. Audio Flamingo Next beats Gemini 2.5 Pro.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AudioCaps / Clotho.</strong> Captioning benchmarks. SPICE, CIDEr, FENSE metrics.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Streaming speech-to-speech</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Latency P50 / P95 / P99.</strong> Wall-clock from end-of-user-speech to first audible response. Moshi: 200 ms; GPT-4o Realtime: 300 ms.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WER / MOS</strong> on the output.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Barge-in responsiveness.</strong> Time from user interrupt to assistant mute. Target &lt; 150 ms.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 leaderboards</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Leaderboard</th>\n<th>Tracks</th>\n<th>URL</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Open ASR Leaderboard (HF)</td>\n<td>English + multilingual + long-form</td>\n<td><code>huggingface.co/spaces/hf-audio/open_asr_leaderboard</code></td>\n</tr>\n<tr>\n<td>TTS Arena (HF)</td>\n<td>English TTS</td>\n<td><code>huggingface.co/spaces/TTS-AGI/TTS-Arena</code></td>\n</tr>\n<tr>\n<td>Artificial Analysis Speech</td>\n<td>TTS + STT, ELO from paired votes</td>\n<td><code>artificialanalysis.ai/speech</code></td>\n</tr>\n<tr>\n<td>MMAU-Pro</td>\n<td>LALM reasoning</td>\n<td><code>sonalkum.github.io/mmau-pro</code></td>\n</tr>\n<tr>\n<td>SpeakerBench / VoxSRC</td>\n<td>Speaker recognition</td>\n<td><code>voxsrc.github.io</code></td>\n</tr>\n<tr>\n<td>MMAU music subset</td>\n<td>Music LALM</td>\n<td>(within MMAU)</td>\n</tr>\n<tr>\n<td>HEAR benchmark</td>\n<td>Self-supervised audio</td>\n<td><code>hearbenchmark.com</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        104,
+        112
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-17/eval-landscape.svg\" width=\"880\" height=\"500\" alt=\"Audio evaluation matrix — metrics vs tasks vs 2026 leaderboards\" loading=\"lazy\"><figcaption>Audio evaluation matrix — metrics vs tasks vs 2026 leaderboards</figcaption></figure>",
+      "lines": [
+        114,
+        116
+      ],
+      "asset": "book/assets/p06-17/eval-landscape.svg"
+    }
+  ]
+}

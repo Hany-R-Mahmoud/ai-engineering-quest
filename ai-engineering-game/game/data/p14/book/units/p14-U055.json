@@ -1,0 +1,119 @@
+{
+  "id": "p14-U055",
+  "heading": "Use It",
+  "header": "<p>Context windows are finite. Conversations, documents, and tool traces are not. The fix is OS virtual memory restated — main context is RAM, external store is disk, the agent pages between them. MemGPT (Packer et al., 2023) named the pattern; many production memory systems build on it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Every production memory system today is a MemGPT variant:</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Letta</strong> (Lesson 08) — three tiers, native reasoning, sleep-time compute.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Mem0</strong> (Lesson 09) — vector + KV + graph fused with a scoring layer.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>OpenAI Assistants / Responses</strong> — managed memory via threads and files.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Claude Agent SDK</strong> — long-term memory via skills and session store.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick one by operational shape (self-hosted, managed, framework-integrated), not by the core pattern — the core pattern is MemGPT.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The shape of agent memory</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Paging solves capacity. It does not decide what to store. Four memory types recur across production systems, each answering a different question:</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Working memory</strong> — what matters right now? The in-context tier: current task, recent turns, pinned core sections. The prompt itself.</li></ul>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Episodic memory</strong> — what happened? Past turns and trajectories, stored with session and turn references, replayable on demand.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Semantic memory</strong> — what is true? Facts about the user, the domain, the world, updated and deduplicated as they change.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Procedural memory</strong> — how do I do this? Learned routines, preferences, and rules that steer future behavior rather than recall.</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Open-source implementations pick different points of attack:</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Type</th>\n<th>Implementation</th>\n<th>How it tackles it</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Working</td>\n<td>MemGPT / Letta</td>\n<td>Pages content in and out of a fixed prompt budget via memory tools (this lesson, Lesson 08)</td>\n</tr>\n<tr>\n<td>Episodic</td>\n<td>Zep</td>\n<td>Temporal knowledge graph — facts carry validity intervals, so &quot;what was true when&quot; is queryable</td>\n</tr>\n<tr>\n<td>Semantic</td>\n<td>Mem0</td>\n<td>Extraction pipeline that dedupes and updates facts across vector, KV, and graph stores (Lesson 09)</td>\n</tr>\n<tr>\n<td>Semantic + procedural</td>\n<td>LangMem</td>\n<td>Background extraction of facts and behavioral rules into a store the agent consults between turns</td>\n</tr>\n<tr>\n<td>Episodic + semantic</td>\n<td>agentmemory</td>\n<td>Captures sessions as they run, consolidates them into typed, searchable records</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        121,
+        127
+      ]
+    }
+  ]
+}

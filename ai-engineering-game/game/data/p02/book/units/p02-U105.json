@@ -1,0 +1,183 @@
+{
+  "id": "p02-U105",
+  "heading": "Use It",
+  "header": "<p>The &quot;naive&quot; assumption is wrong, and it works anyway. That's the beauty of it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-07 (classification, Bayes' theorem)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With sklearn, both variants are one-liners:</p>",
+      "lines": [
+        325,
+        325
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.naive_bayes import GaussianNB, MultinomialNB\n\ngnb = GaussianNB()\ngnb.fit(X_train, y_train)\nprint(f&quot;GaussianNB accuracy: {gnb.score(X_test, y_test):.3f}&quot;)\n\nmnb = MultinomialNB(alpha=1.0)\nmnb.fit(X_train_counts, y_train)\nprint(f&quot;MultinomialNB accuracy: {mnb.score(X_test_counts, y_test):.3f}&quot;)\n</code></pre>",
+      "lines": [
+        327,
+        337
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For text classification with sklearn:</p>",
+      "lines": [
+        339,
+        339
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import Pipeline\n\ntext_clf = Pipeline([\n    (&quot;vectorizer&quot;, CountVectorizer()),\n    (&quot;classifier&quot;, MultinomialNB(alpha=1.0)),\n])\n\ntext_clf.fit(train_texts, train_labels)\naccuracy = text_clf.score(test_texts, test_labels)\n</code></pre>",
+      "lines": [
+        341,
+        353
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>naive_bayes.py</code> compares from-scratch implementations against sklearn on the same data to verify correctness.</p>",
+      "lines": [
+        355,
+        355
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>TF-IDF with Naive Bayes</h3>",
+      "lines": [
+        357,
+        357
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Raw word counts give every word equal weight per occurrence. But common words like &quot;the&quot; and &quot;is&quot; appear frequently in every class -- they carry no information. TF-IDF (Term Frequency - Inverse Document Frequency) downweights common words and upweights rare, discriminative words.</p>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import Pipeline\n\ntext_clf = Pipeline([\n    (&quot;tfidf&quot;, TfidfVectorizer()),\n    (&quot;classifier&quot;, MultinomialNB(alpha=0.1)),\n])\n</code></pre>",
+      "lines": [
+        361,
+        370
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>TF-IDF values are non-negative, so they work with MultinomialNB. The combination of TF-IDF + MultinomialNB is one of the strongest baselines for text classification. It frequently beats more complex models on datasets with fewer than 10,000 training samples.</p>",
+      "lines": [
+        372,
+        372
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>BernoulliNB for Short Text</h3>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For short text (tweets, SMS, chat messages), BernoulliNB can outperform MultinomialNB. Short texts have low word counts, so the frequency information that MultinomialNB relies on is noisy. BernoulliNB only cares about presence or absence, which is more reliable with short text.</p>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.naive_bayes import BernoulliNB\nfrom sklearn.feature_extraction.text import CountVectorizer\n\ntext_clf = Pipeline([\n    (&quot;vectorizer&quot;, CountVectorizer(binary=True)),\n    (&quot;classifier&quot;, BernoulliNB(alpha=1.0)),\n])\n</code></pre>",
+      "lines": [
+        378,
+        386
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>binary=True</code> flag in CountVectorizer converts all counts to 0/1. Without it, BernoulliNB still works but is seeing counts that it was not designed for.</p>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Calibrating NB Probabilities</h3>",
+      "lines": [
+        390,
+        390
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NB probabilities are poorly calibrated. When NB says <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.95</mn></mrow></math>, the true probability might be 0.7. If you need reliable probability estimates (for example, to set a threshold or to combine with other models), use sklearn's CalibratedClassifierCV:</p>",
+      "lines": [
+        392,
+        392
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.calibration import CalibratedClassifierCV\n\ncalibrated_nb = CalibratedClassifierCV(MultinomialNB(), cv=5, method=&quot;sigmoid&quot;)\ncalibrated_nb.fit(X_train, y_train)\nproba = calibrated_nb.predict_proba(X_test)\n</code></pre>",
+      "lines": [
+        394,
+        400
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This fits a logistic regression on top of NB's raw scores using cross-validation. The resulting probabilities are much closer to the true class frequencies.</p>",
+      "lines": [
+        402,
+        402
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common Gotchas</h3>",
+      "lines": [
+        404,
+        404
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Negative feature values.</strong> MultinomialNB requires non-negative features. If you have negative values (like TF-IDF with certain settings or standardized features), use GaussianNB instead, or shift the features to be positive.</li></ol>",
+      "lines": [
+        406,
+        406
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Zero variance features.</strong> GaussianNB divides by variance. If a feature has zero variance for a class (all values identical), the probability computation breaks. The code adds a small smoothing term (1e-9) to all variances to prevent this.</li></ol>",
+      "lines": [
+        408,
+        408
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Class imbalance.</strong> If 99% of emails are not-spam, the prior <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>not-spam</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.99</mn></mrow></math> is so strong that it overwhelms the likelihood evidence. You can set class priors manually or use class_prior parameter in sklearn.</li></ol>",
+      "lines": [
+        410,
+        410
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Feature scaling.</strong> MultinomialNB does not need scaling (it works on counts). GaussianNB does not need scaling either (it estimates per-feature statistics). This is an advantage over logistic regression and SVM, which are sensitive to feature scales.</li></ol>",
+      "lines": [
+        412,
+        412
+      ]
+    }
+  ]
+}

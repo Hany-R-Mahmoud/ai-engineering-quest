@@ -1,0 +1,431 @@
+{
+  "id": "p16-U019",
+  "heading": "The Concept",
+  "header": "<p>Agents that can't speak the same language aren't a team. They're strangers shouting into the void.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering), Lesson 16.01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Protocol Landscape</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Think of these four protocols as layers, each addressing a different question:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n  ANP[&quot;ANP — How do agents trust strangers?&lt;br/&gt;Decentralized identity (DID), E2EE, meta-protocol&quot;]\n  A2A[&quot;A2A — How do agents collaborate on goals?&lt;br/&gt;Agent Cards, task lifecycle, streaming, negotiation&quot;]\n  ACP[&quot;ACP — How do agents talk in auditable systems?&lt;br/&gt;Runs, trajectory metadata, session continuity&quot;]\n  MCP[&quot;MCP — How does an agent use a tool?&lt;br/&gt;Tool discovery, execution, context sharing&quot;]\n\n  style ANP fill:#f3e8ff,stroke:#7c3aed\n  style A2A fill:#dbeafe,stroke:#2563eb\n  style ACP fill:#fef3c7,stroke:#d97706\n  style MCP fill:#d1fae5,stroke:#059669\n</code></pre>",
+      "lines": [
+        40,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>They're not competitors. They solve different problems at different levels.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MCP (Recap)</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCP is covered in depth in Phase 13. Quick recap: MCP standardizes how an LLM connects to external tools and data sources. It's a <strong>client-server</strong> protocol where the agent (client) discovers and calls tools exposed by a server.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant Agent as Agent (client)\n    participant MCP1 as MCP Server&lt;br/&gt;(database, API, files)\n\n    Agent-&gt;&gt;MCP1: list tools\n    MCP1--&gt;&gt;Agent: tool definitions\n    Agent-&gt;&gt;MCP1: call tool X\n    MCP1--&gt;&gt;Agent: result\n</code></pre>",
+      "lines": [
+        59,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MCP is <strong>agent-to-tool</strong> communication. It doesn't help agents talk to each other.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A2A (Agent2Agent Protocol)</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Created by:</strong> Google (now under Linux Foundation as <code>lf.a2a.v1</code>)\n<strong>Spec version:</strong> 1.0.1\n<strong>Problem:</strong> How do autonomous agents collaborate, negotiate, and delegate tasks to each other?</p>",
+      "lines": [
+        74,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A2A is the protocol for <strong>peer-to-peer agent collaboration</strong>. Where MCP connects an agent to tools, A2A connects an agent to other agents. Each agent publishes an <strong>Agent Card</strong> at a well-known URL, and other agents discover, negotiate with, and delegate tasks to it.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>How A2A Works</h4>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant Client as Client Agent\n    participant Remote as Remote Agent\n\n    Client-&gt;&gt;Remote: GET /.well-known/agent-card.json\n    Remote--&gt;&gt;Client: Agent Card (skills, modes, security)\n\n    Client-&gt;&gt;Remote: POST /message:send (returnImmediately)\n    Remote--&gt;&gt;Client: Task (TASK_STATE_SUBMITTED or TASK_STATE_WORKING)\n\n    alt Polling\n        Client-&gt;&gt;Remote: GET /tasks/{id}\n        Remote--&gt;&gt;Client: Task status + artifacts\n    else Streaming\n        Client-&gt;&gt;Remote: POST /message:stream\n        Remote--&gt;&gt;Client: SSE: statusUpdate\n        Remote--&gt;&gt;Client: SSE: artifactUpdate\n        Remote--&gt;&gt;Client: SSE: statusUpdate TASK_STATE_COMPLETED, stream closes\n    end\n</code></pre>",
+      "lines": [
+        82,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>The Real Agent Card</h4>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is what an A2A Agent Card actually looks like in the wild. Served at <code>GET /.well-known/agent-card.json</code>:</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;name&quot;: &quot;Research Agent&quot;,\n  &quot;description&quot;: &quot;Searches documentation and summarizes findings&quot;,\n  &quot;version&quot;: &quot;1.0.0&quot;,\n  &quot;supportedInterfaces&quot;: [\n    {\n      &quot;url&quot;: &quot;https://research-agent.example.com/a2a/v1&quot;,\n      &quot;protocolBinding&quot;: &quot;JSONRPC&quot;,\n      &quot;protocolVersion&quot;: &quot;1.0&quot;\n    },\n    {\n      &quot;url&quot;: &quot;https://research-agent.example.com/a2a/rest&quot;,\n      &quot;protocolBinding&quot;: &quot;HTTP+JSON&quot;,\n      &quot;protocolVersion&quot;: &quot;1.0&quot;\n    }\n  ],\n  &quot;provider&quot;: {\n    &quot;organization&quot;: &quot;Your Company&quot;,\n    &quot;url&quot;: &quot;https://example.com&quot;\n  },\n  &quot;capabilities&quot;: {\n    &quot;streaming&quot;: true,\n    &quot;pushNotifications&quot;: false\n  },\n  &quot;defaultInputModes&quot;: [&quot;text/plain&quot;, &quot;application/json&quot;],\n  &quot;defaultOutputModes&quot;: [&quot;text/plain&quot;, &quot;application/json&quot;],\n  &quot;skills&quot;: [\n    {\n      &quot;id&quot;: &quot;web-research&quot;,\n      &quot;name&quot;: &quot;Web Research&quot;,\n      &quot;description&quot;: &quot;Searches the web and synthesizes findings&quot;,\n      &quot;tags&quot;: [&quot;research&quot;, &quot;search&quot;, &quot;summarization&quot;],\n      &quot;examples&quot;: [&quot;Research the latest changes in React 19&quot;]\n    },\n    {\n      &quot;id&quot;: &quot;doc-analysis&quot;,\n      &quot;name&quot;: &quot;Documentation Analysis&quot;,\n      &quot;description&quot;: &quot;Reads and analyzes technical documentation&quot;,\n      &quot;tags&quot;: [&quot;docs&quot;, &quot;analysis&quot;],\n      &quot;inputModes&quot;: [&quot;text/plain&quot;, &quot;application/pdf&quot;],\n      &quot;outputModes&quot;: [&quot;application/json&quot;]\n    }\n  ],\n  &quot;securitySchemes&quot;: {\n    &quot;bearer&quot;: {\n      &quot;httpAuthSecurityScheme&quot;: {\n        &quot;scheme&quot;: &quot;Bearer&quot;,\n        &quot;bearerFormat&quot;: &quot;JWT&quot;\n      }\n    }\n  },\n  &quot;securityRequirements&quot;: [{ &quot;schemes&quot;: { &quot;bearer&quot;: { &quot;list&quot;: [] } } }]\n}\n</code></pre>",
+      "lines": [
+        108,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key things to notice:</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Skills</strong> are what an agent can do. Each has an ID, tags, and supported input/output MIME types. This is how a client agent decides whether this remote agent can handle its request.</li></ul>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>supportedInterfaces</strong> lists multiple protocol bindings. A single agent can speak JSON-RPC, REST, and gRPC simultaneously.</li></ul>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Security</strong> is built into the card: <code>securitySchemes</code> names each scheme and <code>securityRequirements</code> says which ones apply. The client knows what auth it needs before making a single request.</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Task Lifecycle</h4>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tasks are the core unit of work in A2A. They move through defined states (the diagram drops the <code>TASK_STATE_</code> prefix that every state carries on the wire):</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>stateDiagram-v2\n    [*] --&gt; SUBMITTED\n    SUBMITTED --&gt; WORKING\n    WORKING --&gt; INPUT_REQUIRED: needs more info\n    INPUT_REQUIRED --&gt; WORKING: client sends data\n    WORKING --&gt; COMPLETED: success\n    WORKING --&gt; FAILED: error\n    WORKING --&gt; CANCELED: client cancels\n    SUBMITTED --&gt; REJECTED: agent declines\n\n    COMPLETED --&gt; [*]\n    FAILED --&gt; [*]\n    CANCELED --&gt; [*]\n    REJECTED --&gt; [*]\n\n    note right of COMPLETED\n        Terminal states are immutable.\n        Follow-ups create new tasks\n        within the same contextId.\n    end note\n</code></pre>",
+      "lines": [
+        173,
+        194
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All 8 states (the spec also defines <code>UNSPECIFIED</code> as a sentinel, omitted here):</p>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>State</th>\n<th>Terminal?</th>\n<th>Meaning</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>TASK_STATE_SUBMITTED</code></td>\n<td>No</td>\n<td>Acknowledged, not yet processing</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_WORKING</code></td>\n<td>No</td>\n<td>Actively being processed</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_INPUT_REQUIRED</code></td>\n<td>No</td>\n<td>Agent needs more info from client</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_AUTH_REQUIRED</code></td>\n<td>No</td>\n<td>Authentication needed</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_COMPLETED</code></td>\n<td>Yes</td>\n<td>Finished successfully</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_FAILED</code></td>\n<td>Yes</td>\n<td>Finished with error</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_CANCELED</code></td>\n<td>Yes</td>\n<td>Canceled before completion</td>\n</tr>\n<tr>\n<td><code>TASK_STATE_REJECTED</code></td>\n<td>Yes</td>\n<td>Agent declined the task</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        198,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Once a task reaches a terminal state, it's immutable. No further messages. Follow-ups create a new task within the same <code>contextId</code>.</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Wire Format</h4>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A2A uses JSON-RPC 2.0. Here's what a real message exchange looks like:</p>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Client sends a message:</strong></p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;method&quot;: &quot;SendMessage&quot;,\n  &quot;params&quot;: {\n    &quot;message&quot;: {\n      &quot;messageId&quot;: &quot;msg-001&quot;,\n      &quot;role&quot;: &quot;ROLE_USER&quot;,\n      &quot;parts&quot;: [{ &quot;text&quot;: &quot;Research React 19 compiler features&quot; }]\n    },\n    &quot;configuration&quot;: {\n      &quot;acceptedOutputModes&quot;: [&quot;text/plain&quot;, &quot;application/json&quot;],\n      &quot;historyLength&quot;: 10\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        216,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Agent responds with a task:</strong></p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  &quot;id&quot;: 1,\n  &quot;result&quot;: {\n    &quot;task&quot;: {\n      &quot;id&quot;: &quot;task-abc-123&quot;,\n      &quot;contextId&quot;: &quot;ctx-xyz-789&quot;,\n      &quot;status&quot;: {\n        &quot;state&quot;: &quot;TASK_STATE_COMPLETED&quot;,\n        &quot;timestamp&quot;: &quot;2026-03-27T10:30:00Z&quot;\n      },\n      &quot;artifacts&quot;: [\n        {\n          &quot;artifactId&quot;: &quot;art-001&quot;,\n          &quot;name&quot;: &quot;research-results&quot;,\n          &quot;parts&quot;: [{\n            &quot;data&quot;: {\n              &quot;findings&quot;: [\n                &quot;React 19 compiler auto-memoizes components&quot;,\n                &quot;No more manual useMemo/useCallback needed&quot;,\n                &quot;Compiler runs at build time, not runtime&quot;\n              ]\n            },\n            &quot;mediaType&quot;: &quot;application/json&quot;\n          }]\n        }\n      ]\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        236,
+        267
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Streaming via SSE:</strong></p>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>POST /message:stream HTTP/1.1\nContent-Type: application/a2a+json\nA2A-Version: 1.0\n\ndata: {&quot;task&quot;:{&quot;id&quot;:&quot;task-123&quot;,&quot;contextId&quot;:&quot;ctx-123&quot;,&quot;status&quot;:{&quot;state&quot;:&quot;TASK_STATE_WORKING&quot;}}}\n\ndata: {&quot;statusUpdate&quot;:{&quot;taskId&quot;:&quot;task-123&quot;,&quot;contextId&quot;:&quot;ctx-123&quot;,&quot;status&quot;:{&quot;state&quot;:&quot;TASK_STATE_WORKING&quot;,&quot;message&quot;:{&quot;messageId&quot;:&quot;msg-002&quot;,&quot;role&quot;:&quot;ROLE_AGENT&quot;,&quot;parts&quot;:[{&quot;text&quot;:&quot;Searching documentation...&quot;}]}}}}\n\ndata: {&quot;artifactUpdate&quot;:{&quot;taskId&quot;:&quot;task-123&quot;,&quot;contextId&quot;:&quot;ctx-123&quot;,&quot;artifact&quot;:{&quot;artifactId&quot;:&quot;art-1&quot;,&quot;parts&quot;:[{&quot;text&quot;:&quot;partial findings...&quot;}]},&quot;append&quot;:true,&quot;lastChunk&quot;:false}}\n\ndata: {&quot;statusUpdate&quot;:{&quot;taskId&quot;:&quot;task-123&quot;,&quot;contextId&quot;:&quot;ctx-123&quot;,&quot;status&quot;:{&quot;state&quot;:&quot;TASK_STATE_COMPLETED&quot;}}}\n</code></pre>",
+      "lines": [
+        270,
+        282
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ACP (Agent Communication Protocol)</h3>",
+      "lines": [
+        284,
+        284
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Created by:</strong> IBM / BeeAI\n<strong>Spec version:</strong> 0.2.0 (OpenAPI 3.1.1)\n<strong>Status:</strong> Merging into A2A under the Linux Foundation\n<strong>Problem:</strong> How do agents communicate with full auditability, session continuity, and trajectory tracking?</p>",
+      "lines": [
+        286,
+        289
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ACP is the <strong>enterprise protocol</strong>. Unlike what many summaries claim, ACP does <strong>not</strong> use JSON-LD. It's a straightforward REST/JSON API defined via OpenAPI. What makes it special is <strong>TrajectoryMetadata</strong>: every agent response can carry a detailed log of the reasoning steps and tool calls that produced it.</p>",
+      "lines": [
+        291,
+        291
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant Client\n    participant ACP as ACP Agent\n    participant Audit as Audit Log\n\n    Client-&gt;&gt;ACP: POST /runs (mode: sync)\n    ACP-&gt;&gt;ACP: Process request...\n    ACP-&gt;&gt;Audit: Log trajectory:&lt;br/&gt;reasoning + tool calls\n    ACP--&gt;&gt;Client: Response + TrajectoryMetadata\n    Note over Audit: Every step recorded:&lt;br/&gt;tool_name, tool_input,&lt;br/&gt;tool_output, reasoning\n</code></pre>",
+      "lines": [
+        293,
+        304
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Agent Discovery in ACP</h4>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ACP defines four discovery methods:</p>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[Agent Discovery] --&gt; B[&quot;Runtime&lt;br/&gt;GET /agents&quot;]\n    A --&gt; C[&quot;Open&lt;br/&gt;.well-known/agent.yml&quot;]\n    A --&gt; D[&quot;Registry&lt;br/&gt;Centralized catalog&quot;]\n    A --&gt; E[&quot;Embedded&lt;br/&gt;Container labels&quot;]\n\n    style B fill:#dbeafe,stroke:#2563eb\n    style C fill:#d1fae5,stroke:#059669\n    style D fill:#fef3c7,stroke:#d97706\n    style E fill:#f3e8ff,stroke:#7c3aed\n</code></pre>",
+      "lines": [
+        310,
+        321
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <strong>AgentManifest</strong> is simpler than A2A's Agent Card:</p>",
+      "lines": [
+        323,
+        323
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;name&quot;: &quot;summarizer&quot;,\n  &quot;description&quot;: &quot;Summarizes documents with source citations&quot;,\n  &quot;input_content_types&quot;: [&quot;text/plain&quot;, &quot;application/pdf&quot;],\n  &quot;output_content_types&quot;: [&quot;text/plain&quot;, &quot;application/json&quot;],\n  &quot;metadata&quot;: {\n    &quot;tags&quot;: [&quot;summarization&quot;, &quot;RAG&quot;],\n    &quot;framework&quot;: &quot;BeeAI&quot;,\n    &quot;capabilities&quot;: [\n      {\n        &quot;name&quot;: &quot;Document Summarization&quot;,\n        &quot;description&quot;: &quot;Condenses long documents into key points&quot;\n      }\n    ],\n    &quot;recommended_models&quot;: [&quot;llama3.3:70b-instruct-fp16&quot;],\n    &quot;license&quot;: &quot;Apache-2.0&quot;,\n    &quot;programming_language&quot;: &quot;Python&quot;\n  }\n}\n</code></pre>",
+      "lines": [
+        325,
+        345
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Run Lifecycle</h4>",
+      "lines": [
+        347,
+        347
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ACP uses &quot;Runs&quot; instead of &quot;Tasks&quot;. A Run is an agent execution with three modes:</p>",
+      "lines": [
+        349,
+        349
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Mode</th>\n<th>Behavior</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>sync</code></td>\n<td>Blocking. Response contains the complete result.</td>\n</tr>\n<tr>\n<td><code>async</code></td>\n<td>Returns 202 immediately. Poll <code>GET /runs/{id}</code> for status.</td>\n</tr>\n<tr>\n<td><code>stream</code></td>\n<td>SSE stream. Events fire as the agent works.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        351,
+        355
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>stateDiagram-v2\n    [*] --&gt; created\n    created --&gt; in_progress\n    in_progress --&gt; completed: success\n    in_progress --&gt; failed: error\n    in_progress --&gt; awaiting: needs input\n    awaiting --&gt; in_progress: client resumes\n    in_progress --&gt; cancelling: cancel request\n    cancelling --&gt; cancelled\n\n    completed --&gt; [*]\n    failed --&gt; [*]\n    cancelled --&gt; [*]\n</code></pre>",
+      "lines": [
+        357,
+        371
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>TrajectoryMetadata (The Audit Trail)</h4>",
+      "lines": [
+        373,
+        373
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is ACP's key differentiator. Every message part can include metadata showing exactly what the agent did:</p>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;role&quot;: &quot;agent/researcher&quot;,\n  &quot;parts&quot;: [\n    {\n      &quot;content_type&quot;: &quot;text/plain&quot;,\n      &quot;content&quot;: &quot;The weather in San Francisco is 72F and sunny.&quot;,\n      &quot;metadata&quot;: {\n        &quot;kind&quot;: &quot;trajectory&quot;,\n        &quot;message&quot;: &quot;I need to check the weather for this location&quot;,\n        &quot;tool_name&quot;: &quot;weather_api&quot;,\n        &quot;tool_input&quot;: { &quot;location&quot;: &quot;San Francisco, CA&quot; },\n        &quot;tool_output&quot;: { &quot;temperature&quot;: 72, &quot;condition&quot;: &quot;sunny&quot; }\n      }\n    }\n  ]\n}\n</code></pre>",
+      "lines": [
+        377,
+        394
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For regulated industries this is gold. Every answer comes with a provable chain of reasoning: which tools were called, what inputs were used, what outputs were received. No black box.</p>",
+      "lines": [
+        396,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ACP also supports <strong>CitationMetadata</strong> for source attribution:</p>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;kind&quot;: &quot;citation&quot;,\n  &quot;start_index&quot;: 0,\n  &quot;end_index&quot;: 47,\n  &quot;url&quot;: &quot;https://weather.gov/sf&quot;,\n  &quot;title&quot;: &quot;NWS San Francisco Forecast&quot;\n}\n</code></pre>",
+      "lines": [
+        400,
+        408
+      ]
+    }
+  ]
+}

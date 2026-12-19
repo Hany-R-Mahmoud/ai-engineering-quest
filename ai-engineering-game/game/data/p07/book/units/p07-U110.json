@@ -1,0 +1,159 @@
+{
+  "id": "p07-U110",
+  "heading": "Build It",
+  "header": "<p>Autoregressive decoding is serial. Each token waits for the previous one. Speculative decoding breaks the chain: a cheap model drafts N tokens, the expensive model verifies all N in one forward pass. When the draft is right you paid one big forward for N generations.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 07 (GPT Causal LM), Phase 7 · 12 (KV Cache &amp; Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. We implement the core speculative-sampling algorithm (rejection step + residual distribution) with:</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A &quot;big model&quot; that is a deterministic-softmax over a hand-coded distribution (so we can verify acceptance math analytically).</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A &quot;draft model&quot; that is a perturbation of the big model.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>An acceptance / rejection loop that produces the same marginal distribution as direct sampling.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.rs</code> is a Rust port with the same functions and demos. It uses only the standard library. The random numbers differ from Python's, but the printed conclusions are the same.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py\nrustc --edition 2021 -O code/main.rs -o /tmp/lesson &amp;&amp; /tmp/lesson\n</code></pre>",
+      "lines": [
+        97,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the rejection step</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def accept_or_reject(q_prob, p_prob, draft_token, u):\n    ratio = q_prob / p_prob if p_prob &gt; 0 else float(&quot;inf&quot;)\n    return u &lt; min(1.0, ratio)\n</code></pre>",
+      "lines": [
+        104,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>u</code> is a uniform random number. <code>q_prob</code> is the verifier's probability for the drafted token. <code>p_prob</code> is the draft model's probability. The Leviathan theorem is that this Bernoulli decision, followed by sampling from the residual on rejection, preserves the verifier's distribution exactly.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: residual distribution</h3>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def residual_dist(q, p):\n    raw = [max(0.0, qi - pi) for qi, pi in zip(q, p)]\n    s = sum(raw)\n    return [r / s for r in raw]\n</code></pre>",
+      "lines": [
+        114,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Subtract <code>p</code> from <code>q</code> element-wise, clamp negative values to zero, renormalize. Sample from this on any rejection.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: one speculative step</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def spec_step(prefix, q_model, p_model, N, rng):\n    drafts = []\n    p_probs = []\n    ctx = list(prefix)\n    for _ in range(N):\n        p_dist = p_model(ctx)\n        d = sample(p_dist, rng)\n        drafts.append(d)\n        p_probs.append(p_dist[d])\n        ctx.append(d)\n\n    q_dists = [q_model(prefix + drafts[:i]) for i in range(N + 1)]\n\n    for i, d in enumerate(drafts):\n        u = rng.random()\n        q_prob = q_dists[i][d]\n        p_prob = p_probs[i]\n        if u &lt; min(1.0, q_prob / p_prob if p_prob &gt; 0 else float(&quot;inf&quot;)):\n            prefix = prefix + [d]\n        else:\n            res = residual_dist(q_dists[i], p_model(prefix))\n            prefix = prefix + [sample(res, rng)]\n            return prefix\n    prefix = prefix + [sample(q_dists[N], rng)]\n    return prefix\n</code></pre>",
+      "lines": [
+        125,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five accepted → one bonus → six tokens produced in one verifier pass.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: measure acceptance rate</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run 10,000 speculative steps at varying draft-quality levels. Plot acceptance rate vs. KL divergence between draft and verifier distributions. You should see a clean monotone relationship.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: verify distribution equivalence</h3>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Empirically: the histogram of tokens produced by the speculative loop should match the histogram produced by sampling directly from the verifier. This is the Leviathan theorem in practice. A chi-square test confirms within sampling error.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    }
+  ]
+}

@@ -1,0 +1,904 @@
+{
+  "id": "p01-U029",
+  "heading": "The Concept",
+  "header": "<p>Derivatives tell you which way is downhill. That is all a neural network needs to learn.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-03</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What is a derivative?</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A derivative measures the rate of change. For a function <math><mrow><mi>y</mi><mo>=</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, the derivative <math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> tells you: if you nudge <math><mi>x</mi></math> by a tiny amount, how much does <math><mi>y</mi></math> change?</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Geometrically, the derivative is the slope of the tangent line at a point.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math>:</strong></p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th><math><mi>x</mi></math></th>\n<th><math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></th>\n<th><math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> (slope)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0</td>\n<td>0</td>\n<td>0 (flat, at the bottom)</td>\n</tr>\n<tr>\n<td>1</td>\n<td>1</td>\n<td>2</td>\n</tr>\n<tr>\n<td>2</td>\n<td>4</td>\n<td>4 (tangent line slope at this point)</td>\n</tr>\n<tr>\n<td>3</td>\n<td>9</td>\n<td>6</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        33,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At <math><mrow><mi>x</mi><mo>=</mo><mn>2</mn></mrow></math>, the slope is 4. If you move <math><mi>x</mi></math> a tiny bit to the right, <math><mi>y</mi></math> increases by about 4 times that amount. At <math><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow></math>, the slope is 0. You are at the bottom of the bowl.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The formal definition:</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><munder><mi>lim</mi><mrow><mi>h</mi><mo>→</mo><mn>0</mn></mrow></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mfrac><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mi>h</mi></mfrac></mrow></math>",
+      "lines": [
+        44,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In code, you skip the limit and just use a very small <math><mi>h</mi></math>. That is the numerical derivative.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Partial derivatives: one variable at a time</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real functions have many inputs. A neural network loss depends on thousands of weights. A partial derivative holds all variables constant except one, then takes the derivative with respect to that one.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi><mi>y</mi><mo>+</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>3</mn><mi>y</mi><mspace width=\"1em\"></mspace><mtext>(treat </mtext><mi>y</mi><mtext> as a constant)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>y</mi></mrow></mfrac></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>2</mn><mi>y</mi><mspace width=\"1em\"></mspace><mtext>(treat </mtext><mi>x</mi><mtext> as a constant)</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        54,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each partial derivative answers: if I nudge just this one weight, how does the loss change?</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The gradient: vector of all partial derivatives</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient collects every partial derivative into one vector. For a function <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo separator=\"true\">,</mo><mi>z</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, the gradient is:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>f</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo separator=\"true\">,</mo><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>y</mi></mrow></mfrac><mo separator=\"true\">,</mo><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>z</mi></mrow></mfrac><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        68,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient points in the direction of steepest ascent. To minimize a function, go in the opposite direction.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Contour plot of <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math>:</strong></p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The function forms a bowl shape with concentric circles as contour lines. The minimum is at (0, 0).</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Point</th>\n<th><math><mrow><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>f</mi></mrow></math></th>\n<th><math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mo form=\"prefix\" stretchy=\"false\">∇</mo><mi>f</mi></mrow></math> (descent direction)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>(1, 1)</td>\n<td>[2, 2] (points uphill, away from minimum)</td>\n<td>[-2, -2] (points downhill, toward minimum)</td>\n</tr>\n<tr>\n<td>(0, 0)</td>\n<td>[0, 0] (flat, at the minimum)</td>\n<td>[0, 0]</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        78,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is gradient descent in a picture. Compute the gradient, negate it, take a step.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The connection to optimization</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training a neural network is optimization. You have a loss function <math><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>w</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>w</mi><mn>2</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>w</mi><mi>n</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> that measures how wrong the model is. You want to minimize it.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Gradient descent update rule:\n\n  w_new = w_old - learning_rate * dL/dw\n\nFor every weight:\n  1. Compute the partial derivative of loss with respect to that weight\n  2. Subtract a small multiple of it from the weight\n  3. Repeat\n</code></pre>",
+      "lines": [
+        89,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The learning rate controls step size. Too big and you overshoot. Too small and you crawl.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Loss landscape (1D slice):</strong></p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss function <math><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> forms a curve with peaks and valleys as the weight <math><mi>w</mi></math> varies.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Feature</th>\n<th>Description</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Global minimum</td>\n<td>The lowest point on the entire curve -- the best solution</td>\n</tr>\n<tr>\n<td>Local minimum</td>\n<td>A valley that is lower than its neighbors but not the lowest overall</td>\n</tr>\n<tr>\n<td>Slope</td>\n<td>Gradient descent follows the slope downhill from any starting point</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        106,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Gradient descent follows the slope downhill. It can get stuck in local minima, but in high-dimensional spaces (millions of weights) this is rarely a practical problem.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numerical vs analytical derivatives</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There are two ways to compute a derivative.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Analytical: apply calculus rules by hand. For <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math>, the derivative is <math><mrow><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>2</mn><mi>x</mi></mrow></math>. Exact. Fast.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Numerical: approximate using the definition. Compute <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for a tiny <math><mi>h</mi></math>, then use the difference.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Numerical (central difference):\n\nf'(x) ~= f(x + h) - f(x - h)\n          -----------------------\n                  2h\n\nh = 0.0001 works well in practice\n</code></pre>",
+      "lines": [
+        122,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Numerical derivatives are slower but work for any function. Analytical derivatives are fast but require you to derive the formula. Neural network frameworks use a third approach: automatic differentiation, which computes exact derivatives mechanically. You will see that in Phase 3.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Derivatives by hand for simple functions</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are the derivatives you will see over and over in ML.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Function        Derivative       Used in\n--------        ----------       -------\nf(x) = x^2     f'(x) = 2x      Loss functions (MSE)\nf(x) = wx + b  f'(w) = x        Linear layer (gradient w.r.t. weight)\n                f'(b) = 1        Linear layer (gradient w.r.t. bias)\n                f'(x) = w        Linear layer (gradient w.r.t. input)\nf(x) = e^x     f'(x) = e^x     Softmax, attention\nf(x) = ln(x)   f'(x) = 1/x     Cross-entropy loss\nf(x) = 1/(1+e^-x)  f'(x) = f(x)(1-f(x))   Sigmoid activation\n</code></pre>",
+      "lines": [
+        138,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math>:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>f(x) = x^2    f'(x) = 2x\n\n  x    f(x)   f'(x)   meaning\n  -2    4      -4      slope tilts left (decreasing)\n  -1    1      -2      slope tilts left (decreasing)\n   0    0       0      flat (minimum!)\n   1    1       2      slope tilts right (increasing)\n   2    4       4      slope tilts right (increasing)\n</code></pre>",
+      "lines": [
+        152,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>w</mi><mi>x</mi><mo>+</mo><mi>b</mi></mrow></math> with <math><mrow><mi>x</mi><mo>=</mo><mn>3</mn></mrow></math>, <math><mrow><mi>b</mi><mo>=</mo><mn>1</mn></mrow></math>:</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>f(w) = 3w + 1    f'(w) = 3\n\nThe derivative with respect to w is just x.\nIf x is big, a small change in w causes a big change in output.\n</code></pre>",
+      "lines": [
+        165,
+        170
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The chain rule</h3>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When functions are composed, the chain rule tells you how to differentiate.</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x)\n\nExample: y = (3x + 1)^2\n  outer: f(u) = u^2       f'(u) = 2u\n  inner: g(x) = 3x + 1    g'(x) = 3\n  dy/dx = 2(3x + 1) * 3 = 6(3x + 1)\n</code></pre>",
+      "lines": [
+        176,
+        183
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Neural networks are chains of functions: input -&gt; linear -&gt; activation -&gt; linear -&gt; activation -&gt; loss. Backpropagation is the chain rule applied repeatedly from output to input. That is the entire algorithm.</p>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Hessian Matrix</h3>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gradient tells you the slope. The Hessian tells you the curvature.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Hessian is the matrix of second-order partial derivatives. For a function <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mn>2</mn></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>x</mi><mi>n</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, entry <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>i</mi><mo separator=\"true\">,</mo><mi>j</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> of the Hessian is:</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>H</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mi>i</mi></msub><mspace width=\"0.1667em\"></mspace><mi>∂</mi><msub><mi>x</mi><mi>j</mi></msub></mrow></mfrac></mrow></math>",
+      "lines": [
+        193,
+        195
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a 2-variable function <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>H</mi><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mtable><mtr><mtd class=\"pad-left-none pad-right-align\"><mstyle displaystyle=\"true\" scriptlevel=\"0\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></mfrac></mstyle></mtd><mtd class=\"pad-left-align pad-right-none\"><mstyle displaystyle=\"true\" scriptlevel=\"0\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi><mspace width=\"0.1667em\"></mspace><mi>∂</mi><mi>y</mi></mrow></mfrac></mstyle></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-align\"><mstyle displaystyle=\"true\" scriptlevel=\"0\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><mi>y</mi><mspace width=\"0.1667em\"></mspace><mi>∂</mi><mi>x</mi></mrow></mfrac></mstyle></mtd><mtd class=\"pad-left-align pad-right-none\"><mstyle displaystyle=\"true\" scriptlevel=\"0\"><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>f</mi></mrow><mrow><mi>∂</mi><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></mfrac></mstyle></mtd></mtr></mtable><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        199,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>What the Hessian tells you at a critical point (where gradient = 0):</strong></p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Hessian property</th>\n<th>Meaning</th>\n<th>Example surface</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Positive definite (all eigenvalues &gt; 0)</td>\n<td>Local minimum</td>\n<td>Bowl pointing up</td>\n</tr>\n<tr>\n<td>Negative definite (all eigenvalues &lt; 0)</td>\n<td>Local maximum</td>\n<td>Bowl pointing down</td>\n</tr>\n<tr>\n<td>Indefinite (mixed eigenvalues)</td>\n<td>Saddle point</td>\n<td>Horse saddle shape</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        205,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Example:</strong> <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>−</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math> (a saddle function)</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>df/dx = 2x       df/dy = -2y\nd^2f/dx^2 = 2    d^2f/dy^2 = -2    d^2f/dxdy = 0\n\nH = | 2   0 |\n    | 0  -2 |\n\nEigenvalues: 2 and -2 (one positive, one negative)\n--&gt; Saddle point at (0, 0)\n</code></pre>",
+      "lines": [
+        213,
+        222
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare with <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>x</mi><mn class=\"tml-sml-pad\">2</mn></msup><mo>+</mo><msup><mi>y</mi><mn class=\"tml-sml-pad\">2</mn></msup></mrow></math> (a bowl):</p>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>H = | 2  0 |\n    | 0  2 |\n\nEigenvalues: 2 and 2 (both positive)\n--&gt; Local minimum at (0, 0)\n</code></pre>",
+      "lines": [
+        226,
+        232
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why the Hessian matters in ML:</strong></p>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Newton's method uses the Hessian to take better optimization steps than gradient descent. Instead of just following the slope, it accounts for curvature:</p>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Newton’s update:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>w</mi><mtext>new</mtext></msub><mo>=</mo><msub><mi>w</mi><mtext>old</mtext></msub><mo>−</mo><msup><mi>H</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></msup><mo>⋅</mo><mtext>gradient</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Gradient descent:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><msub><mi>w</mi><mtext>new</mtext></msub><mo>=</mo><msub><mi>w</mi><mtext>old</mtext></msub><mo>−</mo><mtext>lr</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>gradient</mtext></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        238,
+        243
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Newton's method converges faster because the Hessian &quot;rescales&quot; the gradient -- steep directions get smaller steps, flat directions get larger steps.</p>",
+      "lines": [
+        245,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The catch: for a neural network with <math><mi>N</mi></math> parameters, the Hessian is <math><mrow><mi>N</mi><mo>×</mo><mi>N</mi></mrow></math>. A model with 1 million parameters would need a 1 trillion-entry matrix. That is why we use approximations.</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>What it uses</th>\n<th>Cost</th>\n<th>Convergence</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Gradient descent</td>\n<td>First derivatives only</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per step</td>\n<td>Slow (linear)</td>\n</tr>\n<tr>\n<td>Newton's method</td>\n<td>Full Hessian</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per step</td>\n<td>Fast (quadratic)</td>\n</tr>\n<tr>\n<td>L-BFGS</td>\n<td>Approximate Hessian from gradient history</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per step</td>\n<td>Medium (superlinear)</td>\n</tr>\n<tr>\n<td>Adam</td>\n<td>Per-parameter adaptive rates (diagonal Hessian approx)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per step</td>\n<td>Medium</td>\n</tr>\n<tr>\n<td>Natural gradient</td>\n<td>Fisher information matrix (statistical Hessian)</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>N</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> per step</td>\n<td>Fast</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        249,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In practice, Adam is the default optimizer for deep learning. It approximates second-order information cheaply by tracking the running mean and variance of gradients per parameter.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Taylor Series Approximation</h3>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Any smooth function can be approximated locally by a polynomial:</p>",
+      "lines": [
+        261,
+        261
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>h</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><msup><mi>h</mi><mn>2</mn></msup><mo>+</mo><mfrac><mn>1</mn><mn>6</mn></mfrac><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">‴</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><msup><mi>h</mi><mn>3</mn></msup><mo>+</mo><mi>⋯</mi></mrow></math>",
+      "lines": [
+        263,
+        265
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The more terms you include, the better the approximation -- but only near the point <math><mi>x</mi></math>.</p>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why Taylor series matter for ML:</strong></p>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>First-order Taylor = gradient descent.</strong> When you use <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>h</mi></mrow></math>, you are making a linear approximation. Gradient descent minimizes this linear model to choose <math><mrow><mi>h</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mtext>lr</mtext><mo>⋅</mo><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</li></ul>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Second-order Taylor = Newton's method.</strong> Using <math><mrow><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>+</mo><mi>h</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>h</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math>, you get a quadratic model. Minimizing it gives <math><mrow><mi>h</mi><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">′</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><msup><mi>f</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-lrg-pad\">″</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> -- Newton's step.</li></ul>",
+      "lines": [
+        273,
+        273
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Loss function design.</strong> MSE and cross-entropy are smooth, which means their Taylor expansions are well-behaved. This is not an accident. Smooth losses make optimization predictable.</li></ul>",
+      "lines": [
+        275,
+        275
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Approximation order    What it captures    Optimization method\n-------------------    -----------------   -------------------\n0th order (constant)   Just the value      Random search\n1st order (linear)     Slope               Gradient descent\n2nd order (quadratic)  Curvature           Newton's method\nHigher orders          Finer structure     Rarely used in ML\n</code></pre>",
+      "lines": [
+        277,
+        284
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The key insight: all gradient-based optimization is really about approximating the loss function locally and stepping to the minimum of that approximation.</p>",
+      "lines": [
+        286,
+        286
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Integrals in ML</h3>",
+      "lines": [
+        288,
+        288
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Derivatives tell you rates of change. Integrals compute accumulations -- area under a curve.</p>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In ML, you rarely compute integrals by hand, but the concept is everywhere:</p>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Probability.</strong> For a continuous random variable with density <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>:</p>",
+      "lines": [
+        294,
+        294
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>&lt;</mo><mi>X</mi><mo>&lt;</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msubsup><mo movablelimits=\"false\">∫</mo><mi>a</mi><mi>b</mi></msubsup><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>d</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        296,
+        298
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The area under the probability density curve between <math><mi>a</mi></math> and <math><mi>b</mi></math> is the probability of landing in that range.</p>",
+      "lines": [
+        300,
+        300
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Expected value.</strong> The average outcome weighted by probability:</p>",
+      "lines": [
+        302,
+        302
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mo movablelimits=\"false\">∫</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>d</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        304,
+        306
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The expected loss over a data distribution is an integral. Training minimizes an empirical approximation of this.</p>",
+      "lines": [
+        308,
+        308
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>KL divergence.</strong> Measures how different two distributions are:</p>",
+      "lines": [
+        310,
+        310
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>p</mi><mspace width=\"0.1667em\"></mspace><mi>‖</mi><mspace width=\"0.1667em\"></mspace><mi>q</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mo movablelimits=\"false\">∫</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac><mspace width=\"0.1667em\"></mspace><mi>d</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        312,
+        314
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Used in VAEs, knowledge distillation, and Bayesian inference.</p>",
+      "lines": [
+        316,
+        316
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Normalization constants.</strong> In Bayesian inference:</p>",
+      "lines": [
+        318,
+        318
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mtext>data</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>data</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mo movablelimits=\"false\" lspace=\"0em\" rspace=\"0em\">∫</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>data</mtext><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mspace width=\"0.1667em\"></mspace><mi>d</mi><mi>w</mi></mrow></mfrac></mrow></math>",
+      "lines": [
+        320,
+        322
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The denominator is an integral over all possible parameter values. It is often intractable, which is why we use approximations like MCMC and variational inference.</p>",
+      "lines": [
+        324,
+        324
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Integral concept</th>\n<th>Where it appears in ML</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Area under curve</td>\n<td>Probability from density functions</td>\n</tr>\n<tr>\n<td>Expected value</td>\n<td>Loss functions, risk minimization</td>\n</tr>\n<tr>\n<td>KL divergence</td>\n<td>VAEs, policy optimization, distillation</td>\n</tr>\n<tr>\n<td>Normalization</td>\n<td>Bayesian posteriors, softmax denominator</td>\n</tr>\n<tr>\n<td>Marginal likelihood</td>\n<td>Model comparison, evidence lower bound (ELBO)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        326,
+        332
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multivariable Chain Rule in a Computation Graph</h3>",
+      "lines": [
+        334,
+        334
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The chain rule does not just apply to scalar functions in a line. In a neural network, variables fan out and merge. Here is how derivatives flow through a simple forward pass:</p>",
+      "lines": [
+        336,
+        336
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    x[&quot;x (input)&quot;] --&gt;|&quot;*w&quot;| z1[&quot;z1 = w*x&quot;]\n    z1 --&gt;|&quot;+b&quot;| z2[&quot;z2 = w*x + b&quot;]\n    z2 --&gt;|&quot;sigmoid&quot;| a[&quot;a = sigmoid(z2)&quot;]\n    a --&gt;|&quot;loss fn&quot;| L[&quot;L = -(y*log(a) + (1-y)*log(1-a))&quot;]\n</code></pre>",
+      "lines": [
+        338,
+        344
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The backward pass computes gradients right to left:</p>",
+      "lines": [
+        346,
+        346
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph RL\n    dL[&quot;dL/dL = 1&quot;] --&gt;|&quot;dL/da&quot;| da[&quot;dL/da = -y/a + (1-y)/(1-a)&quot;]\n    da --&gt;|&quot;da/dz2 = a(1-a)&quot;| dz2[&quot;dL/dz2 = dL/da * a(1-a)&quot;]\n    dz2 --&gt;|&quot;dz2/dw = x&quot;| dw[&quot;dL/dw = dL/dz2 * x&quot;]\n    dz2 --&gt;|&quot;dz2/db = 1&quot;| db[&quot;dL/db = dL/dz2 * 1&quot;]\n</code></pre>",
+      "lines": [
+        348,
+        354
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each arrow multiplies by the local derivative. The gradient for any parameter is the product of all local derivatives along the path from loss to that parameter. When paths branch and merge, you sum the contributions (multivariate chain rule).</p>",
+      "lines": [
+        356,
+        356
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is all backpropagation is: the chain rule applied systematically through a computation graph, from output to inputs.</p>",
+      "lines": [
+        358,
+        358
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Jacobian matrix</h3>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When a function maps a vector to a vector (like a neural network layer), its derivative is a matrix. The Jacobian contains every partial derivative of every output with respect to every input.</p>",
+      "lines": [
+        362,
+        362
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>f</mi><mo lspace=\"0.2222em\" rspace=\"0.2222em\">:</mo><msup><mi>ℝ</mi><mi>n</mi></msup><mo>→</mo><msup><mi>ℝ</mi><mi>m</mi></msup></mrow></math>, the Jacobian <math><mi>J</mi></math> is an <math><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></math> matrix:</p>",
+      "lines": [
+        364,
+        364
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th></th>\n<th><math><msub><mi>x</mi><mn>1</mn></msub></math></th>\n<th><math><msub><mi>x</mi><mn>2</mn></msub></math></th>\n<th>...</th>\n<th><math><msub><mi>x</mi><mi>n</mi></msub></math></th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><math><msub><mi>f</mi><mn>1</mn></msub></math></td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mn>1</mn></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mn>1</mn></msub></mrow></math></td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mn>1</mn></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mn>2</mn></msub></mrow></math></td>\n<td>...</td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mn>1</mn></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mi>n</mi></msub></mrow></math></td>\n</tr>\n<tr>\n<td><math><msub><mi>f</mi><mn>2</mn></msub></math></td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mn>2</mn></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mn>1</mn></msub></mrow></math></td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mn>2</mn></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mn>2</mn></msub></mrow></math></td>\n<td>...</td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mn>2</mn></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mi>n</mi></msub></mrow></math></td>\n</tr>\n<tr>\n<td>...</td>\n<td>...</td>\n<td>...</td>\n<td>...</td>\n<td>...</td>\n</tr>\n<tr>\n<td><math><msub><mi>f</mi><mi>m</mi></msub></math></td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mi>m</mi></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mn>1</mn></msub></mrow></math></td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mi>m</mi></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mn>2</mn></msub></mrow></math></td>\n<td>...</td>\n<td><math><mrow><mi>∂</mi><msub><mi>f</mi><mi>m</mi></msub><mi>/</mi><mi>∂</mi><msub><mi>x</mi><mi>n</mi></msub></mrow></math></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        366,
+        371
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You will not compute Jacobians by hand for neural networks. PyTorch handles it. But knowing it exists helps you understand shapes in backpropagation: if a layer maps <math><msup><mi>ℝ</mi><mi>n</mi></msup></math> to <math><msup><mi>ℝ</mi><mi>m</mi></msup></math>, its Jacobian is <math><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></math>. The gradient flows backward through the transpose of this matrix.</p>",
+      "lines": [
+        373,
+        373
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this matters for neural networks</h3>",
+      "lines": [
+        375,
+        375
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every weight in a neural network gets a gradient. The gradient tells you how to adjust that weight to reduce the loss.</p>",
+      "lines": [
+        377,
+        377
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph Forward[&quot;Forward Pass&quot;]\n        I[&quot;input&quot;] --&gt; W1[&quot;W1&quot;] --&gt; R[&quot;relu&quot;] --&gt; W2[&quot;W2&quot;] --&gt; S[&quot;softmax&quot;] --&gt; L[&quot;loss&quot;]\n    end\n</code></pre>",
+      "lines": [
+        379,
+        384
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph RL\n    subgraph Backward[&quot;Backward Pass&quot;]\n        dL[&quot;dL/dloss&quot;] --&gt; dW2[&quot;dL/dW2&quot;] --&gt; d2[&quot;...&quot;] --&gt; dW1[&quot;dL/dW1&quot;]\n    end\n</code></pre>",
+      "lines": [
+        386,
+        391
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each weight update:</p>",
+      "lines": [
+        393,
+        393
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>W1 = W1 - lr * dL/dW1</code></li></ul>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>W2 = W2 - lr * dL/dW2</code></li></ul>",
+      "lines": [
+        395,
+        395
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The forward pass computes the prediction and loss. The backward pass computes the gradient of the loss with respect to every weight. Then every weight takes a small step downhill. Repeat for millions of steps. That is deep learning.</p>",
+      "lines": [
+        397,
+        397
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-04/p01-U029--derivative-tangent.webp\" width=\"1280\" height=\"800\" alt=\"derivative-tangent\" loading=\"lazy\"><figcaption>derivative-tangent</figcaption></figure>",
+      "lines": [
+        399,
+        401
+      ],
+      "asset": "book/assets/p01-04/p01-U029--derivative-tangent.webp"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "p06-U067",
+  "heading": "Build It",
+  "header": "<p>2026 audio-language models reason over speech + environmental sound + music. Qwen2.5-Omni-7B matches GPT-4o Audio on MMAU-Pro. Audio Flamingo Next beats Gemini 2.5 Pro on LongAudioBench. The gap between open and closed is essentially closed — except on multi-audio tasks, where everyone is near random.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04 (ASR), Phase 12 · 03 (Vision-Language Models), Phase 7 · 10 (Audio Transformers)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: query Qwen2.5-Omni</h3>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModelForCausalLM, AutoProcessor\n\nprocessor = AutoProcessor.from_pretrained(&quot;Qwen/Qwen2.5-Omni-7B&quot;)\nmodel = AutoModelForCausalLM.from_pretrained(&quot;Qwen/Qwen2.5-Omni-7B&quot;, torch_dtype=&quot;auto&quot;)\n\naudio, sr = load_wav(&quot;clip.wav&quot;, sr=16000)\nmessages = [{\n    &quot;role&quot;: &quot;user&quot;,\n    &quot;content&quot;: [\n        {&quot;type&quot;: &quot;audio&quot;, &quot;audio&quot;: audio},\n        {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What sounds do you hear, and what's happening?&quot;},\n    ],\n}]\ninputs = processor.apply_chat_template(messages, tokenize=True, return_tensors=&quot;pt&quot;)\noutput = model.generate(**inputs, max_new_tokens=200)\nprint(processor.decode(output[0], skip_special_tokens=True))\n</code></pre>",
+      "lines": [
+        91,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: the projector pattern</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\n\nclass AudioProjector(nn.Module):\n    def __init__(self, audio_dim=1280, llm_dim=4096):\n        super().__init__()\n        self.down = nn.Linear(audio_dim, llm_dim)\n        self.act = nn.GELU()\n        self.up = nn.Linear(llm_dim, llm_dim)\n\n    def forward(self, audio_features):\n        return self.up(self.act(self.down(audio_features)))\n</code></pre>",
+      "lines": [
+        112,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That's it. The projector is usually 1-3 linear layers. Training it on ASR pairs (audio → transcript) is the Stage-1 pretext task.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: benchmarking MMAU / LongAudioBench</h3>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from datasets import load_dataset\nmmau = load_dataset(&quot;gamma-lab-umd/MMAU-Pro&quot;, split=&quot;test&quot;)\nmcq = mmau.filter(lambda item: len(item[&quot;choices&quot;] or []) &gt; 1)\n\ncorrect = 0\nfor item in mcq:\n    answer = call_model(item[&quot;audio_path&quot;], item[&quot;question&quot;], item[&quot;choices&quot;])\n    if answer == item[&quot;answer&quot;]:\n        correct += 1\nprint(f&quot;Accuracy: {correct / len(mcq):.3f}&quot;)\n</code></pre>",
+      "lines": [
+        130,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>audio_path</code> points into the dataset repo's <code>data.zip</code> (about 47 GB), so download and unzip it before scoring. This exact-match loop is a sanity check, not the benchmark scorer, so its number is not comparable with published MMAU-Pro results. The official evaluator matches multiple-choice answers by embedding similarity (NV-Embed-v2), grades open-ended answers with an LLM judge, and checks instruction-following answers with regex rules: write predictions to a <code>model_output</code> column and run <code>evaluate_mmau_pro_comprehensive.py</code> from the <a href=\"https://github.com/sonalkum/MMAUPro\" target=\"_blank\" rel=\"noopener noreferrer\">MMAU-Pro repo</a>. Report each <code>category</code> (speech, sound, music, multi, and the rest) separately. Aggregate numbers hide where the model fails.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "id": "p16-U011",
+  "heading": "Concept (continued)",
+  "header": "<p>Before MCP, before A2A, there was FIPA-ACL. In 2000 the Foundation for Intelligent Physical Agents (FIPA, which became an IEEE Computer Society standards committee in 2005) ratified an agent communication language with twenty performatives, two content languages, and a set of interaction protocols — contract net, subscribe/notify, request-when. It faded from industry because the ontology overhead was too heavy for the web, but the LLM revival of multi-agent systems is quietly reimplementing the same ideas without the formal semantics: JSON contracts stand in for performatives, natural language stands in for ontologies. This lesson reads FIPA-ACL seriously so you can see which 2026 protocol decisions are reinvention, which are novelty, and where the current wave is going to rediscover problems the 2000s already solved.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The LLM revival is FIPA-lite</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare a FIPA <code>request</code> to an MCP <code>tools/call</code>:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>(request                                {\n  :sender  agent1                         &quot;jsonrpc&quot;: &quot;2.0&quot;,\n  :receiver tool-server                   &quot;method&quot;:  &quot;tools/call&quot;,\n  :content &quot;(lookup stock IBM)&quot;           &quot;params&quot;:  {&quot;name&quot;:&quot;lookup_stock&quot;,\n  :ontology finance                                   &quot;arguments&quot;:{&quot;symbol&quot;:&quot;IBM&quot;}},\n  :conversation-id c42                    &quot;id&quot;: 42\n)                                        }\n</code></pre>",
+      "lines": [
+        83,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same envelope, different syntax. Both carry: who, whom, intent, payload, correlation id. Neither is a revolution over the other — they are different trade-offs on the same design.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2025 survey by Liu et al. (&quot;A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP&quot;, arXiv:2505.02279) makes this lineage explicit: MCP corresponds to tool-use speech acts, A2A to agent-peer speech acts, ACP to audit-trail speech acts, ANP to decentralized-identity extensions. The new specs are ACL descendants with JSON syntax and looser semantics.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The trade-off, stated plainly</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>What FIPA gave you and modern specs drop:</strong></p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Formal semantics — you can prove <code>inform</code> implies the sender believes the content.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A canonical catalog of performatives — you do not have to re-argue &quot;should we have a <code>cancel</code>?&quot;.</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Decades of interaction-protocol patterns — contract-net, subscribe-notify, propose-accept — with known correctness properties.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>What modern specs give you and FIPA did not:</strong></p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>JSON-native payloads compatible with every modern tool.</li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Natural-language content that LLMs can interpret without a hand-coded ontology.</li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Web-stack transport (HTTP, SSE, WebSocket).</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Capability discovery via live MCP <code>server/discover</code> and A2A Agent Cards.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Looser intent semantics for easier implementation. That is the exact trade.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Interaction protocols worth porting</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FIPA shipped ~15 interaction protocols. Three are worth carrying forward into LLM multi-agent systems:</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Contract Net Protocol (CNP).</strong> Manager issues <code>cfp</code> (call for proposals); bidders respond with <code>propose</code>; manager accepts/rejects. This is the canonical task-market pattern (Phase 16 · 16 Negotiation).</li></ol>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Subscribe/Notify.</strong> Subscriber sends <code>subscribe</code>; publisher sends <code>inform</code> whenever the topic changes. This is every event-bus in 2026.</li></ol>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Request-When.</strong> &quot;Do X when condition Y holds.&quot; Delayed-action with pre-conditions. The 2026 analog is deferred tasks in durable workflow engines (Phase 16 · 22 Production Scaling).</li></ol>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each maps cleanly onto modern message queues, HTTP + polling, or SSE streaming.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What breaks when you drop the ontology</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without a shared ontology, agents infer meaning from natural-language content. The documented 2026 failure mode is <strong>semantic drift</strong>: two agents use the same word (<code>&quot;customer&quot;</code>) for subtly different concepts, the receiver's agent acts on the wrong interpretation, no schema validator catches it. FIPA's ontology requirement would have rejected the message at parse time.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigations without going full ontology:</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>JSON Schema on <code>content</code> — rejects structural errors at the wire.</li></ul>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Typed artifacts (A2A) — rejects wrong modality.</li></ul>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Explicit performative in the envelope — makes intent unambiguous even when content is natural language.</li></ul>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 specs, mapped to speech-act heritage</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Modern spec</th>\n<th>FIPA analog</th>\n<th>What it keeps</th>\n<th>What it drops</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>MCP <code>tools/call</code></td>\n<td><code>request</code></td>\n<td>explicit intent, correlation id</td>\n<td>formal semantics, ontology</td>\n</tr>\n<tr>\n<td>MCP <code>resources/read</code></td>\n<td><code>query-ref</code></td>\n<td>explicit intent, correlation id</td>\n<td>formal semantics</td>\n</tr>\n<tr>\n<td>A2A Task lifecycle</td>\n<td>contract-net + request-when</td>\n<td>async lifecycle, state transitions</td>\n<td>formal completeness guarantees</td>\n</tr>\n<tr>\n<td>A2A streaming events</td>\n<td>subscribe/notify</td>\n<td>async push</td>\n<td>typed-predicate subscription</td>\n</tr>\n<tr>\n<td>CA-MCP shared context</td>\n<td>blackboard (Hayes-Roth 1985)</td>\n<td>multi-writer shared memory</td>\n<td>logical consistency model</td>\n</tr>\n<tr>\n<td>NLIP</td>\n<td>natural-language content</td>\n<td>LLM-native</td>\n<td>schema</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        136,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reading the table top to bottom, the pattern is: keep the structural primitive, drop the formalism, let LLMs paper over the ambiguity.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-02/fipa-heritage.svg\" width=\"960\" height=\"520\" alt=\"Heritage of FIPA-ACL and Speech Acts\" loading=\"lazy\"><figcaption>Heritage of FIPA-ACL and Speech Acts</figcaption></figure>",
+      "lines": [
+        147,
+        149
+      ],
+      "asset": "book/assets/p16-02/fipa-heritage.svg"
+    }
+  ]
+}

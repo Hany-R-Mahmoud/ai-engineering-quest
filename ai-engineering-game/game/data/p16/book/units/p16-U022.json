@@ -1,0 +1,127 @@
+{
+  "id": "p16-U022",
+  "heading": "Build It (continued)",
+  "header": "<p>Agents that can't speak the same language aren't a team. They're strangers shouting into the void.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 (Agent Engineering), Lesson 16.01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: ANP-Style Identity Verification</h3>",
+      "lines": [
+        1011,
+        1011
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build DID-based identity and verification:</p>",
+      "lines": [
+        1013,
+        1013
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>type VerificationMethod = {\n  id: string;\n  type: string;\n  controller: string;\n  publicKeyDer: string;\n};\n\ntype DIDDocument = {\n  id: string;\n  verificationMethod: VerificationMethod[];\n  authentication: string[];\n  keyAgreement: string[];\n  humanAuthorization: string[];\n  service: { id: string; type: string; serviceEndpoint: string }[];\n};\n\ntype AgentIdentity = {\n  did: string;\n  document: DIDDocument;\n  privateKey: crypto.KeyObject;\n  publicKey: crypto.KeyObject;\n};\n\nclass IdentityRegistry {\n  private documents: Map&lt;string, DIDDocument&gt; = new Map();\n\n  publish(doc: DIDDocument) {\n    this.documents.set(doc.id, doc);\n  }\n\n  resolve(did: string): DIDDocument | undefined {\n    return this.documents.get(did);\n  }\n\n  verify(did: string, signature: string, payload: string): boolean {\n    const doc = this.documents.get(did);\n    if (!doc) return false;\n\n    const authKeyIds = doc.authentication;\n    const authKeys = doc.verificationMethod.filter((vm) =&gt;\n      authKeyIds.includes(vm.id)\n    );\n\n    for (const key of authKeys) {\n      const publicKey = crypto.createPublicKey({\n        key: Buffer.from(key.publicKeyDer, &quot;base64&quot;),\n        format: &quot;der&quot;,\n        type: &quot;spki&quot;,\n      });\n      const isValid = crypto.verify(\n        null,\n        Buffer.from(payload),\n        publicKey,\n        Buffer.from(signature, &quot;hex&quot;)\n      );\n      if (isValid) return true;\n    }\n    return false;\n  }\n\n  requiresHumanAuth(did: string, operationKeyId: string): boolean {\n    const doc = this.documents.get(did);\n    if (!doc) return false;\n    return doc.humanAuthorization.includes(operationKeyId);\n  }\n}\n\nfunction createIdentity(domain: string, agentName: string): AgentIdentity {\n  const did = `did:wba:${domain}:agent:${agentName}`;\n  const { publicKey, privateKey } = crypto.generateKeyPairSync(&quot;ed25519&quot;);\n\n  const publicKeyDer = publicKey\n    .export({ format: &quot;der&quot;, type: &quot;spki&quot; })\n    .toString(&quot;base64&quot;);\n\n  const keyId = `${did}#key-1`;\n  const encKeyId = `${did}#key-x25519-1`;\n\n  const document: DIDDocument = {\n    id: did,\n    verificationMethod: [\n      {\n        id: keyId,\n        type: &quot;Ed25519VerificationKey2020&quot;,\n        controller: did,\n        publicKeyDer,\n      },\n      {\n        id: encKeyId,\n        type: &quot;X25519KeyAgreementKey2019&quot;,\n        controller: did,\n        publicKeyDer,\n      },\n    ],\n    authentication: [keyId],\n    keyAgreement: [encKeyId],\n    humanAuthorization: [],\n    service: [\n      {\n        id: `${did}#agent-description`,\n        type: &quot;AgentDescription&quot;,\n        serviceEndpoint: `https://${domain}/agents/${agentName}/ad.json`,\n      },\n    ],\n  };\n\n  return { did, document, privateKey, publicKey };\n}\n\nfunction signPayload(identity: AgentIdentity, payload: string): string {\n  return crypto\n    .sign(null, Buffer.from(payload), identity.privateKey)\n    .toString(&quot;hex&quot;);\n}\n</code></pre>",
+      "lines": [
+        1015,
+        1130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This mirrors the real ANP identity model: agents have DID documents with separate authentication, key agreement, and human authorization keys. The <code>IdentityRegistry</code> simulates DID resolution (in production this would be HTTP fetches to the agent's domain).</p>",
+      "lines": [
+        1132,
+        1132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Protocol Gateway</h3>",
+      "lines": [
+        1134,
+        1134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Connect all four protocols into a unified system:</p>",
+      "lines": [
+        1136,
+        1136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    REQ[Incoming Request] --&gt; ANP_V{ANP: Verify DID}\n    ANP_V --&gt;|Valid| A2A_D{A2A: Discover Agent}\n    ANP_V --&gt;|Invalid| REJECT[Reject]\n    A2A_D --&gt;|Found| ACP_A[ACP: Audit Run]\n    A2A_D --&gt;|Not Found| REJECT\n    ACP_A --&gt; A2A_T[A2A: Create Task]\n    A2A_T --&gt; RESULT[Task + Audit Entry]\n\n    style ANP_V fill:#d1fae5,stroke:#059669\n    style A2A_D fill:#dbeafe,stroke:#2563eb\n    style ACP_A fill:#fef3c7,stroke:#d97706\n    style A2A_T fill:#dbeafe,stroke:#2563eb\n</code></pre>",
+      "lines": [
+        1138,
+        1152
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>class ProtocolGateway {\n  private registry: AgentRegistry;\n  private taskManager: TaskManager;\n  private auditRunner: AuditableRunner;\n  private identityRegistry: IdentityRegistry;\n\n  constructor(\n    registry: AgentRegistry,\n    taskManager: TaskManager,\n    auditRunner: AuditableRunner,\n    identityRegistry: IdentityRegistry\n  ) {\n    this.registry = registry;\n    this.taskManager = taskManager;\n    this.auditRunner = auditRunner;\n    this.identityRegistry = identityRegistry;\n  }\n\n  async delegateTask(\n    fromDid: string,\n    signature: string,\n    targetAgent: string,\n    message: AgentMessage,\n    sessionId?: string\n  ): Promise&lt;{ task: Task; audit: AuditEntry } | { error: string }&gt; {\n    if (!this.identityRegistry.verify(fromDid, signature, message.id)) {\n      return { error: &quot;Identity verification failed&quot; };\n    }\n\n    const card = this.registry.resolve(targetAgent);\n    if (!card) {\n      return { error: `Agent ${targetAgent} not found in registry` };\n    }\n\n    const audit = await this.auditRunner.run(\n      targetAgent,\n      [message],\n      sessionId\n    );\n    const task = await this.taskManager.sendMessage(targetAgent, message);\n\n    return { task, audit };\n  }\n\n  discoverAndDelegate(\n    fromDid: string,\n    signature: string,\n    skillTag: string,\n    message: AgentMessage\n  ): Promise&lt;{ task: Task; audit: AuditEntry } | { error: string }&gt; {\n    const candidates = this.registry.discoverBySkillTag(skillTag);\n    if (candidates.length === 0) {\n      return Promise.resolve({\n        error: `No agents found with skill tag: ${skillTag}`,\n      });\n    }\n    return this.delegateTask(\n      fromDid,\n      signature,\n      candidates[0].name,\n      message\n    );\n  }\n}\n</code></pre>",
+      "lines": [
+        1154,
+        1219
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The gateway does four things in one call:</p>",
+      "lines": [
+        1221,
+        1221
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>ANP</strong>: Verifies the caller's identity via DID signature</li></ol>",
+      "lines": [
+        1222,
+        1222
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>A2A</strong>: Discovers the target agent and checks capabilities</li></ol>",
+      "lines": [
+        1223,
+        1223
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>ACP</strong>: Wraps the execution in an audit trail with trajectory</li></ol>",
+      "lines": [
+        1224,
+        1224
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>A2A</strong>: Creates a task with full lifecycle tracking</li></ol>",
+      "lines": [
+        1225,
+        1225
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Wire It All Together</h3>",
+      "lines": [
+        1227,
+        1227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>async function protocolDemo() {\n  const registry = new AgentRegistry();\n  registry.register({\n    name: &quot;researcher&quot;,\n    description: &quot;Searches and summarizes findings&quot;,\n    version: &quot;1.0.0&quot;,\n    supportedInterfaces: [\n      {\n        url: &quot;https://researcher.local/a2a/v1&quot;,\n        protocolBinding: &quot;JSONRPC&quot;,\n        protocolVersion: &quot;1.0&quot;,\n      },\n    ],\n    capabilities: { streaming: true, pushNotifications: false },\n    defaultInputModes: [&quot;text/plain&quot;],\n    defaultOutputModes: [&quot;text/plain&quot;, &quot;application/json&quot;],\n    skills: [\n      {\n        id: &quot;web-research&quot;,\n        name: &quot;Web Research&quot;,\n        description: &quot;Searches the web&quot;,\n        tags: [&quot;research&quot;, &quot;search&quot;, &quot;summarization&quot;],\n        inputModes: [&quot;text/plain&quot;],\n        outputModes: [&quot;application/json&quot;],\n      },\n    ],\n  });\n  registry.register({\n    name: &quot;coder&quot;,\n    description: &quot;Writes code from specs&quot;,\n    version: &quot;1.0.0&quot;,\n    supportedInterfaces: [\n      {\n        url: &quot;https://coder.local/a2a/v1&quot;,\n        protocolBinding: &quot;JSONRPC&quot;,\n        protocolVersion: &quot;1.0&quot;,\n      },\n    ],\n    capabilities: { streaming: false, pushNotifications: false },\n    defaultInputModes: [&quot;text/plain&quot;, &quot;application/json&quot;],\n    defaultOutputModes: [&quot;text/plain&quot;],\n    skills: [\n      {\n        id: &quot;code-gen&quot;,\n        name: &quot;Code Generation&quot;,\n        description: &quot;Generates code&quot;,\n        tags: [&quot;coding&quot;, &quot;generation&quot;],\n        inputModes: [&quot;text/plain&quot;, &quot;application/json&quot;],\n        outputModes: [&quot;text/plain&quot;],\n      },\n    ],\n  });\n\n  const taskManager = new TaskManager();\n  const auditRunner = new AuditableRunner();\n\n  const researchTrajectory: TrajectoryEntry[] = [];\n\n  taskManager.registerHandler(\n    &quot;researcher&quot;,\n    async function* (task, message) {\n      yield {\n        statusUpdate: {\n          taskId: task.id,\n          status: {\n            state: &quot;TASK_STATE_WORKING&quot; as const,\n            timestamp: Date.now(),\n          },\n        },\n      };\n\n      researchTrajectory.push({\n        reasoning: &quot;Searching for React 19 documentation&quot;,\n        toolName: &quot;web_search&quot;,\n        toolInput: { query: &quot;React 19 compiler features&quot; },\n        toolOutput: {\n          results: [&quot;react.dev/blog/react-19&quot;, &quot;github.com/react/react&quot;],\n        },\n        timestamp: Date.now(),\n      });\n\n      researchTrajectory.push({\n        reasoning: &quot;Extracting key findings from search results&quot;,\n        toolName: &quot;doc_analysis&quot;,\n        toolInput: { url: &quot;react.dev/blog/react-19&quot; },\n        toolOutput: {\n          summary:\n            &quot;React 19 compiler auto-memoizes, no manual useMemo needed&quot;,\n        },\n        timestamp: Date.now(),\n      });\n\n      yield {\n        artifactUpdate: {\n          taskId: task.id,\n          artifact: {\n            id: crypto.randomUUID(),\n            name: &quot;research-results&quot;,\n            parts: [\n              {\n                data: {\n                  findings: [\n                    &quot;React 19 compiler auto-memoizes components&quot;,\n                    &quot;No more manual useMemo/useCallback needed&quot;,\n                    &quot;Compiler runs at build time, not runtime&quot;,\n                  ],\n                  sources: [&quot;react.dev/blog/react-19&quot;],\n                },\n                mediaType: &quot;application/json&quot;,\n              },\n            ],\n          },\n          append: false,\n          lastChunk: true,\n        },\n      };\n\n      yield {\n        statusUpdate: {\n          taskId: task.id,\n          status: {\n            state: &quot;TASK_STATE_COMPLETED&quot; as const,\n            timestamp: Date.now(),\n          },\n        },\n      };\n    }\n  );\n\n  auditRunner.registerAgent(&quot;researcher&quot;, async () =&gt; ({\n    output: [\n      textMessage(&quot;ROLE_AGENT&quot;, &quot;React 19 compiler auto-memoizes components&quot;),\n    ],\n    trajectory: researchTrajectory,\n  }));\n\n  const identityRegistry = new IdentityRegistry();\n\n  const coderIdentity = createIdentity(&quot;coder.local&quot;, &quot;coder&quot;);\n  const researcherIdentity = createIdentity(&quot;researcher.local&quot;, &quot;researcher&quot;);\n\n  identityRegistry.publish(coderIdentity.document);\n  identityRegistry.publish(researcherIdentity.document);\n\n  const gateway = new ProtocolGateway(\n    registry,\n    taskManager,\n    auditRunner,\n    identityRegistry\n  );\n\n  console.log(&quot;=== Protocol Demo ===\\n&quot;);\n\n  console.log(&quot;1. Agent Discovery (A2A)&quot;);\n  const researchAgents = registry.discoverBySkillTag(&quot;research&quot;);\n  console.log(\n    `   Found ${researchAgents.length} agent(s):`,\n    researchAgents.map((a) =&gt; a.name)\n  );\n\n  console.log(&quot;\\n2. Identity Verification (ANP)&quot;);\n  const message = textMessage(&quot;ROLE_USER&quot;, &quot;Research React 19 compiler features&quot;);\n  const signature = signPayload(coderIdentity, message.id);\n  const verified = identityRegistry.verify(\n    coderIdentity.did,\n    signature,\n    message.id\n  );\n  console.log(`   Coder DID: ${coderIdentity.did}`);\n  console.log(`   Signature verified: ${verified}`);\n\n  console.log(&quot;\\n3. Task Delegation (A2A + ACP + ANP)&quot;);\n  const result = await gateway.delegateTask(\n    coderIdentity.did,\n    signature,\n    &quot;researcher&quot;,\n    message,\n    &quot;session-001&quot;\n  );\n\n  if (&quot;error&quot; in result) {\n    console.log(`   Error: ${result.error}`);\n    return;\n  }\n\n  console.log(`   Task ID: ${result.task.id}`);\n  console.log(`   Task state: ${result.task.status.state}`);\n  console.log(`   Artifacts: ${result.task.artifacts.length}`);\n\n  console.log(&quot;\\n4. Audit Trail (ACP)&quot;);\n  console.log(`   Run ID: ${result.audit.runId}`);\n  console.log(`   Status: ${result.audit.status}`);\n  console.log(`   Trajectory steps: ${result.audit.trajectory.length}`);\n  for (const step of result.audit.trajectory) {\n    console.log(`     - ${step.reasoning}`);\n    if (step.toolName) {\n      console.log(`       Tool: ${step.toolName}`);\n    }\n  }\n\n  console.log(&quot;\\n5. Full Audit Log&quot;);\n  const fullLog = auditRunner.getFullAuditLog();\n  console.log(`   Total runs: ${fullLog.length}`);\n  for (const entry of fullLog) {\n    const duration = entry.completedAt\n      ? `${entry.completedAt - entry.startedAt}ms`\n      : &quot;in-progress&quot;;\n    console.log(`   ${entry.agentName}: ${entry.status} (${duration})`);\n  }\n}\n\nprotocolDemo().catch((err) =&gt; {\n  console.error(&quot;Protocol demo failed:&quot;, err);\n  process.exitCode = 1;\n});\n</code></pre>",
+      "lines": [
+        1229,
+        1445
+      ]
+    }
+  ]
+}

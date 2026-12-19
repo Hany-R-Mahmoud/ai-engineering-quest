@@ -1,0 +1,103 @@
+{
+  "id": "p03-U053",
+  "heading": "Build It",
+  "header": "<p>Your model gets 99% on training data and 60% on test data. It memorized instead of learning. Regularization is the tax you impose on complexity to force generalization.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.06 (Optimizers)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Dropout (Train and Eval Mode)</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\nimport math\n\n\nclass Dropout:\n    def __init__(self, p=0.5):\n        self.p = p\n        self.training = True\n        self.mask = None\n\n    def forward(self, x):\n        if not self.training:\n            return list(x)\n        self.mask = []\n        output = []\n        for val in x:\n            if random.random() &lt; self.p:\n                self.mask.append(0)\n                output.append(0.0)\n            else:\n                self.mask.append(1)\n                output.append(val / (1 - self.p))\n        return output\n\n    def backward(self, grad_output):\n        grads = []\n        for g, m in zip(grad_output, self.mask):\n            if m == 0:\n                grads.append(0.0)\n            else:\n                grads.append(g / (1 - self.p))\n        return grads\n</code></pre>",
+      "lines": [
+        206,
+        239
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: L2 Weight Decay</h3>",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def l2_regularization(weights, lambda_reg):\n    penalty = 0.0\n    for w in weights:\n        penalty += w * w\n    return lambda_reg * 0.5 * penalty\n\ndef l2_gradient(weights, lambda_reg):\n    return [lambda_reg * w for w in weights]\n</code></pre>",
+      "lines": [
+        243,
+        252
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Batch Normalization</h3>",
+      "lines": [
+        254,
+        254
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class BatchNorm:\n    def __init__(self, num_features, momentum=0.1, eps=1e-5):\n        self.gamma = [1.0] * num_features\n        self.beta = [0.0] * num_features\n        self.eps = eps\n        self.momentum = momentum\n        self.running_mean = [0.0] * num_features\n        self.running_var = [1.0] * num_features\n        self.training = True\n        self.num_features = num_features\n\n    def forward(self, batch):\n        batch_size = len(batch)\n        if self.training:\n            mean = [0.0] * self.num_features\n            for sample in batch:\n                for j in range(self.num_features):\n                    mean[j] += sample[j]\n            mean = [m / batch_size for m in mean]\n\n            var = [0.0] * self.num_features\n            for sample in batch:\n                for j in range(self.num_features):\n                    var[j] += (sample[j] - mean[j]) ** 2\n            var = [v / batch_size for v in var]\n\n            for j in range(self.num_features):\n                self.running_mean[j] = (1 - self.momentum) * self.running_mean[j] + self.momentum * mean[j]\n                self.running_var[j] = (1 - self.momentum) * self.running_var[j] + self.momentum * var[j]\n        else:\n            mean = list(self.running_mean)\n            var = list(self.running_var)\n\n        self.x_hat = []\n        output = []\n        for sample in batch:\n            normalized = []\n            out_sample = []\n            for j in range(self.num_features):\n                x_h = (sample[j] - mean[j]) / math.sqrt(var[j] + self.eps)\n                normalized.append(x_h)\n                out_sample.append(self.gamma[j] * x_h + self.beta[j])\n            self.x_hat.append(normalized)\n            output.append(out_sample)\n        return output\n</code></pre>",
+      "lines": [
+        256,
+        302
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Layer Normalization</h3>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class LayerNorm:\n    def __init__(self, num_features, eps=1e-5):\n        self.gamma = [1.0] * num_features\n        self.beta = [0.0] * num_features\n        self.eps = eps\n        self.num_features = num_features\n\n    def forward(self, x):\n        mean = sum(x) / len(x)\n        var = sum((xi - mean) ** 2 for xi in x) / len(x)\n\n        self.x_hat = []\n        output = []\n        for j in range(self.num_features):\n            x_h = (x[j] - mean) / math.sqrt(var + self.eps)\n            self.x_hat.append(x_h)\n            output.append(self.gamma[j] * x_h + self.beta[j])\n        return output\n</code></pre>",
+      "lines": [
+        306,
+        325
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: RMSNorm</h3>",
+      "lines": [
+        327,
+        327
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class RMSNorm:\n    def __init__(self, num_features, eps=1e-6):\n        self.gamma = [1.0] * num_features\n        self.eps = eps\n        self.num_features = num_features\n\n    def forward(self, x):\n        rms = math.sqrt(sum(xi * xi for xi in x) / len(x) + self.eps)\n        output = []\n        for j in range(self.num_features):\n            output.append(self.gamma[j] * x[j] / rms)\n        return output\n</code></pre>",
+      "lines": [
+        329,
+        342
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Training With and Without Regularization</h3>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sigmoid(x):\n    x = max(-500, min(500, x))\n    return 1.0 / (1.0 + math.exp(-x))\n\n\ndef make_circle_data(n=200, seed=42):\n    random.seed(seed)\n    data = []\n    for _ in range(n):\n        x = random.uniform(-2, 2)\n        y = random.uniform(-2, 2)\n        label = 1.0 if x * x + y * y &lt; 1.5 else 0.0\n        data.append(([x, y], label))\n    return data\n\n\nclass RegularizedNetwork:\n    def __init__(self, hidden_size=16, lr=0.05, dropout_p=0.0, weight_decay=0.0):\n        random.seed(0)\n        self.hidden_size = hidden_size\n        self.lr = lr\n        self.dropout_p = dropout_p\n        self.weight_decay = weight_decay\n        self.dropout = Dropout(p=dropout_p) if dropout_p &gt; 0 else None\n\n        self.w1 = [[random.gauss(0, 0.5) for _ in range(2)] for _ in range(hidden_size)]\n        self.b1 = [0.0] * hidden_size\n        self.w2 = [random.gauss(0, 0.5) for _ in range(hidden_size)]\n        self.b2 = 0.0\n\n    def forward(self, x, training=True):\n        self.x = x\n        self.z1 = []\n        self.h = []\n        for i in range(self.hidden_size):\n            z = self.w1[i][0] * x[0] + self.w1[i][1] * x[1] + self.b1[i]\n            self.z1.append(z)\n            self.h.append(max(0.0, z))\n\n        if self.dropout and training:\n            self.dropout.training = True\n            self.h = self.dropout.forward(self.h)\n        elif self.dropout:\n            self.dropout.training = False\n            self.h = self.dropout.forward(self.h)\n\n        self.z2 = sum(self.w2[i] * self.h[i] for i in range(self.hidden_size)) + self.b2\n        self.out = sigmoid(self.z2)\n        return self.out\n\n    def backward(self, target):\n        eps = 1e-15\n        p = max(eps, min(1 - eps, self.out))\n        d_loss = -(target / p) + (1 - target) / (1 - p)\n        d_sigmoid = self.out * (1 - self.out)\n        d_out = d_loss * d_sigmoid\n\n        for i in range(self.hidden_size):\n            d_relu = 1.0 if self.z1[i] &gt; 0 else 0.0\n            d_h = d_out * self.w2[i] * d_relu\n            self.w2[i] -= self.lr * (d_out * self.h[i] + self.weight_decay * self.w2[i])\n            for j in range(2):\n                self.w1[i][j] -= self.lr * (d_h * self.x[j] + self.weight_decay * self.w1[i][j])\n            self.b1[i] -= self.lr * d_h\n        self.b2 -= self.lr * d_out\n\n    def evaluate(self, data):\n        correct = 0\n        total_loss = 0.0\n        for x, y in data:\n            pred = self.forward(x, training=False)\n            eps = 1e-15\n            p = max(eps, min(1 - eps, pred))\n            total_loss += -(y * math.log(p) + (1 - y) * math.log(1 - p))\n            if (pred &gt;= 0.5) == (y &gt;= 0.5):\n                correct += 1\n        return total_loss / len(data), correct / len(data) * 100\n\n    def train_model(self, train_data, test_data, epochs=300):\n        history = []\n        for epoch in range(epochs):\n            total_loss = 0.0\n            correct = 0\n            for x, y in train_data:\n                pred = self.forward(x, training=True)\n                self.backward(y)\n                eps = 1e-15\n                p = max(eps, min(1 - eps, pred))\n                total_loss += -(y * math.log(p) + (1 - y) * math.log(1 - p))\n                if (pred &gt;= 0.5) == (y &gt;= 0.5):\n                    correct += 1\n            train_loss = total_loss / len(train_data)\n            train_acc = correct / len(train_data) * 100\n            test_loss, test_acc = self.evaluate(test_data)\n            history.append((train_loss, train_acc, test_loss, test_acc))\n            if epoch % 75 == 0 or epoch == epochs - 1:\n                gap = train_acc - test_acc\n                print(f&quot;    Epoch {epoch:3d}: train_acc={train_acc:.1f}%, test_acc={test_acc:.1f}%, gap={gap:.1f}%&quot;)\n        return history\n</code></pre>",
+      "lines": [
+        346,
+        446
+      ]
+    }
+  ]
+}

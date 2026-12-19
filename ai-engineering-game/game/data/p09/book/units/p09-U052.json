@@ -1,0 +1,217 @@
+{
+  "id": "p09-U052",
+  "heading": "The Concept",
+  "header": "<p>A2C throws away each rollout after one update. PPO wraps the policy gradient in a clipped importance ratio so you can do 10+ epochs on the same data without the policy exploding. Schulman et al. (2017). Still the default policy-gradient algorithm in 2026.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 06 (REINFORCE), Phase 9 · 07 (Actor-Critic)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-08/ppo.svg\" width=\"900\" height=\"460\" alt=\"PPO clipped surrogate objective: ratio clipping at 1 ± ε\" loading=\"lazy\"><figcaption>PPO clipped surrogate objective: ratio clipping at 1 ± ε</figcaption></figure>",
+      "lines": [
+        22,
+        22
+      ],
+      "asset": "book/assets/p09-08/ppo.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The importance ratio.</strong></p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>r</mi><mi>t</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><msub><mi>π</mi><msub><mi>θ</mi><mtext>old</mtext></msub></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>a</mi><mi>t</mi></msub><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        26,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the likelihood ratio of the new policy vs the policy that collected the data. <math><mrow><msub><mi>r</mi><mi>t</mi></msub><mo>=</mo><mn>1</mn></mrow></math> means no change. <math><mrow><msub><mi>r</mi><mi>t</mi></msub><mo>=</mo><mn>2</mn></mrow></math> means the new policy is twice as likely to take <math><msub><mi>a</mi><mi>t</mi></msub></math> as the old.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The clipped surrogate.</strong></p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>L</mi><mtext class=\"tml-sml-pad\">CLIP</mtext></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>𝔼</mi><mi>t</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">[</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msub><mi>r</mi><mi>t</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msub><mi>A</mi><mi>t</mi></msub><mo separator=\"true\">,</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>clip</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>r</mi><mi>t</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mn>1</mn><mo>−</mo><mi>ϵ</mi><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mi>ϵ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msub><mi>A</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">]</mo></mrow></mrow></math>",
+      "lines": [
+        34,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two terms:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If the advantage <math><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>&gt;</mo><mn>0</mn></mrow></math> and the ratio tries to grow past <math><mrow><mn>1</mn><mo>+</mo><mi>ϵ</mi></mrow></math>, the clip flattens the gradient — don't push a good action further than <math><mrow><mo form=\"prefix\" stretchy=\"false\">+</mo><mi>ϵ</mi></mrow></math> above old probability.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>If the advantage <math><mrow><msub><mi>A</mi><mi>t</mi></msub><mo>&lt;</mo><mn>0</mn></mrow></math> and the ratio tries to fall below <math><mrow><mn>1</mn><mo>−</mo><mi>ϵ</mi></mrow></math> (meaning we would make a bad action much less likely than the old policy did), the clip flattens the gradient: don't push a bad action further than <math><mrow><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>ϵ</mi></mrow></math> below old probability.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>min</code> handles the other direction: if the ratio has moved in the <em>beneficial</em> direction, you still get the gradient (no clipping on the side that would hurt you).</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Typical <math><mrow><mi>ϵ</mi><mo>=</mo><mn>0.2</mn></mrow></math>. Plot the objective as a function of <math><msub><mi>r</mi><mi>t</mi></msub></math>: a piecewise-linear function with a flat roof on the &quot;good side&quot; and a flat floor on the &quot;bad side.&quot;</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The full PPO loss.</strong></p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo separator=\"true\">,</mo><mi>ϕ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msup><mi>L</mi><mtext class=\"tml-sml-pad\">CLIP</mtext></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msub><mi>c</mi><mi>v</mi></msub><mo>⋅</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>V</mi><mi>ϕ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><msubsup><mi>V</mi><mi>t</mi><mtext>target</mtext></msubsup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msub><mi>c</mi><mi>e</mi></msub><mo>⋅</mo><mi>H</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        49,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same actor-critic structure as A2C. Three coefficients, usually <math><mrow><msub><mi>c</mi><mi>v</mi></msub><mo>=</mo><mn>0.5</mn></mrow></math>, <math><mrow><msub><mi>c</mi><mi>e</mi></msub><mo>=</mo><mn>0.01</mn></mrow></math>, <math><mrow><mi>ϵ</mi><mo>=</mo><mn>0.2</mn></mrow></math>.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The training loop.</strong></p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Collect <math><mrow><mi>N</mi><mo>×</mo><mi>T</mi></mrow></math> transitions across <math><mi>N</mi></math> parallel envs for <math><mi>T</mi></math> steps each.</li></ol>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Compute advantages (GAE), freeze them as constants.</li></ol>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Freeze <math><msub><mi>π</mi><msub><mi>θ</mi><mtext>old</mtext></msub></msub></math> as a snapshot of current <math><msub><mi>π</mi><mi>θ</mi></msub></math>.</li></ol>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>For <math><mi>K</mi></math> epochs, for each minibatch of <code>(s, a, A, V_target, log π_old(a|s))</code>:</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compute <math><mrow><msub><mi>r</mi><mi>t</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><msub><mi>π</mi><mtext>old</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo lspace=\"0.22em\" rspace=\"0.22em\" stretchy=\"false\">|</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Apply <math><msup><mi>L</mi><mtext class=\"tml-sml-pad\">CLIP</mtext></msup></math> + value loss + entropy.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Gradient step.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Discard the rollout. Return to step 1.</li></ol>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mrow><mi>K</mi><mo>=</mo><mn>10</mn></mrow></math> and minibatches of 64 is a standard hyperparameter set. PPO is robust: the exact numbers rarely matter within ±50%.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>KL-penalty variant.</strong> The original paper proposed an alternative using an adaptive KL penalty: <math><mrow><mi>L</mi><mo>=</mo><msup><mi>L</mi><mtext class=\"tml-sml-pad\">PG</mtext></msup><mo>−</mo><mi>β</mi><mo>⋅</mo><mpadded lspace=\"0\"><mi>KL</mi></mpadded><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>π</mi><mi>θ</mi></msub><mi>‖</mi><msub><mi>π</mi><mtext>old</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> with <math><mi>β</mi></math> adjusted based on observed KL. The clipping version became dominant; the KL variant survives in RLHF (where KL to the reference policy is a separate constraint you always want anyway).</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-08/ppo.svg\" width=\"900\" height=\"460\" alt=\"PPO clipped surrogate objective: ratio clipping at 1 ± ε\" loading=\"lazy\"><figcaption>PPO clipped surrogate objective: ratio clipping at 1 ± ε</figcaption></figure>",
+      "lines": [
+        70,
+        72
+      ],
+      "asset": "book/assets/p09-08/ppo.svg"
+    }
+  ]
+}

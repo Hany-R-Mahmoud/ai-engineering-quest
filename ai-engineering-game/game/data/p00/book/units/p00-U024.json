@@ -1,0 +1,111 @@
+{
+  "id": "p00-U024",
+  "heading": "Build It",
+  "header": "<p>Every AI API works the same way: send a request, get a response. The details change, the pattern doesn't.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lesson 01</dd></div><div><dt>Time</dt><dd>~30 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Store API keys safely</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Never put API keys in code. Use environment variables.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>export ANTHROPIC_API_KEY=&quot;sk-ant-...&quot;\nexport OPENAI_API_KEY=&quot;sk-...&quot;\n</code></pre>",
+      "lines": [
+        47,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or use a <code>.env</code> file (add it to <code>.gitignore</code>):</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>ANTHROPIC_API_KEY=sk-ant-...\nOPENAI_API_KEY=sk-...\n</code></pre>",
+      "lines": [
+        54,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: First API call (Python)</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import os\n\nimport anthropic\n\nclient = anthropic.Anthropic()\n\nMODEL = os.environ.get(&quot;LLM_MODEL&quot;, &quot;claude-sonnet-5&quot;)\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=256,\n    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is a neural network in one sentence?&quot;}]\n)\n\nprint(response.content[0].text)\n</code></pre>",
+      "lines": [
+        61,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>LLM_MODEL</code> selects the Anthropic model id, and the default is the un-dated Sonnet alias. Other providers (OpenAI, Google, and others) follow the same pattern of a key plus a model id, but each has its own SDK, endpoint, and request/response schema.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: First API call (TypeScript)</h3>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">typescript</span><pre><code>import Anthropic from &quot;@anthropic-ai/sdk&quot;;\n\nconst client = new Anthropic();\n\nconst MODEL = process.env.LLM_MODEL ?? &quot;claude-sonnet-5&quot;;\n\nconst response = await client.messages.create({\n  model: MODEL,\n  max_tokens: 256,\n  messages: [{ role: &quot;user&quot;, content: &quot;What is a neural network in one sentence?&quot; }],\n});\n\nconsole.log(response.content[0].text);\n</code></pre>",
+      "lines": [
+        83,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Raw HTTP (no SDK)</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import os\nimport urllib.request\nimport json\n\nurl = &quot;https://api.anthropic.com/v1/messages&quot;\nheaders = {\n    &quot;Content-Type&quot;: &quot;application/json&quot;,\n    &quot;x-api-key&quot;: os.environ[&quot;ANTHROPIC_API_KEY&quot;],\n    &quot;anthropic-version&quot;: &quot;2023-06-01&quot;,\n}\nbody = json.dumps({\n    &quot;model&quot;: os.environ.get(&quot;LLM_MODEL&quot;, &quot;claude-sonnet-5&quot;),\n    &quot;max_tokens&quot;: 256,\n    &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is a neural network in one sentence?&quot;}],\n}).encode()\n\nreq = urllib.request.Request(url, data=body, headers=headers, method=&quot;POST&quot;)\nwith urllib.request.urlopen(req) as resp:\n    result = json.loads(resp.read())\n    print(result[&quot;content&quot;][0][&quot;text&quot;])\n</code></pre>",
+      "lines": [
+        101,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is what the SDKs do under the hood. Understanding the raw HTTP call helps when debugging.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    }
+  ]
+}

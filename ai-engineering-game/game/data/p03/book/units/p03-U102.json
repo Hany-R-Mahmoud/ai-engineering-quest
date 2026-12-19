@@ -1,0 +1,119 @@
+{
+  "id": "p03-U102",
+  "heading": "Use It",
+  "header": "<p>Your network compiled. It ran. It produced a number. The number is wrong and nothing crashed. Welcome to the hardest kind of debugging -- the kind where there is no error message.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, PyTorch</dd></div><div><dt>Prerequisites</dt><dd>Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>PyTorch Built-in Tools</h3>",
+      "lines": [
+        598,
+        598
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nmodel = nn.Sequential(\n    nn.Linear(768, 256),\n    nn.ReLU(),\n    nn.Linear(256, 10),\n)\n\nwith torch.autograd.detect_anomaly():\n    output = model(input_tensor)\n    loss = criterion(output, target)\n    loss.backward()\n\nfor name, param in model.named_parameters():\n    if param.grad is not None:\n        print(f&quot;{name}: grad_mean={param.grad.abs().mean():.2e}&quot;)\n</code></pre>",
+      "lines": [
+        600,
+        618
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Weights &amp; Biases Integration</h3>",
+      "lines": [
+        620,
+        620
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import wandb\n\nwandb.init(project=&quot;debug-training&quot;)\n\nfor epoch in range(100):\n    loss = train_one_epoch()\n    wandb.log({\n        &quot;loss&quot;: loss,\n        &quot;lr&quot;: optimizer.param_groups[0][&quot;lr&quot;],\n        &quot;grad_norm&quot;: torch.nn.utils.clip_grad_norm_(model.parameters(), float(&quot;inf&quot;)),\n    })\n\n    for name, param in model.named_parameters():\n        if param.grad is not None:\n            wandb.log({f&quot;grad/{name}&quot;: wandb.Histogram(param.grad.cpu().numpy())})\n</code></pre>",
+      "lines": [
+        622,
+        638
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>TensorBoard</h3>",
+      "lines": [
+        640,
+        640
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from torch.utils.tensorboard import SummaryWriter\n\nwriter = SummaryWriter(&quot;runs/debug_experiment&quot;)\n\nfor epoch in range(100):\n    loss = train_one_epoch()\n    writer.add_scalar(&quot;Loss/train&quot;, loss, epoch)\n\n    for name, param in model.named_parameters():\n        writer.add_histogram(f&quot;weights/{name}&quot;, param, epoch)\n        if param.grad is not None:\n            writer.add_histogram(f&quot;gradients/{name}&quot;, param.grad, epoch)\n</code></pre>",
+      "lines": [
+        642,
+        655
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Debug Checklist (Before Full Training)</h3>",
+      "lines": [
+        657,
+        657
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Run overfit-one-batch test. If it fails, stop.</li></ol>",
+      "lines": [
+        659,
+        659
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Print model summary -- verify parameter count is reasonable.</li></ol>",
+      "lines": [
+        660,
+        660
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Run a single forward pass with random data -- check output shape.</li></ol>",
+      "lines": [
+        661,
+        661
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Train for 5 epochs -- verify loss decreases.</li></ol>",
+      "lines": [
+        662,
+        662
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Check activation statistics -- no dead layers, no explosions.</li></ol>",
+      "lines": [
+        663,
+        663
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>Check gradient flow -- no vanishing, no exploding.</li></ol>",
+      "lines": [
+        664,
+        664
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"7\"><li>Verify data pipeline -- print 5 random samples with labels.</li></ol>",
+      "lines": [
+        665,
+        665
+      ]
+    }
+  ]
+}

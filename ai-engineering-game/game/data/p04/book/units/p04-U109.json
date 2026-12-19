@@ -1,0 +1,111 @@
+{
+  "id": "p04-U109",
+  "heading": "Build It",
+  "header": "<p>Cut the image into patches, treat each patch as a word, run a standard transformer. Don't look back.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 Lesson 02 (Self-Attention), Phase 4 Lesson 04 (Image Classification)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Patch embedding</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nclass PatchEmbedding(nn.Module):\n    def __init__(self, in_channels=3, patch_size=16, dim=192, image_size=64):\n        super().__init__()\n        assert image_size % patch_size == 0\n        self.proj = nn.Conv2d(in_channels, dim, kernel_size=patch_size, stride=patch_size)\n        num_patches = (image_size // patch_size) ** 2\n        self.num_patches = num_patches\n\n    def forward(self, x):\n        x = self.proj(x)\n        return x.flatten(2).transpose(1, 2)\n</code></pre>",
+      "lines": [
+        136,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One conv, one flatten, one transpose. That is the entire image-to-tokens step.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Transformer block</h3>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pre-LN, multi-head self-attention, MLP with GELU, residual connections.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class Block(nn.Module):\n    def __init__(self, dim, num_heads, mlp_ratio=4, dropout=0.0):\n        super().__init__()\n        self.ln1 = nn.LayerNorm(dim)\n        self.attn = nn.MultiheadAttention(dim, num_heads, dropout=dropout, batch_first=True)\n        self.ln2 = nn.LayerNorm(dim)\n        self.mlp = nn.Sequential(\n            nn.Linear(dim, dim * mlp_ratio),\n            nn.GELU(),\n            nn.Dropout(dropout),\n            nn.Linear(dim * mlp_ratio, dim),\n            nn.Dropout(dropout),\n        )\n\n    def forward(self, x):\n        a, _ = self.attn(self.ln1(x), self.ln1(x), self.ln1(x), need_weights=False)\n        x = x + a\n        x = x + self.mlp(self.ln2(x))\n        return x\n</code></pre>",
+      "lines": [
+        159,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>nn.MultiheadAttention</code> handles the splitting into heads, the scaled dot-product, and the output projection. <code>batch_first=True</code> so shapes are <code>(N, seq, dim)</code>.</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: The ViT</h3>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class ViT(nn.Module):\n    def __init__(self, image_size=64, patch_size=16, in_channels=3,\n                 num_classes=10, dim=192, depth=6, num_heads=3, mlp_ratio=4):\n        super().__init__()\n        self.patch = PatchEmbedding(in_channels, patch_size, dim, image_size)\n        num_patches = self.patch.num_patches\n        self.cls_token = nn.Parameter(torch.zeros(1, 1, dim))\n        self.pos_embed = nn.Parameter(torch.zeros(1, num_patches + 1, dim))\n        self.blocks = nn.ModuleList([\n            Block(dim, num_heads, mlp_ratio) for _ in range(depth)\n        ])\n        self.ln = nn.LayerNorm(dim)\n        self.head = nn.Linear(dim, num_classes)\n        nn.init.trunc_normal_(self.pos_embed, std=0.02)\n        nn.init.trunc_normal_(self.cls_token, std=0.02)\n\n    def forward(self, x):\n        x = self.patch(x)\n        cls = self.cls_token.expand(x.size(0), -1, -1)\n        x = torch.cat([cls, x], dim=1)\n        x = x + self.pos_embed\n        for blk in self.blocks:\n            x = blk(x)\n        x = self.ln(x[:, 0])\n        return self.head(x)\n\nvit = ViT(image_size=64, patch_size=16, num_classes=10, dim=192, depth=6, num_heads=3)\nx = torch.randn(2, 3, 64, 64)\nprint(f&quot;output: {vit(x).shape}&quot;)\nprint(f&quot;params: {sum(p.numel() for p in vit.parameters()):,}&quot;)\n</code></pre>",
+      "lines": [
+        185,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>About 2.8M parameters — a tiny ViT tractable on CPU. Real ViT-B is 86M; same class definition with <code>dim=768, depth=12, num_heads=12</code>.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Sanity check — single image inference</h3>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>logits = vit(torch.randn(1, 3, 64, 64))\nprint(f&quot;logits: {logits}&quot;)\nprint(f&quot;probs:  {logits.softmax(-1)}&quot;)\n</code></pre>",
+      "lines": [
+        222,
+        226
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Should run without error. Probabilities sum to 1.</p>",
+      "lines": [
+        228,
+        228
+      ]
+    }
+  ]
+}

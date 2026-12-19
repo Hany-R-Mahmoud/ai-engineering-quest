@@ -1,0 +1,383 @@
+{
+  "id": "p01-U054",
+  "heading": "Ship It",
+  "header": "<p>Probability is about what you expect. Bayes' theorem is about what you learn.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lesson 06 (Probability Fundamentals)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The NaiveBayes class built here demonstrates the full pipeline: tokenization, probability estimation with Laplace smoothing, log-space prediction. The code in <code>code/bayes.py</code> runs end-to-end with no dependencies beyond Python's standard library. The TypeScript port in <code>code/bayes.ts</code> uses only the Node standard library.</p>",
+      "lines": [
+        340,
+        340
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Conjugate Priors</h3>",
+      "lines": [
+        342,
+        342
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the prior and posterior belong to the same family of distributions, the prior is called &quot;conjugate.&quot; This makes Bayesian updating algebraically clean -- you get a closed-form posterior without numerical integration.</p>",
+      "lines": [
+        344,
+        344
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Likelihood</th>\n<th>Conjugate Prior</th>\n<th>Posterior</th>\n<th>Example</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Bernoulli</td>\n<td><math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mtext>successes</mtext><mo separator=\"true\">,</mo><mi>b</mi><mo>+</mo><mtext>failures</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Coin flip bias estimation</td>\n</tr>\n<tr>\n<td>Normal (known variance)</td>\n<td><math><mrow><mtext>Normal</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>μ</mi><mn>0</mn></msub><mo separator=\"true\">,</mo><msub><mi>σ</mi><mn>0</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Normal(weighted mean, smaller variance)</td>\n<td>Sensor calibration</td>\n</tr>\n<tr>\n<td>Poisson</td>\n<td><math><mrow><mtext>Gamma</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mtext>Gamma</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mtext>sum of counts</mtext><mo separator=\"true\">,</mo><mi>b</mi><mo>+</mo><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Modeling arrival rates</td>\n</tr>\n<tr>\n<td>Multinomial</td>\n<td><math><mrow><mtext>Dirichlet</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>α</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mtext>Dirichlet</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>α</mi><mo>+</mo><mtext>counts</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Topic modeling, language models</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        346,
+        351
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why this matters: without conjugate priors, you need Monte Carlo sampling or variational inference to approximate the posterior. With conjugate priors, you just update two numbers.</p>",
+      "lines": [
+        353,
+        353
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Beta distribution is the most common conjugate prior in practice. <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> represents your belief about a probability parameter. The mean is <math><mrow><mi>a</mi><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The larger <math><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></math>, the more concentrated (confident) the distribution.</p>",
+      "lines": [
+        355,
+        355
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Special cases of the Beta prior:</p>",
+      "lines": [
+        357,
+        357
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> = uniform. You have no opinion about the parameter.</li></ul>",
+      "lines": [
+        358,
+        358
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>10</mn><mo separator=\"true\">,</mo><mn>10</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> = peaked at 0.5. You strongly believe the parameter is near 0.5.</li></ul>",
+      "lines": [
+        359,
+        359
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>10</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> = skewed toward 0. You believe the parameter is small.</li></ul>",
+      "lines": [
+        360,
+        360
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The update rule is dead simple:</p>",
+      "lines": [
+        362,
+        362
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Prior:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Data:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mi>s</mi><mtext> successes</mtext><mo separator=\"true\">,</mo><mi>f</mi><mtext> failures</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><mtext>Posterior:</mtext><mspace width=\"1em\"></mspace></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>a</mi><mo>+</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>b</mi><mo>+</mo><mi>f</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        364,
+        370
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No integrals. No sampling. Just addition.</p>",
+      "lines": [
+        372,
+        372
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sequential Bayesian Updating</h3>",
+      "lines": [
+        374,
+        374
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bayesian inference is naturally sequential. Today's posterior becomes tomorrow's prior. This is how real systems learn incrementally without reprocessing all historical data.</p>",
+      "lines": [
+        376,
+        376
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Concrete example: estimating whether a coin is fair.</p>",
+      "lines": [
+        378,
+        378
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Day 1: No data yet.</strong>\nStart with <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> -- a uniform prior. You have no opinion.</p>",
+      "lines": [
+        380,
+        381
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prior mean: 0.5</li></ul>",
+      "lines": [
+        382,
+        382
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Prior is flat across [0, 1]</li></ul>",
+      "lines": [
+        383,
+        383
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Day 2: Observe 7 heads, 3 tails.</strong>\n<math><mrow><mtext>Posterior</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mn>7</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mn>3</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>8</mn><mo separator=\"true\">,</mo><mn>4</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></p>",
+      "lines": [
+        385,
+        386
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Posterior mean: <math><mrow><mn>8</mn><mi>/</mi><mn>12</mn><mo>=</mo><mn>0.667</mn></mrow></math></li></ul>",
+      "lines": [
+        387,
+        387
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Evidence suggests the coin is biased toward heads</li></ul>",
+      "lines": [
+        388,
+        388
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Day 3: Observe 5 more heads, 5 more tails.</strong>\nUse yesterday's posterior as today's prior.\n<math><mrow><mtext>Posterior</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>8</mn><mo>+</mo><mn>5</mn><mo separator=\"true\">,</mo><mn>4</mn><mo>+</mo><mn>5</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>13</mn><mo separator=\"true\">,</mo><mn>9</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></p>",
+      "lines": [
+        390,
+        392
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Posterior mean: <math><mrow><mn>13</mn><mi>/</mi><mn>22</mn><mo>=</mo><mn>0.591</mn></mrow></math></li></ul>",
+      "lines": [
+        393,
+        393
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The balanced new data pulled the estimate back toward 0.5</li></ul>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[&quot;Prior&lt;br/&gt;Beta(1,1)&lt;br/&gt;mean = 0.50&quot;] --&gt;|&quot;7H, 3T&quot;| B[&quot;Posterior 1&lt;br/&gt;Beta(8,4)&lt;br/&gt;mean = 0.67&quot;]\n    B --&gt;|&quot;becomes prior&quot;| C[&quot;Prior 2&lt;br/&gt;Beta(8,4)&quot;]\n    C --&gt;|&quot;5H, 5T&quot;| D[&quot;Posterior 2&lt;br/&gt;Beta(13,9)&lt;br/&gt;mean = 0.59&quot;]\n</code></pre>",
+      "lines": [
+        396,
+        401
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The order of observations does not matter. <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1,1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> updated with all 12 heads and 8 tails at once gives <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>13</mn><mo separator=\"true\">,</mo><mn>9</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> -- the same result. Sequential updating and batch updating are mathematically equivalent. But sequential updating lets you make decisions at each step without storing raw data.</p>",
+      "lines": [
+        403,
+        403
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the foundation of online learning in production ML systems. Thompson sampling for bandits, incremental recommendation systems, and streaming anomaly detectors all use this pattern.</p>",
+      "lines": [
+        405,
+        405
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Connection to A/B Testing</h3>",
+      "lines": [
+        407,
+        407
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A/B testing is Bayesian inference in disguise.</p>",
+      "lines": [
+        409,
+        409
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Setup: you are testing two button colors. Variant A (blue) and variant B (green). You want to know which one gets more clicks.</p>",
+      "lines": [
+        411,
+        411
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Bayesian A/B test:</p>",
+      "lines": [
+        413,
+        413
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Prior.</strong> Start with <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> for both variants. No prior preference.</li></ol>",
+      "lines": [
+        415,
+        415
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Data.</strong> Variant A: 50 clicks out of 1000 views. Variant B: 65 clicks out of 1000 views.</li></ol>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Posteriors.</strong></li></ol>",
+      "lines": [
+        417,
+        417
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A: <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mn>50</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mn>950</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>51</mn><mo separator=\"true\">,</mo><mn>951</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Mean = 0.051</li></ul>",
+      "lines": [
+        418,
+        418
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>B: <math><mrow><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mn>65</mn><mo separator=\"true\">,</mo><mn>1</mn><mo>+</mo><mn>935</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>Beta</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>66</mn><mo separator=\"true\">,</mo><mn>936</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Mean = 0.066</li></ul>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Decision.</strong> Compute <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>B</mi><mo>&gt;</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> -- the probability that B's true conversion rate is higher than A's.</li></ol>",
+      "lines": [
+        420,
+        420
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Computing <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>B</mi><mo>&gt;</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> analytically is hard. But Monte Carlo makes it trivial:</p>",
+      "lines": [
+        422,
+        422
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Draw 100,000 samples from Beta(51, 951)  -&gt; samples_A\n2. Draw 100,000 samples from Beta(66, 936)  -&gt; samples_B\n3. P(B &gt; A) = fraction of samples where B &gt; A\n</code></pre>",
+      "lines": [
+        424,
+        428
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>B</mi><mo>&gt;</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>&gt;</mo><mn>0.95</mn></mrow></math>, you ship variant B. If it is between 0.05 and 0.95, you keep collecting data. If <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>B</mi><mo>&gt;</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>&lt;</mo><mn>0.05</mn></mrow></math>, you ship variant A.</p>",
+      "lines": [
+        430,
+        430
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages over frequentist A/B testing:</p>",
+      "lines": [
+        432,
+        432
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You get a direct probability statement: &quot;there is a 97% chance B is better&quot;</li></ul>",
+      "lines": [
+        433,
+        433
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No p-value confusion. No &quot;fail to reject the null hypothesis&quot; hedging.</li></ul>",
+      "lines": [
+        434,
+        434
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You can check results at any time without inflating false positive rates (no &quot;peeking problem&quot;)</li></ul>",
+      "lines": [
+        435,
+        435
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>You can incorporate prior knowledge (e.g., previous tests suggest conversion rates are usually 3-8%)</li></ul>",
+      "lines": [
+        436,
+        436
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Aspect</th>\n<th>Frequentist A/B</th>\n<th>Bayesian A/B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Output</td>\n<td>p-value</td>\n<td><math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>B</mi><mo>&gt;</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n</tr>\n<tr>\n<td>Interpretation</td>\n<td>&quot;How surprising is this data if A=B?&quot;</td>\n<td>&quot;How likely is B better than A?&quot;</td>\n</tr>\n<tr>\n<td>Early stopping</td>\n<td>Inflates false positives</td>\n<td>Safe at any point (given a well-chosen prior and correctly specified model)</td>\n</tr>\n<tr>\n<td>Prior knowledge</td>\n<td>Not used</td>\n<td>Encoded as Beta prior</td>\n</tr>\n<tr>\n<td>Decision rule</td>\n<td><math><mrow><mi>p</mi><mo>&lt;</mo><mn>0.05</mn></mrow></math></td>\n<td><math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>B</mi><mo>&gt;</mo><mi>A</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>&gt;</mo><mtext>threshold</mtext></mrow></math></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        438,
+        444
+      ]
+    }
+  ]
+}

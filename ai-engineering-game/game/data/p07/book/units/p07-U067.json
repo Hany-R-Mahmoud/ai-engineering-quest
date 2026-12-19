@@ -1,0 +1,225 @@
+{
+  "id": "p07-U067",
+  "heading": "The Concept",
+  "header": "<p>Audio is an image of frequency over time. Whisper is a ViT that eats mel spectrograms and speaks back.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 08 (Encoder-Decoder), Phase 7 · 09 (ViT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-10/whisper.svg\" width=\"900\" height=\"520\" alt=\"Whisper pipeline: audio → mel → encoder → decoder → text\" loading=\"lazy\"><figcaption>Whisper pipeline: audio → mel → encoder → decoder → text</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p07-10/whisper.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1 — resample + window</h3>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Audio at 16 kHz. Clip/pad to 30 seconds. Compute log-mel spectrogram: 80 mel bins, 10 ms stride → ~3,000 frames × 80 features. This is the &quot;input image&quot; that Whisper sees.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2 — convolutional stem</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two Conv1D layers with kernel 3 and stride 2 reduce the 3,000 frames to 1,500. Halves sequence length without adding a lot of parameters.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3 — encoder</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 24-layer (for large) transformer encoder over 1,500 timesteps. Sinusoidal positional encoding, self-attention, GELU FFN. Produces 1,500 × 1,280 hidden states.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4 — decoder</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 24-layer transformer decoder. It autoregressively produces tokens from a BPE vocabulary that is a superset of GPT-2's with a few audio-specific special tokens.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5 — task tokens</h3>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The decoder prompt starts with control tokens that tell the model what to do:</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&lt;|startoftranscript|&gt;  &lt;|en|&gt;  &lt;|transcribe|&gt;  &lt;|0.00|&gt;\n</code></pre>",
+      "lines": [
+        46,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>or</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>&lt;|startoftranscript|&gt;  &lt;|fr|&gt;  &lt;|translate|&gt;   &lt;|0.00|&gt;\n</code></pre>",
+      "lines": [
+        52,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model was trained on this convention. You control task by prefix. The 2026 equivalent of instruction-tuning, but applied to speech.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6 — output</h3>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Beam search (width 5) with a log-prob threshold. Timestamps are predicted every 0.02 seconds of audio when the <code>&lt;|notimestamps|&gt;</code> token is absent.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Whisper sizes</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Params</th>\n<th>Layers</th>\n<th>d_model</th>\n<th>Heads</th>\n<th>VRAM (fp16)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Tiny</td>\n<td>39M</td>\n<td>4</td>\n<td>384</td>\n<td>6</td>\n<td>~1 GB</td>\n</tr>\n<tr>\n<td>Base</td>\n<td>74M</td>\n<td>6</td>\n<td>512</td>\n<td>8</td>\n<td>~1 GB</td>\n</tr>\n<tr>\n<td>Small</td>\n<td>244M</td>\n<td>12</td>\n<td>768</td>\n<td>12</td>\n<td>~2 GB</td>\n</tr>\n<tr>\n<td>Medium</td>\n<td>769M</td>\n<td>24</td>\n<td>1024</td>\n<td>16</td>\n<td>~5 GB</td>\n</tr>\n<tr>\n<td>Large</td>\n<td>1550M</td>\n<td>32</td>\n<td>1280</td>\n<td>20</td>\n<td>~10 GB</td>\n</tr>\n<tr>\n<td>Large-v3</td>\n<td>1550M</td>\n<td>32</td>\n<td>1280</td>\n<td>20</td>\n<td>~10 GB</td>\n</tr>\n<tr>\n<td>Large-v3-turbo</td>\n<td>809M</td>\n<td>32</td>\n<td>1280</td>\n<td>20</td>\n<td>~6 GB (4-layer decoder)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        64,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Large-v3-turbo (2024) cut the decoder from 32 layers to 4. 8× faster decoding with &lt;1 WER point regression. That decode speed unlock is why Whisper-turbo is the default for real-time voice agents in 2026.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What Whisper does not do</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No diarization (who is speaking). Pair with pyannote for that.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No real-time streaming natively — the 30-second window is fixed. Modern wrappers (<code>faster-whisper</code>, <code>WhisperX</code>) bolt on streaming via VAD + overlap.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>No long-form context beyond 30 s without external chunking. Works well in practice because human speech rarely needs long-range context for transcription.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 landscape</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Model</th>\n<th>Notes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>English ASR</td>\n<td>Whisper-turbo, Moonshine</td>\n<td>Moonshine is 4× faster on edge</td>\n</tr>\n<tr>\n<td>Multilingual ASR</td>\n<td>Whisper-large-v3</td>\n<td>97 languages</td>\n</tr>\n<tr>\n<td>Streaming ASR</td>\n<td>faster-whisper + VAD</td>\n<td>150 ms latency targets achievable</td>\n</tr>\n<tr>\n<td>TTS</td>\n<td>Piper, XTTS-v2, Kokoro</td>\n<td>Encoder-decoder pattern, but Whisper-shaped</td>\n</tr>\n<tr>\n<td>Audio + language</td>\n<td>AudioLM, SeamlessM4T</td>\n<td>Text tokens + audio tokens in one transformer</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        84,
+        90
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-10/whisper.svg\" width=\"900\" height=\"520\" alt=\"Whisper pipeline: audio → mel → encoder → decoder → text\" loading=\"lazy\"><figcaption>Whisper pipeline: audio → mel → encoder → decoder → text</figcaption></figure>",
+      "lines": [
+        92,
+        94
+      ],
+      "asset": "book/assets/p07-10/whisper.svg"
+    }
+  ]
+}

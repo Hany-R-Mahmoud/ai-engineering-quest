@@ -1,0 +1,119 @@
+{
+  "id": "p07-U075",
+  "heading": "Build It",
+  "header": "<p>A dense 70B transformer activates every parameter for every token. A 671B MoE activates only 37B per token and beats it on every benchmark. Sparsity is the most important scaling idea of the decade.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. A compact MoE layer in pure stdlib with:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>n_experts=8</code> SwiGLU-ish experts (one linear each, for illustration)</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>top-k=2 routing</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>softmax-normalized gating weights</li></ul>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>auxiliary-loss-free balancing via per-expert bias</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.rs</code> is a Rust port with the same functions and demos. It uses only the standard library. The random numbers differ from Python's, but the printed conclusions are the same.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py\nrustc --edition 2021 -O code/main.rs -o /tmp/lesson &amp;&amp; /tmp/lesson\n</code></pre>",
+      "lines": [
+        96,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: the router</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def route(hidden, W_router, top_k, bias):\n    scores = [sum(h * w for h, w in zip(hidden, W_router[e])) for e in range(len(W_router))]\n    biased = [s + b for s, b in zip(scores, bias)]\n    top_idx = sorted(range(len(biased)), key=lambda i: -biased[i])[:top_k]\n    # softmax over ORIGINAL scores of the chosen experts\n    chosen = [scores[i] for i in top_idx]\n    m = max(chosen)\n    exps = [math.exp(c - m) for c in chosen]\n    s = sum(exps)\n    gates = [e / s for e in exps]\n    return top_idx, gates\n</code></pre>",
+      "lines": [
+        103,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Bias affects selection, not gate weight. That is the DeepSeek-V3 trick — bias corrects load imbalance without steering the model's predictions.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: run 100 tokens through the router</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Track which experts fire how often. Without the bias, usage is skewed. With a bias update loop (<code>-γ</code> for over-used experts, <code>+γ</code> for under-used), usage converges to a uniform distribution over a few iterations.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: param count comparison</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print the &quot;dense equivalent&quot; of an MoE config. DeepSeek-V3-shaped: 256 routed + 1 shared, 8 active, d_model=7168. The total parameter count is eye-watering. The active count is a seventh of a dense Llama 3 70B.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "p10-U109",
+  "heading": "Build It",
+  "header": "<p>You built a GPT-2 Small from scratch in Lesson 04. Frontier open models in 2026 are the same family with five or six concrete changes. RMSNorm instead of LayerNorm. SwiGLU instead of GELU. RoPE instead of learned positions. GQA or MLA instead of full MHA. Mixture-of-Experts at scale. The math you already know covers 95% of them. This lesson reads Llama 3, DeepSeek-V3, Mixtral, Qwen, and Gemma side by side and names the exact line where each architecture diverges.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 04, 05, 12 (Pre-training, Scaling, Inference)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The lesson's code is a calculator. Given any config.json, it prints parameter count by component, KV cache at max context, SwiGLU MLP ratio, and a short verdict on the architecture (dense / GQA / MLA / MoE).</p>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>config = {\n    &quot;hidden_size&quot;: 4096, &quot;intermediate_size&quot;: 14336,\n    &quot;num_hidden_layers&quot;: 32, &quot;num_attention_heads&quot;: 32,\n    &quot;num_key_value_heads&quot;: 8, &quot;vocab_size&quot;: 128256,\n    &quot;max_position_embeddings&quot;: 131072,\n}\n</code></pre>",
+      "lines": [
+        248,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The script walks the architecture field by field, computes param counts for embedding, attention (with GQA reduction and an explicit <code>head_dim</code> when the config sets one), MLP (with SwiGLU or GeGLU expansion), layernorms, and the LM head when it is not tied to the embedding. It then computes the KV cache at the stated context length, layer by layer so sliding-window layers are capped at their window, and prints a summary.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For the dense models the totals match the published parameter counts exactly: Llama 3 8B comes out at 8,030,261,248, Gemma 2 9B at 9,241,705,984, and Spark-X2.5 4B at 4,112,079,360. Qwen 2.5 72B is off by 819,200, which is Exercise 1.</p>",
+      "lines": [
+        259,
+        259
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for the implementation.</p>",
+      "lines": [
+        261,
+        261
+      ]
+    }
+  ]
+}

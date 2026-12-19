@@ -1,0 +1,448 @@
+{
+  "id": "p02-U135",
+  "heading": "The Concept",
+  "header": "<p>More features is not better. The right features is better.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09, 08 (feature engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three Categories of Feature Selection</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every feature selection method falls into one of three categories:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Feature Selection Methods] --&gt; B[Filter Methods]\n    A --&gt; C[Wrapper Methods]\n    A --&gt; D[Embedded Methods]\n\n    B --&gt; B1[&quot;Variance Threshold&quot;]\n    B --&gt; B2[&quot;Mutual Information&quot;]\n    B --&gt; B3[&quot;Chi-squared Test&quot;]\n    B --&gt; B4[&quot;Correlation Filtering&quot;]\n\n    C --&gt; C1[&quot;Recursive Feature Elimination&quot;]\n    C --&gt; C2[&quot;Forward Selection&quot;]\n    C --&gt; C3[&quot;Backward Elimination&quot;]\n\n    D --&gt; D1[&quot;L1 / Lasso Regularization&quot;]\n    D --&gt; D2[&quot;Tree-based Importance&quot;]\n    D --&gt; D3[&quot;Elastic Net&quot;]\n</code></pre>",
+      "lines": [
+        33,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Filter methods</strong> score each feature independently using a statistical measure. They do not use a model. Fast, but they miss feature interactions.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Wrapper methods</strong> train a model to evaluate feature subsets. They use model performance as the score. Better results, but expensive because they retrain the model many times.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Embedded methods</strong> select features as part of model training. L1 regularization drives weights to zero. Decision trees split on the most useful features. Selection happens during fitting, not as a separate step.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Variance Threshold</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest filter. If a feature barely varies across samples, it carries almost no information.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Consider a feature that is 0.0 for 999 out of 1000 samples. Its variance is near zero. No model can use it to distinguish between classes. Remove it.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>variance</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mtext>mean</mtext><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>−</mo><mtext>mean</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">)</mo></mrow></mrow></math>",
+      "lines": [
+        65,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Set a threshold (e.g., 0.01). Drop every feature with variance below it. This removes constant or near-constant features without looking at the target variable at all.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use it: as a preprocessing step before other methods. It catches obviously useless features at near-zero cost.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Limitation: a feature can have high variance and still be pure noise. Variance threshold is necessary but not sufficient.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mutual Information</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mutual information measures how much knowing the value of feature <math><mi>X</mi></math> reduces uncertainty about target <math><mi>Y</mi></math>.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>x</mi></munder></mrow><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>y</mi></munder></mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mrow><mi>log</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><mfrac><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        79,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <math><mi>X</mi></math> and <math><mi>Y</mi></math> are independent, <math><mrow><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo separator=\"true\">,</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>p</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>, so the log term is zero and <math><mrow><mi>I</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo separator=\"true\">;</mo><mi>Y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>. The more <math><mi>X</mi></math> tells you about <math><mi>Y</mi></math>, the higher the mutual information.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key advantage over correlation: mutual information captures nonlinear relationships. A feature might have zero correlation with the target but high mutual information because the relationship is quadratic or periodic.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For continuous features, discretize into bins first (histogram-based estimation). The number of bins affects the estimate -- too few bins lose information, too many bins add noise. A common choice: <math><msqrt><mrow><mi>n</mi><mspace width=\"0pt\" height=\"0.5em\"></mspace></mrow></msqrt></math> bins or Sturges' rule (<math><mrow><mn>1</mn><mo>+</mo><msub><mi>log</mi><mn>2</mn></msub><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mi>n</mi></mrow></math>).</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Feature X] --&gt; B[Discretize into Bins]\n    B --&gt; C[&quot;Compute Joint Distribution p(x,y)&quot;]\n    C --&gt; D[&quot;Compute MI = sum p(x,y) * log(p(x,y) / p(x)p(y))&quot;]\n    D --&gt; E[&quot;Rank Features by MI Score&quot;]\n    E --&gt; F[Select Top K]\n</code></pre>",
+      "lines": [
+        89,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Recursive Feature Elimination (RFE)</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RFE is a wrapper method. It uses a model's own feature importance to iteratively prune:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Train the model with all features</li></ol>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Rank features by importance (coefficients for linear models, impurity reduction for trees)</li></ol>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Remove the least important feature(s)</li></ol>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Repeat until the desired number of features remains</li></ol>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[&quot;Start: All N Features&quot;] --&gt; B[&quot;Train Model&quot;]\n    B --&gt; C[&quot;Rank Feature Importances&quot;]\n    C --&gt; D[&quot;Remove Least Important&quot;]\n    D --&gt; E{&quot;Features == Target Count?&quot;}\n    E --&gt;|No| B\n    E --&gt;|Yes| F[&quot;Return Selected Features&quot;]\n</code></pre>",
+      "lines": [
+        107,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RFE considers feature interactions because the model sees all remaining features together. Removing one feature changes the importance of others. This makes it more thorough than filter methods.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The cost: you train the model <math><mrow><mi>N</mi><mo>−</mo><mtext>target</mtext></mrow></math> times. With 500 features and a target of 10, that is 490 training runs. For expensive models, this is slow. You can speed it up by removing multiple features per step (e.g., remove the bottom 10% each round).</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>L1 (Lasso) Regularization</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L1 regularization adds the absolute value of weights to the loss function:</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>loss</mtext><mrow><mspace width=\"0.2778em\"></mspace><mo>=</mo><mspace width=\"0.2778em\"></mspace></mrow><mtext>prediction_error</mtext><mo>+</mo><mi>α</mi><mo>⋅</mo><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><msub><mi>w</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow></mrow></math>",
+      "lines": [
+        125,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The alpha parameter controls how aggressively features are pruned. Higher alpha means more weights go to exactly zero.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why exactly zero? The L1 penalty creates a diamond-shaped constraint region in weight space. The optimal solution tends to land at a corner of this diamond, where one or more weights are zero. L2 regularization (ridge) creates a circular constraint where weights shrink but rarely hit zero.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is embedded feature selection: the model learns during training which features to ignore. Features with zero weight are effectively removed.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advantages: single training run, handles correlated features (picks one and zeros the others), built into most linear model implementations.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Limitation: only works for linear models. Cannot capture nonlinear feature importance.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tree-Based Feature Importance</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decision trees and their ensembles (random forests, gradient boosting) naturally rank features. Every split reduces impurity (Gini or entropy for classification, variance for regression). Features that produce larger impurity reductions are more important.</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a random forest with <math><mi>T</mi></math> trees:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>importance</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>feature</mtext><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><mrow><munder><mo movablelimits=\"false\">∑</mo><mtext>all trees</mtext></munder></mrow><mspace width=\"0.2778em\"></mspace><mrow><munder><mo movablelimits=\"false\">∑</mo><mrow><mtext>all nodes splitting on </mtext><msub><mtext>feature</mtext><mi>j</mi></msub></mrow></munder></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>n_samples</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>impurity_decrease</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        145,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This gives a normalized importance score for each feature. It handles nonlinear relationships and feature interactions automatically.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Caution: tree-based importance is biased toward features with many unique values (high cardinality). A random ID column will appear important because it perfectly splits every sample. Use permutation importance as a sanity check.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Permutation Importance</h3>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A model-agnostic method:</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Train the model and record baseline performance on validation data</li></ol>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>For each feature: shuffle its values randomly, measure the drop in performance</li></ol>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>The bigger the drop, the more important the feature</li></ol>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If shuffling a feature does not hurt performance, the model does not depend on it. If performance collapses, that feature is critical.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Permutation importance avoids the cardinality bias of tree-based importance. But it is slow: one full evaluation per feature, repeated multiple times for stability.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Comparison Table</h3>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Type</th>\n<th>Speed</th>\n<th>Nonlinear</th>\n<th>Feature Interactions</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Variance threshold</td>\n<td>Filter</td>\n<td>Very fast</td>\n<td>No</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Mutual information</td>\n<td>Filter</td>\n<td>Fast</td>\n<td>Yes</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Correlation filter</td>\n<td>Filter</td>\n<td>Fast</td>\n<td>No</td>\n<td>No</td>\n</tr>\n<tr>\n<td>RFE</td>\n<td>Wrapper</td>\n<td>Slow</td>\n<td>Depends on model</td>\n<td>Yes</td>\n</tr>\n<tr>\n<td>L1 / Lasso</td>\n<td>Embedded</td>\n<td>Fast</td>\n<td>No (linear)</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Tree importance</td>\n<td>Embedded</td>\n<td>Medium</td>\n<td>Yes</td>\n<td>Yes</td>\n</tr>\n<tr>\n<td>Permutation importance</td>\n<td>Model-agnostic</td>\n<td>Slow</td>\n<td>Yes</td>\n<td>Yes</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        167,
+        175
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Decision Flowchart</h3>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Start: Feature Selection] --&gt; B{How many features?}\n    B --&gt;|&quot;&lt; 50&quot;| C[&quot;Start with variance threshold + mutual information&quot;]\n    B --&gt;|&quot;50-500&quot;| D[&quot;Variance threshold, then L1 or tree importance&quot;]\n    B --&gt;|&quot;&gt; 500&quot;| E[&quot;Variance threshold, then mutual info filter, then RFE on survivors&quot;]\n\n    C --&gt; F{Using linear model?}\n    D --&gt; F\n    E --&gt; F\n\n    F --&gt;|Yes| G[&quot;L1 regularization for final selection&quot;]\n    F --&gt;|No - trees| H[&quot;Tree importance + permutation importance&quot;]\n    F --&gt;|No - other| I[&quot;RFE with your model&quot;]\n\n    G --&gt; J[Validate: compare selected vs all features]\n    H --&gt; J\n    I --&gt; J\n\n    J --&gt; K{Performance improved?}\n    K --&gt;|Yes| L[&quot;Ship with selected features&quot;]\n    K --&gt;|No| M[&quot;Try different method or keep all features&quot;]\n</code></pre>",
+      "lines": [
+        179,
+        201
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-18/p02-U135--f3-feature-prune.webp\" width=\"1280\" height=\"800\" alt=\"f3-feature-prune\" loading=\"lazy\"><figcaption>f3-feature-prune</figcaption></figure>",
+      "lines": [
+        203,
+        205
+      ],
+      "asset": "book/assets/p02-18/p02-U135--f3-feature-prune.webp"
+    }
+  ]
+}

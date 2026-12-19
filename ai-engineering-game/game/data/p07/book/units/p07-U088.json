@@ -1,0 +1,233 @@
+{
+  "id": "p07-U088",
+  "heading": "The Concept",
+  "header": "<p>The 2020 Kaplan paper said: bigger model, lower loss. The 2022 Hoffmann paper said: you were under-training. Compute goes into two buckets — parameters and tokens — and the split is not obvious.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-13/scaling-laws.svg\" width=\"900\" height=\"520\" alt=\"Chinchilla curves: loss vs compute at various N/D ratios\" loading=\"lazy\"><figcaption>Chinchilla curves: loss vs compute at various N/D ratios</figcaption></figure>",
+      "lines": [
+        27,
+        27
+      ],
+      "asset": "book/assets/p07-13/scaling-laws.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Hoffmann law</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From the Chinchilla paper, loss follows:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo separator=\"true\">,</mo><mi>D</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mfrac><mi>A</mi><msup><mi>N</mi><mi class=\"tml-med-pad\">α</mi></msup></mfrac><mo>+</mo><mfrac><mi>B</mi><msup><mi>D</mi><mi class=\"tml-sml-pad\">β</mi></msup></mfrac><mo>+</mo><mi>E</mi></mrow></math>",
+      "lines": [
+        33,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mi>N</mi></math> = parameters (non-embedding).</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mi>D</mi></math> = training tokens.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>α</mi><mo>≈</mo><mn>0.34</mn></mrow></math>, <math><mrow><mi>β</mi><mo>≈</mo><mn>0.28</mn></mrow></math> (roughly symmetric).</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>E</mi><mo>≈</mo><mn>1.69</mn></mrow></math>, the irreducible loss ceiling.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>A</mi><mo>≈</mo><mn>406</mn></mrow></math>, <math><mrow><mi>B</mi><mo>≈</mo><mn>411</mn></mrow></math>.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two terms trade against each other as you scale. Take the derivative w.r.t. <math><mi>N</mi></math> at fixed compute (<math><mrow><mi>C</mi><mo>=</mo><mn>6</mn><mi>N</mi><mi>D</mi></mrow></math>) and solve. With the <math><mi>α</mi></math> and <math><mi>β</mi></math> above, the exponents come out at about 0.45 for <math><mi>N</mi></math> and 0.55 for <math><mi>D</mi></math>, so the exact optimal ratio drifts slowly with budget; <code>code/main.py</code> finds it by grid search. The paper's first two fitting approaches, which measure the optimum directly, put both exponents at about 0.5. That gives the empirical rule of a fixed ratio. Set <math><mrow><mi>D</mi><mo>=</mo><mn>20</mn><mi>N</mi></mrow></math> in <math><mrow><mi>C</mi><mo>=</mo><mn>6</mn><mi>N</mi><mi>D</mi></mrow></math> and the rule of thumb reads:</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>N</mi><mtext>opt</mtext></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>≈</mo><mn>0.22</mn><mo>×</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>C</mi><mi>/</mi><mn>6</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>0.5</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>D</mi><mtext>opt</mtext></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>≈</mo><mn>4.5</mn><mo>×</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>C</mi><mi>/</mi><mn>6</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>0.5</mn></msup></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msub><mi>D</mi><mtext>opt</mtext></msub><mi>/</mi><msub><mi>N</mi><mtext>opt</mtext></msub></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>≈</mo><mn>20</mn></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        45,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute-optimal: 20 tokens per parameter.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why over-training anyway</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Chinchilla-optimal minimizes training loss per training FLOP. But you pay training cost once; inference cost forever.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a chatbot that serves a trillion tokens per month, inference dominates total cost. Llama's approach: train smaller, longer. 8B at 15T tokens is deeply inference-optimized:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Fits on consumer GPUs.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Latency is a fraction of 70B Chinchilla-optimal.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Quality is close enough for most tasks.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepMind's 2024 paper (&quot;Over-training is the new optimal&quot;) formalized this. For inference-dominated workloads, the right ratio is closer to 100–500 tokens per parameter depending on serving volume.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Emergence vs smoothness</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Claim: certain abilities (arithmetic, multi-step reasoning, chain-of-thought following) &quot;emerge&quot; suddenly at some scale.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Schaeffer et al. (2023) argued this is a measurement artifact: emergent metrics use discontinuous scoring (exact match, accuracy at threshold) that hide smooth improvement in the underlying logits. Continuous metrics (cross-entropy) show smooth curves.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In 2026 the consensus is: predictions via continuous loss are reliable. Benchmark jumps are often scorer artifacts. Plan budgets against continuous metrics.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 picture</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Scaling laws still work, but:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Factor</th>\n<th>Changed how</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Data quality</td>\n<td>Curating &quot;good&quot; tokens (Phi-style) shifts curves by &gt;2× effective compute</td>\n</tr>\n<tr>\n<td>MoE</td>\n<td>Total params decouple from active FLOPs; scaling laws per-active-FLOP</td>\n</tr>\n<tr>\n<td>Post-training</td>\n<td>Some capabilities (instruction following, code) shift with SFT+RLHF more than pretraining</td>\n</tr>\n<tr>\n<td>Multimodality</td>\n<td>Image + text tokens scale together; separate curves per modality</td>\n</tr>\n<tr>\n<td>Synthetic data</td>\n<td>Models generate training data; effective compute can compound</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        79,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Muon optimizer (Kimi Moonlight, 2024) showed a ~2× effective-compute gain over AdamW at matched data. Some 2026 training runs use Muon by default. Changes the absolute constant in the scaling law, not its shape.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-13/scaling-laws.svg\" width=\"900\" height=\"520\" alt=\"scaling-laws\" loading=\"lazy\"><figcaption>scaling-laws</figcaption></figure>",
+      "lines": [
+        89,
+        91
+      ],
+      "asset": "book/assets/p07-13/scaling-laws.svg"
+    }
+  ]
+}

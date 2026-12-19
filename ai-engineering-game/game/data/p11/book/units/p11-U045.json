@@ -1,0 +1,127 @@
+{
+  "id": "p11-U045",
+  "heading": "Build It",
+  "header": "<p>Your LLM knows everything up to its training cutoff. It knows nothing about your company's docs, your codebase, or last week's meeting notes. RAG solves this by retrieving relevant documents and stuffing them into the prompt. It's the most deployed pattern in production AI. If you build one thing from this course, build a RAG pipeline.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 (LLMs from Scratch), Phase 11 Lessons 01-05</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Document Chunking</h3>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def chunk_text(text, chunk_size=200, overlap=50):\n    words = text.split()\n    chunks = []\n    start = 0\n    while start &lt; len(words):\n        end = start + chunk_size\n        chunk = &quot; &quot;.join(words[start:end])\n        chunks.append(chunk)\n        start += chunk_size - overlap\n    return chunks\n</code></pre>",
+      "lines": [
+        190,
+        201
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: TF-IDF Embeddings</h3>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We build a simple embedding function. TF-IDF (Term Frequency-Inverse Document Frequency) is not a neural embedding, but it converts text to vectors in a way that captures word importance. Frequent words in a document get higher TF. Rare words across the corpus get higher IDF. The product gives a vector where important, distinctive words have high values.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nfrom collections import Counter\n\ndef build_vocabulary(documents):\n    vocab = set()\n    for doc in documents:\n        vocab.update(doc.lower().split())\n    return sorted(vocab)\n\ndef compute_tf(text, vocab):\n    words = text.lower().split()\n    count = Counter(words)\n    total = len(words)\n    return [count.get(word, 0) / total for word in vocab]\n\ndef compute_idf(documents, vocab):\n    n = len(documents)\n    idf = []\n    for word in vocab:\n        doc_count = sum(1 for doc in documents if word in doc.lower().split())\n        idf.append(math.log((n + 1) / (doc_count + 1)) + 1)\n    return idf\n\ndef tfidf_embed(text, vocab, idf):\n    tf = compute_tf(text, vocab)\n    return [t * i for t, i in zip(tf, idf)]\n</code></pre>",
+      "lines": [
+        207,
+        234
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Cosine Similarity Search</h3>",
+      "lines": [
+        236,
+        236
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cosine_similarity(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    norm_a = math.sqrt(sum(x * x for x in a))\n    norm_b = math.sqrt(sum(x * x for x in b))\n    if norm_a == 0 or norm_b == 0:\n        return 0.0\n    return dot / (norm_a * norm_b)\n\ndef search(query_embedding, stored_embeddings, top_k=5):\n    scores = []\n    for i, emb in enumerate(stored_embeddings):\n        sim = cosine_similarity(query_embedding, emb)\n        scores.append((i, sim))\n    scores.sort(key=lambda x: x[1], reverse=True)\n    return scores[:top_k]\n</code></pre>",
+      "lines": [
+        238,
+        254
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Prompt Construction</h3>",
+      "lines": [
+        256,
+        256
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is where the &quot;augmented&quot; in RAG happens. Take the retrieved chunks, format them into a prompt, and ask the LLM to answer based on the provided context.</p>",
+      "lines": [
+        258,
+        258
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def build_rag_prompt(query, retrieved_chunks):\n    context = &quot;\\n\\n---\\n\\n&quot;.join(\n        f&quot;[Source {i+1}]\\n{chunk}&quot;\n        for i, chunk in enumerate(retrieved_chunks)\n    )\n    return f&quot;&quot;&quot;Answer the question based ONLY on the following context.\nIf the context doesn't contain enough information, say &quot;I don't have enough information to answer that.&quot;\n\nContext:\n{context}\n\nQuestion: {query}\n\nAnswer:&quot;&quot;&quot;\n</code></pre>",
+      "lines": [
+        260,
+        275
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: The Complete RAG Pipeline</h3>",
+      "lines": [
+        277,
+        277
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class RAGPipeline:\n    def __init__(self):\n        self.chunks = []\n        self.embeddings = []\n        self.vocab = []\n        self.idf = []\n\n    def index(self, documents):\n        all_chunks = []\n        for doc in documents:\n            all_chunks.extend(chunk_text(doc))\n        self.chunks = all_chunks\n        self.vocab = build_vocabulary(all_chunks)\n        self.idf = compute_idf(all_chunks, self.vocab)\n        self.embeddings = [\n            tfidf_embed(chunk, self.vocab, self.idf)\n            for chunk in all_chunks\n        ]\n\n    def query(self, question, top_k=5):\n        query_emb = tfidf_embed(question, self.vocab, self.idf)\n        results = search(query_emb, self.embeddings, top_k)\n        retrieved = [(self.chunks[i], score) for i, score in results]\n        prompt = build_rag_prompt(\n            question, [chunk for chunk, _ in retrieved]\n        )\n        return prompt, retrieved\n</code></pre>",
+      "lines": [
+        279,
+        307
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Generation (simulated)</h3>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In production, this is where you call the LLM API. For this lesson, we simulate generation by extracting the most relevant sentence from the retrieved context.</p>",
+      "lines": [
+        311,
+        311
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def simple_generate(prompt, retrieved_chunks):\n    query_words = set(prompt.lower().split(&quot;question:&quot;)[-1].split())\n    best_sentence = &quot;&quot;\n    best_score = 0\n    for chunk in retrieved_chunks:\n        for sentence in chunk.split(&quot;.&quot;):\n            sentence = sentence.strip()\n            if not sentence:\n                continue\n            words = set(sentence.lower().split())\n            overlap = len(query_words &amp; words)\n            if overlap &gt; best_score:\n                best_score = overlap\n                best_sentence = sentence\n    return best_sentence if best_sentence else &quot;I don't have enough information.&quot;\n</code></pre>",
+      "lines": [
+        313,
+        329
+      ]
+    }
+  ]
+}

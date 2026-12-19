@@ -1,0 +1,512 @@
+{
+  "id": "p02-U127",
+  "heading": "The Concept",
+  "header": "<p>When 99% of your data is &quot;normal,&quot; accuracy is a lie.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09 (especially evaluation metrics)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why Accuracy Fails</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Consider a dataset with 1000 samples: 990 negative, 10 positive. A model that always predicts negative:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th></th>\n<th>Predicted Positive</th>\n<th>Predicted Negative</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Actually Positive</td>\n<td>0 (TP)</td>\n<td>10 (FN)</td>\n</tr>\n<tr>\n<td>Actually Negative</td>\n<td>0 (FP)</td>\n<td>990 (TN)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        33,
+        36
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>Accuracy</mtext><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0</mn><mo>+</mo><mn>990</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mn>1000</mn><mo>=</mo><mn>99.0</mn><mi>%</mi></mrow></math>",
+      "lines": [
+        38,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model catches zero fraud. Zero disease. Zero defects. But accuracy says 99%. This is why accuracy is dangerous for imbalanced problems.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Better Metrics</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Precision</strong> = <math><mrow><mtext>TP</mtext><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TP</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FP</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Of everything flagged as positive, how many actually are? High precision means few false alarms.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recall</strong> = <math><mrow><mtext>TP</mtext><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TP</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FN</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Of everything actually positive, how many did we catch? High recall means few missed positives.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>F1 Score</strong> = <math><mrow><mn>2</mn><mo>⋅</mo><mtext>precision</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>recall</mtext><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>precision</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>recall</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The harmonic mean. Penalizes extreme imbalance between precision and recall more than the arithmetic mean would.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>F-beta Score</strong> = <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><msup><mi>β</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mtext>precision</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>recall</mtext><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>β</mi><mn>2</mn></msup><mo>⋅</mo><mtext>precision</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>recall</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. When <math><mrow><mi>β</mi><mo>&gt;</mo><mn>1</mn></mrow></math>, recall matters more. When <math><mrow><mi>β</mi><mo>&lt;</mo><mn>1</mn></mrow></math>, precision matters more. F2 is common in fraud detection (missing fraud is worse than a false alarm).</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AUPRC</strong> (Area Under Precision-Recall Curve). Like AUC-ROC but more informative for imbalanced data. A random classifier has AUPRC equal to the positive class rate (not 0.5 like ROC). This makes improvements easier to see.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Matthews Correlation Coefficient</strong> = <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TP</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>TN</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FP</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>⋅</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FN</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><msqrt><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TP</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FP</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TP</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FN</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TN</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FP</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>TN</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>+</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>FN</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></msqrt></mrow></math>. Ranges from -1 to +1. Only gives a high score when the model does well on both classes. Balanced even when classes are very different sizes.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For the &quot;always predict negative&quot; model above: <math><mrow><mtext>precision</mtext><mo>=</mo><mn>0</mn><mi>/</mi><mn>0</mn></mrow></math> (undefined, often set to 0), <math><mrow><mtext>recall</mtext><mo>=</mo><mn>0</mn><mi>/</mi><mn>10</mn><mo>=</mo><mn>0</mn></mrow></math>, <math><mrow><mtext>F1</mtext><mo>=</mo><mn>0</mn></mrow></math>, <math><mrow><mtext>MCC</mtext><mo>=</mo><mn>0</mn></mrow></math>. These metrics correctly identify the model as worthless.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Imbalanced Data Pipeline</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Imbalanced Dataset] --&gt; B{Imbalance Ratio?}\n    B --&gt;|Mild: 80/20| C[Class Weights]\n    B --&gt;|Moderate: 95/5| D[SMOTE + Threshold Tuning]\n    B --&gt;|Severe: 99/1| E[SMOTE + Class Weights + Threshold]\n    C --&gt; F[Train Model]\n    D --&gt; F\n    E --&gt; F\n    F --&gt; G[Evaluate with F1 / AUPRC / MCC]\n    G --&gt; H{Good Enough?}\n    H --&gt;|No| I[Try Different Strategy]\n    H --&gt;|Yes| J[Deploy with Monitoring]\n    I --&gt; B\n</code></pre>",
+      "lines": [
+        62,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SMOTE: Synthetic Minority Oversampling Technique</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Random oversampling duplicates existing minority samples. This works but risks overfitting because the model sees identical points repeatedly.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SMOTE creates new synthetic minority samples that are plausible but not copies. The algorithm:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>For each minority sample <math><mi>x</mi></math>, find its <math><mi>k</mi></math> nearest neighbors among other minority samples</li></ol>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Pick one neighbor at random</li></ol>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Create a new sample on the line segment between <math><mi>x</mi></math> and that neighbor</li></ol>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The formula: <code>new_sample = x + random(0, 1) * (neighbor - x)</code></p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This interpolates between real minority points, creating samples in the same region of feature space without just copying existing data.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph Original[&quot;Original Minority Points&quot;]\n        P1[&quot;x1 (1.0, 2.0)&quot;]\n        P2[&quot;x2 (1.5, 2.5)&quot;]\n        P3[&quot;x3 (2.0, 1.5)&quot;]\n    end\n    subgraph SMOTE[&quot;SMOTE Generation&quot;]\n        direction TB\n        S1[&quot;Pick x1, neighbor x2&quot;]\n        S2[&quot;random t = 0.4&quot;]\n        S3[&quot;new = x1 + 0.4*(x2-x1)&quot;]\n        S4[&quot;new = (1.2, 2.2)&quot;]\n        S1 --&gt; S2 --&gt; S3 --&gt; S4\n    end\n    Original --&gt; SMOTE\n    subgraph Result[&quot;Augmented Set&quot;]\n        R1[&quot;x1 (1.0, 2.0)&quot;]\n        R2[&quot;x2 (1.5, 2.5)&quot;]\n        R3[&quot;x3 (2.0, 1.5)&quot;]\n        R4[&quot;synthetic (1.2, 2.2)&quot;]\n    end\n    SMOTE --&gt; Result\n</code></pre>",
+      "lines": [
+        92,
+        115
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sampling Strategies Compared</h3>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Random Oversampling</strong>: duplicate minority samples to match majority count.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pros: simple, no information loss</li></ul>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cons: exact duplicates cause overfitting, increases training time</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Random Undersampling</strong>: remove majority samples to match minority count.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pros: fast training, simple</li></ul>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cons: throws away potentially useful majority data, higher variance</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>SMOTE</strong>: create synthetic minority samples via interpolation.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Pros: generates new data points, reduces overfitting compared to random oversampling</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cons: can create noisy samples near the decision boundary, does not account for majority class distribution</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Strategy</th>\n<th>Data Changed</th>\n<th>Risk</th>\n<th>When to Use</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Oversample</td>\n<td>Minority duplicated</td>\n<td>Overfitting</td>\n<td>Small datasets, moderate imbalance</td>\n</tr>\n<tr>\n<td>Undersample</td>\n<td>Majority removed</td>\n<td>Information loss</td>\n<td>Large datasets, want fast training</td>\n</tr>\n<tr>\n<td>SMOTE</td>\n<td>Synthetic minority added</td>\n<td>Boundary noise</td>\n<td>Moderate imbalance, enough minority samples for k-NN</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        131,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Class Weights</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instead of changing the data, change how the model treats errors. Assign higher weight to misclassifying the minority class.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a binary problem with 950 negative and 50 positive samples:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Weight for negative class = <math><mrow><msub><mi>n</mi><mtext>samples</mtext></msub><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo>⋅</mo><msub><mi>n</mi><mtext>negative</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1000</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo>⋅</mo><mn>950</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.526</mn></mrow></math></li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Weight for positive class = <math><mrow><msub><mi>n</mi><mtext>samples</mtext></msub><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo>⋅</mo><msub><mi>n</mi><mtext>positive</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>1000</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo>⋅</mo><mn>50</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>10.0</mn></mrow></math></li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The positive class gets 19x the weight. Misclassifying one positive sample costs as much as misclassifying 19 negative samples. The model is forced to pay attention to the minority class.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In logistic regression, this modifies the loss function:</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>weighted_loss</mtext><mo>=</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mo movablelimits=\"false\">∑</mo><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msub><mi>y</mi><mi>i</mi></msub><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>p</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>log</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">)</mo></mrow></mrow></math>",
+      "lines": [
+        149,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><msub><mi>w</mi><mi>i</mi></msub></math> depends on the class of sample <math><mi>i</mi></math>.</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Class weights are mathematically equivalent to oversampling in expectation, but without creating new data points. This makes them faster and avoids the overfitting risk of duplicated samples.</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Threshold Tuning</h3>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most classifiers output a probability. The default threshold is 0.5: if <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>positive</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≥</mo><mn>0.5</mn></mrow></math>, predict positive. But 0.5 is arbitrary. When classes are imbalanced, the optimal threshold is usually much lower.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The process:</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Train a model</li></ol>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Get predicted probabilities on the validation set</li></ol>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Sweep thresholds from 0.0 to 1.0</li></ol>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Compute F1 (or your chosen metric) at each threshold</li></ol>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Pick the threshold that maximizes your metric</li></ol>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[Model] --&gt; B[Predict Probabilities]\n    B --&gt; C[Sweep Thresholds 0.0 to 1.0]\n    C --&gt; D[Compute F1 at Each]\n    D --&gt; E[Pick Best Threshold]\n    E --&gt; F[Use in Production]\n</code></pre>",
+      "lines": [
+        168,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A model might output <math><mrow><mi>P</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>fraud</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mn>0.15</mn></mrow></math> for a fraudulent transaction. At threshold 0.5, this is classified as not fraud. At threshold 0.10, it is correctly caught. The probability calibration matters less than the ranking -- as long as fraud gets higher probabilities than non-fraud, there exists a threshold that separates them.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Cost-Sensitive Learning</h3>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generalization of class weights. Instead of uniform costs, assign specific misclassification costs:</p>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th></th>\n<th>Predict Positive</th>\n<th>Predict Negative</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Actually Positive</td>\n<td>0 (correct)</td>\n<td><math><mrow><msub><mi>C</mi><mtext>FN</mtext></msub><mo>=</mo><mn>100</mn></mrow></math></td>\n</tr>\n<tr>\n<td>Actually Negative</td>\n<td><math><mrow><msub><mi>C</mi><mtext>FP</mtext></msub><mo>=</mo><mn>1</mn></mrow></math></td>\n<td>0 (correct)</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        183,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Missing a fraudulent transaction (FN) costs 100x more than a false alarm (FP). The model optimizes for total cost, not total error count.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the most principled approach when you can estimate real-world costs. A missed cancer diagnosis has a very different cost than a false alarm that leads to an extra biopsy. Making these costs explicit forces the right tradeoffs.</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Decision Flowchart</h3>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Start: Imbalanced Dataset] --&gt; B{How imbalanced?}\n    B --&gt;|&quot;&lt; 70/30&quot;| C[&quot;Mild: try class weights first&quot;]\n    B --&gt;|&quot;70/30 to 95/5&quot;| D[&quot;Moderate: SMOTE + class weights&quot;]\n    B --&gt;|&quot;&gt; 95/5&quot;| E[&quot;Severe: combine multiple strategies&quot;]\n    C --&gt; F{Enough data?}\n    D --&gt; F\n    E --&gt; F\n    F --&gt;|&quot;&lt; 1000 samples&quot;| G[&quot;Oversample or SMOTE, avoid undersampling&quot;]\n    F --&gt;|&quot;1000-10000&quot;| H[&quot;SMOTE + threshold tuning&quot;]\n    F --&gt;|&quot;&gt; 10000&quot;| I[&quot;Undersampling OK, or class weights&quot;]\n    G --&gt; J[Train + Evaluate with F1/AUPRC]\n    H --&gt; J\n    I --&gt; J\n    J --&gt; K{Recall high enough?}\n    K --&gt;|No| L[Lower threshold]\n    K --&gt;|Yes| M{Precision acceptable?}\n    M --&gt;|No| N[Raise threshold or add features]\n    M --&gt;|Yes| O[Ship it]\n</code></pre>",
+      "lines": [
+        194,
+        214
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-17/p02-U127--class-imbalance.webp\" width=\"1280\" height=\"800\" alt=\"class-imbalance\" loading=\"lazy\"><figcaption>class-imbalance</figcaption></figure>",
+      "lines": [
+        216,
+        218
+      ],
+      "asset": "book/assets/p02-17/p02-U127--class-imbalance.webp"
+    }
+  ]
+}

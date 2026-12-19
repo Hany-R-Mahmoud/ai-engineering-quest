@@ -1,0 +1,135 @@
+{
+  "id": "p00-U042",
+  "heading": "Common Mistakes",
+  "header": "<p>Dependency hell is real. Virtual environments are the cure.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Shell</dd></div><div><dt>Prerequisites</dt><dd>Phase 0, Lesson 01</dd></div><div><dt>Time</dt><dd>~30 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>1. Installing globally</h3>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>pip install torch  # BAD: installs to system Python\n\nsource .venv/bin/activate\npip install torch  # GOOD: installs to virtual environment\n</code></pre>",
+      "lines": [
+        187,
+        192
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Check where your packages go:</p>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>which python       # should show .venv/bin/python, not /usr/bin/python\nwhich pip           # should show .venv/bin/pip\n</code></pre>",
+      "lines": [
+        196,
+        199
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2. Mixing pip and conda</h3>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>conda create -n myenv python=3.12\nconda activate myenv\nconda install pytorch -c pytorch\npip install some-other-package   # BAD: can break conda's dependency tracking\nconda install some-other-package # GOOD: let conda manage everything\n</code></pre>",
+      "lines": [
+        203,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If you must use pip inside conda (some packages are pip-only), install all conda packages first, then pip packages last.</p>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>3. Forgetting to activate</h3>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python train.py           # uses system Python, missing packages\nsource .venv/bin/activate\npython train.py           # uses project Python, packages found\n</code></pre>",
+      "lines": [
+        215,
+        219
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Your shell prompt should show the environment name:</p>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>(.venv) $ python train.py\n</code></pre>",
+      "lines": [
+        223,
+        225
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>4. Committing .venv to git</h3>",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>echo &quot;.venv/&quot; &gt;&gt; .gitignore\n</code></pre>",
+      "lines": [
+        229,
+        231
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Virtual environments are 200MB-2GB. They're local, not portable between machines. Commit <code>pyproject.toml</code> and the lockfile instead.</p>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>5. CUDA version mismatch</h3>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>nvidia-smi                # shows driver CUDA version (e.g., 12.4)\npython -c &quot;import torch; print(torch.version.cuda)&quot;  # shows PyTorch CUDA version\n\n# These must be compatible.\n# PyTorch CUDA version must be &lt;= driver CUDA version.\n</code></pre>",
+      "lines": [
+        237,
+        243
+      ]
+    }
+  ]
+}

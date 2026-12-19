@@ -1,0 +1,203 @@
+/* Prompt-rules bench. Part a (S032 rule-scope): the rule wall in two tag frames, the action token, the tray, the what-if lane. Tokens only; classes start with pr-. */
+.capsule.pr { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 10px 14px; overflow: auto; overscroll-behavior: contain; align-items: start; }
+.pr-wall, .pr-mid, .pr-lane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pr-mid { gap: 10px; }
+.pr-cap { font: 600 var(--fs-base)/1.1 var(--font-label); color: var(--fg); }
+
+/* the wall: each tag is a brass frame around its rules */
+.pr-frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.pr-frame { display: flex; flex-direction: column; gap: 8px; padding: 14px 8px 8px; position: relative; background: var(--amber-tint); border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); margin-top: 8px; }
+.pr-ftag { align-self: flex-start; font: 600 var(--fs-xs)/1.2 var(--font-mono); padding: 1px 8px; background: var(--amber); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-full); }
+.pr-frame > .pr-ftag { position: absolute; left: 10px; top: -13px; }
+.pr-card { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px; align-items: start; min-height: var(--tap); width: 100%; text-align: left; padding: 6px 8px 6px 6px; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-left: 8px solid var(--violet-deep); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: inherit; cursor: pointer; }
+.pr-card.f1 { border-left-color: var(--pink); }
+.pr-card:hover { background: var(--amber-tint); }
+.pr-card.held, .pr-card.held:hover { background: var(--amber); box-shadow: 0 0 0 3px var(--violet-deep), var(--shadow-sm); }
+.pr-card:focus-visible, .pr-opt:focus-visible, .pr-go:focus-visible, .pr-drop:focus-visible, .pr-back:focus-visible { outline: 3px solid var(--violet-deep); outline-offset: 2px; }
+.pr-id { font: 600 var(--fs-sm)/1.3 var(--font-label); }
+.pr-text { font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; }
+.pr-ghost { min-height: var(--tap); display: grid; place-items: center; border: var(--bw) dashed var(--fg-soft); border-radius: var(--r-sm); color: var(--fg-soft); font: 600 var(--fs-sm)/1 var(--font-label); background: transparent; }
+.pr-back { min-height: var(--tap); align-self: flex-start; padding: 0 14px; background: var(--white); color: var(--fg); border: var(--bw) dashed var(--fg); border-radius: var(--r-full); font: 600 var(--fs-sm)/1 var(--font-body); }
+
+/* the action token: what the player is ruling on */
+.pr-token { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 8px; background: var(--violet-tint); border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.pr-kind, .pr-side { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.pr-kind b { font: 600 var(--fs-md)/1 var(--font-label); }
+.pr-kind svg, .pr-side svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pr-side { color: var(--fg-soft); }
+.pr-side.on { color: var(--fg); }
+.pr-side.on svg { fill: var(--amber); }
+
+/* the tray */
+.pr-slot { display: flex; flex-direction: column; gap: 6px; min-height: 60px; padding: 8px; background: var(--mint-tint); border: var(--bw) dashed var(--fg); border-radius: var(--r-md); }
+.pr-slot.live { border-style: solid; background: var(--mint); }
+.pr-drop { min-height: var(--tap); width: 100%; padding: 0 10px; background: transparent; color: var(--fg); border: 0; font: 600 var(--fs-sm)/1.2 var(--font-body); }
+.pr-drop:disabled { color: var(--fg-soft); cursor: default; }
+.pr-slot.live .pr-drop, .pr-none { background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); cursor: pointer; }
+.pr-none:focus-visible { outline: 3px solid var(--violet-deep); outline-offset: 2px; }
+
+/* the what-if lane: three controls and the probe */
+.pr-lane { padding: 8px; background: var(--pink-tint); border: var(--bw) dashed var(--fg); border-radius: var(--r-md); }
+.pr-ctl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; }
+.pr-clabel { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg); }
+.pr-read { font: 600 var(--fs-xs)/1.2 var(--font-mono); color: var(--fg); text-align: right; overflow-wrap: anywhere; }
+.pr-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.pr-opt { width: var(--tap); height: var(--tap); flex: none; display: grid; place-items: center; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); }
+.pr-opt svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pr-opt:hover { background: var(--amber-tint); }
+.pr-opt.on, .pr-opt.on:hover { background: var(--amber); }
+.pr-opt[data-pr="side"].on svg { fill: var(--fg); }
+.pr-foot { display: flex; }
+.pr-go { min-height: var(--tap); padding: 0 16px; background: var(--action); color: var(--on-accent); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-sm)/1 var(--font-body); }
+.pr-go:disabled { background: var(--muted); color: var(--fg-soft); border-style: dashed; box-shadow: none; cursor: default; }
+.pr-note { background: var(--white); border: var(--bw) solid var(--control-edge); border-left: 8px solid var(--amber); border-radius: var(--r-sm); padding: 3px 10px; font-size: var(--fs-sm); line-height: 1.3; }
+.pr-note.refused { border-left-color: var(--pink); }
+.pr-note p { margin: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pr-card, .pr-opt, .pr-go, .pr-drop { transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), background-color var(--dur) ease; }
+  .pr-card:hover, .pr-opt:hover, .pr-go:enabled:hover { transform: translate(-1px, -1px); }
+  .pr-card:active, .pr-opt:active, .pr-go:active { transform: translateY(1px); box-shadow: none; }
+}
+
+/* phone 390 x 844: one column; the action token and the tray stay pinned on top while the wall scrolls under them, then the lane */
+@media (max-width: 600px) {
+  .capsule.pr { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; }
+  .pr-wall, .pr-lane { gap: 8px; }
+  .pr-wall > .pr-cap, .pr-mid > .pr-cap, .pr-lane > .pr-cap { display: none; }
+  .pr-mid { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 0 0 4px; border-bottom: var(--bw) solid var(--line-soft); }
+  .pr-wall { order: 2; }
+  .pr-lane { order: 3; flex: none; padding: 4px 6px; }
+  .pr-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pr-frame { gap: 8px; padding: 8px 4px 4px; margin-top: 6px; }
+  .pr-card { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; padding: 3px 5px 3px 4px; }
+  .pr-id { font-size: var(--fs-xs); }
+  .pr-text { font-size: 11px; line-height: 1.12; }
+  .pr-token { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 4px 6px; }
+  .pr-token .pr-ftag { align-self: center; }
+  .pr-slot { min-height: 44px; padding: 3px 6px; flex-direction: row; flex-wrap: wrap; }
+  .pr-slot .pr-text { display: none; }
+  .pr-slot .pr-card { grid-template-columns: auto; width: auto; flex: none; min-width: var(--tap); }
+  .pr-drop { flex: 1; }
+  .pr-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+  .pr-clabel { font-size: 10px; }
+  .pr-read { margin-left: auto; }
+  .pr-lane { gap: 8px; padding: 3px 6px; }
+  .pr-foot { margin-top: 2px; }
+  .pr-btns { gap: 8px; }
+  .pr-hint { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+  .pr-hint .putdown { margin: 0; }
+}
+
+/* Part b (S034 sop): the file parcel and its attach slot, the shelf of tools, the five-gate rail; the lane reuses the pr- controls. Classes start with sop-. */
+.capsule.pr.sop { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+.sop-left, .sop-parcel, .sop-shelf, .sop-railbox { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sop-left { gap: 10px; }
+.sop-crate { display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--violet-tint); border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.sop-crate.gone { border-style: dashed; box-shadow: none; }
+.sop-line { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.sop-line svg, .sop-tool svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sop-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sop-tool { --tc: var(--violet-deep); display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 10px 0 6px; background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-left: 8px solid var(--tc); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-sm)/1.1 var(--font-body); cursor: pointer; }
+.sop-tool.t-backup { --tc: var(--mint); }
+.sop-tool.t-stream { --tc: var(--pink); }
+.sop-tools .sop-tool { flex-direction: column; justify-content: center; gap: 2px; padding: 4px; border-left-width: var(--bw); border-top: 6px solid var(--tc); font-size: var(--fs-xs); text-align: center; }
+.sop-tool:hover { background: var(--amber-tint); }
+.sop-tool.held, .sop-tool.held:hover { background: var(--amber); box-shadow: 0 0 0 3px var(--violet-deep), var(--shadow-sm); }
+.sop-tool:focus-visible, .sop-step:focus-visible { outline: 3px solid var(--violet-deep); outline-offset: 2px; }
+.sop-ghost { padding: 0 4px; text-align: center; font-size: var(--fs-xs); font-family: var(--font-body); font-weight: 600; }
+.pr-slot .sop-tool { align-self: flex-start; }
+
+/* the rail: one row per gate, a dashed spine behind the numbers, the stop pin on the gate where the parcel ends */
+.sop-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; position: relative; }
+.sop-rail::before { content: ""; position: absolute; left: 15px; top: 14px; bottom: 14px; border-left: var(--bw) dashed var(--fg-soft); }
+.sop-gate { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: var(--tap); position: relative; }
+.sop-n { width: 32px; height: 32px; display: grid; place-items: center; background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-full); font: 600 var(--fs-sm)/1 var(--font-label); }
+.sop-gate.on .sop-n { background: var(--amber); }
+.sop-gname { font: 600 var(--fs-sm)/1.2 var(--font-body); overflow-wrap: anywhere; }
+.sop-empty { width: 8px; }
+.sop-dropg { width: auto; min-width: var(--tap); padding: 0 12px; background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); cursor: pointer; }
+.sop-dropg:hover { background: var(--mint); }
+
+/* the lane: exists and type share a row; the size dial has four steps; the probe slip draws the copy's walk */
+.sop-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+.sop-pair .pr-ctl { grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; }
+.sop-pair .pr-clabel { grid-column: 1 / -1; }
+.sop-pair .pr-btns { grid-column: 1; grid-row: 2; }
+.sop-pair .pr-read { grid-column: 2; grid-row: 2; text-align: left; }
+.sop-lane .pr-btns { flex-wrap: wrap; }
+.sop-lane .pr-go { margin-left: auto; }
+.sop-step { width: auto; min-width: var(--tap); padding: 0 6px; font: 600 var(--fs-sm)/1 var(--font-mono); }
+.sop-walk { display: flex; gap: 4px; padding: 3px 0 4px; }
+.sop-cell { flex: 1; min-width: 0; height: 28px; display: grid; place-items: center; background: var(--muted); color: var(--fg-soft); border: var(--bw) dashed var(--fg-soft); border-radius: var(--r-sm); font: 600 var(--fs-xs)/1 var(--font-mono); }
+.sop-cell.lit { background: var(--mint); color: var(--fg); border: var(--bw) solid var(--control-edge); }
+.sop-cell.stop { background: var(--amber); }
+.sop-cell svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sop-tool, .sop-dropg, .sop-step { transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), background-color var(--dur) ease; }
+  .sop-tool:hover, .sop-step:hover { transform: translate(-1px, -1px); }
+  .sop-tool:active, .sop-step:active { transform: translateY(1px); box-shadow: none; }
+}
+
+/* phone: the parcel and its attach slot stay pinned on top while the shelf, the rail and the lane scroll under them */
+@media (max-width: 600px) {
+  .capsule.pr.sop { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 6px; padding: 6px; align-items: start; }
+  .sop-left { display: flex; flex-direction: column; gap: 6px; }
+  .sop-parcel, .sop-shelf, .sop-railbox { flex: none; gap: 4px; }
+  .sop-parcel { padding: 0; border-bottom: 0; }
+  .sop-parcel .pr-cap, .sop-shelf .pr-cap, .sop-railbox .pr-cap { display: none; }
+  .sop-crate { flex-direction: row; flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px; }
+  .sop-line { font-size: var(--fs-xs); gap: 4px; }
+  .sop-parcel .pr-slot { min-height: 44px; padding: 3px; }
+  .sop-tools { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sop-tools .sop-tool { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 2px 6px; border-top-width: var(--bw); border-left: 6px solid var(--tc); }
+  .sop-rail { gap: 8px; }
+  .sop-gate { gap: 4px; }
+  .sop-n { width: 24px; height: 24px; font-size: var(--fs-xs); }
+  .sop-gname { font-size: 11px; line-height: 1.1; }
+  .sop-dropg { min-width: 44px; padding: 0 6px; font-size: var(--fs-xs); }
+  .capsule.pr.sop > .pr-lane { grid-column: 1 / -1; order: 0; gap: 4px; }
+  .sop-pair { gap: 4px 8px; }
+  .sop-note, .pr-note { font-size: 11px; line-height: 1.15; padding: 2px 6px; }
+}
+.sop-parcel .pr-slot { flex-direction: row; flex-wrap: wrap; }
+.sop-parcel .pr-drop { flex: 1; }
+.pr-review-capsule.capsule { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.pr-review-capsule :is(p, ul, fieldset) { margin: 0; }
+.pr-review-path { font-weight: 600; }
+.pr-review-capsule ul { padding-inline-start: 20px; font-size: var(--fs-xs); }
+.pr-review-groups { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; align-items: start; }
+.pr-review-capsule fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 10px;
+  background: var(--muted);
+  border: var(--bw) solid var(--control-edge);
+  border-radius: var(--r-sm);
+}
+.pr-review-capsule legend { font: 600 var(--fs-base)/1.2 var(--font-label); }
+.pr-review-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 4px 8px;
+  color: var(--fg);
+  background: var(--white);
+  border: var(--bw) solid var(--control-edge);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sm);
+  font: 600 var(--fs-sm)/1.2 var(--font-body);
+  text-align: start;
+  cursor: pointer;
+}
+.pr-review-option span { inline-size: 1em; flex: none; }
+.pr-review-option:hover { background: var(--amber-tint); }
+.pr-review-option[aria-pressed="true"] { background: var(--violet-tint); box-shadow: var(--shadow-focus); }
+.pr-review-option:focus-visible { outline: 3px solid var(--violet-deep); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .pr-review-groups { grid-template-columns: minmax(0, 1fr); }
+}

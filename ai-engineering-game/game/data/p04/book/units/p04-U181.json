@@ -1,0 +1,127 @@
+{
+  "id": "p04-U181",
+  "heading": "Build It",
+  "header": "<p>The U-Net is not the secret of diffusion. Replace it with a transformer, swap the noise schedule for a straight-line flow, and suddenly you have SD3, FLUX, and every 2026 text-to-image model.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: A DiT block with AdaLN</h3>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\n\nclass AdaLNZero(nn.Module):\n    &quot;&quot;&quot;\n    Adaptive LayerNorm with a gate. Predicts (scale, shift, gate) from the conditioning.\n    Init such that the whole block starts as identity (&quot;zero init&quot;).\n    &quot;&quot;&quot;\n\n    def __init__(self, dim, cond_dim):\n        super().__init__()\n        self.norm = nn.LayerNorm(dim, elementwise_affine=False)\n        self.mlp = nn.Linear(cond_dim, dim * 3)\n        nn.init.zeros_(self.mlp.weight)\n        nn.init.zeros_(self.mlp.bias)\n\n    def forward(self, x, cond):\n        scale, shift, gate = self.mlp(cond).chunk(3, dim=-1)\n        h = self.norm(x) * (1 + scale.unsqueeze(1)) + shift.unsqueeze(1)\n        return h, gate.unsqueeze(1)\n\n\nclass DiTBlock(nn.Module):\n    def __init__(self, dim=192, heads=3, mlp_ratio=4, cond_dim=192):\n        super().__init__()\n        self.adaln1 = AdaLNZero(dim, cond_dim)\n        self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)\n        self.adaln2 = AdaLNZero(dim, cond_dim)\n        self.mlp = nn.Sequential(\n            nn.Linear(dim, dim * mlp_ratio),\n            nn.GELU(),\n            nn.Linear(dim * mlp_ratio, dim),\n        )\n\n    def forward(self, x, cond):\n        h, gate1 = self.adaln1(x, cond)\n        a, _ = self.attn(h, h, h, need_weights=False)\n        x = x + gate1 * a\n        h, gate2 = self.adaln2(x, cond)\n        x = x + gate2 * self.mlp(h)\n        return x\n</code></pre>",
+      "lines": [
+        129,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>AdaLNZero</code> starts as an identity mapping because its MLP weights are initialised to zero. Training nudges the block away from identity; this stabilises deep transformer diffusion models dramatically.</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: A tiny DiT</h3>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def timestep_embedding(t, dim):\n    import math\n    half = dim // 2\n    freqs = torch.exp(-math.log(10000) * torch.arange(half, device=t.device) / half)\n    args = t[:, None].float() * freqs[None]\n    return torch.cat([args.sin(), args.cos()], dim=-1)\n\n\nclass TinyDiT(nn.Module):\n    def __init__(self, image_size=16, patch_size=2, in_channels=3, dim=96, depth=4, heads=3):\n        super().__init__()\n        self.patch_size = patch_size\n        self.num_patches = (image_size // patch_size) ** 2\n        self.patch = nn.Conv2d(in_channels, dim, kernel_size=patch_size, stride=patch_size)\n        self.pos = nn.Parameter(torch.zeros(1, self.num_patches, dim))\n        self.time_mlp = nn.Sequential(\n            nn.Linear(dim, dim * 2),\n            nn.SiLU(),\n            nn.Linear(dim * 2, dim),\n        )\n        self.blocks = nn.ModuleList([DiTBlock(dim, heads, cond_dim=dim) for _ in range(depth)])\n        self.norm_out = nn.LayerNorm(dim, elementwise_affine=False)\n        self.head = nn.Linear(dim, patch_size * patch_size * in_channels)\n\n    def forward(self, x, t):\n        n = x.size(0)\n        x = self.patch(x)\n        x = x.flatten(2).transpose(1, 2) + self.pos\n        t_emb = self.time_mlp(timestep_embedding(t, self.pos.size(-1)))\n        for blk in self.blocks:\n            x = blk(x, t_emb)\n        x = self.norm_out(x)\n        x = self.head(x)\n        return self._unpatchify(x, n)\n\n    def _unpatchify(self, x, n):\n        p = self.patch_size\n        h = w = int(self.num_patches ** 0.5)\n        x = x.view(n, h, w, p, p, -1).permute(0, 5, 1, 3, 2, 4).reshape(n, -1, h * p, w * p)\n        return x\n</code></pre>",
+      "lines": [
+        178,
+        219
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Rectified flow training</h3>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn.functional as F\n\ndef rectified_flow_train_step(model, x0, optimizer, device):\n    model.train()\n    x0 = x0.to(device)\n    n = x0.size(0)\n    t = torch.rand(n, device=device)\n    epsilon = torch.randn_like(x0)\n    x_t = (1 - t[:, None, None, None]) * x0 + t[:, None, None, None] * epsilon\n\n    target_velocity = epsilon - x0\n    pred_velocity = model(x_t, t)\n\n    loss = F.mse_loss(pred_velocity, target_velocity)\n    optimizer.zero_grad()\n    loss.backward()\n    optimizer.step()\n    return loss.item()\n</code></pre>",
+      "lines": [
+        223,
+        242
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare with DDPM's noise-prediction loss (Lesson 10): same structure, different target. Instead of predicting the noise <code>epsilon</code>, we predict the <strong>velocity</strong> <code>epsilon - x_0</code>, which points from data to noise along the straight-line interpolation.</p>",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Euler sampler</h3>",
+      "lines": [
+        246,
+        246
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rectified flow is an ODE. Euler's method is the simplest and, for a well-trained rectified-flow model, nearly as accurate as higher-order solvers at 20+ steps.</p>",
+      "lines": [
+        248,
+        248
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@torch.no_grad()\ndef rectified_flow_sample(model, shape, steps=20, device=&quot;cpu&quot;):\n    model.eval()\n    x = torch.randn(shape, device=device)\n    dt = 1.0 / steps\n    t = torch.ones(shape[0], device=device)\n    for _ in range(steps):\n        v = model(x, t)\n        x = x - dt * v\n        t = t - dt\n    return x\n</code></pre>",
+      "lines": [
+        250,
+        262
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>20 steps. On a trained model this produces samples comparable to 1000-step DDPM.</p>",
+      "lines": [
+        264,
+        264
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: End-to-end smoke test</h3>",
+      "lines": [
+        266,
+        266
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef synthetic_blobs(num=200, size=16, seed=0):\n    rng = np.random.default_rng(seed)\n    out = np.zeros((num, 3, size, size), dtype=np.float32)\n    yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing=&quot;ij&quot;)\n    for i in range(num):\n        cx, cy = rng.uniform(4, size - 4, size=2)\n        r = rng.uniform(2, 4)\n        mask = (xx - cx) ** 2 + (yy - cy) ** 2 &lt; r ** 2\n        colour = rng.uniform(-1, 1, size=3)\n        for c in range(3):\n            out[i, c][mask] = colour[c]\n    return torch.from_numpy(out)\n</code></pre>",
+      "lines": [
+        268,
+        283
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train a <code>TinyDiT</code> on this with rectified flow. After 500 steps, sampled outputs should look like faint blobs of colour.</p>",
+      "lines": [
+        285,
+        285
+      ]
+    }
+  ]
+}

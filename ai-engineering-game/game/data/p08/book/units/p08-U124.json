@@ -1,0 +1,39 @@
+{
+  "id": "p08-U124",
+  "heading": "Pitfalls",
+  "header": "<p>Diffusion models take 20-50 sampling steps because they walk a curved path from noise to data. Flow matching (Lipman et al., 2023) and rectified flow (Liu et al., 2022) trained straight paths. Straighter paths mean fewer steps mean faster inference. Stable Diffusion 3, Flux.1, and AudioCraft 2 all switched to flow matching in 2024.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 06 (DDPM), Phase 1 · Calculus</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Time parameterization.</strong> Flow matching uses <math><mrow><mi>t</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> with <math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math> at data, <math><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow></math> at noise. DDPM uses <math><mrow><mi>t</mi><mo>∈</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>0</mn><mo separator=\"true\">,</mo><mi>T</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> with <math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math> at data, <math><mrow><mi>t</mi><mo>=</mo><mi>T</mi></mrow></math> at noise. Same direction, different scale. Papers get this wrong constantly.</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Schedule choice.</strong> Rectified flow's straight line is &quot;the&quot; flow-matching schedule, but you can use cosine or logit-normal t-sampling (SD3 does this) for better scale coverage.</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Reflow cost.</strong> Generating the paired dataset for reflow is a full inference pass per sample. Only do reflow when you really need 1-2 step inference.</li></ul>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Classifier-free guidance still applies.</strong> Just swap <math><mi>ϵ</mi></math> for <math><mi>v</mi></math> in the linear combination: <math><mrow><msub><mi>v</mi><mtext>cfg</mtext></msub><mo>=</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>+</mo><mi>w</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msub><mi>v</mi><mtext>cond</mtext></msub><mo>−</mo><mi>w</mi><msub><mi>v</mi><mtext>uncond</mtext></msub></mrow></math>.</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    }
+  ]
+}

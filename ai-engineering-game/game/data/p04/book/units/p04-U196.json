@@ -1,0 +1,248 @@
+{
+  "id": "p04-U196",
+  "heading": "The Concept",
+  "header": "<p>A vision encoder converts an image into tokens. An MLP projector maps those tokens into the LLM's embedding space. A language model does the rest. That pattern — ViT-MLP-LLM — is every production VLM in 2026.</p><dl><div><dt>Type</dt><dd>Learn + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The ViT-MLP-LLM architecture</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    IMG[&quot;Image&lt;br/&gt;(H x W x 3)&quot;] --&gt; ViT[&quot;Vision encoder&lt;br/&gt;(ViT, CLIP-L,&lt;br/&gt;SigLIP, DINOv3)&quot;]\n    ViT --&gt; FEATS[&quot;Image tokens&lt;br/&gt;(N, d_vit)&quot;]\n    FEATS --&gt; PROJ[&quot;Projector&lt;br/&gt;(2-4 layer MLP&lt;br/&gt;or Q-former)&quot;]\n    PROJ --&gt; VTOK[&quot;Image tokens&lt;br/&gt;in LLM space&lt;br/&gt;(N, d_llm)&quot;]\n    TXT[&quot;Text prompt&quot;] --&gt; TOK[&quot;LLM tokenizer&quot;]\n    TOK --&gt; TTOK[&quot;Text tokens&lt;br/&gt;(M, d_llm)&quot;]\n    VTOK --&gt; CONCAT[&quot;Interleave&lt;br/&gt;or concat&quot;]\n    TTOK --&gt; CONCAT\n    CONCAT --&gt; LLM[&quot;Decoder LLM&lt;br/&gt;(Qwen3, LLaMA, etc.)&quot;]\n    LLM --&gt; OUT[&quot;Text answer&quot;]\n\n    style ViT fill:#dbeafe,stroke:#2563eb\n    style PROJ fill:#fef3c7,stroke:#d97706\n    style LLM fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Vision encoder</strong> — a pretrained ViT (CLIP-L/14, SigLIP, DINOv3, or a fine-tuned variant). Produces patch tokens.</li></ol>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Projector</strong> — a small module (2-4 layer MLP, or a Q-former) that maps vision tokens into the LLM's embedding dimension. This is where most of the fine-tuning happens.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>LLM</strong> — a decoder-only language model (Qwen3, Llama, Mistral, GLM, InternLM). Reads the vision + text tokens in sequence, generates text.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>All three pieces are trainable in principle. In practice, the vision encoder and LLM stay mostly frozen while the projector trains — a few billion parameters of signal for cheap.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DeepStack</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Vanilla projection uses only the last ViT layer. DeepStack (Qwen3-VL) samples features from multiple ViT depths and stacks them. Deeper layers carry high-level semantics; shallower layers carry fine-grained spatial and textural information. Feeding both into the LLM closes the gap between &quot;what does the image contain&quot; (semantics) and &quot;where exactly&quot; (spatial grounding).</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three training stages</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern VLMs train in stages:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Alignment</strong> — freeze ViT and LLM. Train only the projector on image-caption pairs. Teaches the projector to map vision space into language space.</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Pre-training</strong> — unfreeze everything. Train on large-scale interleaved image-text data (500M+ pairs). Builds the model's visual knowledge.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Instruction tuning</strong> — fine-tune on curated (image, question, answer) triples. Teaches conversational behaviour and task formats. This is what turns a &quot;vision-aware LM&quot; into a usable assistant.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most LoRA fine-tunes target stage 3 with a small labelled dataset.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Model family comparison (early 2026)</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Params</th>\n<th>Vision encoder</th>\n<th>LLM</th>\n<th>Context</th>\n<th>Strengths</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Qwen3-VL-235B-A22B (MoE)</td>\n<td>235B (22B active)</td>\n<td>custom ViT + DeepStack</td>\n<td>Qwen3</td>\n<td>256K</td>\n<td>General SOTA, GUI agent</td>\n</tr>\n<tr>\n<td>Qwen3-VL-30B-A3B (MoE)</td>\n<td>30B (3B active)</td>\n<td>custom ViT + DeepStack</td>\n<td>Qwen3</td>\n<td>256K</td>\n<td>Smaller MoE alternative</td>\n</tr>\n<tr>\n<td>Qwen3-VL-8B (dense)</td>\n<td>8B</td>\n<td>custom ViT</td>\n<td>Qwen3</td>\n<td>128K</td>\n<td>Production dense default</td>\n</tr>\n<tr>\n<td>InternVL3.5-38B</td>\n<td>38B</td>\n<td>InternViT-6B</td>\n<td>Qwen3 + GPT-OSS</td>\n<td>128K</td>\n<td>Strong MMBench / MMVet</td>\n</tr>\n<tr>\n<td>InternVL3.5-241B-A28B</td>\n<td>241B (28B active)</td>\n<td>InternViT-6B</td>\n<td>Qwen3</td>\n<td>128K</td>\n<td>Competitive with GPT-4o</td>\n</tr>\n<tr>\n<td>LLaVA-Next 72B</td>\n<td>72B</td>\n<td>SigLIP</td>\n<td>Llama-3</td>\n<td>32K</td>\n<td>Open, easy to fine-tune</td>\n</tr>\n<tr>\n<td>GLM-4.6V</td>\n<td>~70B</td>\n<td>custom</td>\n<td>GLM</td>\n<td>64K</td>\n<td>Open-source, strong OCR</td>\n</tr>\n<tr>\n<td>MiniCPM-V-2.6</td>\n<td>8B</td>\n<td>SigLIP</td>\n<td>MiniCPM</td>\n<td>32K</td>\n<td>Edge-friendly</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        69,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Visual agents</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Qwen3-VL-235B reaches top global performance on OSWorld — a benchmark for <strong>visual agents</strong> that operate GUIs (desktop, mobile, web). The model sees a screenshot, understands the UI, and emits actions (click, type, scroll). Combined with tools, it closes the loop on common desktop tasks. This is what most 2026 &quot;AI PC&quot; demos run under the hood.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Agentic capabilities + RoPE variants</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VLMs need to know <strong>when</strong> a frame is in a video. Qwen3-VL evolved from T-RoPE (temporal rotary position embeddings) to <strong>text-based time alignment</strong> — explicit timestamp text tokens interleaved with video frames. The model sees &quot;<code>&lt;timestamp 00:32&gt;</code> frame, prompt&quot; and can reason about temporal relationships.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The alignment problem</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>12% of image-text pairs in a crawled dataset contain descriptions not fully grounded in the image. A VLM trained on this silently learns to hallucinate — fabricate objects, misread numbers, invent relationships. In production this is the dominant failure mode.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Skywork.ai introduced the <strong>Cross-Modal Error Rate (CMER)</strong> to track it:</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>CMER = fraction of outputs where the text confidence is high but the image-text similarity (via a CLIP-family checker) is low\n</code></pre>",
+      "lines": [
+        94,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>High CMER means the model is confidently saying things not grounded in the image. Monitoring CMER and treating it as a production KPI cut hallucination rate by ~35% in their deployment. The trick is not &quot;fix the model&quot; but &quot;route high-CMER outputs to human review.&quot;</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Fine-tuning with LoRA / QLoRA</h3>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full fine-tuning of a 70B VLM is out of reach for most teams. LoRA (rank 16-64) on attention + projector layers, or QLoRA with 4-bit base weights, fits on a single A100 / H100. Cost: 5,000-50,000 examples, $100-$5,000 in compute, 2-10 hours of training.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Spatial reasoning is still weak</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Current VLMs score 50-60% on spatial reasoning benchmarks (above-below, left-right, counting, distance). If your use case depends on &quot;which object is on top of which,&quot; validate heavily — generic VLM performance is below human. Better-than-VLM alternatives for pure spatial tasks: a specialised keypoint / pose estimator, a depth model, or a detection model with box geometry post-processed.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-25/p04-U196--v4-vlm-projector.webp\" width=\"1280\" height=\"800\" alt=\"v4-vlm-projector\" loading=\"lazy\"><figcaption>v4-vlm-projector</figcaption></figure>",
+      "lines": [
+        108,
+        110
+      ],
+      "asset": "book/assets/p04-25/p04-U196--v4-vlm-projector.webp"
+    }
+  ]
+}

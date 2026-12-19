@@ -1,0 +1,240 @@
+{
+  "id": "p17-U227",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>A model demo has one contract: an input, a model call, and an output. Put a limit on each part before you share the link.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 13 (Building a Production LLM Application), Phase 17 · 08 (Inference Metrics), Phase 17 · 19 (AI Gateways)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Write errors that a user can act on</h3>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An error message has two jobs. It tells the user what happened, and it tells the user what to do next. A stack trace does neither job for a stranger.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every error in this demo has the same JSON shape:</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;error&quot;: {\n    &quot;code&quot;: &quot;text_too_long&quot;,\n    &quot;message&quot;: &quot;The text has 812 characters. The limit is 500.&quot;,\n    &quot;hint&quot;: &quot;Shorten the text to 500 characters or fewer.&quot;,\n    &quot;request_id&quot;: &quot;a8f3c2b435e3&quot;\n  }\n}\n</code></pre>",
+      "lines": [
+        133,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>code</code> is a stable name. Client code and tests compare against it.</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>message</code> states the fact, with the numbers that the user needs.</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>hint</code> gives the user one action.</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>request_id</code> connects a user report to one log record.</li></ul>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RFC 9457 defines a standard error format for HTTP APIs, called problem details. This demo uses a smaller shape for the same purpose. Use RFC 9457 when other teams call your API.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Share a public demo safely</h3>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A public link changes who can send requests. Plan one control for each risk:</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Risk</th>\n<th>Control in this demo</th>\n<th>Control for a larger audience</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>One client sends too many requests</td>\n<td>A token bucket per client, with 429 and <code>Retry-After</code></td>\n<td>Per-user limits after sign-in</td>\n</tr>\n<tr>\n<td>Strangers find the link</td>\n<td>An optional access token in the <code>Authorization</code> header</td>\n<td>Single sign-on with an identity provider</td>\n</tr>\n<tr>\n<td>Total cost grows with no limit</td>\n<td>A daily usage cap, with 503 and <code>Retry-After</code></td>\n<td>Spend limits and alerts at the model provider</td>\n</tr>\n<tr>\n<td>Very large or unusual input</td>\n<td>Body size limit, text length limit, control character check</td>\n<td>Content moderation on input and output</td>\n</tr>\n<tr>\n<td>Logs keep private input</td>\n<td>Records with the input length and a keyed hash of the client</td>\n<td>A retention period and access control on the logs</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        155,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A token bucket uses two numbers. The capacity is the largest burst that one client can send. The refill rate is the long-run request rate. Each request takes one token, and the bucket refills continuously up to its capacity:</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>tokens = min(capacity, tokens + refill_rate * seconds_since_last_request)\naccept the request if tokens &gt;= 1, then subtract 1\n</code></pre>",
+      "lines": [
+        165,
+        168
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the bucket is empty, the server answers <code>429 Too Many Requests</code>. RFC 6585 defines status 429, and it lets the server add a <code>Retry-After</code> header. This demo always adds the header, with the number of seconds until the next token. The page reads the header and disables the button for that time.</p>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The demo uses the client IP address as the bucket key. Behind a reverse proxy, every request comes from the proxy address, so all users share one bucket. In that case, read the client address from a header that your own proxy sets. Do not trust that header from any other source, because a client can put any value in it.</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you studied <a href=\"../../19-ai-gateways/\" target=\"_blank\" rel=\"noopener noreferrer\">AI gateways</a>, the gateway applied rate limits per tenant. A demo needs the same control at a smaller scale. A rate limit controls each client, but it does not control the total. A hundred clients that each stay under the limit can still use the full budget. A usage cap counts all model calls in one day and refuses calls after a fixed number.</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Logs need the same care as input. The default <code>http.server</code> handler writes the client IP address and the request line to standard error. If the input is in the URL, the input goes into the log. This demo replaces that log line. Each request writes one record with the route, the status, the error code, the latency, and the input length. The client address becomes a keyed hash, so you can count requests per client without storing the address.</p>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tell users what you keep. The demo page says that the server keeps the length of the text and never the text itself.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When a demo becomes a product</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A demo serves known people in short sessions from one process. These signals tell you that the demo is now a product:</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>People outside your team use it every week.</li></ul>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Someone asks for an uptime target, or reports an outage.</li></ul>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Users ask to sign in, save results, or see their history.</li></ul>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The weekly model cost is a line in a budget.</li></ul>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The input includes data that a contract or a law covers.</li></ul>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Property</th>\n<th>Demo</th>\n<th>Product</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Users</td>\n<td>Known people, short sessions</td>\n<td>Unknown people, daily use</td>\n</tr>\n<tr>\n<td>State</td>\n<td>None</td>\n<td>Accounts, history, saved results</td>\n</tr>\n<tr>\n<td>Availability</td>\n<td>Best effort, one process</td>\n<td>A written target, replicas, an on-call owner</td>\n</tr>\n<tr>\n<td>Cost control</td>\n<td>One daily usage cap</td>\n<td>Per-user quotas and billing</td>\n</tr>\n<tr>\n<td>Observability</td>\n<td>One log record per request</td>\n<td>Traces, metrics, and alerts</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        190,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When you see these signals, move the demo onto the production stack from the production LLM application lesson. That stack adds real authentication, fallback models, tracing, and cost tracking per user.</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-29/p17-U227--demo-token-bucket.webp\" width=\"1280\" height=\"800\" alt=\"demo-token-bucket\" loading=\"lazy\"><figcaption>demo-token-bucket</figcaption></figure>",
+      "lines": [
+        200,
+        202
+      ],
+      "asset": "book/assets/p17-29/p17-U227--demo-token-bucket.webp"
+    }
+  ]
+}

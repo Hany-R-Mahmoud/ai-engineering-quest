@@ -1,0 +1,79 @@
+{
+  "id": "p02-U97",
+  "heading": "Build It",
+  "header": "<p>A model is not a product. A pipeline is. The pipeline is everything from raw data to deployed prediction, and every step must be reproducible.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lesson 12 (Hyperparameter Tuning)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/pipeline.py</code> builds a complete ML pipeline from scratch:</p>",
+      "lines": [
+        267,
+        267
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Custom Transformer</h3>",
+      "lines": [
+        269,
+        269
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class CustomTransformer:\n    def __init__(self):\n        self.means = None\n        self.stds = None\n\n    def fit(self, X):\n        self.means = np.mean(X, axis=0)\n        self.stds = np.std(X, axis=0)\n        self.stds[self.stds == 0] = 1.0\n        return self\n\n    def transform(self, X):\n        return (X - self.means) / self.stds\n\n    def fit_transform(self, X):\n        return self.fit(X).transform(X)\n</code></pre>",
+      "lines": [
+        271,
+        288
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Pipeline from Scratch</h3>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class PipelineFromScratch:\n    def __init__(self, steps):\n        self.steps = steps\n\n    def fit(self, X, y=None):\n        X_current = X.copy()\n        for name, step in self.steps[:-1]:\n            X_current = step.fit_transform(X_current)\n        name, model = self.steps[-1]\n        model.fit(X_current, y)\n        return self\n\n    def predict(self, X):\n        X_current = X.copy()\n        for name, step in self.steps[:-1]:\n            X_current = step.transform(X_current)\n        name, model = self.steps[-1]\n        return model.predict(X_current)\n</code></pre>",
+      "lines": [
+        292,
+        311
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Cross-Validation with Pipeline</h3>",
+      "lines": [
+        313,
+        313
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The code demonstrates how cross-validation with a pipeline prevents data leakage: the scaler is fit separately on each fold's training data.</p>",
+      "lines": [
+        315,
+        315
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Full Production Pipeline with sklearn</h3>",
+      "lines": [
+        317,
+        317
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A complete pipeline with <code>ColumnTransformer</code>, multiple preprocessing paths, and a model, trained with proper cross-validation and experiment logging.</p>",
+      "lines": [
+        319,
+        319
+      ]
+    }
+  ]
+}

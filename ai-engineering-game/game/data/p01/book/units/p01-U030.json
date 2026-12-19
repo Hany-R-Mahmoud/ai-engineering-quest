@@ -1,0 +1,175 @@
+{
+  "id": "p01-U030",
+  "heading": "Build It",
+  "header": "<p>Derivatives tell you which way is downhill. That is all a neural network needs to learn.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-03</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Numerical derivative from scratch</h3>",
+      "lines": [
+        405,
+        405
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def numerical_derivative(f, x, h=1e-7):\n    return (f(x + h) - f(x - h)) / (2 * h)\n\ndef f(x):\n    return x ** 2\n\nfor x in [-2, -1, 0, 1, 2]:\n    numerical = numerical_derivative(f, x)\n    analytical = 2 * x\n    print(f&quot;x={x:2d}  f'(x) numerical={numerical:.6f}  analytical={analytical:.1f}&quot;)\n</code></pre>",
+      "lines": [
+        407,
+        418
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The numerical derivative matches the analytical one to many decimal places.</p>",
+      "lines": [
+        420,
+        420
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Partial derivatives and gradients</h3>",
+      "lines": [
+        422,
+        422
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def numerical_gradient(f, point, h=1e-7):\n    gradient = []\n    for i in range(len(point)):\n        point_plus = list(point)\n        point_minus = list(point)\n        point_plus[i] += h\n        point_minus[i] -= h\n        partial = (f(point_plus) - f(point_minus)) / (2 * h)\n        gradient.append(partial)\n    return gradient\n\ndef f_multi(point):\n    x, y = point\n    return x**2 + 3*x*y + y**2\n\ngrad = numerical_gradient(f_multi, [1.0, 2.0])\nprint(f&quot;Numerical gradient at (1,2): {[f'{g:.4f}' for g in grad]}&quot;)\nprint(f&quot;Analytical gradient at (1,2): [2*1+3*2, 3*1+2*2] = [{2*1+3*2}, {3*1+2*2}]&quot;)\n</code></pre>",
+      "lines": [
+        424,
+        443
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Gradient descent to find the minimum of f(x) = x^2</h3>",
+      "lines": [
+        445,
+        445
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>x = 5.0\nlr = 0.1\nfor step in range(20):\n    grad = 2 * x\n    x = x - lr * grad\n    print(f&quot;step {step:2d}  x={x:8.4f}  f(x)={x**2:10.6f}&quot;)\n</code></pre>",
+      "lines": [
+        447,
+        454
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Starting at <math><mrow><mi>x</mi><mo>=</mo><mn>5</mn></mrow></math>, each step moves closer to <math><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow></math> (the minimum).</p>",
+      "lines": [
+        456,
+        456
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Gradient descent on a 2D function</h3>",
+      "lines": [
+        458,
+        458
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def f_2d(point):\n    x, y = point\n    return x**2 + y**2\n\npoint = [4.0, 3.0]\nlr = 0.1\nfor step in range(30):\n    grad = numerical_gradient(f_2d, point)\n    point = [p - lr * g for p, g in zip(point, grad)]\n    loss = f_2d(point)\n    if step % 5 == 0 or step == 29:\n        print(f&quot;step {step:2d}  point=({point[0]:7.4f}, {point[1]:7.4f})  f={loss:.6f}&quot;)\n</code></pre>",
+      "lines": [
+        460,
+        473
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Comparing numerical and analytical derivatives</h3>",
+      "lines": [
+        475,
+        475
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ntest_functions = [\n    (&quot;x^2&quot;,      lambda x: x**2,          lambda x: 2*x),\n    (&quot;x^3&quot;,      lambda x: x**3,          lambda x: 3*x**2),\n    (&quot;sin(x)&quot;,   lambda x: math.sin(x),   lambda x: math.cos(x)),\n    (&quot;e^x&quot;,      lambda x: math.exp(x),   lambda x: math.exp(x)),\n    (&quot;1/x&quot;,      lambda x: 1/x,           lambda x: -1/x**2),\n]\n\nx = 2.0\nprint(f&quot;{'Function':&lt;12} {'Numerical':&gt;12} {'Analytical':&gt;12} {'Error':&gt;12}&quot;)\nprint(&quot;-&quot; * 50)\nfor name, f, df in test_functions:\n    num = numerical_derivative(f, x)\n    ana = df(x)\n    err = abs(num - ana)\n    print(f&quot;{name:&lt;12} {num:12.6f} {ana:12.6f} {err:12.2e}&quot;)\n</code></pre>",
+      "lines": [
+        477,
+        496
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Computing the Hessian numerically</h3>",
+      "lines": [
+        498,
+        498
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def hessian_2d(f, x, y, h=1e-5):\n    fxx = (f(x + h, y) - 2 * f(x, y) + f(x - h, y)) / (h ** 2)\n    fyy = (f(x, y + h) - 2 * f(x, y) + f(x, y - h)) / (h ** 2)\n    fxy = (f(x + h, y + h) - f(x + h, y - h) - f(x - h, y + h) + f(x - h, y - h)) / (4 * h ** 2)\n    return [[fxx, fxy], [fxy, fyy]]\n\ndef saddle(x, y):\n    return x ** 2 - y ** 2\n\ndef bowl(x, y):\n    return x ** 2 + y ** 2\n\nH_saddle = hessian_2d(saddle, 0.0, 0.0)\nH_bowl = hessian_2d(bowl, 0.0, 0.0)\nprint(f&quot;Saddle Hessian: {H_saddle}&quot;)  # [[2, 0], [0, -2]] -- mixed signs\nprint(f&quot;Bowl Hessian:   {H_bowl}&quot;)    # [[2, 0], [0, 2]]  -- both positive\n</code></pre>",
+      "lines": [
+        500,
+        517
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Hessian of the saddle function has eigenvalues 2 and -2 (mixed signs, confirming a saddle point). The bowl has eigenvalues 2 and 2 (both positive, confirming a minimum).</p>",
+      "lines": [
+        519,
+        519
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Taylor approximation in action</h3>",
+      "lines": [
+        521,
+        521
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef taylor_approx(f, f_prime, f_double_prime, x0, h, order=2):\n    result = f(x0)\n    if order &gt;= 1:\n        result += f_prime(x0) * h\n    if order &gt;= 2:\n        result += 0.5 * f_double_prime(x0) * h ** 2\n    return result\n\nx0 = 0.0\nfor h in [0.1, 0.5, 1.0, 2.0]:\n    true_val = math.sin(h)\n    t1 = taylor_approx(math.sin, math.cos, lambda x: -math.sin(x), x0, h, order=1)\n    t2 = taylor_approx(math.sin, math.cos, lambda x: -math.sin(x), x0, h, order=2)\n    print(f&quot;h={h:.1f}  sin(h)={true_val:.4f}  order1={t1:.4f}  order2={t2:.4f}&quot;)\n</code></pre>",
+      "lines": [
+        523,
+        540
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Near <math><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>=</mo><mn>0</mn></mrow></math>, <math><mrow><mrow><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mi>x</mi></mrow></math> (first-order Taylor). The approximation is excellent for small <math><mi>h</mi></math> but breaks down for large <math><mi>h</mi></math>. This is why gradient descent works best with small learning rates -- each step assumes the linear approximation is accurate.</p>",
+      "lines": [
+        542,
+        542
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Why this matters for a neural network</h3>",
+      "lines": [
+        544,
+        544
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\nrandom.seed(42)\n\nw = random.gauss(0, 1)\nb = random.gauss(0, 1)\nlr = 0.01\n\nxs = [1.0, 2.0, 3.0, 4.0, 5.0]\nys = [3.0, 5.0, 7.0, 9.0, 11.0]\n\nfor epoch in range(200):\n    total_loss = 0\n    dw = 0\n    db = 0\n    for x, y in zip(xs, ys):\n        pred = w * x + b\n        error = pred - y\n        total_loss += error ** 2\n        dw += 2 * error * x\n        db += 2 * error\n    dw /= len(xs)\n    db /= len(xs)\n    total_loss /= len(xs)\n    w -= lr * dw\n    b -= lr * db\n    if epoch % 40 == 0 or epoch == 199:\n        print(f&quot;epoch {epoch:3d}  w={w:.4f}  b={b:.4f}  loss={total_loss:.6f}&quot;)\n\nprint(f&quot;\\nLearned: y = {w:.2f}x + {b:.2f}&quot;)\nprint(f&quot;Actual:  y = 2x + 1&quot;)\n</code></pre>",
+      "lines": [
+        546,
+        578
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every gradient-based training loop follows this pattern: predict, compute loss, compute gradients, update weights.</p>",
+      "lines": [
+        580,
+        580
+      ]
+    }
+  ]
+}

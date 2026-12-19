@@ -1,0 +1,47 @@
+{
+  "id": "p15-U069",
+  "heading": "The Problem",
+  "header": "<p>Production long-horizon agents do not run in <code>while True</code>. Every LLM call becomes an activity with checkpoint, retry, and replay. Temporal's OpenAI Agents SDK integration went GA March 2026. Claude Code Routines (Anthropic) runs scheduled Claude Code invocations without a persistent local process. Sessions pause on human-input, survive deploys, and resume from the latest checkpoint keyed by <code>thread_id</code>. Behind the new ergonomics sits an old pattern — workflow orchestration — with one new input: LLM calls as non-deterministic activities that must be deterministically replayed on recovery.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, minimal durable-execution state machine), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Consider an agent that runs for four hours. It calls three tools, prompts the user twice, and makes forty LLM calls. Halfway through, the host it is running on reboots. What happens?</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>In a naive <code>while True</code> loop: everything is lost. The run restarts from scratch. The three tool calls (with real side effects) execute again. The user is prompted again for things they already approved. Forty LLM calls are re-billed.</li></ul>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>With durable execution: the run resumes from the most recent checkpoint. Already-completed activities are not re-executed; their results are replayed from the durable log. The user does not re-approve things they already approved. The LLM calls already made are not re-billed.</li></ul>",
+      "lines": [
+        15,
+        15
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the same pattern workflow engines have shipped for a decade (Temporal, Cadence, Uber's Cherami). What's new is that LLM calls are now a kind of activity — non-deterministic, expensive, with side effects — and they fit this pattern cleanly.</p>",
+      "lines": [
+        17,
+        17
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The running theme of the lesson: long-horizon reliability decays (METR observes a &quot;35-minute degradation&quot; — success rate drops roughly quadratically with horizon). Durable execution enables runs that are longer than the reliability profile supports, which is a new way to fail safely if the design is right and unsafely if the design is wrong.</p>",
+      "lines": [
+        19,
+        19
+      ]
+    }
+  ]
+}

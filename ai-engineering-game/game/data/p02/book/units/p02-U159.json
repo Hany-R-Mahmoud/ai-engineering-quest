@@ -1,0 +1,336 @@
+{
+  "id": "p02-U159",
+  "heading": "The Concept",
+  "header": "<p>A feature has one definition and two readers. Training reads its history as of each label time, and serving reads its latest value. When the two readers disagree, the model sees inputs that it never trained on.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 08 (Feature Engineering), 13 (ML Pipelines), 15 (Time Series), and 19 (ML System Design)</dd></div><div><dt>Time</dt><dd>~100 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Two readers of the same feature</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training and serving ask for features in different shapes:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Property</th>\n<th>Training (offline)</th>\n<th>Serving (online)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Question</td>\n<td>&quot;What was the value for each of 10 million (entity, time) pairs?&quot;</td>\n<td>&quot;What is the value for this one entity now?&quot;</td>\n</tr>\n<tr>\n<td>Time</td>\n<td>Many points in the past</td>\n<td>The present</td>\n</tr>\n<tr>\n<td>Volume</td>\n<td>Millions of rows per job</td>\n<td>One row per request</td>\n</tr>\n<tr>\n<td>Latency</td>\n<td>Minutes are fine</td>\n<td>A few milliseconds</td>\n</tr>\n<tr>\n<td>Storage</td>\n<td>Offline store: full history with timestamps, in columnar files or a warehouse</td>\n<td>Online store: the latest value per entity, in a key-value database</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        33,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A feature store keeps both stores filled from one set of feature definitions. Materialization is the job that copies the latest values from the offline store to the online store.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    R[Raw events] --&gt; D[Feature definitions&lt;br/&gt;in the registry]\n    D --&gt; O[Offline store&lt;br/&gt;history with timestamps]\n    O --&gt; J[Point-in-time join&lt;br/&gt;with labels]\n    J --&gt; T[Training set]\n    O --&gt; M[Materialize]\n    M --&gt; N[Online store&lt;br/&gt;latest value per entity]\n    N --&gt; S[Serving request]\n    S --&gt; L[Logged features]\n    L --&gt; K[Skew check]\n    J --&gt; K\n</code></pre>",
+      "lines": [
+        43,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Entities, timestamps, and TTL</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four terms describe every feature row:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Entity.</strong> The key that a feature describes, such as <code>user_id</code> or <code>card_id</code>.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Event timestamp.</strong> The time at which the value became true. A purchase count &quot;as of day 14&quot; has the event timestamp day 14.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Created timestamp.</strong> The time at which the system wrote the row. A backfill that runs today writes rows with old event timestamps and a new created timestamp.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TTL (time to live).</strong> The maximum age of a value. A value older than the TTL counts as missing, so the reader uses the default.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A group of features with the same entity, source, and TTL is often called a feature view.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Point-in-time correct joins</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A training row pairs a label with the feature values that existed at the label time. The point-in-time join does this for each label:</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Find the feature rows of the same entity.</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Keep the rows whose event timestamp is at or before the label timestamp.</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Take the latest of those rows.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Drop it if the label timestamp minus its event timestamp is more than the TTL.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is one user, a label at day 16, and weekly feature rows:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Feature row day</th>\n<th><code>purchases_30d</code></th>\n<th>Point-in-time join</th>\n<th>Naive join on <code>user_id</code></th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>7</td>\n<td>4</td>\n<td></td>\n<td></td>\n</tr>\n<tr>\n<td>14</td>\n<td>3</td>\n<td>Selected</td>\n<td></td>\n</tr>\n<tr>\n<td>21</td>\n<td>1</td>\n<td>Future</td>\n<td></td>\n</tr>\n<tr>\n<td>28</td>\n<td>0</td>\n<td>Future</td>\n<td>Selected</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        79,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The label asks whether the user buys anything in days 17 to 46. The day 28 row already counts the quiet days after the label day. It shows 0 purchases because the user stopped buying, which is the event that the label measures. The naive join copies the answer into the input.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We split data by time in the time-series lesson for the same reason. A point-in-time join applies that rule to every row instead of to one split point.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Causes of training-serving skew</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Google's Rules of Machine Learning define training-serving skew as a difference between performance during training and performance during serving. They name three causes: different data handling in the two pipelines, a change in the data between training and serving, and a feedback loop. In feature pipelines, four concrete causes appear again and again:</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Cause</th>\n<th>What happens</th>\n<th>Example from the demo</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Two code paths</td>\n<td>Training and serving compute the feature with different code</td>\n<td>The serving window includes day <code>now - 30</code>, and the training window does not</td>\n</tr>\n<tr>\n<td>Stale features</td>\n<td>The value that serving reads has a different age from the value that training used</td>\n<td>Training reads weekly snapshots, and a new service computes fresh values</td>\n</tr>\n<tr>\n<td>Different defaults</td>\n<td>The two paths fill a missing value differently</td>\n<td>Training uses 365 for &quot;no purchase yet&quot;, and serving uses -1</td>\n</tr>\n<tr>\n<td>Time travel</td>\n<td>Training reads a value from after the label time</td>\n<td>The naive join reads the newest snapshot for every label</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        94,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule #32 of the same guide says to reuse code between the training pipeline and the serving pipeline whenever possible. A feature store follows that rule with one definition that both paths call.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>A feature registry</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The registry is the catalog of feature definitions. Each entry holds a name, an entity, a source, a transformation, a window, a default value, a TTL, an owner, a version, and a description.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two rules keep it safe:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Both paths read the definition from the registry. No service keeps a private copy of the transformation.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A change to a definition creates a new version. The old version stays, so old models keep the feature that they trained on.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Backfills</h3>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A new feature has no history, but training needs its value at every old label time. A backfill runs the definition at each past date and writes one row per entity and date. Each run reads only the events with timestamps at or before its date.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Backfills cost compute that grows with the number of entities times the number of dates. They also bring a subtle leak. A backfill that runs today writes rows with old event timestamps, but it can read data that arrived late or was corrected later. A strict point-in-time join also checks that the created timestamp is at or before the label time.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Detecting skew</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule #29 of the same guide says to log the features at serving time and use them in training. Even a small logged sample lets you check consistency. Compare each logged value with the value that the training path produces for the same entity and time. For each feature, report the share of mismatches and the mean absolute difference.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>To find the cause, compare three pairs:</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Online store read versus training join. This tests the whole system and should show zero skew.</li></ol>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Fresh computation versus training join. This isolates staleness.</li></ol>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Second code path versus fresh computation. This isolates code differences, such as windows and defaults.</li></ol>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-21/p02-U159--mlprod-pit-join.webp\" width=\"1280\" height=\"800\" alt=\"mlprod-pit-join\" loading=\"lazy\"><figcaption>mlprod-pit-join</figcaption></figure>",
+      "lines": [
+        128,
+        130
+      ],
+      "asset": "book/assets/p02-21/p02-U159--mlprod-pit-join.webp"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "p04-U149",
+  "heading": "Build It",
+  "header": "<p>OCR is a three-stage pipeline — detect text boxes, recognise the characters, then lay them out. Every modern OCR system reorders these stages or merges them.</p><dl><div><dt>Type</dt><dd>Learn + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (Detection), Phase 7 Lesson 02 (Self-Attention)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: CTC loss + greedy decoder</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\ndef ctc_loss(log_probs, targets, input_lengths, target_lengths, blank=0):\n    &quot;&quot;&quot;\n    log_probs:      (T, N, C) log-softmax over vocab including blank at index 0\n    targets:        (N, S) int targets (no blanks)\n    input_lengths:  (N,) per-sample time steps used\n    target_lengths: (N,) per-sample target length\n    &quot;&quot;&quot;\n    return F.ctc_loss(log_probs, targets, input_lengths, target_lengths,\n                      blank=blank, reduction=&quot;mean&quot;, zero_infinity=True)\n\n\ndef greedy_ctc_decode(log_probs, blank=0):\n    &quot;&quot;&quot;\n    log_probs: (T, N, C) log-softmax\n    returns: list of index sequences (blanks removed, repeats merged)\n    &quot;&quot;&quot;\n    preds = log_probs.argmax(dim=-1).transpose(0, 1).cpu().tolist()\n    out = []\n    for seq in preds:\n        decoded = []\n        prev = None\n        for idx in seq:\n            if idx != prev and idx != blank:\n                decoded.append(idx)\n            prev = idx\n        out.append(decoded)\n    return out\n</code></pre>",
+      "lines": [
+        93,
+        126
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>F.ctc_loss</code> uses the efficient CuDNN implementation when available. The greedy decoder is simpler than a beam search and usually within 1% CER of it.</p>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Tiny CRNN recogniser</h3>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Minimal CNN + BiLSTM for line OCR.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>class TinyCRNN(nn.Module):\n    def __init__(self, vocab_size=40, hidden=128, feat=32):\n        super().__init__()\n        self.cnn = nn.Sequential(\n            nn.Conv2d(1, feat, 3, 1, 1), nn.BatchNorm2d(feat), nn.ReLU(inplace=True),\n            nn.MaxPool2d(2),\n            nn.Conv2d(feat, feat * 2, 3, 1, 1), nn.BatchNorm2d(feat * 2), nn.ReLU(inplace=True),\n            nn.MaxPool2d(2),\n            nn.Conv2d(feat * 2, feat * 4, 3, 1, 1), nn.BatchNorm2d(feat * 4), nn.ReLU(inplace=True),\n            nn.MaxPool2d((2, 1)),\n            nn.Conv2d(feat * 4, feat * 4, 3, 1, 1), nn.BatchNorm2d(feat * 4), nn.ReLU(inplace=True),\n            nn.MaxPool2d((2, 1)),\n        )\n        self.rnn = nn.LSTM(feat * 4, hidden, bidirectional=True, batch_first=True)\n        self.head = nn.Linear(hidden * 2, vocab_size)\n\n    def forward(self, x):\n        # x: (N, 1, H, W)\n        f = self.cnn(x)                # (N, C, H', W')\n        f = f.mean(dim=2).transpose(1, 2)  # (N, W', C)\n        h, _ = self.rnn(f)\n        return F.log_softmax(self.head(h).transpose(0, 1), dim=-1)  # (W', N, vocab)\n</code></pre>",
+      "lines": [
+        134,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Fixed-height input (the CNN max-pools height to 1). Width is the time dimension for CTC.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Synthetic OCR</h3>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generate black-on-white strings for an end-to-end smoke test. Each character becomes a column of six bars that spell its vocabulary index in binary. The image must carry the character's identity: if every character were the same blank box, the model could not tell <code>a</code> from <code>x</code>, and the loss would stall.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nGLYPHS = &quot;0123456789abcdefghijklmnopqrstuvwxyz&quot;\n\ndef synthetic_line(text, height=32, char_width=16):\n    W = char_width * len(text)\n    img = np.ones((height, W), dtype=np.float32)\n    for i, c in enumerate(text):\n        x = i * char_width\n        code = GLYPHS.find(c) + 1\n        for bit in range(6):\n            if code &gt;&gt; bit &amp; 1:\n                y = 4 + 4 * bit\n                img[y:y + 3, x + 2:x + char_width - 2] = 0.0\n    return img\n\n\ndef build_batch(strings, vocab):\n    H = 32\n    W = 16 * max(len(s) for s in strings)\n    imgs = np.ones((len(strings), 1, H, W), dtype=np.float32)\n    target_lengths = []\n    targets = []\n    for i, s in enumerate(strings):\n        imgs[i, 0, :, :16 * len(s)] = synthetic_line(s)\n        ids = [vocab.index(c) for c in s]\n        targets.extend(ids)\n        target_lengths.append(len(ids))\n    return torch.from_numpy(imgs), torch.tensor(targets), torch.tensor(target_lengths)\n\n\nvocab = [&quot;_&quot;] + list(&quot;0123456789abcdefghijklmnopqrstuvwxyz&quot;)\nimgs, targets, lengths = build_batch([&quot;hello&quot;, &quot;world&quot;], vocab)\nprint(f&quot;images: {imgs.shape}   targets: {targets.shape}   lengths: {lengths.tolist()}&quot;)\n</code></pre>",
+      "lines": [
+        165,
+        200
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A real OCR dataset adds fonts, noise, rotation, blur, and colour. The pipeline above is identical.</p>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Training sketch</h3>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>model = TinyCRNN(vocab_size=len(vocab))\nopt = torch.optim.Adam(model.parameters(), lr=1e-3)\n\nfor step in range(400):\n    strings = [&quot;abc&quot; + str(step % 10)] * 4 + [&quot;xyz&quot; + str((step + 1) % 10)] * 4\n    imgs, targets, target_lens = build_batch(strings, vocab)\n    log_probs = model(imgs)  # (W', 8, vocab)\n    input_lens = torch.full((8,), log_probs.size(0), dtype=torch.long)\n    loss = ctc_loss(log_probs, targets, input_lens, target_lens, blank=0)\n    opt.zero_grad(); loss.backward(); opt.step()\n</code></pre>",
+      "lines": [
+        206,
+        217
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Loss should drop from double digits to about 0.3 within 400 steps on this trivial synthetic data. <code>code/main.py</code> runs the same loop on its own string set and then decodes three test strings.</p>",
+      "lines": [
+        219,
+        219
+      ]
+    }
+  ]
+}

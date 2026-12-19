@@ -1,0 +1,336 @@
+{
+  "id": "p13-U004",
+  "heading": "The Concept",
+  "header": "<p>A language model produces tokens. A program takes actions. The gap between those two is the tool interface: a contract that lets the model request an action and the host execute it. Every 2026 stack — function calling on OpenAI, Anthropic, and Gemini; MCP's <code>tools/call</code>; A2A's task parts — is a different encoding of the same four-step loop. This lesson names the loop and shows the minimum machinery to run it.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, no LLM)</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 (LLM completion APIs)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step one: describe</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host declares each tool to the model with three fields. The fourth part, the executor, stays on the host side and never reaches the model.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Name.</strong> A stable, machine-readable identifier. <code>get_weather</code>, not &quot;weather thing&quot;.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Description.</strong> A one-paragraph natural-language brief. &quot;Use when the user asks about current conditions for a specific city. Do not use for historical data.&quot;</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Input schema.</strong> A JSON Schema object (draft 2020-12) describing the tool's arguments.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model receives the list. Modern providers serialize these declarations into the system prompt using a provider-specific template, so you as the caller only deal with the structured form.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step two: decide</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given the user's message and the available tools, the model chooses one of three behaviors.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Answer directly</strong> in text. No tool call.</li></ol>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Call one or more tools.</strong> Emit structured call objects. Under <code>parallel_tool_calls: true</code> (default on OpenAI and Gemini, opt-in on Anthropic) the model can emit multiple calls in one turn.</li></ol>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Refuse.</strong> Strict-mode structured outputs can produce a typed <code>refusal</code> block instead of a call.</li></ol>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A tool call payload has three stable fields: a call <code>id</code>, a tool <code>name</code>, and a JSON <code>arguments</code> object. The id exists so the host can correlate the later result with the specific call, which matters when parallel calls come back out of order.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step three: execute</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host receives the call, validates arguments against the declared schema, and runs the executor. Invalid arguments mean the model hallucinated a field or used the wrong type — a very common failure mode on weak models. Production hosts do one of three things on invalid arguments: fail fast and surface the error to the model, repair the JSON with a constrained parser, or retry the model with the validation error included in the prompt.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The executor itself is ordinary code. Python, TypeScript, a shell command, a database query. It produces a result, which is usually a string but can be any JSON value or a structured content block (text, image, or resource reference in MCP). The result must be serializable.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step four: observe</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host appends the tool result to the conversation (as a <code>tool</code> role message with matching <code>id</code>) and re-invokes the model. The model now has the tool output in context and can produce a final answer or request more calls. This continues until the model stops emitting calls or the host hits a safety limit on iteration count.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The trust split</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tools come in two flavors that matter for safety.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pure.</strong> Read-only, deterministic, no side effects. <code>get_weather</code>, <code>search_docs</code>, <code>get_current_time</code>. Safe to call speculatively.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Consequential.</strong> Mutates state, spends money, touches user data. <code>send_email</code>, <code>delete_file</code>, <code>execute_trade</code>. Must be gated.</li></ul>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Meta's 2026 &quot;Rule of Two&quot; for agent security says a single turn may combine at most two of: untrusted input, sensitive data, consequential action. The tool interface is where you enforce that rule — by rejecting calls, requiring user confirmation, or escalating scopes. See Phase 13 · 15 for the full security chapter and Phase 14 · 09 for agent-level permission policies.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where the loop lives</h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Context</th>\n<th>Who describes</th>\n<th>Who decides</th>\n<th>Who executes</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Single-turn function calling (OpenAI/Anthropic/Gemini)</td>\n<td>App developer</td>\n<td>LLM</td>\n<td>App developer</td>\n</tr>\n<tr>\n<td>MCP</td>\n<td>MCP server</td>\n<td>LLM via MCP client</td>\n<td>MCP server</td>\n</tr>\n<tr>\n<td>A2A</td>\n<td>Agent Card publisher</td>\n<td>Calling agent</td>\n<td>Called agent</td>\n</tr>\n<tr>\n<td>Web browser (function-calling agent)</td>\n<td>Browser extension / WebMCP</td>\n<td>LLM</td>\n<td>Browser runtime</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        70,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Everywhere, the same four steps. The column names change; the structure does not.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why not just prompt the model to emit JSON?</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Ask the model to reply in JSON&quot; was the pre-function-calling pattern. It fails ~5 to 15 percent of the time on frontier models and far more on smaller models. Failure modes include missing braces, trailing commas, hallucinated fields, and wrong types. You then need a JSON repair pass, a retry, or a constrained decoder.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Native function calling is better for three reasons. First, the provider trains the model end-to-end on the exact call shape, so valid-JSON rate climbs to 98 to 99 percent on strict mode. Second, the call payload sits in its own protocol slot, not inside free-text — so a tool call never leaks into the user-visible reply. Third, providers enforce schema compliance with constrained decoding (OpenAI's strict mode, Anthropic's <code>tool_use</code>, Gemini's <code>responseSchema</code>). The output is guaranteed to validate.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Phase 13 · 02 walks the three provider APIs side by side. Phase 13 · 04 goes deep on structured outputs.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Circuit breakers</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loop terminates when the model stops emitting calls or the host hits a maximum turn count. Production hosts set this to between 5 and 20 turns. Beyond that, you are almost certainly in a loop the model cannot exit. Claude Code defaults to 20; OpenAI Assistants to 10; Cursor's agent mode to 25.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The alternative — unbounded loops — shows up every six months as &quot;agent spent $400 in API calls overnight&quot; post-mortems. Do not ship without a bound.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Phase 14 · 12 covers error recovery and self-healing in depth; Phase 17 covers production rate limits.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where Phase 13 goes from here</h3>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lessons 02 through 05 polish the provider-level tool-call surface.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lessons 06 through 14 generalize the loop into MCP.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lessons 15 through 18 defend the loop against hostile servers, adversarial users, and unauthenticated remote auth surfaces.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lessons 19 through 22 extend the pattern to agent-to-agent collaboration, observability, routing, and packaging.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Lesson 23 ships a complete ecosystem using every primitive.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every remaining lesson is an elaboration of this four-step loop. Hold it in mind as the invariant.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-01/tool-loop.svg\" width=\"960\" height=\"520\" alt=\"tp tool loop\" loading=\"lazy\"><figcaption>tp tool loop</figcaption></figure>",
+      "lines": [
+        105,
+        107
+      ],
+      "asset": "book/assets/p13-01/tool-loop.svg"
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+{
+  "id": "p10-U036",
+  "heading": "The Concept",
+  "header": "<p>Your 124M model trained on one GPU. Now try 7 billion parameters. The model doesn't fit in memory. The data takes weeks on a single machine. Distributed training isn't optional at scale. It's the only path forward.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 04 (Pre-Training a Mini GPT)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Why Distribution is Required</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here is the memory math for real models. Every number is calculated, not estimated.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Params</th>\n<th>Weights (FP16)</th>\n<th>Adam States</th>\n<th>Gradients (FP16)</th>\n<th>Total (no activations)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>GPT-2 Small</td>\n<td>124M</td>\n<td>248 MB</td>\n<td>992 MB</td>\n<td>248 MB</td>\n<td>1.5 GB</td>\n</tr>\n<tr>\n<td>Llama 3 8B</td>\n<td>8B</td>\n<td>16 GB</td>\n<td>64 GB</td>\n<td>16 GB</td>\n<td>96 GB</td>\n</tr>\n<tr>\n<td>Llama 3 70B</td>\n<td>70B</td>\n<td>140 GB</td>\n<td>560 GB</td>\n<td>140 GB</td>\n<td>840 GB</td>\n</tr>\n<tr>\n<td>Llama 3 405B</td>\n<td>405B</td>\n<td>810 GB</td>\n<td>3,240 GB</td>\n<td>810 GB</td>\n<td>4,860 GB</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        37,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The &quot;Adam States&quot; column is the killer. Adam stores a running mean (m) and a running variance (v) for every parameter, both in FP32. For a 70B model, that is 70B x 4 bytes x 2 = 560GB. The optimizer alone needs seven A100s.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A single H100 has 80GB. Llama 3 405B needs at least 61 H100s to hold the weights, optimizer, and gradients. Add activations and the number grows further. Meta used 16,384 GPUs not because they wanted to -- because they had to.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data Parallelism</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The simplest distributed strategy. Copy the entire model to N GPUs. Split each training batch into N equal parts. Each GPU runs a forward and backward pass on its shard of the data. After the backward pass, average the gradients across all GPUs. Every GPU updates its copy of the weights with the same averaged gradients, keeping all copies in sync.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The good:</strong> Linear throughput scaling. N GPUs process N times more data per step. Communication is limited to gradient averaging, which overlaps with computation.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The bad:</strong> Every GPU holds a complete copy of the model, optimizer states, and gradients. For a 70B model, each GPU needs 840GB. Data parallelism does nothing to reduce per-GPU memory. It only reduces training time.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The math:</strong> Effective batch size = per_gpu_batch_size x N. For N=64 GPUs with per-GPU batch of 16, the effective batch is 1,024. Llama 3 used an effective batch size of 16 million tokens per step.</p>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph DataParallel[&quot;Data Parallelism (N=4 GPUs)&quot;]\n        B[&quot;Full Batch\\n(1024 samples)&quot;] --&gt; S[&quot;Split&quot;]\n        S --&gt; G1[&quot;GPU 1\\nFull Model Copy\\n256 samples&quot;]\n        S --&gt; G2[&quot;GPU 2\\nFull Model Copy\\n256 samples&quot;]\n        S --&gt; G3[&quot;GPU 3\\nFull Model Copy\\n256 samples&quot;]\n        S --&gt; G4[&quot;GPU 4\\nFull Model Copy\\n256 samples&quot;]\n        G1 --&gt; AR[&quot;AllReduce\\nAverage Gradients&quot;]\n        G2 --&gt; AR\n        G3 --&gt; AR\n        G4 --&gt; AR\n        AR --&gt; U[&quot;Update\\n(identical on all GPUs)&quot;]\n    end\n\n    style B fill:#1a1a2e,stroke:#e94560,color:#fff\n    style G1 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G2 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G3 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G4 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style AR fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style U fill:#1a1a2e,stroke:#51cf66,color:#fff\n</code></pre>",
+      "lines": [
+        58,
+        80
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tensor Parallelism</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split individual layers across GPUs. A single matrix multiplication is divided among GPUs, each computing part of the result.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Consider a weight matrix of shape (8192, 8192) in a feedforward layer. With 4-way tensor parallelism, each GPU holds a (8192, 2048) shard. Each GPU multiplies the input by its shard, producing a partial result. The partial results are combined (via all-reduce or all-gather) to produce the full output.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The good:</strong> Reduces per-GPU memory for model weights. A 70B model split across 8 GPUs means each GPU holds ~8.75B parameters worth of weights.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The bad:</strong> Requires fast inter-GPU communication after every layer. The all-reduce after each matmul adds latency. This works well with NVLink (900 GB/s between GPUs on the same node) but poorly across nodes connected by InfiniBand (400 Gb/s, about 50 GB/s). Tensor parallelism is almost always limited to within a single node (8 GPUs).</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Real usage:</strong> Megatron-LM pioneered tensor parallelism. Llama 3 405B uses 8-way tensor parallelism within each node.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Pipeline Parallelism</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Split the model by layers. GPU 1 runs layers 1-8. GPU 2 runs layers 9-16. GPU 3 runs layers 17-24. GPU 4 runs layers 25-32. Data flows through the pipeline: GPU 1 computes its layers and sends activations to GPU 2, which computes its layers and sends to GPU 3, and so on.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The good:</strong> Minimal communication between GPUs -- just the activations at layer boundaries, which are small compared to gradients or weights. Works across nodes because bandwidth requirements are low.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The bad:</strong> Pipeline bubbles. When GPU 4 is computing the forward pass on micro-batch 1, GPUs 1, 2, and 3 are idle (they have already forwarded their portion). During backward pass, the pattern reverses. With naive pipelining, GPU utilization is only 1/N for N pipeline stages.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>GPipe and PipeDream</strong> solve the bubble problem by splitting the batch into micro-batches. GPU 1 starts on micro-batch 2 as soon as it finishes forwarding micro-batch 1. This overlaps computation across pipeline stages. With M micro-batches and N stages, the bubble fraction drops to (N-1)/M. Use M=16 micro-batches with N=4 stages and the bubble is 3/16 = 18.75% idle time.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>FSDP: Fully Sharded Data Parallel</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>FSDP combines the scalability of data parallelism with the memory efficiency of sharding. Instead of each GPU holding a complete copy of the model, each GPU holds only 1/N of the parameters, gradients, and optimizer states.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Before a layer's forward pass, FSDP runs an <strong>all-gather</strong> to collect the full parameters from all GPUs into each GPU's memory. After the forward pass, each GPU discards the non-local parameters. During backward, the all-gather runs again to reconstruct parameters for gradient computation. After the backward pass, a <strong>reduce-scatter</strong> distributes gradient shards so each GPU only stores 1/N of the gradients.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The math for a 70B model on 8 GPUs:</strong></p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Component</th>\n<th>Without FSDP</th>\n<th>With FSDP</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Weights (FP16)</td>\n<td>140 GB per GPU</td>\n<td>17.5 GB per GPU</td>\n</tr>\n<tr>\n<td>Adam States (FP32)</td>\n<td>560 GB per GPU</td>\n<td>70 GB per GPU</td>\n</tr>\n<tr>\n<td>Gradients (FP16)</td>\n<td>140 GB per GPU</td>\n<td>17.5 GB per GPU</td>\n</tr>\n<tr>\n<td><strong>Total</strong></td>\n<td><strong>840 GB per GPU</strong></td>\n<td><strong>105 GB per GPU</strong></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        112,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without FSDP, you cannot fit a 70B model on a single 80GB GPU. With FSDP on 8 GPUs, each GPU uses 105GB -- wait, that still does not fit. You need at least 16 GPUs to get under 80GB per GPU, or you combine FSDP with activation checkpointing (recompute activations during backward instead of storing them).</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The communication cost is higher than vanilla data parallelism because of the all-gather before each layer. But the memory savings make previously impossible training runs possible.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph FSDP[&quot;FSDP: Fully Sharded Data Parallel (4 GPUs)&quot;]\n        direction TB\n        S[&quot;Model: 4 layers, sharded&quot;]\n\n        subgraph GPU1[&quot;GPU 1&quot;]\n            G1S[&quot;Shard: 1/4 params\\n1/4 optimizer\\n1/4 gradients&quot;]\n        end\n        subgraph GPU2[&quot;GPU 2&quot;]\n            G2S[&quot;Shard: 1/4 params\\n1/4 optimizer\\n1/4 gradients&quot;]\n        end\n        subgraph GPU3[&quot;GPU 3&quot;]\n            G3S[&quot;Shard: 1/4 params\\n1/4 optimizer\\n1/4 gradients&quot;]\n        end\n        subgraph GPU4[&quot;GPU 4&quot;]\n            G4S[&quot;Shard: 1/4 params\\n1/4 optimizer\\n1/4 gradients&quot;]\n        end\n\n        AG[&quot;All-Gather\\n(reconstruct full params\\nbefore each layer)&quot;]\n        FW[&quot;Forward Pass\\n(full params temporarily)&quot;]\n        RS[&quot;Reduce-Scatter\\n(distribute gradient shards\\nafter backward)&quot;]\n\n        S --&gt; GPU1\n        S --&gt; GPU2\n        S --&gt; GPU3\n        S --&gt; GPU4\n        GPU1 --&gt; AG\n        GPU2 --&gt; AG\n        GPU3 --&gt; AG\n        GPU4 --&gt; AG\n        AG --&gt; FW\n        FW --&gt; RS\n    end\n\n    style G1S fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G2S fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G3S fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G4S fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style AG fill:#1a1a2e,stroke:#e94560,color:#fff\n    style FW fill:#1a1a2e,stroke:#51cf66,color:#fff\n    style RS fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        123,
+        165
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>DeepSpeed ZeRO</h3>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSpeed's ZeRO (Zero Redundancy Optimizer) is conceptually identical to FSDP but was developed independently by Microsoft. It defines three stages, each sharding more aggressively:</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Stage</th>\n<th>Shards</th>\n<th>Memory Savings</th>\n<th>Communication</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>ZeRO-1</td>\n<td>Optimizer states only</td>\n<td>~4x reduction</td>\n<td>Same as data parallel</td>\n</tr>\n<tr>\n<td>ZeRO-2</td>\n<td>+ Gradients</td>\n<td>~8x reduction</td>\n<td>Slightly more</td>\n</tr>\n<tr>\n<td>ZeRO-3</td>\n<td>+ Parameters</td>\n<td>~Nx reduction (N GPUs)</td>\n<td>All-gather per layer</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        171,
+        175
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ZeRO-3 is equivalent to FSDP. The naming is different, the mechanism is the same. PyTorch added FSDP as a native implementation after DeepSpeed proved the concept.</p>",
+      "lines": [
+        177,
+        177
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSpeed also introduced ZeRO-Offload (offload optimizer states to CPU RAM, which is cheaper and larger) and ZeRO-Infinity (offload to NVMe SSDs). These trade compute speed for memory capacity -- the offloaded operations are slower but free up GPU memory.</p>",
+      "lines": [
+        179,
+        179
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mixed Precision Training</h3>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern training uses multiple floating-point formats simultaneously:</p>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Forward pass</strong>: FP16 or BF16 (16-bit). Half the memory of FP32. Matmuls run 2x faster on tensor cores.</li></ul>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Master weights</strong>: FP32 (32-bit). Maintained by the optimizer for numerical precision during weight updates.</li></ul>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Loss scaling</strong>: Multiply the loss by a large constant before backward pass to prevent FP16 gradients from underflowing to zero. Divide by the same constant before the optimizer step.</li></ul>",
+      "lines": [
+        187,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BF16 (Brain Float 16) has the same exponent range as FP32 (8 exponent bits) but reduced precision (7 mantissa bits vs FP32's 23). It rarely needs loss scaling because it can represent the same range of values. FP16 has 5 exponent bits and 10 mantissa bits -- it can represent fine-grained values but overflows/underflows at extreme magnitudes.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Google's TPUs use BF16 natively. NVIDIA's A100 and H100 support both FP16 and BF16. The industry has largely moved to BF16 because it eliminates loss scaling headaches.</p>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Memory comparison for a 7B model:</strong></p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Precision</th>\n<th>Weights</th>\n<th>Optimizer</th>\n<th>Gradients</th>\n<th>Total</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>FP32 everywhere</td>\n<td>28 GB</td>\n<td>56 GB</td>\n<td>28 GB</td>\n<td>112 GB</td>\n</tr>\n<tr>\n<td>Mixed (BF16 + FP32 master)</td>\n<td>14 GB</td>\n<td>56 GB</td>\n<td>14 GB</td>\n<td>84 GB</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        195,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mixed precision saves 28GB on this model. The optimizer states stay in FP32 regardless -- this is where most of the memory goes.</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Megatron-LM and 3D Parallelism</h3>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real large-scale training combines all three parallelisms:</p>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Data parallelism</strong> across groups of nodes (scale batch size)</li></ul>",
+      "lines": [
+        206,
+        206
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tensor parallelism</strong> within a node (split layers across 8 GPUs)</li></ul>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pipeline parallelism</strong> across nodes (split layer groups across machines)</li></ul>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3 405B on 16,384 H100s:</p>",
+      "lines": [
+        210,
+        210
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>8-way tensor parallelism within each node (8 GPUs per node)</li></ul>",
+      "lines": [
+        211,
+        211
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>16-way pipeline parallelism across nodes (16 pipeline stages)</li></ul>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>128-way data parallelism across the remaining dimension (16,384 / 8 / 16 = 128)</li></ul>",
+      "lines": [
+        213,
+        213
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This 3D decomposition (8 x 16 x 128 = 16,384) is how you scale to thousands of GPUs. Each GPU sees a different data shard (data parallel), holds one slice of each layer (tensor parallel), and computes a different set of layers (pipeline parallel).</p>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DeepSeek V3 took a different approach. Their Mixture of Experts architecture activates only 37B out of 671B parameters per token. This means each GPU only needs to compute (and store activations for) the active parameters. They trained on 2,048 H800 GPUs -- less than 1/8 of Meta's GPU count -- for $5.6M vs Meta's estimated $100M.</p>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph ThreeD[&quot;3D Parallelism (Llama 3 405B)&quot;]\n        direction TB\n        subgraph DP[&quot;Data Parallel (128-way)\\nSplit batch across 128 groups&quot;]\n            subgraph PP[&quot;Pipeline Parallel (16-way)\\nSplit layers across 16 stages&quot;]\n                subgraph TP[&quot;Tensor Parallel (8-way)\\nSplit each layer across 8 GPUs&quot;]\n                    G1[&quot;GPU 1\\nSlice of layers 1-N&quot;]\n                    G2[&quot;GPU 2\\nSlice of layers 1-N&quot;]\n                    G8[&quot;GPU 8\\nSlice of layers 1-N&quot;]\n                end\n            end\n        end\n    end\n\n    N1[&quot;Total: 8 x 16 x 128 = 16,384 GPUs&quot;]\n\n    style G1 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G2 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style G8 fill:#1a1a2e,stroke:#0f3460,color:#fff\n    style N1 fill:#1a1a2e,stroke:#e94560,color:#fff\n</code></pre>",
+      "lines": [
+        219,
+        240
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p10/book/assets/p10-05/p10-U036--paged-kv-cache.webp\" width=\"1280\" height=\"800\" alt=\"paged-kv-cache\" loading=\"lazy\"><figcaption>paged-kv-cache</figcaption></figure>",
+      "lines": [
+        242,
+        244
+      ],
+      "asset": "book/assets/p10-05/p10-U036--paged-kv-cache.webp"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+/* Prefix-cache bench (S020): the last capsule's strip, the new strip with cut slots on its block edges, a dashed test lane. Tokens only; classes start with pc-. Loaded after cache-share.css. */
+.capsule.pc, .capsule.kv { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow: auto; overscroll-behavior: contain; }
+.pc-story { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; color: var(--fg); }
+
+/* kv-work kind (S019, prefix-cache-kv.js): the length, two counters and the test lane's length as digit dials (a + and a - on each place) */
+.kv-n { display: flex; align-items: baseline; gap: 8px; margin: 0; font: 600 var(--fs-sm)/1.2 var(--font-label); color: var(--fg); }
+.kv-n b { font: 600 var(--fs-lg)/1 var(--font-mono); }
+.kv-stack { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.kv-dial { display: flex; flex-direction: column; gap: 2px; align-self: start; max-width: 100%; background: var(--amber-scrim); border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 4px 8px 6px; }
+.kv-dlabel { width: fit-content; padding: 0 8px; margin-bottom: 2px; background: var(--amber); border-radius: var(--r-sm); font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; letter-spacing: .04em; text-transform: uppercase; color: var(--fg); }
+.kv-wheels { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding-bottom: 2px; }
+.kv-wheel { display: flex; flex-direction: column; gap: 8px; }
+.kv-step { width: var(--tap); height: var(--tap); background: var(--white); color: var(--fg); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-lg)/1 var(--font-label); }
+.kv-step:hover { background: var(--amber-tint); }
+.kv-digit { height: 36px; display: grid; place-items: center; background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); font: 600 var(--fs-lg)/1 var(--font-mono); color: var(--fg); }
+.kv-digit.lead { color: var(--fg-soft); }
+.kv-run { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .kv-step { transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), background-color var(--dur) ease; }
+  .kv-step:hover { transform: translate(-1px, -1px); }
+  .kv-step:active { transform: translateY(1px); box-shadow: none; }
+}
+.pc-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; min-width: 0; }
+.pc-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pc-real { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-x: auto; padding-bottom: 2px; }
+.pc-lane { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 6px 8px 8px; border: var(--bw) solid var(--control-edge); border-radius: var(--r-md); background: var(--violet-scrim); }
+.pc-lane.old, .pc-lane.new { min-width: min-content; } /* the shared scroll box (.pc-real) scrolls, the lane card grows with its strip */
+.pc-lane.new { background: var(--amber-scrim); }
+.pc-lane.copy { border-style: dashed; background: var(--pink-scrim); }
+.pc-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: fit-content; padding: 1px 8px; border-radius: var(--r-sm); background: var(--tag-scrim); margin: 0; font: 600 var(--fs-base)/1.1 var(--font-label); color: var(--fg); }
+.pc-sum { font: 600 var(--fs-xs)/1.2 var(--font-mono); color: var(--fg); }
+.pc-head { display: flex; flex-direction: column; gap: 8px; }
+
+/* a strip: blocks side by side; new strip adds 48px gutters so 44px cut buttons never touch block labels */
+.pc-strip { list-style: none; display: flex; gap: 8px; margin: 0; padding: 0 26px 0 26px; min-width: min-content; }
+.pc-lane.old .pc-strip { padding: 0 26px; }
+.pc-lane.new .pc-strip { gap: 48px; padding: 6px 50px; }
+.pc-lane.copy .pc-strip { padding: 8px 2px 4px; overflow-x: auto; }
+.pc-cell { position: relative; display: flex; flex: var(--grow, 1) 1 86px; min-width: 86px; }
+.pc-cell.slot { flex: none; min-width: 0; width: var(--tap); }
+.pc-block { flex: 1; min-width: 0; min-height: 66px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 4px 6px; text-align: left; color: var(--fg); background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: inherit; }
+.pc-name { font-size: var(--fs-xs); font-weight: 600; line-height: 1.15; overflow-wrap: break-word; }
+.pc-tok { font: 600 var(--fs-sm)/1.1 var(--font-mono); }
+.pc-ver { font: 600 var(--fs-xs)/1.15 var(--font-mono); background: var(--violet-tint); border-radius: var(--r-sm); padding: 0 4px; overflow-wrap: anywhere; }
+.pc-state { font-size: var(--fs-xs); font-weight: 600; line-height: 1.1; text-transform: uppercase; letter-spacing: .04em; }
+.pc-block.kept { background: var(--amber); }
+.pc-block.redo { background: var(--pink); }
+.pc-block.live { cursor: pointer; outline: var(--bw) dashed var(--fg); outline-offset: 2px; }
+.pc-block.live:focus-visible { outline: 3px solid var(--violet-deep); }
+.pc-block.live:hover { background: var(--amber-tint); }
+
+/* cut slots on the new strip: a 44px tap strip over each block edge, a dashed line, the scissors when placed */
+.pc-cut { position: absolute; top: -6px; bottom: -6px; width: var(--tap); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0; background: none; border: 0; color: var(--fg); z-index: 1; cursor: pointer; }
+.pc-cut.edge { right: -46px; }
+.pc-cut.lead { left: -46px; }
+.pc-line { flex: 1; width: 0; margin-top: 2px; border-left: 3px dashed var(--fg); }
+.pc-cut svg { position: absolute; top: -2px; width: 26px; height: 26px; padding: 2px; background: var(--amber); border: var(--bw) solid var(--control-edge); border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pc-cut.on .pc-line { border-left: 5px solid var(--fg); margin-top: 24px; }
+.pc-cut:hover .pc-line { border-left-color: var(--violet-deep); }
+.pc-cut:focus-visible { outline: 3px solid var(--violet-deep); outline-offset: -3px; border-radius: var(--r-sm); }
+.pc-read { margin: 2px 0 0; width: fit-content; max-width: 100%; font-size: var(--fs-sm); font-weight: 600; line-height: 1.2; color: var(--fg); background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); padding: 2px 8px; }
+
+/* test lane: tools, probe, the copy's own numbers */
+.pc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pc-tools .pc-go { margin-left: auto; }
+.pc-tool { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--fg); background: var(--white); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); }
+.pc-tool svg, .pc-add svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pc-tool[aria-pressed="true"] { background: var(--amber); }
+.pc-tool:hover { background: var(--amber-tint); }
+.pc-tool[aria-pressed="true"]:hover { background: var(--amber); }
+.pc-add { width: var(--tap); min-height: 66px; display: grid; place-items: center; color: var(--fg); background: var(--white); border: var(--bw) dashed var(--fg); border-radius: var(--r-sm); }
+.pc-add:hover { background: var(--amber-tint); }
+.pc-go { min-height: var(--tap); padding: 0 14px; background: var(--action); color: var(--on-accent); border: var(--bw) solid var(--control-edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font: 600 var(--fs-sm)/1 var(--font-body); }
+.pc-go:disabled { background: var(--muted); color: var(--fg-soft); border-style: dashed; box-shadow: none; cursor: default; }
+.pc-note { background: var(--white); border: var(--bw) solid var(--control-edge); border-left: 8px solid var(--amber); border-radius: var(--r-sm); padding: 3px 10px 6px; font-size: var(--fs-sm); line-height: 1.3; }
+.pc-note.refused { border-left-color: var(--pink); }
+.pc-note p { margin: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pc-tool, .pc-go, .pc-block.live, .pc-add { transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), background-color var(--dur) ease; }
+  .pc-tool:hover, .pc-go:enabled:hover { transform: translate(-1px, -1px); }
+  .pc-tool:active, .pc-go:active { transform: translateY(1px); box-shadow: none; }
+}
+
+@media (min-width: 901px) {
+  .pc-lanes { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; }
+  .pc-lane.new .pc-strip { gap: 40px; padding: 6px 42px; }
+  .pc-cell { min-width: 52px; }
+  .pc-block { min-height: 48px; padding: 3px 5px; }
+  /* layout-fix: long strips wrap inside their lane instead of sliding under the test lane (the phone rules, with the desktop 48 px blocks) */
+  .pc-real { overflow-x: visible; }
+  .pc-lane.old, .pc-lane.new { min-width: 0; }
+  .pc-strip { flex-wrap: wrap; min-width: 0; }
+  .pc-lane.new .pc-strip { gap: 8px 48px; padding: 6px 50px; }
+  .pc-lane.new .pc-cell, .pc-lane.copy .pc-cell { flex: 0 0 66px; min-width: 66px; }
+  .pc-lane.copy .pc-strip { overflow-x: visible; }
+  .pc-lane.copy .pc-cell.slot { flex: none; min-width: 44px; width: 44px; }
+  .kv-stack { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+  .capsule.kv .pc-lanes { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .kv-step { width: 38px; height: 38px; }
+  .kv-dial { padding: 3px 6px 4px; }
+}
+@media (max-width: 600px) {
+  .capsule.pc, .capsule.kv { gap: 4px; padding: 5px 6px; }
+  .pc-story { display: none; }
+  .pc-lanes, .pc-left, .pc-real { gap: 4px; overflow-x: visible; padding-bottom: 0; }
+  .pc-lane { flex: none; gap: 3px; padding: 3px 6px; min-width: 0; }
+  .pc-lane.old, .pc-lane.new { min-width: 0; }
+  .pc-lane.old .pc-strip { flex-wrap: wrap; padding: 2px 4px; gap: 4px; min-width: 0; }
+  .pc-lane.old .pc-cell { flex: 1 1 56px; min-width: 56px; }
+  .pc-lane.old .pc-block { min-height: 32px; padding: 2px 4px; }
+  .pc-lane.new .pc-strip { flex-wrap: wrap; gap: 8px 50px; padding: 4px 4px 4px 50px; min-width: 0; }
+  .pc-lane.new .pc-cell { flex: 0 0 66px; min-width: 66px; }
+  .pc-lane.new .pc-block { min-height: 44px; padding: 2px 4px; }
+  .pc-cut { top: 0; bottom: 0; }
+  .pc-cut.lead { left: -47px; }
+  .pc-cut.edge { right: -47px; }
+  .pc-lane.copy { gap: 8px; }
+  .pc-lane.copy .pc-strip { flex-wrap: wrap; gap: 8px; padding: 3px 2px; min-width: 0; overflow-x: visible; }
+  .pc-lane.copy .pc-cell { flex: 0 0 66px; min-width: 66px; }
+  .pc-lane.copy .pc-cell.slot { flex: none; min-width: 44px; width: 44px; }
+  .pc-lane.copy .pc-block, .pc-add { min-height: 44px; }
+  .pc-read, .pc-note { font-size: 11px; line-height: 1.1; padding: 2px 6px; }
+  .kv-n { font-size: var(--fs-xs); }
+  .kv-stack { display: flex; flex-direction: column; gap: 6px; }
+  .kv-dial { padding: 2px 6px; gap: 1px; }
+  .kv-dlabel { margin-bottom: 1px; font-size: 10px; }
+  .kv-wheels { gap: 8px; overflow-x: visible; }
+  .kv-wheel { gap: 8px; }
+  .kv-digit { height: 18px; font-size: var(--fs-xs); }
+  .pc-hint { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+  .pc-hint .putdown { margin: 0; }
+}

@@ -1,0 +1,103 @@
+{
+  "id": "p06-U032",
+  "heading": "Build It",
+  "header": "<p>Whisper is a 30-second-window transformer encoder-decoder, trained on 680k hours of multilingual weakly-supervised audio-text pairs. One architecture, multiple tasks, robust across 99 languages. The 2026 reference ASR.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: run Whisper out of the box</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import whisper\nmodel = whisper.load_model(&quot;large-v3-turbo&quot;)\nresult = model.transcribe(\n    &quot;clip.wav&quot;,\n    language=&quot;en&quot;,\n    task=&quot;transcribe&quot;,\n    temperature=0.0,\n    condition_on_previous_text=False,  # prevents runaway repetition\n)\nprint(result[&quot;text&quot;])\nfor seg in result[&quot;segments&quot;]:\n    print(f&quot;[{seg['start']:.2f}–{seg['end']:.2f}] {seg['text']}&quot;)\n</code></pre>",
+      "lines": [
+        81,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key defaults you should always override: <code>temperature=0.0</code> (sampling defaults to 0.0 → 0.2 → 0.4 … fallback chain), <code>condition_on_previous_text=False</code> (prevents the cascading hallucination problem), and <code>no_speech_threshold=0.6</code> (silence detection).</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: chunked long-form</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># whisperx is the 2026 reference for long-form with word-level timestamps\nimport whisperx\nmodel = whisperx.load_model(&quot;large-v3-turbo&quot;, device=&quot;cuda&quot;, compute_type=&quot;float16&quot;)\nsegments = model.transcribe(&quot;1hour.mp3&quot;, batch_size=16, chunk_size=30)\n</code></pre>",
+      "lines": [
+        100,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>WhisperX adds (1) Silero VAD gating, (2) word-level alignment via wav2vec 2.0, (3) diarization via <code>pyannote.audio</code>. The 2026 workhorse for production transcription.</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: fine-tune with LoRA</h3>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import WhisperForConditionalGeneration, WhisperProcessor\nfrom peft import LoraConfig, get_peft_model\n\nmodel = WhisperForConditionalGeneration.from_pretrained(&quot;openai/whisper-large-v3-turbo&quot;)\nlora = LoraConfig(\n    r=16, lora_alpha=32, target_modules=[&quot;q_proj&quot;, &quot;v_proj&quot;],\n    lora_dropout=0.1, bias=&quot;none&quot;, task_type=&quot;SEQ_2_SEQ_LM&quot;,\n)\nmodel = get_peft_model(model, lora)\n# model.print_trainable_parameters()  -&gt; ~3M trainable / 809M total\n</code></pre>",
+      "lines": [
+        111,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Then standard Trainer loop. Checkpoint every 1000 steps. Evaluate with WER on held-out.</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: inspect what each layer learns</h3>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code># Grab cross-attention weights during decode to see what the decoder attends to.\nwith torch.inference_mode():\n    out = model.generate(\n        input_features=features,\n        return_dict_in_generate=True,\n        output_attentions=True,\n    )\n# out.cross_attentions: layer × head × step × src_len\n</code></pre>",
+      "lines": [
+        128,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Visualize with a heatmap — you will see diagonal alignment as decoder steps scan through encoder frames. That diagonal is Whisper's notion of word timestamps.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    }
+  ]
+}

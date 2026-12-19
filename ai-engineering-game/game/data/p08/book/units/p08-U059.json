@@ -1,0 +1,47 @@
+{
+  "id": "p08-U059",
+  "heading": "Production note: diffusion inference is a step-count problem",
+  "header": "<p>Ho, Jain, Abbeel (2020) gave the field a recipe it could not quit. Destroy the data with noise over a thousand small steps. Train one neural net to predict the noise. Reverse the process at inference. Today every mainstream image, video, 3D, and music model runs on this loop, possibly with flow matching or consistency tricks on top.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The DDPM paper runs T=1000 reverse steps. Nobody ships that in production. Every real inference stack picks one of three strategies — and each maps cleanly to production framing of &quot;where is the latency coming from&quot;:</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Faster sampler, same model.</strong> DDIM (20-50 steps), DPM-Solver++ (10-20), UniPC (8-16). Drop-in replacement of the reverse loop; the trained <math><msub><mi>ϵ</mi><mi>θ</mi></msub></math> weights are untouched. Cuts latency 20-50×.</li></ol>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Distillation.</strong> Train a student to match the teacher in fewer steps: Progressive Distillation (2 → 1), Consistency Models (arbitrary → 1-4), LCM, SDXL-Turbo, SD3-Turbo. Cuts latency another 5-10×, requires retraining.</li></ol>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Caching and compilation.</strong> <code>torch.compile(unet, mode=&quot;reduce-overhead&quot;)</code>, TensorRT-LLM's diffusion backends, <code>xformers</code>/SDPA attention, bf16 weights. Cuts per-step latency ~2×. Stacks with (1) and (2).</li></ol>",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For a production diffusion server the budget conversation is the same as production literature describes for LLMs: latency is <code>num_steps × step_cost + VAE_decode</code>, throughput is <code>batch_size × (num_steps × step_cost)^-1</code>. TTFT is small (one step); TPOT-equivalent is the full response time because image generation is &quot;all-at-once&quot; from the user's perspective.</p>",
+      "lines": [
+        175,
+        175
+      ]
+    }
+  ]
+}

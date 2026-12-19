@@ -1,0 +1,175 @@
+{
+  "id": "p16-U089",
+  "heading": "Concept",
+  "header": "<p>Google announced A2A in April 2025; by April 2026 the spec is at https://a2a-protocol.org/latest/specification/ and 150+ organizations back it. A2A is the horizontal complement to MCP (Lesson 13): where MCP is vertical (agent ↔ tools), A2A is peer-to-peer (agent ↔ agent). It defines Agent Cards (discovery), tasks with artifacts (text, structured data, video), opaque task lifecycles, and auth. Production systems increasingly pair MCP with A2A. Google Cloud rolled A2A support into Vertex AI Agent Builder during 2025-2026.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, <code>http.server</code>, <code>json</code>), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The four elements</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Agent Card.</strong> A JSON document at <code>/.well-known/agent-card.json</code> describing the agent: name, skills, <code>supportedInterfaces</code> (endpoint URL, protocol binding, protocol version), default input and output media types, and auth requirements (<code>securitySchemes</code> plus <code>securityRequirements</code>). Discovery happens by reading the card.</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">http</span><pre><code>GET /.well-known/agent-card.json HTTP/1.1\nHost: agent.example.com\n</code></pre>",
+      "lines": [
+        22,
+        25
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;name&quot;: &quot;code-review-agent&quot;,\n  &quot;description&quot;: &quot;Reviews Python and TypeScript code.&quot;,\n  &quot;version&quot;: &quot;1.0.0&quot;,\n  &quot;supportedInterfaces&quot;: [\n    {\n      &quot;url&quot;: &quot;https://agent.example.com&quot;,\n      &quot;protocolBinding&quot;: &quot;HTTP+JSON&quot;,\n      &quot;protocolVersion&quot;: &quot;1.0&quot;\n    }\n  ],\n  &quot;capabilities&quot;: {&quot;streaming&quot;: false, &quot;pushNotifications&quot;: false},\n  &quot;securitySchemes&quot;: {\n    &quot;bearer&quot;: {&quot;httpAuthSecurityScheme&quot;: {&quot;scheme&quot;: &quot;Bearer&quot;}}\n  },\n  &quot;securityRequirements&quot;: [{&quot;schemes&quot;: {&quot;bearer&quot;: {&quot;list&quot;: []}}}],\n  &quot;defaultInputModes&quot;: [&quot;text/plain&quot;, &quot;application/json&quot;],\n  &quot;defaultOutputModes&quot;: [&quot;application/json&quot;],\n  &quot;skills&quot;: [\n    {\n      &quot;id&quot;: &quot;review-python&quot;,\n      &quot;name&quot;: &quot;Review Python&quot;,\n      &quot;description&quot;: &quot;Reviews Python code.&quot;,\n      &quot;tags&quot;: [&quot;code-review&quot;, &quot;python&quot;]\n    },\n    {\n      &quot;id&quot;: &quot;review-typescript&quot;,\n      &quot;name&quot;: &quot;Review TypeScript&quot;,\n      &quot;description&quot;: &quot;Reviews TypeScript code.&quot;,\n      &quot;tags&quot;: [&quot;code-review&quot;, &quot;typescript&quot;]\n    }\n  ]\n}\n</code></pre>",
+      "lines": [
+        27,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Task.</strong> The unit of work. An async, stateful object with a lifecycle: <code>TASK_STATE_SUBMITTED</code> → <code>TASK_STATE_WORKING</code> → <code>TASK_STATE_COMPLETED</code> / <code>TASK_STATE_FAILED</code> / <code>TASK_STATE_CANCELED</code>. A client sends a message, the server creates the task, and the client polls or subscribes for updates.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Artifact.</strong> The result type produced by a task. Text, structured JSON, image, video, audio. Artifacts are typed: each part carries one of <code>text</code>, <code>raw</code>, <code>url</code>, or <code>data</code> and can name its <code>mediaType</code>, so different modalities are first-class.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Opaque lifecycle.</strong> A2A does not prescribe <em>how</em> the remote agent solves the task. The client sees state transitions and artifacts; the implementation is free to use any framework.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The MCP/A2A split</h3>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MCP</strong> (Lesson 13): agent ↔ tool. The agent reads/writes via JSON-RPC to a tool server. Stateless by default.</li></ul>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>A2A</strong>: agent ↔ agent. Peer protocol; both sides are agents with their own reasoning.</li></ul>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production multi-agent systems use both. An A2A peer calls MCP tools on its side. The split keeps the two concerns clean.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Discovery flow</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>sequenceDiagram\n    participant C as Client\n    participant S as Agent server\n    C-&gt;&gt;S: GET /.well-known/agent-card.json\n    S--&gt;&gt;C: Agent Card JSON\n    C-&gt;&gt;S: POST /message:send (returnImmediately)\n    S--&gt;&gt;C: task, TASK_STATE_SUBMITTED\n    C-&gt;&gt;S: GET /tasks/{id}\n    S--&gt;&gt;C: TASK_STATE_WORKING\n    C-&gt;&gt;S: GET /tasks/{id}\n    S--&gt;&gt;C: TASK_STATE_COMPLETED, artifacts\n</code></pre>",
+      "lines": [
+        78,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are the HTTP+JSON binding routes, and every request carries <code>A2A-Version: 1.0</code>. By default <code>SendMessage</code> blocks until the task reaches a terminal or interrupted state, so a polling client sets <code>configuration.returnImmediately</code> to get the task back at once.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Or with streaming: <code>POST /message:stream</code> returns Server-Sent Events (a <code>task</code> first, then <code>statusUpdate</code> and <code>artifactUpdate</code> events), and <code>/tasks/{id}:subscribe</code> reattaches to a running task. The stream closes when the task reaches a terminal state; there is no <code>final</code> flag.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Auth</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A2A supports three common patterns:</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Bearer token</strong>: OAuth2 or opaque (<code>httpAuthSecurityScheme</code> or <code>oauth2SecurityScheme</code>).</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>mTLS</strong>: mutual TLS; organizations prove identity to each other (<code>mtlsSecurityScheme</code>).</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>API key</strong>: a key in a header, query parameter, or cookie (<code>apiKeySecurityScheme</code>).</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Auth is declared in the Agent Card: <code>securitySchemes</code> names each scheme and <code>securityRequirements</code> says which ones a client must satisfy. Clients discover and comply.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    }
+  ]
+}

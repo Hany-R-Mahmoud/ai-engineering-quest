@@ -1,0 +1,223 @@
+{
+  "id": "p02-U152",
+  "heading": "Build It",
+  "header": "<p>A deployed model fails without an error message. It keeps returning scores while the world moves away from its training data, and only monitoring shows the gap.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 09 (Model Evaluation), 16 (Anomaly Detection), and 19 (ML System Design)</dd></div><div><dt>Time</dt><dd>~110 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The code in <code>code/main.py</code> uses only the standard library.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Quantile bins and PSI</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The bin edges are the reference deciles. <code>bisect_right</code> finds the bin of each value.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def quantile_edges(reference: list[float], bins: int = 10) -&gt; list[float]:\n    ordered = sorted(reference)\n    n = len(ordered)\n    edges = [ordered[min(n - 1, (n * i) // bins)] for i in range(1, bins)]\n    return sorted(set(edges))\n\n\ndef psi_from_fractions(expected: list[float], actual: list[float], eps: float = 1e-4) -&gt; float:\n    total = 0.0\n    for e, a in zip(expected, actual):\n        e, a = max(e, eps), max(a, eps)\n        total += (a - e) * math.log(a / e)\n    return total\n</code></pre>",
+      "lines": [
+        167,
+        181
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: The KS statistic and its p-value</h3>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Walk both sorted samples together. At each distinct value, move past every copy of it in both samples, then compare the two cumulative shares. This handles ties correctly.</p>",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def ks_statistic(sample_a: list[float], sample_b: list[float]) -&gt; float:\n    a, b = sorted(sample_a), sorted(sample_b)\n    n, m = len(a), len(b)\n    i = j = 0\n    d = 0.0\n    while i &lt; n and j &lt; m:\n        x = min(a[i], b[j])\n        while i &lt; n and a[i] &lt;= x:\n            i += 1\n        while j &lt; m and b[j] &lt;= x:\n            j += 1\n        d = max(d, abs(i / n - j / m))\n    return d\n</code></pre>",
+      "lines": [
+        187,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The p-value uses the series for the Kolmogorov distribution, <code>2 * sum((-1)^(k-1) * exp(-2 k^2 lambda^2))</code>, with <code>lambda = sqrt(n * m / (n + m)) * D</code>.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: The chi-square test</h3>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>chi2_sf</code> computes the chi-square survival function through the regularized upper incomplete gamma function. It uses a series for small arguments and a continued fraction for large ones. <code>chi_square_test</code> builds the two-row table, computes the statistic, and returns the p-value and Cramér's V.</p>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def chi_square_test(reference_counts: dict[str, int], current_counts: dict[str, int]) -&gt; ChiSquareResult:\n    categories = [c for c in sorted(set(reference_counts) | set(current_counts))\n                  if reference_counts.get(c, 0) + current_counts.get(c, 0) &gt; 0]\n    rows = [[reference_counts.get(c, 0) for c in categories], [current_counts.get(c, 0) for c in categories]]\n    row_totals = [sum(r) for r in rows]\n    grand = sum(row_totals)\n    if len(categories) &lt; 2 or 0 in row_totals:\n        return ChiSquareResult(0.0, 0, 1.0, 0.0)\n    statistic = 0.0\n    for col, _ in enumerate(categories):\n        col_total = rows[0][col] + rows[1][col]\n        for r in range(2):\n            expected = row_totals[r] * col_total / grand\n            statistic += (rows[r][col] - expected) ** 2 / expected\n    dof = len(categories) - 1\n    return ChiSquareResult(statistic, dof, chi2_sf(statistic, dof), math.sqrt(statistic / grand))\n</code></pre>",
+      "lines": [
+        209,
+        226
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Windows and the drift monitor</h3>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>SlidingWindow</code> keeps the last <code>size</code> events in a <code>deque</code>. <code>DriftMonitor</code> computes the reference bins and counts once. Its <code>check</code> method returns PSI, <code>D</code>, and the KS p-value for each numeric feature, and the chi-square result for each categorical feature.</p>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: The alert policy</h3>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The policy turns each metric set into a level and counts consecutive drift windows per signal:</p>",
+      "lines": [
+        234,
+        234
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def level(self, metrics: dict[str, float]) -&gt; str:\n    if &quot;psi&quot; in metrics:\n        if metrics[&quot;psi&quot;] &gt;= self.psi_drift or (metrics[&quot;ks&quot;] &gt;= self.ks_drift and metrics[&quot;ks_p&quot;] &lt; self.alpha):\n            return &quot;drift&quot;\n        return &quot;warn&quot; if metrics[&quot;psi&quot;] &gt;= self.psi_warn else &quot;ok&quot;\n    if metrics[&quot;p&quot;] &lt; self.alpha and metrics[&quot;v&quot;] &gt;= self.min_cramers_v:\n        return &quot;drift&quot;\n    return &quot;warn&quot; if metrics[&quot;p&quot;] &lt; self.alpha else &quot;ok&quot;\n</code></pre>",
+      "lines": [
+        236,
+        245
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>update</code> returns <code>ALERT</code> on the window that completes the streak, and <code>resolved</code> on the first clean window after an alert.</p>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: A stream with injected drift</h3>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The stream has 9000 payment events with an <code>amount</code>, a <code>channel</code>, and a fraud <code>label</code>. Four segments define it:</p>",
+      "lines": [
+        251,
+        251
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Events</th>\n<th>Amount</th>\n<th>Channel mix (app, store, web)</th>\n<th>Label boundary</th>\n<th>Change</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>0 to 2999</td>\n<td>mean 100, sd 20</td>\n<td>35, 15, 50 percent</td>\n<td>120</td>\n<td>Reference period</td>\n</tr>\n<tr>\n<td>3000 to 4999</td>\n<td>mean 118, sd 24</td>\n<td>60, 10, 30 percent</td>\n<td>120</td>\n<td>Covariate drift</td>\n</tr>\n<tr>\n<td>5000 to 6499</td>\n<td>mean 100, sd 20</td>\n<td>35, 15, 50 percent</td>\n<td>120</td>\n<td>Back to normal</td>\n</tr>\n<tr>\n<td>6500 to 8999</td>\n<td>mean 100, sd 20</td>\n<td>35, 15, 50 percent</td>\n<td>105</td>\n<td>Concept drift</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        253,
+        258
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model is a threshold on <code>amount</code>, fitted on the first 2000 events. Windows hold 500 events and move by 250. Labels arrive 500 events late.</p>",
+      "lines": [
+        260,
+        260
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/main.py\nnpx tsx code/main.ts\n</code></pre>",
+      "lines": [
+        262,
+        265
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">console</span><pre><code>  end    PSI   KS D   chi2 p    acc  levels (amount/channel/accuracy)  events\n 3000  0.010  0.041  3.0e-01  0.932  ok/ok/ok\n 3250  0.152  0.163  7.6e-06  0.924  drift/warn/ok\n 3500  0.463  0.298  2.8e-26  0.936  drift/drift/ok                     ALERT amount\n 3750  0.609  0.343  3.5e-35  0.942  drift/drift/ok                     ALERT channel\n ...\n 5500  0.026  0.044  2.6e-01  0.898  ok/ok/ok                           resolved amount, resolved channel\n ...\n 7250  0.040  0.048  7.1e-01  0.848  ok/ok/drift\n 7500  0.022  0.039  6.1e-01  0.778  ok/ok/drift                        ALERT accuracy\n</code></pre>",
+      "lines": [
+        267,
+        278
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Read the result in three parts:</p>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Covariate drift.</strong> Drift starts at event 3000, and the <code>amount</code> alert follows at 3500. Accuracy stays between 0.89 and 0.95, because the label rule did not change.</li></ul>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Recovery.</strong> The inputs return to normal at 5000, and both alerts resolve at 5500.</li></ul>",
+      "lines": [
+        283,
+        283
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Concept drift.</strong> Drift starts at 6500, and the input monitors stay quiet because the inputs did not change. Accuracy falls from 0.946 to between 0.76 and 0.79. The accuracy alert comes at 7500, 1000 events after the change, and the label delay accounts for 500 of them.</li></ul>",
+      "lines": [
+        284,
+        284
+      ]
+    }
+  ]
+}

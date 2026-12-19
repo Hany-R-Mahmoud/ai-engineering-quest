@@ -1,0 +1,136 @@
+{
+  "id": "p15-U090",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>The 2026 consensus on HITL is specific. It is not &quot;the agent asks, the user clicks Approve.&quot; It is propose-then-commit: the proposed action is persisted to a durable store with an idempotency key; surfaced to a reviewer with intent, data lineage, permissions touched, blast radius, and a rollback plan; committed only after positive acknowledgement; verified after execution to confirm the side effect actually happened. LangGraph's <code>interrupt()</code> plus PostgreSQL checkpointing, Microsoft Agent Framework's <code>RequestInfoEvent</code>, and Cloudflare's <code>waitForApproval()</code> all implement the same shape. The canonical failure mode is the rubber-stamp approval: &quot;Approve?&quot; is clicked without review. The documented mitigation is challenge-and-response with an explicit checklist.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, propose-then-commit state machine with idempotency), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 15 · 12 (Durable execution), Phase 15 · 14 (Tripwires)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Rubber-stamp approvals and the challenge-and-response mitigation</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The default UI for HITL (&quot;Approve&quot; / &quot;Reject&quot; buttons) produces fast approvals with no genuine review. Documented mitigation: a challenge-and-response checklist that requires positive answers to specific questions before the Approve button is enabled. Concrete shape:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;Do you understand what resource this touches? [ ]&quot;</li></ul>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;Have you verified the blast radius is acceptable? [ ]&quot;</li></ul>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>&quot;Do you have a rollback plan if this fails? [ ]&quot;</li></ul>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not bureaucracy for its own sake — a forcing function. The reviewer who cannot tick the boxes either asks for clarification (escalation) or declines (safe default). The Anthropic agent-safety research explicitly cites checklist-driven HITL as a mitigation for rubber-stamp approval patterns.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What counts as consequential</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Not every action needs propose-then-commit. The 2026 guidance:</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Consequential actions</strong> (always HITL): irreversible writes, financial transactions, outbound communication, production database changes, destructive file-system operations.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Reversible actions</strong> (sometimes HITL): edits to local files, staging-env changes, reversible writes with clear rollback.</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Reads and inspections</strong> (never HITL): reading a file, listing resources, calling a read-only API.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Post-action verification</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;The commit ran&quot; is not the same as &quot;the side effect happened.&quot; Network-partition and race conditions can produce a workflow that thinks it succeeded while the backend did not persist. The verify step re-reads the target resource after commit to confirm. This is the same pattern as database transactions with <code>RETURNING</code> clauses or AWS <code>GetObject</code> after <code>PutObject</code>.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>EU AI Act Article 14</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Article 14 mandates effective human oversight for high-risk AI systems in the EU. &quot;Effective&quot; is not decorative. Regulatory language specifically excludes rubber-stamp patterns. Propose-then-commit with challenge-and-response is the shape that survives Article 14 scrutiny in the Microsoft Agent Governance Toolkit compliance docs.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p15/book/assets/p15-15/p15-U090--mx-propose-then-commit.webp\" width=\"1280\" height=\"800\" alt=\"mx-propose-then-commit\" loading=\"lazy\"><figcaption>mx-propose-then-commit</figcaption></figure>",
+      "lines": [
+        69,
+        71
+      ],
+      "asset": "book/assets/p15-15/p15-U090--mx-propose-then-commit.webp"
+    }
+  ]
+}

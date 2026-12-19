@@ -1,0 +1,111 @@
+{
+  "id": "p05-U144",
+  "heading": "Build It",
+  "header": "<p>Ask an LLM for JSON. Get JSON most of the time. In production, &quot;most&quot; is the problem. Constrained decoding turns &quot;most&quot; into &quot;always&quot; by editing the logits before sampling.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 17 (Chatbots), Phase 5 · 19 (Subword Tokenization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: regex-constrained generation from scratch</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for a standalone FSM implementation. The core idea in 30 lines:</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mask_logits(logits, valid_token_ids):\n    mask = [float(&quot;-inf&quot;)] * len(logits)\n    for tid in valid_token_ids:\n        mask[tid] = logits[tid]\n    return mask\n\n\ndef generate_constrained(model, tokenizer, prompt, fsm):\n    ids = tokenizer.encode(prompt)\n    state = fsm.initial_state\n    while not fsm.is_accept(state):\n        logits = model.next_token_logits(ids)\n        valid = fsm.valid_tokens(state, tokenizer)\n        logits = mask_logits(logits, valid)\n        tok = sample(logits)\n        ids.append(tok)\n        state = fsm.transition(state, tok)\n    return tokenizer.decode(ids)\n</code></pre>",
+      "lines": [
+        65,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The FSM tracks what parts of the grammar we have satisfied so far. <code>valid_tokens(state, tokenizer)</code> computes which vocabulary tokens can advance the FSM without leaving an accepting path.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Outlines for JSON Schema</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from pydantic import BaseModel\nfrom typing import Literal\nimport outlines\n\n\nclass Review(BaseModel):\n    sentiment: Literal[&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;]\n    confidence: float\n    evidence_span: str\n\n\nmodel = outlines.models.transformers(&quot;meta-llama/Llama-3.2-3B-Instruct&quot;)\ngenerator = outlines.generate.json(model, Review)\n\nresult = generator(&quot;Classify: 'The wait staff was attentive and the food arrived hot.'&quot;)\nprint(result)\n# Review(sentiment='positive', confidence=0.93, evidence_span='attentive ... hot')\n</code></pre>",
+      "lines": [
+        90,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Zero validation errors. Ever. The FSM makes invalid output unreachable.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Instructor for provider-agnostic Pydantic</h3>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import instructor\nfrom anthropic import Anthropic\nfrom pydantic import BaseModel, Field\n\n\nclass Invoice(BaseModel):\n    vendor: str\n    total_usd: float = Field(ge=0)\n    line_items: list[str]\n\n\nclient = instructor.from_anthropic(Anthropic())\ninvoice = client.messages.create(\n    model=&quot;claude-opus-4-7&quot;,\n    max_tokens=1024,\n    response_model=Invoice,\n    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Extract from: 'Acme Corp $420. Widget, Gizmo.'&quot;}],\n)\n</code></pre>",
+      "lines": [
+        114,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Different mechanism. Instructor does not touch logits. It formats the schema into the prompt, parses the output, and retries on validation failure (default 3 times). Works with any provider. Retries add latency and cost. Cross-provider portability is the selling point.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: native vendor APIs</h3>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from openai import OpenAI\n\nclient = OpenAI()\nresponse = client.responses.create(\n    model=&quot;gpt-5&quot;,\n    input=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Classify: 'The food was cold.'&quot;}],\n    text={&quot;format&quot;: {&quot;type&quot;: &quot;json_schema&quot;, &quot;name&quot;: &quot;sentiment&quot;,\n          &quot;schema&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;sentiment&quot;],\n                     &quot;properties&quot;: {&quot;sentiment&quot;: {&quot;type&quot;: &quot;string&quot;,\n                                                  &quot;enum&quot;: [&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;]}}}}},\n)\nprint(response.output_parsed)\n</code></pre>",
+      "lines": [
+        139,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Server-side constrained decoding. Reliability parity with Outlines for supported schemas. No local model management. Locks you to the vendor.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "p01-U158",
+  "heading": "Use It",
+  "header": "<p>Graphs are the data structure of relationships. If your data has connections, you need graph theory.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-03 (linear algebra, matrices)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With networkx and numpy, the same operations are one-liners:</p>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import networkx as nx\nimport numpy as np\n\nG = nx.karate_club_graph()\n\nA = nx.adjacency_matrix(G).toarray()\nL = nx.laplacian_matrix(G).toarray()\n\neigenvalues = np.linalg.eigvalsh(L.astype(float))\nprint(f&quot;Smallest eigenvalues: {eigenvalues[:5]}&quot;)\nprint(f&quot;Connected components: {nx.number_connected_components(G)}&quot;)\n\ncommunities = nx.community.greedy_modularity_communities(G)\nprint(f&quot;Communities found: {len(communities)}&quot;)\n\npr = nx.pagerank(G)\ntop_nodes = sorted(pr.items(), key=lambda x: x[1], reverse=True)[:5]\nprint(f&quot;Top 5 PageRank nodes: {top_nodes}&quot;)\n</code></pre>",
+      "lines": [
+        396,
+        415
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>networkx handles graphs of any size with optimized C backends. Use it in production. Use your from-scratch implementation to understand what it does.</p>",
+      "lines": [
+        417,
+        417
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>numpy spectral analysis</h3>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nA = np.array([\n    [0, 1, 1, 0, 0],\n    [1, 0, 1, 0, 0],\n    [1, 1, 0, 1, 0],\n    [0, 0, 1, 0, 1],\n    [0, 0, 0, 1, 0]\n])\n\nD = np.diag(A.sum(axis=1))\nL = D - A\n\neigenvalues, eigenvectors = np.linalg.eigh(L)\nprint(f&quot;Eigenvalues: {np.round(eigenvalues, 4)}&quot;)\nprint(f&quot;Fiedler value: {eigenvalues[1]:.4f}&quot;)\nprint(f&quot;Fiedler vector: {np.round(eigenvectors[:, 1], 4)}&quot;)\n\nfiedler = eigenvectors[:, 1]\ngroup_a = np.where(fiedler &gt;= 0)[0]\ngroup_b = np.where(fiedler &lt; 0)[0]\nprint(f&quot;Cluster A: {group_a}&quot;)\nprint(f&quot;Cluster B: {group_b}&quot;)\n</code></pre>",
+      "lines": [
+        421,
+        445
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Fiedler vector does the heavy lifting. Positive entries in one cluster, negative in the other. No iterative optimization needed -- just one eigendecomposition.</p>",
+      "lines": [
+        447,
+        447
+      ]
+    }
+  ]
+}

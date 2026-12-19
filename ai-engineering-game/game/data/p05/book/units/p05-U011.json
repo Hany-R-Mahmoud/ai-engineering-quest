@@ -1,0 +1,143 @@
+{
+  "id": "p05-U011",
+  "heading": "Build It",
+  "header": "<p>Count first, think later. TF-IDF still beats embeddings on well-defined tasks in 2026.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 01 (Text Processing), Phase 2 · 02 (Linear Regression from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: build the vocabulary</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def build_vocab(docs):\n    vocab = {}\n    for doc in docs:\n        for token in doc:\n            if token not in vocab:\n                vocab[token] = len(vocab)\n    return vocab\n</code></pre>",
+      "lines": [
+        45,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Input: list of tokenized documents (any word-level tokenizer will do; the <code>code/main.py</code> in this lesson uses a simplified lowercase variant). Output: <code>{word: index}</code> dict. Stable insertion order means word index 0 is the first word seen in the first document. Convention varies; scikit-learn sorts alphabetically.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: bag of words</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def bag_of_words(docs, vocab):\n    matrix = [[0] * len(vocab) for _ in docs]\n    for i, doc in enumerate(docs):\n        for token in doc:\n            if token in vocab:\n                matrix[i][vocab[token]] += 1\n    return matrix\n</code></pre>",
+      "lines": [
+        59,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; docs = [[&quot;cat&quot;, &quot;sat&quot;, &quot;on&quot;, &quot;mat&quot;], [&quot;cat&quot;, &quot;cat&quot;, &quot;ran&quot;]]\n&gt;&gt;&gt; vocab = build_vocab(docs)\n&gt;&gt;&gt; bag_of_words(docs, vocab)\n[[1, 1, 1, 1, 0], [2, 0, 0, 0, 1]]\n</code></pre>",
+      "lines": [
+        69,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rows are documents. Columns are vocabulary indices. Entry <code>[i][j]</code> is &quot;how many times word <code>j</code> appears in document <code>i</code>.&quot; Doc 1 has <code>cat</code> twice because it did. Doc 0 has <code>ran</code> zero times because it did not.</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: term frequency and document frequency</h3>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\n\ndef term_frequency(doc_bow, doc_length):\n    return [c / doc_length if doc_length else 0 for c in doc_bow]\n\n\ndef document_frequency(bow_matrix):\n    df = [0] * len(bow_matrix[0])\n    for row in bow_matrix:\n        for j, count in enumerate(row):\n            if count &gt; 0:\n                df[j] += 1\n    return df\n\n\ndef inverse_document_frequency(df, n_docs):\n    return [math.log((n_docs + 1) / (d + 1)) + 1 for d in df]\n</code></pre>",
+      "lines": [
+        80,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two smoothing tricks worth naming. The <code>(n+1)/(d+1)</code> avoids <code>log(x/0)</code>. The trailing <code>+1</code> ensures a word in every document still has IDF 1 (not 0), matching scikit-learn's default. Other implementations use raw <code>log(N/df)</code>. Both work; the smoothed version is friendlier.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: TF-IDF</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def tfidf(bow_matrix):\n    n_docs = len(bow_matrix)\n    df = document_frequency(bow_matrix)\n    idf = inverse_document_frequency(df, n_docs)\n    out = []\n    for row in bow_matrix:\n        length = sum(row)\n        tf = term_frequency(row, length)\n        out.append([tf_j * idf_j for tf_j, idf_j in zip(tf, idf)])\n    return out\n</code></pre>",
+      "lines": [
+        105,
+        116
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>&gt;&gt;&gt; docs = [\n...     [&quot;the&quot;, &quot;cat&quot;, &quot;sat&quot;],\n...     [&quot;the&quot;, &quot;dog&quot;, &quot;sat&quot;],\n...     [&quot;the&quot;, &quot;cat&quot;, &quot;ran&quot;],\n... ]\n&gt;&gt;&gt; vocab = build_vocab(docs)\n&gt;&gt;&gt; bow = bag_of_words(docs, vocab)\n&gt;&gt;&gt; tfidf(bow)\n</code></pre>",
+      "lines": [
+        118,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three documents, five vocab words (<code>the</code>, <code>cat</code>, <code>sat</code>, <code>dog</code>, <code>ran</code>). <code>the</code> appears in all three, so its IDF is low. <code>dog</code> appears in one, so its IDF is high. With a real vocabulary of thousands of words, these vectors are sparse (most entries are zero). Even in this toy, the discriminative words pop.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: L2-normalize rows</h3>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def l2_normalize(matrix):\n    out = []\n    for row in matrix:\n        norm = math.sqrt(sum(x * x for x in row))\n        out.append([x / norm if norm else 0 for x in row])\n    return out\n</code></pre>",
+      "lines": [
+        133,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without normalization, a longer document gets a larger vector and dominates similarity scores. L2 normalization puts every document on the unit hypersphere. Cosine similarity between rows is now just a dot product.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    }
+  ]
+}

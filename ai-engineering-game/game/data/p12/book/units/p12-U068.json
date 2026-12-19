@@ -1,0 +1,152 @@
+{
+  "id": "p12-U068",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>The Qwen-VL family — Qwen-VL (2023), Qwen2-VL (2024), Qwen2.5-VL (2025), Qwen3-VL (2025) — is the most influential open vision-language model lineage in 2026. Each generation made a single decisive architectural bet that the rest of the open ecosystem copied within twelve months: native dynamic resolution via M-RoPE, dynamic-FPS sampling with absolute time alignment, window attention in the ViT, and structured agent output formats. By Qwen3-VL, the recipe had stabilized: a 2D-RoPE-ViT encoder with native-aspect-ratio inputs, an MLP projector into a large Qwen3 language base, and training stages that emphasized OCR, grounding, and agent behavior as first-class targets. This lesson reads the family chronologically so you understand why every knob is where it is.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, M-RoPE encoder + dynamic-FPS sampler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 06 (patch-n'-pack)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>M-RoPE mathematically</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Classical RoPE rotates a query <code>q</code> of dimension <code>d</code> by position <code>m</code> using paired coordinates:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msub><mi>q</mi><mtext>rot</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>2</mn><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>2</mn><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mrow><msub><mi>q</mi><mtext>rot</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>2</mn><mi>i</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>sin</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo><mi>q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mn>2</mn><mi>i</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mrow><mspace width=\"0.1667em\"></mspace><mi>cos</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>m</mi><msub><mi>θ</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>θ</mi><mi>i</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msup><mn>10000</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>2</mn><mi>i</mi><mi>/</mi><mi>d</mi></mrow></msup></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        74,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>M-RoPE splits the hidden dim into three bands. Say <code>d = 96</code>. Assign 32 dims to temporal, 32 to height, 32 to width. Each band rotates by its own axis position. A patch at (t=5, h=10, w=20) gets rotations <code>R_t(5)</code>, <code>R_h(10)</code>, <code>R_w(20)</code> applied to its three bands.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Text tokens use <code>t = text_index, h = 0, w = 0</code> (or a normalized choice), keeping compatibility. Video frames use <code>t = frame_time, h = row, w = col</code>. Single images use <code>t = 0</code>.</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The benefit: one position encoding handles text, image, and video without branching code or different position tables.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Dynamic-FPS sampling logic</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a video of duration <code>T</code> seconds and a target-tokens budget <code>B</code>:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Compute the maximum FPS you can afford: <code>fps_max = B / (T * tokens_per_frame)</code>.</li></ol>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Pick a target FPS from <code>{1, 2, 4, 8}</code> that satisfies <code>fps &lt;= fps_max</code>.</li></ol>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>If motion is high (optical-flow heuristic or explicit user request), pick higher FPS. If motion is low, pick lower.</li></ol>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Sample uniformly at the chosen FPS; set each frame's M-RoPE temporal ID from its timestamp in seconds.</li></ol>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Qwen2.5-VL trains this logic implicitly; at inference the user controls via <code>fps</code> parameter. A 60-second action sequence at 4 FPS with 81 tokens per frame = 19440 tokens, manageable in a 32k context.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Structured agent output</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Qwen2.5-VL's agent training explicitly targets structured tool calls:</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>{\n  &quot;tool&quot;: &quot;mouse_click&quot;,\n  &quot;coords&quot;: [1024, 512],\n  &quot;button&quot;: &quot;left&quot;,\n  &quot;modifier&quot;: null\n}\n</code></pre>",
+      "lines": [
+        103,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Parsing is deterministic: JSON.parse over the model's output. Compare to free-form &quot;click at (1024, 512)&quot; which required regex and ambiguity handling. The shift is why Qwen2.5-VL's ScreenSpot scores jumped from Qwen2-VL's 55% to 84%.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-09/p12-U068--mm-mrope-axes.webp\" width=\"1280\" height=\"800\" alt=\"mm-mrope-axes\" loading=\"lazy\"><figcaption>mm-mrope-axes</figcaption></figure>",
+      "lines": [
+        114,
+        116
+      ],
+      "asset": "book/assets/p12-09/p12-U068--mm-mrope-axes.webp"
+    }
+  ]
+}

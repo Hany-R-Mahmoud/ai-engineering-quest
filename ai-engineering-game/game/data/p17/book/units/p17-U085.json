@@ -1,0 +1,160 @@
+{
+  "id": "p17-U085",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Round-robin load balancing is actively harmful for cached LLM inference. A request that does not land on the node holding its prefix pays full prefill cost — roughly 800 ms at P50 on a long prompt versus ~80 ms with a cache hit. In 2026 the production pattern is a cache-aware router (vLLM Router in Rust, llm-d router) that consumes KV-cache events and routes on prefix-hash match. Recent research (GORGO) makes cross-region network latency an explicit term in the routing objective. Commercial &quot;cross-region inference&quot; offerings (Bedrock cross-region inference, GKE multi-cluster gateways) treat inference as opaque — they handle availability, not TTFT. JPMorgan and Mayo Clinic ran us-east-1 failover in Nov 2024 at ~22 minutes. The DR reality: 32% of LLM DR failures are because teams backed up weights but forgot tokenizer files or quantization configs.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy prefix-cache-aware router simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (vLLM Serving), Phase 17 · 06 (SGLang RadixAttention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>DR hygiene — the 32% missing-files problem</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Widely cited 2026 stat: 32% of LLM DR failures happen because teams backed up weights but forgot:</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tokenizer.json</code> or <code>tokenizer.model</code></li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Quantization configs (<code>quantize_config.json</code>, AWQ scales, GPTQ zero-points)</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Model-specific configs (RoPE scaling, attention masks, chat templates)</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Engine config (<code>vllm_config.yaml</code>, sampling defaults, LoRA adapter manifests)</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The fix is a three-file minimum DR manifest:</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>All files under the HF model repo (weights + configs + tokenizer).</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Engine-specific serving config.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Deployment manifest (K8s YAML, Dockerfile, dependency lock).</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plus: run a DR drill quarterly. The JPMorgan us-east-1 drill hit 22 minutes recovery in Nov 2024 only because the playbook was rehearsed.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Data residency is orthogonal</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EU customer PHI cannot leave EU. If your cache-aware router sends a Paris-originated request to us-east-1 for a prefix match, you have violated GDPR regardless of TTFT gain. Partition routers by residency boundary before optimizing for cache.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cache hit vs miss TTFT gap: ~10x (80 ms vs 800 ms on 2K prompt).</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Inter-region RTT US-EU: ~75 ms.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DR failure: 32% miss tokenizer/quant configs.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>JPMorgan us-east-1 failover Nov 2024: 22 minutes (30-min SLA).</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-11/p17-U085--cache-aware-router.webp\" width=\"1280\" height=\"800\" alt=\"cache-aware-router\" loading=\"lazy\"><figcaption>cache-aware-router</figcaption></figure>",
+      "lines": [
+        90,
+        92
+      ],
+      "asset": "book/assets/p17-11/p17-U085--cache-aware-router.webp"
+    }
+  ]
+}

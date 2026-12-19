@@ -1,0 +1,71 @@
+{
+  "id": "p11-U062",
+  "heading": "Use It",
+  "header": "<p>Full fine-tuning a 7B model requires 56GB of VRAM. You don't have that. Neither do most companies. LoRA lets you fine-tune the same model in 6GB by training less than 1% of the parameters. This isn't a compromise -- it matches full fine-tuning quality on most tasks. The entire open-source fine-tuning ecosystem runs on this one trick.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 06 (Instruction Tuning / SFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>With the Hugging Face ecosystem, LoRA on a real model takes about 20 lines:</p>",
+      "lines": [
+        432,
+        432
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoModelForCausalLM, AutoTokenizer\nfrom peft import LoraConfig, get_peft_model, TaskType\n\nmodel = AutoModelForCausalLM.from_pretrained(&quot;meta-llama/Llama-3.1-8B&quot;)\ntokenizer = AutoTokenizer.from_pretrained(&quot;meta-llama/Llama-3.1-8B&quot;)\n\nlora_config = LoraConfig(\n    task_type=TaskType.CAUSAL_LM,\n    r=16,\n    lora_alpha=32,\n    lora_dropout=0.05,\n    target_modules=[&quot;q_proj&quot;, &quot;v_proj&quot;],\n)\n\nmodel = get_peft_model(model, lora_config)\nmodel.print_trainable_parameters()\n</code></pre>",
+      "lines": [
+        434,
+        451
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For QLoRA, add bitsandbytes quantization:</p>",
+      "lines": [
+        453,
+        453
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import BitsAndBytesConfig\n\nbnb_config = BitsAndBytesConfig(\n    load_in_4bit=True,\n    bnb_4bit_quant_type=&quot;nf4&quot;,\n    bnb_4bit_compute_dtype=torch.bfloat16,\n    bnb_4bit_use_double_quant=True,\n)\n\nmodel = AutoModelForCausalLM.from_pretrained(\n    &quot;meta-llama/Llama-3.1-8B&quot;,\n    quantization_config=bnb_config,\n    device_map=&quot;auto&quot;,\n)\n\nmodel = get_peft_model(model, lora_config)\n</code></pre>",
+      "lines": [
+        455,
+        472
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That's it. Same training loop. Same data pipeline. The base model now lives in 4-bit, LoRA adapters train in fp16, and the whole thing fits in 6GB.</p>",
+      "lines": [
+        474,
+        474
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For training with the Hugging Face Trainer:</p>",
+      "lines": [
+        476,
+        476
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import TrainingArguments, Trainer\nfrom datasets import load_dataset\n\ndataset = load_dataset(&quot;tatsu-lab/alpaca&quot;, split=&quot;train[:5000]&quot;)\n\ntraining_args = TrainingArguments(\n    output_dir=&quot;./lora-llama&quot;,\n    num_train_epochs=3,\n    per_device_train_batch_size=4,\n    gradient_accumulation_steps=4,\n    learning_rate=2e-4,\n    fp16=True,\n    logging_steps=10,\n    save_strategy=&quot;epoch&quot;,\n    optim=&quot;paged_adamw_8bit&quot;,\n)\n\ntrainer = Trainer(\n    model=model,\n    args=training_args,\n    train_dataset=dataset,\n)\n\ntrainer.train()\n\nmodel.save_pretrained(&quot;./lora-adapter&quot;)\n</code></pre>",
+      "lines": [
+        478,
+        505
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The saved adapter is 10-100MB. The base model stays untouched. You can share adapters on the Hugging Face Hub without redistributing the full model.</p>",
+      "lines": [
+        507,
+        507
+      ]
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "id": "p12-U131",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Video is not a stack of photos. A 5-second clip has causal ordering, action verbs, and event timing that an image model cannot represent. Video-LLaMA (Zhang et al., June 2023) shipped the first open video-LLM with audio-visual grounding. VideoChat and Video-LLaVA scaled the pattern. By 2025 Qwen2.5-VL's time-aligned M-RoPE closed the gap with frontier proprietary models. Each system solved temporal tokens differently — Q-former per clip, concat-pool per frame, time-aligned M-RoPE per token. This lesson reads the patterns, builds a uniform-vs-dynamic frame sampler, and evaluates on temporal grounding tasks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, frame sampler + temporal-grounding evaluator), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 08 (LLaVA-OneVision)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Pooling per frame</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At 1 FPS and 576 tokens per frame, a 5-minute clip is 172,800 tokens. That overflows Qwen2.5-VL-72B's 128k context, so you must drop the frame rate or pool tokens per frame first.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>3x3 bilinear pool reduces to 64 tokens per frame -&gt; 19,200 tokens for 5 minutes. Sweet spot for most tasks.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pool more aggressively (6x6 -&gt; 16 tokens per frame) for agent workflows where spatial detail matters less.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The four video benchmarks</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>VideoMME: comprehensive video understanding, short + medium + long.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>TempCompass: fine-grained temporal reasoning, &quot;before&quot; / &quot;after&quot; questions.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>EgoSchema: long-horizon first-person video.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Video-MMMU: multimodal multi-discipline video questions.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A full video-VLM evaluation hits all four. They stress different axes — TempCompass is all about ordering, EgoSchema is about 3+ minute reasoning, VideoMME spans durations.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Grounding output formats</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output formats for temporal grounding:</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Free text: &quot;The cat jumps around the 4-second mark.&quot; Easy to parse but imprecise.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Structured JSON: <code>{&quot;event&quot;: &quot;jump&quot;, &quot;start&quot;: 4.1, &quot;end&quot;: 4.3}</code>. Qwen2.5-VL trains this.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Token-based: special <code>&lt;time&gt;4.1&lt;/time&gt;</code> tokens interleaved with the answer. Some video models use this; Qwen2.5-VL instead encodes time in its M-RoPE position IDs and answers in text or JSON.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Token-based is most accurate for downstream use. Qwen2.5-VL's JSON output format parses directly.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>2026 best practice</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For video VLMs in 2026:</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Encoder: SigLIP 2 or a native-resolution ViT, with time-aligned M-RoPE in the LLM (Qwen2.5-VL).</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Frame sampling: dynamic FPS (1-4 depending on motion) with max-frame cap.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Per-frame pooling: 3x3 bilinear.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Output: structured JSON with time + event fields.</li></ul>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Benchmarks: VideoMME + TempCompass for general; EgoSchema for long-horizon.</li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-17/p12-U131--video-temporal-patches.webp\" width=\"1280\" height=\"800\" alt=\"video-temporal-patches\" loading=\"lazy\"><figcaption>video-temporal-patches</figcaption></figure>",
+      "lines": [
+        108,
+        110
+      ],
+      "asset": "book/assets/p12-17/p12-U131--video-temporal-patches.webp"
+    }
+  ]
+}

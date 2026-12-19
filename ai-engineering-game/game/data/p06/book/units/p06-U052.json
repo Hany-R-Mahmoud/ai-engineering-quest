@@ -1,0 +1,137 @@
+{
+  "id": "p06-U052",
+  "heading": "The Concept",
+  "header": "<p>Voice cloning reads your text in someone else's voice. Voice conversion rewrites your voice into someone else's while preserving what you said. Both hang on the same decomposition: separate speaker identity from content.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 06 (Speaker Recognition), Phase 6 · 07 (TTS)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-08/voice-cloning.svg\" width=\"880\" height=\"480\" alt=\"Voice cloning vs conversion: factorize, swap speaker, recombine\" loading=\"lazy\"><figcaption>Voice cloning vs conversion: factorize, swap speaker, recombine</figcaption></figure>",
+      "lines": [
+        25,
+        25
+      ],
+      "asset": "book/assets/p06-08/voice-cloning.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Zero-shot cloning.</strong> Pass a 5-second clip to a model that has been trained on thousands of speakers. The speaker encoder maps the clip to a speaker embedding; the TTS decoder conditions on that embedding plus text.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Used by: F5-TTS (2024), YourTTS (2022), XTTS v2 (2024), OpenVoice v2 (2024).</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Few-shot fine-tuning.</strong> Record 5-30 minutes of the target voice. LoRA-fine-tune a base model for an hour. Quality leaps from &quot;okay&quot; to &quot;indistinguishable&quot;. Coqui and ElevenLabs both support this pattern; community uses it with F5-TTS.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Voice conversion (VC).</strong> Two families:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Recognition-synthesis.</strong> Run ASR-like model to extract content representation (e.g., soft phoneme posteriors, PPGs), then resynthesize with target speaker embedding. Robust to language and accent. Used by KNN-VC (2023), Diff-HierVC (2023).</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Disentanglement.</strong> Train an autoencoder that separates content, speaker, and prosody in latent space at the bottleneck. Swap speaker embedding at inference. Lower quality but faster. Used by AutoVC (2019), VITS-VC variants.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Neural codec-based cloning (2024+).</strong> VALL-E, VALL-E 2, NaturalSpeech 3, VoiceBox — treat audio as discrete tokens from SoundStream / EnCodec, train a large autoregressive or flow-matching model over codec tokens. Quality comparable to ElevenLabs on short prompts.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The ethics bit, not a bolt-on</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Watermarking.</strong> PerTh (Perth) and SilentCipher (2024) embed a ~16-32 bit ID imperceptibly in the audio. Survives re-encoding, streaming, and common edits. Production-ready open source.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Consent gates.</strong> Must pair every cloned output with a verifiable consent record. &quot;I, Rohit, on 2026-04-22, authorize this voice for X purpose.&quot; Store in a tamper-evident log.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Detection.</strong> AASIST, RawNet2, and Wav2Vec2-AASIST ship as detectors. ASVspoof 2025 challenge published EERs of 0.8–2.3% for state-of-the-art detectors against ElevenLabs, VALL-E 2, and Bark outputs.</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers (2026)</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>Zero-shot?</th>\n<th>SECS (target sim)</th>\n<th>WER (intel.)</th>\n<th>Params</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>F5-TTS</td>\n<td>Yes</td>\n<td>0.72</td>\n<td>2.1%</td>\n<td>335M</td>\n</tr>\n<tr>\n<td>XTTS v2</td>\n<td>Yes</td>\n<td>0.65</td>\n<td>3.5%</td>\n<td>470M</td>\n</tr>\n<tr>\n<td>OpenVoice v2</td>\n<td>Yes</td>\n<td>0.70</td>\n<td>2.8%</td>\n<td>220M</td>\n</tr>\n<tr>\n<td>VALL-E 2</td>\n<td>Yes</td>\n<td>0.77</td>\n<td>2.4%</td>\n<td>370M</td>\n</tr>\n<tr>\n<td>VoiceBox</td>\n<td>Yes</td>\n<td>0.78</td>\n<td>2.1%</td>\n<td>330M</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        50,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SECS &gt; 0.70 is generally indistinguishable from the target for most listeners.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-08/voice-cloning.svg\" width=\"880\" height=\"480\" alt=\"Voice cloning vs conversion: factorize, swap speaker, recombine\" loading=\"lazy\"><figcaption>Voice cloning vs conversion: factorize, swap speaker, recombine</figcaption></figure>",
+      "lines": [
+        60,
+        62
+      ],
+      "asset": "book/assets/p06-08/voice-cloning.svg"
+    }
+  ]
+}

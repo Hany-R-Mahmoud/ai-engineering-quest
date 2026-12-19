@@ -1,0 +1,79 @@
+{
+  "id": "p01-U150",
+  "heading": "Use It",
+  "header": "<p>Every signal is a sum of sine waves. The Fourier transform tells you which ones.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04, 19 (complex numbers)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>For real work, use numpy's FFT which is backed by highly optimized C libraries.</p>",
+      "lines": [
+        383,
+        383
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nsignal = np.sin(2 * np.pi * 5 * np.arange(256) / 256)\nspectrum = np.fft.fft(signal)\nfreqs = np.fft.fftfreq(256, d=1/256)\n\npower = np.abs(spectrum) ** 2\n\npositive_freqs = freqs[:len(freqs)//2]\npositive_power = power[:len(power)//2]\n</code></pre>",
+      "lines": [
+        385,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For windowing and more advanced spectral analysis:</p>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from scipy.signal import windows, stft\n\nwindow = windows.hann(256)\nwindowed = signal * window\nspectrum = np.fft.fft(windowed)\n</code></pre>",
+      "lines": [
+        400,
+        406
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For convolution:</p>",
+      "lines": [
+        408,
+        408
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from scipy.signal import fftconvolve\n\nresult = fftconvolve(signal, kernel, mode='full')\n</code></pre>",
+      "lines": [
+        410,
+        414
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For spectrograms:</p>",
+      "lines": [
+        416,
+        416
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from scipy.signal import stft\n\nfrequencies, times, Zxx = stft(signal, fs=sample_rate, nperseg=256)\nspectrogram = np.abs(Zxx) ** 2\n</code></pre>",
+      "lines": [
+        418,
+        423
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The spectrogram matrix has shape (n_frequencies, n_time_frames). Each column is the power spectrum at one time window. This is what audio ML models consume as input.</p>",
+      "lines": [
+        425,
+        425
+      ]
+    }
+  ]
+}

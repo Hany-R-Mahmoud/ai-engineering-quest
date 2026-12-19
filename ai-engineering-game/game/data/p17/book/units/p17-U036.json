@@ -1,0 +1,143 @@
+{
+  "id": "p17-U036",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Speculative decoding pairs a fast draft model with the target model. The draft proposes K tokens; the target verifies in a single forward; accepted tokens are free. In 2026, EAGLE-3 is the production-grade variant — it trains a draft head on the target model's hidden states rather than on raw tokens, pushing acceptance rate alpha into the 0.6-0.8 band on general chat. The right question is not &quot;how fast is the draft&quot; but &quot;what is alpha on my traffic?&quot; If alpha drops below ~0.55, speculative decoding is net negative at high concurrency because every rejected draft costs a second target forward pass. This lesson teaches you to measure alpha first and flip the flag second.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy acceptance-rate simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 04 (Serving Engine Internals), Phase 10 · 18 (Multi-Token Prediction)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What speculative decoding actually buys</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without spec decode, per-token cost is one target forward. With spec decode at draft length K and acceptance alpha, expected tokens per target forward is <code>1 + K * alpha</code>. The speedup is <code>(1 + K * alpha) / (1 + epsilon)</code> where epsilon is draft-plus-verify overhead. For K=5, alpha=0.7: <code>(1 + 5*0.7) / (1 + 0.1) = 4.5 / 1.1 = 4.1x</code>. Real-world numbers cluster around 2-3x because alpha is rarely that high on production traffic and epsilon grows at high batch size.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why alpha is the only metric that matters</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rejected tokens do not disappear — they force a second target forward for the first rejected token. On a workload where alpha drops to 0.4, you pay draft overhead plus verification plus re-roll. At high concurrency (say 256 concurrent), the decode batch is already large enough that the memory-bandwidth gap between &quot;target alone&quot; and &quot;target with verify&quot; shrinks. Below alpha 0.55 on most 2026 hardware, spec decode is net negative.</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Alpha varies by workload. On ShareGPT-style general chat, EAGLE-3 trained on ShareGPT hits 0.6-0.8. On domain-specific traffic (code, medical, legal) the draft head trained on general data drops to 0.4-0.6. Training a domain-specific draft head recovers alpha — it is a light, quick training job compared to target finetuning. Phase 7 · 16 and Phase 10 · 15 quote higher values (0.85 and above). Those are per-token rates on chat benchmarks that match the draft's training data. Plan with the bands on this page and measure alpha on your own traffic.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>EAGLE generations at a glance</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Classic draft model</strong>: small model of same family. Alpha 0.3-0.5. Infrastructure simple — two models loaded, draft runs K forwards per target forward.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>EAGLE-1 (2024)</strong>: single draft head trained on target hidden states (last layer). Alpha ~0.5-0.6. Small param overhead on top of target.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>EAGLE-2 (2025)</strong>: adaptive draft length and tree-based drafts (verify multiple branches in one target pass). Alpha ~0.6-0.7. More complex draft scheduler.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>EAGLE-3 (2025-2026)</strong>: draft head trained on multiple target layers (not just last), better alignment. Alpha ~0.6-0.8 on general chat.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 production recipe</h3>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Ship target model plain. Measure baseline TTFT, ITL, throughput at target concurrency.</li></ol>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Enable EAGLE-3 draft via vLLM <code>speculative_config</code>. Re-run the benchmark.</li></ol>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Log acceptance rate alpha. vLLM V1 reports this as <code>spec_decode_metrics.accepted_tokens_per_request</code>. Divide by requested draft length to get alpha.</li></ol>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>If alpha &lt; 0.55 on production traffic distribution, disable spec decode or train a domain-specific EAGLE-3 draft.</li></ol>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>At production concurrency, re-run. Confirm P99 ITL did not get worse.</li></ol>",
+      "lines": [
+        52,
+        52
+      ]
+    }
+  ]
+}

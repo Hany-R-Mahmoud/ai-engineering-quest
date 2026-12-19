@@ -1,0 +1,71 @@
+{
+  "id": "p06-U089",
+  "heading": "Use It",
+  "header": "<p>2026 audio generation is almost all tokens. EnCodec, SNAC, Mimi, and DAC turn continuous waveforms into discrete sequences that a transformer can predict. The semantic-vs-acoustic token split — first-codebook as semantic, rest as acoustic — is the most important architectural shift since the Transformer for audio.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms), Phase 10 · 11 (Quantization), Phase 5 · 19 (Subword Tokenization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Map problem → codec:</p>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Codec</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>General music generation</td>\n<td>EnCodec-24k</td>\n</tr>\n<tr>\n<td>Highest-fidelity reconstruction</td>\n<td>DAC-44.1k</td>\n</tr>\n<tr>\n<td>AR LM over speech (TTS)</td>\n<td>SNAC or Mimi</td>\n</tr>\n<tr>\n<td>Streaming full-duplex speech</td>\n<td>Mimi (12.5 Hz)</td>\n</tr>\n<tr>\n<td>Sound-effect library with text</td>\n<td>EnCodec + T5 condition</td>\n</tr>\n<tr>\n<td>Fine-grained audio editing</td>\n<td>DAC + inpainting</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        142,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: <strong>if you're building a generative model, start with Mimi or SNAC. If you're building a compression pipeline, use Opus.</strong></p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h2>Pitfalls</h2>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Too many codebooks.</strong> Adding codebooks increases fidelity linearly but LM sequence length linearly too. Stop at 8-12.</li></ul>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Frame-rate mismatch.</strong> Training LM on 12.5 Hz Mimi then fine-tuning on 50 Hz EnCodec fails silently.</li></ul>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Assuming all codebooks equal.</strong> In Mimi, codebook 0 carries content; losing it destroys intelligibility. Losing codebook 7 is barely noticeable.</li></ul>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Using reconstruction quality as the only metric.</strong> A codec can have great reconstruction but be useless for LM-based generation if the semantic structure is bad.</li></ul>",
+      "lines": [
+        158,
+        158
+      ]
+    }
+  ]
+}

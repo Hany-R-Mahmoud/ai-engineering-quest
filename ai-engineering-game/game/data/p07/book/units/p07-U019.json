@@ -1,0 +1,119 @@
+{
+  "id": "p07-U019",
+  "heading": "Build It",
+  "header": "<p>One attention head learns one relation at a time. Eight heads learn eight. Heads are free. Take more of them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (Self-Attention from Scratch)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: split heads from the single-head attention we already have</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take the <code>SelfAttention</code> from Lesson 02 and wrap it with a split/concat pair. See <code>code/main.py</code> for a numpy implementation; the logic is:</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def split_heads(X, n_heads):\n    n, d = X.shape\n    d_head = d // n_heads\n    return X.reshape(n, n_heads, d_head).transpose(1, 0, 2)  # (heads, n, d_head)\n\ndef combine_heads(H):\n    h, n, d_head = H.shape\n    return H.transpose(1, 0, 2).reshape(n, h * d_head)\n</code></pre>",
+      "lines": [
+        51,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One reshape and one transpose. No loop. This is exactly what PyTorch does under <code>nn.MultiheadAttention</code>.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: run scaled-dot-product attention per head</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each head gets its own slice of Q, K, V. Attention becomes a batched matmul:</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mha_forward(X, W_q, W_k, W_v, W_o, n_heads):\n    Q = X @ W_q\n    K = X @ W_k\n    V = X @ W_v\n    Qh = split_heads(Q, n_heads)         # (heads, n, d_head)\n    Kh = split_heads(K, n_heads)\n    Vh = split_heads(V, n_heads)\n    scores = Qh @ Kh.transpose(0, 2, 1) / np.sqrt(Qh.shape[-1])\n    weights = softmax(scores, axis=-1)\n    out = weights @ Vh                    # (heads, n, d_head)\n    concat = combine_heads(out)\n    return concat @ W_o, weights\n</code></pre>",
+      "lines": [
+        68,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On real hardware <code>Qh @ Kh.transpose(...)</code> is one <code>bmm</code>. The GPU sees a single batched matmul of shape <code>(heads, N, d_head) × (heads, d_head, N) -&gt; (heads, N, N)</code>. Adding heads is free.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Grouped-Query Attention variant</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Only the key and value projections change. Q gets <code>n_heads</code> groups; K and V get <code>n_kv_heads &lt; n_heads</code> groups and are repeated to match:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def gqa_project(X, W, n_kv_heads, n_heads):\n    kv = split_heads(X @ W, n_kv_heads)       # (kv_heads, n, d_head)\n    repeat = n_heads // n_kv_heads\n    return np.repeat(kv, repeat, axis=0)      # (n_heads, n, d_head)\n</code></pre>",
+      "lines": [
+        89,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>At inference this saves memory because only <code>n_kv_heads</code> copies live in the KV cache, not <code>n_heads</code>. Llama 3 70B uses 64 query heads with 8 KV heads — an 8× cache shrink.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: probe what each head learned</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run MHA on a short sentence with 4 heads. For each head, print the <code>(N, N)</code> attention matrix. You'll see different heads pick out different structure even with random initialization — that's partly signal, partly rotational symmetry in the subspaces.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "id": "p03-U061",
+  "heading": "Build It",
+  "header": "<p>Initialize wrong and training never starts. Initialize right and 50 layers train as smoothly as 3.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.04 (Activation Functions), Lesson 03.07 (Regularization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Initialization Strategies</h3>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four ways to initialize a weight matrix. Each returns a list of lists (a 2D matrix) with fan_in columns and fan_out rows.</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nimport random\n\n\ndef zero_init(fan_in, fan_out):\n    return [[0.0 for _ in range(fan_in)] for _ in range(fan_out)]\n\n\ndef random_init(fan_in, fan_out, scale=1.0):\n    return [[random.gauss(0, scale) for _ in range(fan_in)] for _ in range(fan_out)]\n\n\ndef xavier_init(fan_in, fan_out):\n    std = math.sqrt(2.0 / (fan_in + fan_out))\n    return [[random.gauss(0, std) for _ in range(fan_in)] for _ in range(fan_out)]\n\n\ndef kaiming_init(fan_in, fan_out):\n    std = math.sqrt(2.0 / fan_in)\n    return [[random.gauss(0, std) for _ in range(fan_in)] for _ in range(fan_out)]\n</code></pre>",
+      "lines": [
+        174,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Activation Functions</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We need sigmoid, tanh, and ReLU to test each init strategy with its intended activation.</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def sigmoid(x):\n    x = max(-500, min(500, x))\n    return 1.0 / (1.0 + math.exp(-x))\n\n\ndef tanh_act(x):\n    return math.tanh(x)\n\n\ndef relu(x):\n    return max(0.0, x)\n</code></pre>",
+      "lines": [
+        201,
+        213
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Forward Pass Through 50 Layers</h3>",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pass random data through a deep network and measure mean activation magnitude at each layer.</p>",
+      "lines": [
+        217,
+        217
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):\n    random.seed(42)\n    layer_magnitudes = []\n\n    inputs = [[random.gauss(0, 1) for _ in range(width)] for _ in range(n_samples)]\n\n    for layer_idx in range(n_layers):\n        weights = init_fn(width, width)\n        biases = [0.0] * width\n\n        new_inputs = []\n        for sample in inputs:\n            output = []\n            for neuron_idx in range(width):\n                z = sum(weights[neuron_idx][j] * sample[j] for j in range(width)) + biases[neuron_idx]\n                output.append(activation_fn(z))\n            new_inputs.append(output)\n        inputs = new_inputs\n\n        magnitudes = []\n        for sample in inputs:\n            magnitudes.append(sum(abs(v) for v in sample) / width)\n        mean_mag = sum(magnitudes) / len(magnitudes)\n        layer_magnitudes.append(mean_mag)\n\n    return layer_magnitudes\n</code></pre>",
+      "lines": [
+        219,
+        246
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: The Experiment</h3>",
+      "lines": [
+        248,
+        248
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run all combinations: zero init, random N(0,1), random N(0,0.01), Xavier with sigmoid, Xavier with tanh, Kaiming with ReLU. Print the magnitude at key layers.</p>",
+      "lines": [
+        250,
+        250
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def run_experiment():\n    configs = [\n        (&quot;Zero init + Sigmoid&quot;, lambda fi, fo: zero_init(fi, fo), sigmoid),\n        (&quot;Random N(0,1) + ReLU&quot;, lambda fi, fo: random_init(fi, fo, 1.0), relu),\n        (&quot;Random N(0,0.01) + ReLU&quot;, lambda fi, fo: random_init(fi, fo, 0.01), relu),\n        (&quot;Xavier + Sigmoid&quot;, xavier_init, sigmoid),\n        (&quot;Xavier + Tanh&quot;, xavier_init, tanh_act),\n        (&quot;Kaiming + ReLU&quot;, kaiming_init, relu),\n    ]\n\n    print(f&quot;{'Strategy':&lt;30} {'L1':&gt;10} {'L5':&gt;10} {'L10':&gt;10} {'L25':&gt;10} {'L50':&gt;10}&quot;)\n    print(&quot;-&quot; * 80)\n\n    for name, init_fn, act_fn in configs:\n        mags = forward_deep(init_fn, act_fn)\n        row = f&quot;{name:&lt;30}&quot;\n        for idx in [0, 4, 9, 24, 49]:\n            val = mags[idx]\n            if val &gt; 1e6:\n                row += f&quot; {'EXPLODED':&gt;10}&quot;\n            elif val &lt; 1e-6:\n                row += f&quot; {'VANISHED':&gt;10}&quot;\n            else:\n                row += f&quot; {val:&gt;10.4f}&quot;\n        print(row)\n</code></pre>",
+      "lines": [
+        252,
+        278
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Symmetry Demonstration</h3>",
+      "lines": [
+        280,
+        280
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show that zero init produces identical neurons.</p>",
+      "lines": [
+        282,
+        282
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def symmetry_demo():\n    random.seed(42)\n    weights = zero_init(2, 4)\n    biases = [0.0] * 4\n\n    inputs = [0.5, -0.3]\n    outputs = []\n    for neuron_idx in range(4):\n        z = sum(weights[neuron_idx][j] * inputs[j] for j in range(2)) + biases[neuron_idx]\n        outputs.append(sigmoid(z))\n\n    print(&quot;\\nSymmetry Demo (4 neurons, zero init):&quot;)\n    for i, out in enumerate(outputs):\n        print(f&quot;  Neuron {i}: output = {out:.6f}&quot;)\n    all_same = all(abs(outputs[i] - outputs[0]) &lt; 1e-10 for i in range(len(outputs)))\n    print(f&quot;  All identical: {all_same}&quot;)\n    print(f&quot;  Effective parameters: 1 (not {len(weights) * len(weights[0])})&quot;)\n</code></pre>",
+      "lines": [
+        284,
+        302
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Layer-by-Layer Magnitude Report</h3>",
+      "lines": [
+        304,
+        304
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print a visual bar chart of activation magnitudes through 50 layers.</p>",
+      "lines": [
+        306,
+        306
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def magnitude_report(name, magnitudes):\n    print(f&quot;\\n{name}:&quot;)\n    for i, mag in enumerate(magnitudes):\n        if i % 5 == 0 or i == len(magnitudes) - 1:\n            if mag &gt; 1e6:\n                bar = &quot;X&quot; * 50 + &quot; EXPLODED&quot;\n            elif mag &lt; 1e-6:\n                bar = &quot;.&quot; + &quot; VANISHED&quot;\n            else:\n                bar_len = min(50, max(1, int(mag * 10)))\n                bar = &quot;#&quot; * bar_len\n            print(f&quot;  Layer {i+1:3d}: {bar} ({mag:.6f})&quot;)\n</code></pre>",
+      "lines": [
+        308,
+        321
+      ]
+    }
+  ]
+}

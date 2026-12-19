@@ -1,0 +1,143 @@
+{
+  "id": "p16-U010",
+  "heading": "Concept",
+  "header": "<p>Before MCP, before A2A, there was FIPA-ACL. In 2000 the Foundation for Intelligent Physical Agents (FIPA, which became an IEEE Computer Society standards committee in 2005) ratified an agent communication language with twenty performatives, two content languages, and a set of interaction protocols — contract net, subscribe/notify, request-when. It faded from industry because the ontology overhead was too heavy for the web, but the LLM revival of multi-agent systems is quietly reimplementing the same ideas without the formal semantics: JSON contracts stand in for performatives, natural language stands in for ontologies. This lesson reads FIPA-ACL seriously so you can see which 2026 protocol decisions are reinvention, which are novelty, and where the current wave is going to rediscover problems the 2000s already solved.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 01 (Why Multi-Agent)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Speech acts, in one paragraph</h3>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Austin noticed that some sentences do not describe the world — they change it. &quot;I promise.&quot; &quot;I request.&quot; &quot;I declare.&quot; He called these performative utterances. Searle formalized five categories: assertive, directive, commissive, expressive, declarative. KQML (Finin et al., 1993) made this operational for software agents: a message is a performative (the action) plus content (what the action is about). FIPA-ACL cleaned up KQML's gaps and standardized around twenty performatives.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The twenty FIPA performatives (partial list)</h3>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Performative</th>\n<th>Intent</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>inform</code></td>\n<td>&quot;I tell you P is true&quot;</td>\n</tr>\n<tr>\n<td><code>request</code></td>\n<td>&quot;I ask you to do X&quot;</td>\n</tr>\n<tr>\n<td><code>query-if</code></td>\n<td>&quot;Is P true?&quot;</td>\n</tr>\n<tr>\n<td><code>query-ref</code></td>\n<td>&quot;What is the value of X?&quot;</td>\n</tr>\n<tr>\n<td><code>propose</code></td>\n<td>&quot;I propose we do X&quot;</td>\n</tr>\n<tr>\n<td><code>accept-proposal</code></td>\n<td>&quot;I accept the proposal&quot;</td>\n</tr>\n<tr>\n<td><code>reject-proposal</code></td>\n<td>&quot;I reject the proposal&quot;</td>\n</tr>\n<tr>\n<td><code>agree</code></td>\n<td>&quot;I agree to do X&quot;</td>\n</tr>\n<tr>\n<td><code>refuse</code></td>\n<td>&quot;I refuse to do X&quot;</td>\n</tr>\n<tr>\n<td><code>confirm</code></td>\n<td>&quot;I confirm P is true&quot;</td>\n</tr>\n<tr>\n<td><code>disconfirm</code></td>\n<td>&quot;I deny P&quot;</td>\n</tr>\n<tr>\n<td><code>not-understood</code></td>\n<td>&quot;Your message did not parse&quot;</td>\n</tr>\n<tr>\n<td><code>cfp</code></td>\n<td>&quot;Call for proposals on X&quot;</td>\n</tr>\n<tr>\n<td><code>subscribe</code></td>\n<td>&quot;Notify me when X changes&quot;</td>\n</tr>\n<tr>\n<td><code>cancel</code></td>\n<td>&quot;Cancel the ongoing X&quot;</td>\n</tr>\n<tr>\n<td><code>failure</code></td>\n<td>&quot;I tried X and failed&quot;</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        26,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The full list is in <code>fipa00037.pdf</code> (FIPA ACL Message Structure). The point is not to memorize it — the point is that every one of these corresponds to a primitive an LLM protocol eventually re-adds.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Canonical FIPA-ACL message</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>(inform\n  :sender       agent1@platform\n  :receiver     agent2@platform\n  :content      &quot;((price IBM 83))&quot;\n  :language     SL0\n  :ontology     finance\n  :protocol     fipa-request\n  :conversation-id   conv-42\n  :reply-with   msg-17\n)\n</code></pre>",
+      "lines": [
+        49,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Seven fields carry the protocol envelope; one field (<code>content</code>) carries the payload. The rest of the fields are exactly what you reinvent every time you bolt retries, threading, and ontology onto a JSON protocol.</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The two legacy platforms</h3>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>JADE</strong> (Java Agent DEvelopment framework, 1999–2020s) was the most-used FIPA-compliant runtime. Agents extended a base class, exchanged ACL messages, ran inside containers, and coordinated using &quot;behaviors.&quot; The interaction-protocol library shipped with contract-net, subscribe-notify, request-when, and propose-accept.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>JACK</strong> (Agent Oriented Software, commercial) emphasized BDI (Belief-Desire-Intention) reasoning on top of FIPA messages. More formal, less adopted.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Both declined once the web stack ate multi-agent use cases. MCP and A2A are the runtime &quot;containers&quot; of 2026.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why FIPA faded</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Ontology overhead.</strong> FIPA required a shared ontology to parse <code>content</code>. Agreeing on ontologies is a years-long standards process. The web just used HTTP + JSON.</li></ul>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Formal semantics nobody used.</strong> SL (Semantic Language) gave rigorous truth conditions, but most production systems used free-form content and ignored the formalism.</li></ul>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Tooling lock-in.</strong> JADE was Java-only; JACK was commercial. Polyglot teams routed around both.</li></ul>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>The internet won the stack.</strong> REST, then JSON-RPC, then gRPC replaced ACL's transport.</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "p05-U130",
+  "heading": "Use It",
+  "header": "<p>One model, 100+ languages, zero training data for most of them. Cross-lingual transfer is the practical miracle of the 2020s.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 04 (GloVe, FastText, Subword), Phase 5 · 11 (Machine Translation)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The 2026 stack:</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Task</th>\n<th>Recommended</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Classification, 100 languages</td>\n<td>XLM-R-base (~270M) fine-tuned</td>\n</tr>\n<tr>\n<td>Zero-shot text classification</td>\n<td><code>joeddav/xlm-roberta-large-xnli</code></td>\n</tr>\n<tr>\n<td>Multilingual sentence embeddings</td>\n<td><code>sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</code></td>\n</tr>\n<tr>\n<td>Translation, 200 languages</td>\n<td><code>facebook/nllb-200-distilled-600M</code> (see lesson 11)</td>\n</tr>\n<tr>\n<td>Generative multilingual</td>\n<td>Claude, GPT-4, Aya-23, mT5-XXL</td>\n</tr>\n<tr>\n<td>Low-resource language NLP</td>\n<td>XLM-V or a domain-specific fine-tune on related high-resource language</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        152,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Always budget for fine-tuning in the target language if performance matters. Zero-shot is a starting point, not a final answer.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The tokenization tax (what goes wrong for low-resource languages)</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multilingual models share one tokenizer across all their languages. That vocabulary is trained on a corpus dominated by English, French, Spanish, Chinese, German. For any language outside the dominant set, three taxes compound silently:</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fertility tax.</strong> Low-resource language text tokenizes into far more tokens per word than English. A Hindi sentence can need 3-5x the tokens of an equivalent English sentence. That 3-5x eats your context window, training efficiency, and latency.</li></ul>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Variant recovery tax.</strong> Every typo, diacritic variant, Unicode normalization mismatch, or case variation becomes a cold-start unrelated sequence in embedding space. The model cannot learn orthographic correspondences that a native speaker takes as obvious.</li></ul>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Capacity spillover tax.</strong> Taxes 1 and 2 consume context positions, layer depth, and embedding dimensions. What remains for actual reasoning is systematically smaller than what a high-resource language gets from the same model.</li></ul>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The practical symptom: your model trains normally on Hindi, the loss curve looks right, eval perplexity looks reasonable, and production outputs are subtly wrong. Morphology collapses mid-sentence. Rare inflections stay unrecoverable. <strong>You cannot data-scale your way out of a broken tokenizer.</strong></p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mitigations: pick a tokenizer with good coverage for your target language (XLM-V's 1M-token vocabulary is a direct fix); verify tokenization fertility on held-out target text before training; use byte-level fallback (SentencePiece <code>byte_fallback=True</code>, GPT-2-style byte-level BPE) for truly long-tail scripts so nothing is ever OOV.</p>",
+      "lines": [
+        173,
+        173
+      ]
+    }
+  ]
+}

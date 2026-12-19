@@ -1,0 +1,280 @@
+{
+  "id": "p04-U212",
+  "heading": "The Concept",
+  "header": "<p>Tracking is detection plus association. Detect every frame. Match this frame's detections to last frame's tracks by ID.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Tracking-by-detection</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    F1[&quot;Frame t&quot;] --&gt; DET[&quot;Detector&quot;] --&gt; D1[&quot;Detections at t&quot;]\n    PREV[&quot;Tracks up to t-1&quot;] --&gt; PREDICT[&quot;Motion predict&lt;br/&gt;(Kalman)&quot;]\n    PREDICT --&gt; PRED[&quot;Predicted tracks at t&quot;]\n    D1 --&gt; ASSOC[&quot;Hungarian assignment&lt;br/&gt;(IoU / cosine / motion)&quot;]\n    PRED --&gt; ASSOC\n    ASSOC --&gt; UPDATE[&quot;Update matched tracks&quot;]\n    ASSOC --&gt; NEW[&quot;Birth new tracks&quot;]\n    ASSOC --&gt; DEAD[&quot;Age unmatched tracks; delete after N&quot;]\n    UPDATE --&gt; NEXT[&quot;Tracks at t&quot;]\n    NEW --&gt; NEXT\n    DEAD --&gt; NEXT\n\n    style DET fill:#dbeafe,stroke:#2563eb\n    style ASSOC fill:#fef3c7,stroke:#d97706\n    style NEXT fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every tracker you will encounter in 2026 is a variation on this loop. The differences:</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>SORT</strong> (2016): Kalman filter + IoU Hungarian. Simple, fast, no appearance model.</li></ul>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DeepSORT</strong> (2017): SORT + a CNN-based appearance feature per track (ReID embedding). Handles crossings better.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>ByteTrack</strong> (2021): associates low-confidence detections as a second stage; no appearance features needed but top performer on MOT17.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>BoT-SORT</strong> (2022): Byte + camera motion compensation + ReID.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>StrongSORT / OC-SORT</strong> — ByteTrack descendants with better motion and appearance.</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Kalman filter in one paragraph</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A Kalman filter maintains a per-track state <code>(x, y, w, h, dx, dy, dw, dh)</code> with a covariance. At each frame, <strong>predict</strong> the state using a constant-velocity model, then <strong>update</strong> with the matched detection. The update trusts the detection more when the predict uncertainty is high. This gives smooth trajectories and the ability to continue a track through a short occlusion (1-5 frames).</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every classical tracker uses a Kalman filter in the motion-prediction step.</p>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Hungarian algorithm</h3>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a <code>M x N</code> cost matrix (tracks x detections), find the one-to-one assignment that minimises total cost. Cost is usually <code>1 - IoU(track_bbox, detection_bbox)</code> or negative cosine similarity of appearance features. Runtime is <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>M</mi><mo>+</mo><mi>N</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>; for <math><mrow><mi>M</mi><mo separator=\"true\">,</mo><mi>N</mi></mrow></math> up to ~1000 it is fast enough in Python via <code>scipy.optimize.linear_sum_assignment</code>.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ByteTrack's key idea</h3>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard trackers drop low-confidence detections (&lt; 0.5). ByteTrack keeps them around as <strong>second-stage candidates</strong>: after matching tracks to high-confidence detections, unmatched tracks try to match low-confidence detections with a slightly looser IoU threshold. Recovers short occlusions, ID switches near crowds.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SAM 2 memory-based tracking</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SAM 2 handles video by keeping a <strong>memory bank</strong> of per-instance spatio-temporal features. Given a prompt (click, box, or mask) on one frame, it encodes the instance into memory. On subsequent frames, the memory is cross-attended against the new frame's features, and the decoder produces a mask for the same instance in the new frame.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No Kalman filter, no Hungarian assignment. The association is implicit in the memory-attention operation.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Robust to large occlusions (memory carries instance identity across many frames).</li></ul>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Open-vocabulary when combined with SAM 3's text prompts.</li></ul>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Works without a separate motion model.</li></ul>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cons:</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Slower than ByteTrack for many-object tracking.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Memory bank grows; limits the context window.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>SAM 3.1 Object Multiplex</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prior SAM 2 / SAM 3 tracking keeps a separate memory bank per instance. For 50 objects, 50 memory banks. Object Multiplex (March 2026) collapses them into one shared memory with <strong>per-instance query tokens</strong>. Cost scales sub-linearly in number of instances.</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multiplex is the new default for crowd tracking in 2026: concert crowds, warehouse workers, traffic intersections.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three metrics to know</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MOTA (Multi-Object Tracking Accuracy)</strong> — 1 - (FN + FP + ID switches) / GT. Weighted by error type; a single metric that conflates detection and association failures.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>IDF1 (ID F1)</strong> — harmonic mean of ID precision and recall. Focuses specifically on how well each ground-truth track keeps its ID over time. Better than MOTA for ID-switch-sensitive tasks.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>HOTA (Higher Order Tracking Accuracy)</strong> — decomposes into detection accuracy (DetA) and association accuracy (AssA). The community standard since 2020; most comprehensive.</li></ul>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For surveillance (who is who): IDF1 is what you report. For sports analytics (counting passes): HOTA. For general academic comparison: HOTA.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-27/p04-U212--cv3-track-assoc.webp\" width=\"1280\" height=\"800\" alt=\"cv3-track-assoc\" loading=\"lazy\"><figcaption>cv3-track-assoc</figcaption></figure>",
+      "lines": [
+        99,
+        101
+      ],
+      "asset": "book/assets/p04-27/p04-U212--cv3-track-assoc.webp"
+    }
+  ]
+}

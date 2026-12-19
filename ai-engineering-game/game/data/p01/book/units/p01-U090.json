@@ -1,0 +1,168 @@
+{
+  "id": "p01-U090",
+  "heading": "The Concept",
+  "header": "<p>Tensors are the common language between data and deep learning. Every image, every sentence, every gradient flows through them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices &amp; Operations)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What a tensor is</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A tensor is a multi-dimensional array of numbers with a uniform data type. The number of dimensions is the <strong>rank</strong> (or <strong>order</strong>). Each dimension is an <strong>axis</strong>. The <strong>shape</strong> is a tuple listing the size along each axis.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    S[&quot;Scalar&lt;br/&gt;rank 0&lt;br/&gt;shape: ()&quot;] --&gt; V[&quot;Vector&lt;br/&gt;rank 1&lt;br/&gt;shape: (3,)&quot;]\n    V --&gt; M[&quot;Matrix&lt;br/&gt;rank 2&lt;br/&gt;shape: (2,3)&quot;]\n    M --&gt; T3[&quot;3D Tensor&lt;br/&gt;rank 3&lt;br/&gt;shape: (2,2,2)&quot;]\n    T3 --&gt; T4[&quot;4D Tensor&lt;br/&gt;rank 4&lt;br/&gt;shape: (B,C,H,W)&quot;]\n</code></pre>",
+      "lines": [
+        31,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Total elements = product of all sizes. A shape <code>(2, 3, 4)</code> holds <math><mrow><mn>2</mn><mo>⋅</mo><mn>3</mn><mo>⋅</mo><mn>4</mn><mo>=</mo><mn>24</mn></mrow></math> elements.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tensor shapes in deep learning</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Different data types map to specific tensor shapes by convention.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph Vision\n        V1[&quot;(B, C, H, W)&lt;br/&gt;32, 3, 224, 224&quot;]\n    end\n    subgraph NLP\n        N1[&quot;(B, T, D)&lt;br/&gt;16, 128, 768&quot;]\n    end\n    subgraph Attention\n        A1[&quot;(B, H, T, D)&lt;br/&gt;16, 12, 128, 64&quot;]\n    end\n    subgraph Weights\n        W1[&quot;Linear: (out, in)&lt;br/&gt;Conv2D: (out_c, in_c, kH, kW)&lt;br/&gt;Embedding: (vocab, dim)&quot;]\n    end\n</code></pre>",
+      "lines": [
+        45,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>PyTorch uses NCHW (channels-first). TensorFlow defaults to NHWC (channels-last). Mismatched layouts cause silent slowdowns or errors.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>How memory layout works</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 2D array in memory is a 1D sequence of bytes. <strong>Strides</strong> tell you how many elements to skip to move one step along each axis.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Row-major (C order)&quot;\n        R[&quot;a b c d e f&lt;br/&gt;strides: (3, 1)&quot;]\n    end\n    subgraph &quot;Column-major (F order)&quot;\n        C[&quot;a d b e c f&lt;br/&gt;strides: (1, 2)&quot;]\n    end\n</code></pre>",
+      "lines": [
+        67,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Transpose does not move data. It swaps the strides, making the tensor <strong>non-contiguous</strong> -- the elements for a row are no longer adjacent in memory.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Broadcasting rules</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Broadcasting lets you operate on tensors of different shapes without copying data. Align shapes from the right. Two dimensions are compatible when they are equal or one is 1. Fewer dimensions get padded with 1s on the left.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Tensor A:     (8, 1, 6, 1)\nTensor B:        (7, 1, 5)\nPadded B:     (1, 7, 1, 5)\nResult:       (8, 7, 6, 5)\n</code></pre>",
+      "lines": [
+        83,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Einsum: the universal tensor operation</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Einstein summation labels each axis with a letter. Axes in the input but not the output get summed. Axes in both are kept.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;matmul: ik,kj -&gt; ij&quot;\n        A[&quot;A(I,K)&quot;] --&gt; |&quot;sum over k&quot;| C[&quot;C(I,J)&quot;]\n        B[&quot;B(K,J)&quot;] --&gt; |&quot;sum over k&quot;| C\n    end\n</code></pre>",
+      "lines": [
+        94,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key patterns: <code>i,i-&gt;</code> (dot product), <code>i,j-&gt;ij</code> (outer product), <code>ii-&gt;</code> (trace), <code>ij-&gt;ji</code> (transpose), <code>bij,bjk-&gt;bik</code> (batch matmul), <code>bhtd,bhsd-&gt;bhts</code> (attention scores).</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-12/p01-U090--tensor-broadcast.webp\" width=\"1280\" height=\"800\" alt=\"tensor-broadcast\" loading=\"lazy\"><figcaption>tensor-broadcast</figcaption></figure>",
+      "lines": [
+        104,
+        106
+      ],
+      "asset": "book/assets/p01-12/p01-U090--tensor-broadcast.webp"
+    }
+  ]
+}

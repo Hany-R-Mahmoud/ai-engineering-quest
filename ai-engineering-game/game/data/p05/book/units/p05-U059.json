@@ -1,0 +1,64 @@
+{
+  "id": "p05-U059",
+  "heading": "The Concept",
+  "header": "<p>Two RNNs pretending to be a translator. The bottleneck they hit is the reason attention exists.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 08 (CNNs + RNNs for Text), Phase 3 · 11 (PyTorch Intro)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><strong>Encoder.</strong> An RNN that reads the source sentence. Its final hidden state is the <strong>context vector</strong> — a fixed-size summary of the entire input. Lose nothing but the source, supposedly.</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Decoder.</strong> Another RNN initialized from the context vector. At each step it takes the previously generated token as input and produces a distribution over the target vocabulary. Sample or argmax to pick the next token. Feed it back in. Repeat until an <code>&lt;EOS&gt;</code> token is produced or max length is hit.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Training:</strong> Cross-entropy loss at each decoder step, summed over the sequence. Standard backprop through time through both networks.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Teacher forcing.</strong> During training, the decoder's input at step <code>t</code> is the <em>ground-truth</em> token at position <code>t-1</code>, not the decoder's own previous prediction. This stabilizes training; without it, early mistakes cascade and the model never learns. At inference, you have to use the model's own predictions, so there is always a train/inference distribution gap. That gap is called <strong>exposure bias</strong>.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The bottleneck.</strong> Everything the encoder learned about the source must be squeezed into that one context vector. Long sentences lose detail. Rare words get blurred. Reordering (chat noir vs. black cat) has to be memorized, not computed.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Attention (lesson 10) fixes this by letting the decoder look at <em>every</em> encoder hidden state, not just the last one. That is the whole pitch.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-09/seq2seq.svg\" width=\"900\" height=\"400\" alt=\"lstm-gates\" loading=\"lazy\"><figcaption>lstm-gates</figcaption></figure>",
+      "lines": [
+        32,
+        34
+      ],
+      "asset": "book/assets/p05-09/seq2seq.svg"
+    }
+  ]
+}

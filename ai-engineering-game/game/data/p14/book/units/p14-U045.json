@@ -1,0 +1,272 @@
+{
+  "id": "p14-U045",
+  "heading": "The Concept",
+  "header": "<p>Toolformer (Schick et al., 2023) started self-supervised tool annotation. Berkeley Function Calling Leaderboard V4 (Patil et al., 2025) sets the 2026 bar: 40% agentic, 30% multi-turn, 10% live, 10% non-live, 10% hallucination. Single-turn is solved. Memory, dynamic decision-making, and long-horizon tool chains are not.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib)</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 13 · 01 (Function Calling Deep Dive)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Toolformer (Schick et al., NeurIPS 2023)</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Idea: let the model annotate its own pretraining corpus with candidate API calls. For each candidate, execute it. Keep the annotation only if including the tool result reduces loss on the next token. Fine-tune on the filtered corpus.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tools covered: calculator, QA system, search engines, translator, calendar. The self-supervision signal is purely about whether the tool helps predict text — no human labels.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Scale result: tool use emerges at scale. Smaller models hurt from tool annotations; larger models gain. This is why 2026 frontier models have strong tool use baked in while most 7B models need explicit tool-use fine-tuning to be reliable.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Berkeley Function Calling Leaderboard V4 (Patil et al., ICML 2025)</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BFCL is the 2026 de facto evaluation. V4 composition:</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agentic (40%)</strong> — full agent trajectories: memory, multi-turn, dynamic decisions.</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Multi-Turn (30%)</strong> — interactive conversations with tool chains.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Live (10%)</strong> — user-submitted real prompts (harder distribution).</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Non-Live (10%)</strong> — synthetic test cases.</li></ul>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Hallucination (10%)</strong> — detect when no tool should be called.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>V3 introduced state-based evaluation: after a tool sequence, check the API's actual state (e.g. &quot;is the file created?&quot;) rather than match the AST of the tool calls. V4 added web search, memory, and format sensitivity categories.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key 2026 finding: single-turn function calling is near-solved. Failures concentrate in memory (carrying context across turns), dynamic decision-making (choosing tools based on prior results), long-horizon chains (drift after 20+ steps), and hallucination detection (refusing to call when no tool fits).</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tool schema</h3>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every provider has a schema. They differ in details but share the same shape:</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>name: string\ndescription: string (what it does, when to use it)\ninput_schema: JSON Schema (properties, required, types, enums)\n</code></pre>",
+      "lines": [
+        51,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anthropic uses <code>input_schema</code> directly. OpenAI uses <code>function.parameters</code>. Both accept JSON Schema. Descriptions are load-bearing — the model reads them to pick the right tool. Bad tool descriptions are the #1 root cause of wrong-tool-picked failures.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Argument validation</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Trust no tool call. Validate:</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Type coercion.</strong> Model may return a string &quot;5&quot; where the schema says int. Coerce if unambiguous; reject if not.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Enum validation.</strong> If the schema says <code>status in {&quot;open&quot;, &quot;closed&quot;}</code> and model emits <code>&quot;in_progress&quot;</code>, reject with a descriptive error.</li></ol>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Required fields.</strong> Missing required field -&gt; immediate error observation back to the model, not a crash.</li></ol>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Format validation.</strong> Dates, emails, URLs — validate with concrete parsers, not regex.</li></ol>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every validation failure should return a structured observation so the model can retry with the correct shape.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Parallel tool calls</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern providers support parallel tool calls in one assistant turn. The loop:</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Model emits 3 tool calls with distinct <code>tool_use_id</code>s.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Runtime executes them (in parallel if independent).</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Each result goes back as a <code>tool_result</code> block correlated by <code>tool_use_id</code>.</li></ol>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Engineering rule: treat correlation IDs as load-bearing. Swap them and you get wrong-tool-to-wrong-result routing.</p>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Sandboxing</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tool execution is the sandbox boundary. See Phase 13 · 26 for detail. Short version: every tool should specify read/write surface, network access, timeout, memory cap. Generic <code>run_shell(cmd)</code> is a red flag; specific <code>git_status()</code> is safer.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-06/tool-stack.svg\" width=\"960\" height=\"540\" alt=\"Tool Use and Function Calling\" loading=\"lazy\"><figcaption>Tool Use and Function Calling</figcaption></figure>",
+      "lines": [
+        84,
+        86
+      ],
+      "asset": "book/assets/p14-06/tool-stack.svg"
+    }
+  ]
+}

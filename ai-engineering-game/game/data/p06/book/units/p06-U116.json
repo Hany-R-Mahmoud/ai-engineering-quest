@@ -1,0 +1,87 @@
+{
+  "id": "p06-U116",
+  "heading": "Build It",
+  "header": "<p>You cannot ship what you cannot measure. This lesson names the 2026 metrics for every audio task: ASR (WER, CER, RTFx), TTS (MOS, UTMOS, SECS, WER-on-ASR-round-trip), audio-language (MMAU, LongAudioBench), music (FAD, CLAP), and speaker (EER). Plus the leaderboards where you compare.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 04, 06, 07, 09, 10; Phase 2 · 09 (Model Evaluation)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: WER with normalization</h3>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from jiwer import wer, Compose, ToLowerCase, RemovePunctuation, Strip\n\ntransform = Compose([ToLowerCase(), RemovePunctuation(), Strip()])\nscore = wer(\n    truth=&quot;Please turn on the lights.&quot;,\n    hypothesis=&quot;please turn on the light&quot;,\n    truth_transform=transform,\n    hypothesis_transform=transform,\n)\n# ~0.17\n</code></pre>",
+      "lines": [
+        122,
+        133
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: TTS round-trip WER</h3>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def ttr_wer(tts_model, asr_model, texts):\n    errors = []\n    for txt in texts:\n        audio = tts_model.synthesize(txt)\n        recog = asr_model.transcribe(audio)\n        errors.append(wer(truth=txt, hypothesis=recog))\n    return sum(errors) / len(errors)\n</code></pre>",
+      "lines": [
+        137,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: SECS for voice cloning</h3>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from speechbrain.inference.speaker import EncoderClassifier\nsv = EncoderClassifier.from_hparams(&quot;speechbrain/spkrec-ecapa-voxceleb&quot;)\n\nemb_ref = sv.encode_batch(load_wav(&quot;reference.wav&quot;))\nemb_clone = sv.encode_batch(load_wav(&quot;cloned.wav&quot;))\nsecs = torch.nn.functional.cosine_similarity(emb_ref, emb_clone, dim=-1).item()\n</code></pre>",
+      "lines": [
+        149,
+        156
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: FAD for music generation</h3>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from frechet_audio_distance import FrechetAudioDistance\nfad = FrechetAudioDistance()\nscore = fad.get_fad_score(&quot;generated_folder/&quot;, &quot;reference_folder/&quot;)\n</code></pre>",
+      "lines": [
+        160,
+        164
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: EER for speaker verification (same code as Lesson 6)</h3>",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def eer(same_scores, diff_scores):\n    thresholds = sorted(set(same_scores + diff_scores))\n    best = (1.0, 0.0)\n    for t in thresholds:\n        far = sum(1 for s in diff_scores if s &gt;= t) / len(diff_scores)\n        frr = sum(1 for s in same_scores if s &lt; t) / len(same_scores)\n        if abs(far - frr) &lt; best[0]:\n            best = (abs(far - frr), (far + frr) / 2)\n    return best[1]\n</code></pre>",
+      "lines": [
+        168,
+        178
+      ]
+    }
+  ]
+}

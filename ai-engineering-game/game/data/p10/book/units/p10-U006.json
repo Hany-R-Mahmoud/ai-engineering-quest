@@ -1,0 +1,87 @@
+{
+  "id": "p10-U006",
+  "heading": "Use It",
+  "header": "<p>A tokenizer turns text into the integers a language model reads, and it decides whether those integers carry meaning or waste it. A BPE tokenizer starts from single characters or bytes and repeatedly merges the most frequent adjacent pair until the vocabulary reaches its target size. In this lesson you implement BPE from scratch, write the WordPiece merge rule as an exercise, and learn how Unigram tokenization prunes a vocabulary instead of merging.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 05 (NLP Foundations)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Your scratch BPE works. Now see what production tools look like.</p>",
+      "lines": [
+        382,
+        382
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>tiktoken (OpenAI)</h3>",
+      "lines": [
+        384,
+        384
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import tiktoken\n\nenc = tiktoken.get_encoding(&quot;cl100k_base&quot;)\n\ntext = &quot;Tokenizers convert text to integers&quot;\ntokens = enc.encode(text)\nprint(f&quot;Tokens: {tokens}&quot;)\nprint(f&quot;Pieces: {[enc.decode([t]) for t in tokens]}&quot;)\nprint(f&quot;Roundtrip: {enc.decode(tokens)}&quot;)\n</code></pre>",
+      "lines": [
+        386,
+        396
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>tiktoken is written in Rust with Python bindings. It encodes millions of tokens per second. Same BPE algorithm, industrial-strength implementation.</p>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Hugging Face tokenizers</h3>",
+      "lines": [
+        400,
+        400
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import ByteLevel\n\ntokenizer = Tokenizer(BPE())\ntokenizer.pre_tokenizer = ByteLevel()\n\ntrainer = BpeTrainer(vocab_size=1000, special_tokens=[&quot;&lt;pad&gt;&quot;, &quot;&lt;eos&gt;&quot;, &quot;&lt;unk&gt;&quot;])\ntokenizer.train([&quot;corpus.txt&quot;], trainer)\n\noutput = tokenizer.encode(&quot;The cat sat on the mat.&quot;)\nprint(f&quot;Tokens: {output.tokens}&quot;)\nprint(f&quot;IDs: {output.ids}&quot;)\n</code></pre>",
+      "lines": [
+        402,
+        417
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Hugging Face tokenizers library is also Rust under the hood. It trains BPE on gigabyte-scale corpora in seconds. This is what you use when training your own model.</p>",
+      "lines": [
+        419,
+        419
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Loading Llama's Tokenizer</h3>",
+      "lines": [
+        421,
+        421
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import AutoTokenizer\n\ntokenizer = AutoTokenizer.from_pretrained(&quot;meta-llama/Llama-3.1-8B&quot;)\n\ntext = &quot;Tokenizers are the unsung heroes of LLMs&quot;\ntokens = tokenizer.encode(text)\nprint(f&quot;Token IDs: {tokens}&quot;)\nprint(f&quot;Tokens: {tokenizer.convert_ids_to_tokens(tokens)}&quot;)\nprint(f&quot;Vocab size: {tokenizer.vocab_size}&quot;)\n\nmultilingual = [&quot;Hello world&quot;, &quot;Hola mundo&quot;, &quot;Bonjour le monde&quot;]\nfor text in multilingual:\n    ids = tokenizer.encode(text)\n    print(f&quot;'{text}' -&gt; {len(ids)} tokens&quot;)\n</code></pre>",
+      "lines": [
+        423,
+        438
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Llama 3's 128K vocabulary compresses non-English text significantly better than GPT-2's 50K vocabulary. You can verify this yourself -- encode the same sentence in multiple languages and count the tokens.</p>",
+      "lines": [
+        440,
+        440
+      ]
+    }
+  ]
+}

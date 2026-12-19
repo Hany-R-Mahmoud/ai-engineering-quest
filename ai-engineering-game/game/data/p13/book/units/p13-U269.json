@@ -1,0 +1,39 @@
+{
+  "id": "p13-U269",
+  "heading": "Request Cancellation Is Not `tasks/cancel`",
+  "header": "<p>A request ID correlates a message. It does not make a side effect safe, stop a worker, or protect a stream from a slow consumer.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lessons 09 and 13</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>These mechanisms solve different lifetimes.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Mechanism</th>\n<th>Target</th>\n<th>Signal</th>\n<th>What success means</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Request cancellation on stdio</td>\n<td>One in-flight RPC</td>\n<td><code>notifications/cancelled</code></td>\n<td>Client abandoned the request; server should stop if practical</td>\n</tr>\n<tr>\n<td>Request cancellation on HTTP</td>\n<td>One in-flight response stream</td>\n<td>Close the stream</td>\n<td>Client abandoned the request; server should stop if practical</td>\n</tr>\n<tr>\n<td><code>tasks/cancel</code></td>\n<td>One durable Task</td>\n<td>Ordinary MCP request</td>\n<td>Server acknowledged cancellation intent</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        140,
+        144
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A successful <code>tasks/cancel</code> result does not prove the worker stopped. The task may remain <code>working</code> until a worker checkpoint observes the flag. Work may complete before that checkpoint.</p>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not erase durable task state when the HTTP connection closes. The reason to create a Task is that its lifecycle outlives one request and one connection.</p>",
+      "lines": [
+        148,
+        148
+      ]
+    }
+  ]
+}

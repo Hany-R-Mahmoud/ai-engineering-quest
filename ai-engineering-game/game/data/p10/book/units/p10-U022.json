@@ -1,0 +1,39 @@
+{
+  "id": "p10-U022",
+  "heading": "Use It",
+  "header": "<p>The model is a mirror. It reflects whatever data you feed it. Feed it garbage, it reflects garbage with perfect fluency.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lessons 01-02 (Tokenizers, Building a Tokenizer)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Compare With HuggingFace Datasets</h3>",
+      "lines": [
+        395,
+        395
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Load the same corpus through HuggingFace's datasets library and compare the pipeline speed.</p>",
+      "lines": [
+        397,
+        397
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from datasets import load_dataset\nfrom transformers import AutoTokenizer\n\nds = load_dataset(&quot;wikitext&quot;, &quot;wikitext-2-raw-v1&quot;, split=&quot;train&quot;)\ntokenizer = AutoTokenizer.from_pretrained(&quot;meta-llama/Meta-Llama-3-8B&quot;)\n\nimport time\n\nstart = time.time()\ntokenized = ds.map(\n    lambda x: tokenizer(x[&quot;text&quot;], truncation=True, max_length=2048),\n    batched=True,\n    num_proc=4,\n)\nhf_time = time.time() - start\ntotal_tokens = sum(len(t) for t in tokenized[&quot;input_ids&quot;])\nprint(f&quot;HuggingFace: {total_tokens:,} tokens in {hf_time:.2f}s ({total_tokens/hf_time:,.0f} tokens/sec)&quot;)\n</code></pre>",
+      "lines": [
+        399,
+        417
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The HuggingFace pipeline uses Rust tokenizers under the hood and parallel processing across 4 cores. Your pure Python pipeline will be 10-50x slower. That gap is why production teams use compiled tokenizers. The algorithm is the same. The implementation language is the difference.</p>",
+      "lines": [
+        419,
+        419
+      ]
+    }
+  ]
+}

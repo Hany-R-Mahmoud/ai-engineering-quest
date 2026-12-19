@@ -1,0 +1,87 @@
+{
+  "id": "p06-U109",
+  "heading": "Build It",
+  "header": "<p>Voice cloning shipped faster than defenses. 2026 production voice systems need two things: a detector (AASIST, RawNet2) that classifies real vs fake speech, and a watermark (AudioSeal) that survives compression and editing. Ship both or do not ship voice cloning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 06 (Speaker Recognition), Phase 6 · 08 (Voice Cloning)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a simple spectral-feature detector (toy)</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def spectral_rolloff(spec, percentile=0.85):\n    cum = 0\n    total = sum(spec)\n    if total == 0:\n        return 0\n    threshold = total * percentile\n    for k, v in enumerate(spec):\n        cum += v\n        if cum &gt;= threshold:\n            return k\n    return len(spec) - 1\n\ndef is_suspicious(audio):\n    spec = magnitude_spectrum(audio)\n    rolloff = spectral_rolloff(spec)\n    return rolloff / len(spec) &gt; 0.92\n</code></pre>",
+      "lines": [
+        81,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Synthetic speech often has unusually flat high-frequency energy. Production detectors use AASIST, not this. But the intuition holds.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: AudioSeal embed + detect</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from audioseal import AudioSeal\nimport torch\n\ngenerator = AudioSeal.load_generator(&quot;audioseal_wm_16bits&quot;)\ndetector = AudioSeal.load_detector(&quot;audioseal_detector_16bits&quot;)\n\naudio = load_wav(&quot;generated.wav&quot;, sr=16000)[None, None, :]\npayload = torch.tensor([[1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0]])\nwatermark = generator.get_watermark(audio, sample_rate=16000, message=payload)\nwatermarked = audio + watermark\n\nresult, decoded_payload = detector.detect_watermark(watermarked, sample_rate=16000)\n# result: float in [0, 1] — probability of watermark presence\n# decoded_payload: 16 bits; match against embedded payload\n</code></pre>",
+      "lines": [
+        104,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: evaluation — EER</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def eer(real_scores, fake_scores):\n    thresholds = sorted(set(real_scores + fake_scores))\n    best = (1.0, 0.0)\n    for t in thresholds:\n        far = sum(1 for s in fake_scores if s &gt;= t) / len(fake_scores)\n        frr = sum(1 for s in real_scores if s &lt; t) / len(real_scores)\n        if abs(far - frr) &lt; best[0]:\n            best = (abs(far - frr), (far + frr) / 2)\n    return best[1]\n</code></pre>",
+      "lines": [
+        123,
+        133
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: the production integration</h3>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def safe_tts(text, voice, clone_reference=None):\n    if clone_reference is not None:\n        verify_consent(user_id, clone_reference)\n    audio = tts_model.synthesize(text, voice)\n    audio_with_wm = audioseal_embed(audio, payload=build_payload(user_id, model_id))\n    manifest = c2pa_sign(audio_with_wm, user_id, timestamp=now())\n    return audio_with_wm, manifest\n</code></pre>",
+      "lines": [
+        137,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every generation ships: (1) watermark, (2) signed manifest, (3) retention-policy-compliant audit log.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    }
+  ]
+}

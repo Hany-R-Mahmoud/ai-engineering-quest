@@ -1,0 +1,79 @@
+{
+  "id": "p08-U094",
+  "heading": "Build It",
+  "header": "<p>An image is a 2-D tensor. A video is a 3-D one. The theory is the same; the compute is 10-100x harder. OpenAI's Sora (Feb 2024) proved it was possible. By 2026 Veo 2, Kling 1.5, Runway Gen-3, Pika 2.0, and WAN 2.2 ship production video from text at 1080p — and the open-weights stack (CogVideoX, HunyuanVideo, Mochi-1, WAN 2.2) is 12 months behind.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 7 · 09 (ViT), Phase 8 · 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> simulates the core spatiotemporal DiT idea: patchify a small synthetic video, add a per-patch position embedding, and denoise the whole sequence with a transformer-style attention over patches. No numpy; pure Python. We show that temporal coherence emerges even in 1-D when adjacent-frame patches share a denoiser and position embeddings.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: patchify a synthetic 1-D &quot;video&quot;</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_video(T_frames=8, rng=None):\n    # a &quot;video&quot; is a sequence of 1-D values following a smooth trajectory\n    base = rng.gauss(0, 1)\n    return [base + 0.3 * t + rng.gauss(0, 0.1) for t in range(T_frames)]\n</code></pre>",
+      "lines": [
+        73,
+        78
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: position embedding per frame</h3>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def pos_embed(t, dim):\n    return sinusoidal(t, dim)\n</code></pre>",
+      "lines": [
+        82,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: denoiser sees the whole sequence</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Instead of denoising each frame independently, our tiny net concatenates all frame values + their position embeddings and predicts the noise for all frames jointly.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: temporal coherence test</h3>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After training, sample a video. Measure the frame-to-frame delta. If the model has learned temporal structure, the deltas stay smaller than sampling each frame independently.</p>",
+      "lines": [
+        93,
+        93
+      ]
+    }
+  ]
+}

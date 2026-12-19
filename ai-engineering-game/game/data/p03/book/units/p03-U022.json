@@ -1,0 +1,39 @@
+{
+  "id": "p03-U022",
+  "heading": "Use It",
+  "header": "<p>Backpropagation is the algorithm that makes learning possible. Without it, neural networks are just expensive random number generators.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Julia, Rust</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.02 (Multi-Layer Networks)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch does everything above in a few lines. The core idea is identical -- autograd builds a computational graph during the forward pass and traces it backward to compute gradients.</p>",
+      "lines": [
+        402,
+        402
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nmodel = nn.Sequential(\n    nn.Linear(2, 4),\n    nn.Sigmoid(),\n    nn.Linear(4, 1),\n    nn.Sigmoid(),\n)\noptimizer = torch.optim.SGD(model.parameters(), lr=1.0)\ncriterion = nn.MSELoss()\n\nX = torch.tensor([[0,0],[0,1],[1,0],[1,1]], dtype=torch.float32)\ny = torch.tensor([[0],[1],[1],[0]], dtype=torch.float32)\n\nfor epoch in range(1000):\n    pred = model(X)\n    loss = criterion(pred, y)\n    optimizer.zero_grad()\n    loss.backward()\n    optimizer.step()\n\nprint(&quot;PyTorch XOR Results:&quot;)\nwith torch.no_grad():\n    for i in range(4):\n        pred = model(X[i])\n        print(f&quot;  {X[i].tolist()} -&gt; {pred.item():.4f} (expected {y[i].item()})&quot;)\n</code></pre>",
+      "lines": [
+        404,
+        432
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>loss.backward()</code> is your <code>total_loss.backward()</code>. <code>optimizer.step()</code> is your manual <code>p.data -= lr * p.grad</code>. <code>optimizer.zero_grad()</code> is your <code>net.zero_grad()</code>. Same algorithm, industrial-strength implementation. PyTorch handles GPU acceleration, mixed precision, gradient checkpointing, and hundreds of layer types. But the backward pass is the same chain rule applied to the same computational graph.</p>",
+      "lines": [
+        434,
+        434
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Training runs the forward pass, then the backward pass, then updates weights. Inference runs only the forward pass. No gradients, no updates. This distinction matters because inference is what happens in production. When you call an API like Claude or GPT, you're running inference -- your prompt flows forward through the network, and tokens come out the other end. No weights change. Understanding backprop matters because it shaped every weight in that network.</p>",
+      "lines": [
+        436,
+        436
+      ]
+    }
+  ]
+}

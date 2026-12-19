@@ -1,0 +1,87 @@
+{
+  "id": "p07-U089",
+  "heading": "Build It",
+  "header": "<p>The 2020 Kaplan paper said: bigger model, lower loss. The 2022 Hoffmann paper said: you were under-training. Compute goes into two buckets — parameters and tokens — and the split is not obvious.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. We implement the Chinchilla loss equation and solve for compute-optimal <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo separator=\"true\">,</mo><mi>D</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> at each of several compute budgets.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Chinchilla loss</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def chinchilla_loss(N, D, A=406.4, B=410.7, alpha=0.34, beta=0.28, E=1.69):\n    return A / N ** alpha + B / D ** beta + E\n</code></pre>",
+      "lines": [
+        99,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plot <math><mi>L</mi></math> as a contour over <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo separator=\"true\">,</mo><mi>D</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> at fixed <math><mrow><mi>C</mi><mo>=</mo><mn>6</mn><mi>N</mi><mi>D</mi></mrow></math>. Find the minimum.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: compute-optimal frontier</h3>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For compute budgets from <code>1e17</code> to <code>1e25</code> FLOPs, find <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>N</mi><mo separator=\"true\">,</mo><mi>D</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> that minimize loss subject to <math><mrow><mn>6</mn><mi>N</mi><mi>D</mi><mo>=</mo><mi>C</mi></mrow></math>. Verify the ratio <math><mrow><mi>D</mi><mi>/</mi><mi>N</mi><mo>≈</mo><mn>20</mn></mrow></math>.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: over-training cost</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compute the extra loss you pay to train a 10× smaller model (1/10 of optimal N, 10× the optimal D). Reports the inference FLOP savings (proportional to N) in exchange.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: compare to real models</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Drop in known <code>(N, D)</code> pairs for GPT-3, Chinchilla, Llama 3 8B, DeepSeek-V3 (active params), and compare predicted vs reported loss.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    }
+  ]
+}

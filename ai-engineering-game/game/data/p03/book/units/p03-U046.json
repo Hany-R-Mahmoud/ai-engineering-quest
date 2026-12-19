@@ -1,0 +1,39 @@
+{
+  "id": "p03-U046",
+  "heading": "Use It",
+  "header": "<p>Gradient descent tells you which direction to move. It says nothing about how far or how fast. SGD is a compass. Adam is GPS with traffic data.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.05 (Loss Functions)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>PyTorch optimizers handle parameter groups, gradient clipping, and learning rate scheduling:</p>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.optim as optim\n\nmodel = torch.nn.Sequential(\n    torch.nn.Linear(784, 256),\n    torch.nn.ReLU(),\n    torch.nn.Linear(256, 10),\n)\n\noptimizer = optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)\n\nscheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=100)\n\nfor epoch in range(100):\n    optimizer.zero_grad()\n    output = model(torch.randn(32, 784))\n    loss = torch.nn.functional.cross_entropy(output, torch.randint(0, 10, (32,)))\n    loss.backward()\n    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\n    optimizer.step()\n    scheduler.step()\n</code></pre>",
+      "lines": [
+        400,
+        422
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The pattern is always: zero_grad, forward, loss, backward, (clip), step, (schedule). Memorize this order. Getting it wrong (e.g., calling scheduler.step() before optimizer.step()) is a common source of subtle bugs.</p>",
+      "lines": [
+        424,
+        424
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For CNNs, many practitioners still prefer SGD + momentum (lr=0.1, momentum=0.9, weight_decay=1e-4) with a step or cosine schedule. SGD finds flatter minima, which often generalize better. For transformers and LLMs, AdamW with warmup + cosine decay is the universal default. Don't fight the consensus without a measured reason.</p>",
+      "lines": [
+        426,
+        426
+      ]
+    }
+  ]
+}

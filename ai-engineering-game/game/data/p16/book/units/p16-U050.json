@@ -1,0 +1,208 @@
+{
+  "id": "p16-U050",
+  "heading": "Concept",
+  "header": "<p>Minsky's 1986 premise — intelligence is a society of specialists — gets rediscovered every decade. In 2023 Du et al. turned it into a concrete algorithm: multiple LLM instances propose answers, read each other's answers, critique, and update. Over N rounds they converge on a consensus that beats zero-shot CoT and reflection on six reasoning and factuality tasks. Two findings matter: both <strong>multiple agents</strong> and <strong>multiple rounds</strong> contribute independently. The society beats a single-agent monologue; the multi-round exchange beats one-shot voting.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Du et al. 2023 algorithm</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>From arXiv:2305.14325 (ICML 2024):</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Each of N agents produces an initial answer to the question.</li></ol>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>For round r = 2..R: each agent is shown the other agents' round r-1 answers and asked &quot;considering these, give your updated answer.&quot;</li></ol>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>After R rounds, majority-vote the final answers.</li></ol>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The paper tests on MMLU, GSM8K, biographies, MATH, and factuality benchmarks. Debate consistently beats CoT and Self-Reflection.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Two independent knobs</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Ablations from the same paper:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Agent count alone</strong> (1 round, majority vote of N) beats single-agent on most tasks, but plateaus.</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Round count alone</strong> (1 agent seeing its own prior reasoning) barely helps — reflection's known weakness.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Both together</strong> produces the big jumps. The multi-round exchange between multiple agents drives the gain.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why it works</h3>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two mechanisms:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Exposure to disagreement.</strong> When an agent sees another agent's reasoning chain with a different conclusion, it has to either justify or update. Either way, the context for round r+1 is richer than round r.</li></ol>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Correlated error reduction.</strong> In self-consistency, all samples come from the same model, so the errors correlate — you average into a confidently wrong answer. Different models or different seeds decorrelate. Different <em>debated views</em> decorrelate further.</li></ol>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Heterogeneous debate</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A-HMAD and related follow-ups use <em>different base models</em> for different agents. Llama + Claude + GPT debating reduces monoculture collapse (Lesson 26) because the correlated errors of one model family are not shared by the others.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Downside: a weak model participating in a debate can drag the consensus toward its wrong answer (see &quot;Should we be going MAD?&quot;, arXiv:2311.17371).</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>NLSOM — the 129-agent extension</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Zhuge et al. (&quot;Mindstorms in Natural Language-Based Societies of Mind,&quot; arXiv:2305.17066) scaled this idea to 129-member societies. The result: specialization and self-organization emerge with scale, and the system outperforms single-agent on tasks like visual question answering.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Failure modes</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Sycophancy cascade.</strong> All agents defer to whichever agent sounds most confident. The debate collapses to the loudest voice. Prompting for adversarial roles (&quot;one agent must argue the counter-position&quot;) helps.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Topic drift.</strong> Debates over many rounds drift from the original question. Mitigation: re-inject the question every round.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Compute blowup.</strong> N agents × R rounds = N·R LLM calls, each with a context that grows. A 5-agent, 5-round debate is 25 calls at growing context. Cost per question can exceed 10× a single CoT call.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p16/book/assets/p16-07/debate-rounds.svg\" width=\"900\" height=\"520\" alt=\"Society of Mind and Multi-Agent Debate\" loading=\"lazy\"><figcaption>Society of Mind and Multi-Agent Debate</figcaption></figure>",
+      "lines": [
+        59,
+        61
+      ],
+      "asset": "book/assets/p16-07/debate-rounds.svg"
+    }
+  ]
+}

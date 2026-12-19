@@ -1,0 +1,183 @@
+{
+  "id": "p16-U153",
+  "heading": "Concept",
+  "header": "<p>The reinforcement-learning heritage of multi-agent coordination, which still informs LLM-agent systems in 2026. <strong>MADDPG</strong> (Lowe et al., NeurIPS 2017, arXiv:1706.02275) introduced Centralized Training, Decentralized Execution (CTDE): each critic sees all agents' states and actions during training; at test time only local actors run. Works for cooperative, competitive, and mixed settings. <strong>QMIX</strong> (Rashid et al., ICML 2018, arXiv:1803.11485) is value-decomposition with a monotonic mixing network; per-agent Qs combine into joint Q so <code>argmax</code> distributes cleanly — dominant on StarCraft Multi-Agent Challenge (SMAC). <strong>MAPPO</strong> (Yu et al., NeurIPS 2022, arXiv:2103.01955) is PPO with a centralized value function; &quot;surprisingly effective&quot; on particle-world, SMAC, Google Research Football, Hanabi with minimal tuning. These underpin training policies for agent teams that must act decentrally. MAPPO is the <strong>default 2026 cooperative-MARL baseline</strong>. This lesson builds each from a small grid-world toy and lands the three ideas in muscle memory before touching LLM-agent training.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, small NumPy-free implementations), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 09 (Reinforcement Learning), Phase 16 · 09 (Parallel Swarm Networks)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three environments the papers use</h3>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Particle World (multi-agent particle env).</strong> Simple 2D physics with cooperative/competitive tasks. MADDPG's original testbed.</li></ul>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>StarCraft Multi-Agent Challenge (SMAC).</strong> Cooperative micro-management, partial observation. QMIX's testbed. Discrete actions, continuous states.</li></ul>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Google Research Football, Hanabi, MPE.</strong> MAPPO baselines.</li></ul>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Different envs have different action/observation types. The algorithms pick accordingly.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MADDPG (2017) — the CTDE pattern</h3>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each agent <code>i</code> has an actor <code>mu_i(o_i)</code> that maps its own observation to action. Each agent also has a critic <code>Q_i(x, a_1, ..., a_n)</code> that sees all observations and all actions during training. The actor is updated by policy gradient against the critic's evaluation.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>actor update:    grad_theta_i J = E[grad_theta mu_i(o_i) * grad_a_i Q_i(x, a_1..n) at a_i=mu_i(o_i)]\ncritic update:   TD on Q_i(x, a_1..n) given next-state joint estimate\n</code></pre>",
+      "lines": [
+        34,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why CTDE: at training time, we know everyone's actions; we use that to reduce variance in each critic. At deploy time, each agent only sees <code>o_i</code> and calls <code>mu_i(o_i)</code>.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Failure mode: critics grow with N agents (input includes all actions). Does not scale past ~10 agents without approximations.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>QMIX (2018) — value decomposition</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cooperative only. The joint action-value <code>Q_tot</code> is a monotone mixing function of per-agent Q-values:</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mi>Q</mi><mtext>tot</mtext></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>τ</mi><mo separator=\"true\">,</mo><mi>a</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo fence=\"true\" form=\"prefix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><msub><mi>Q</mi><mn>1</mn></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>τ</mi><mn>1</mn></msub><mo separator=\"true\">,</mo><msub><mi>a</mi><mn>1</mn></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>Q</mi><mi>n</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>τ</mi><mi>n</mi></msub><mo separator=\"true\">,</mo><msub><mi>a</mi><mi>n</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" symmetric=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">)</mo></mrow><mo separator=\"true\">,</mo><mspace width=\"1em\"></mspace><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><msub><mi>Q</mi><mi>i</mi></msub></mrow></mfrac><mo>≥</mo><mn>0</mn></mrow></math>",
+      "lines": [
+        47,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The monotonicity guarantees <code>argmax_a Q_tot</code> can be computed by each agent choosing <code>argmax_{a_i} Q_i</code> independently. That is <strong>exactly the decentralized execution property</strong> you need. At training time, a mixing network produces <code>Q_tot</code> from the per-agent Qs.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why QMIX wins on SMAC: cooperative StarCraft micro-management has homogeneous agents, local obs, global reward — perfect fit for value decomposition.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Failure mode: the monotonicity constraint is restrictive; some tasks have reward structures that are not monotone decomposable (one agent sacrificing for the team). Extensions (QTRAN, QPLEX) relax this.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>MAPPO (2022) — the overlooked default</h3>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Multi-Agent PPO: PPO with a centralized value function. Each agent has its own policy; all agents share (or have per-agent) value functions that see the full state. Yu et al. 2022 benchmarked MAPPO against MADDPG, QMIX, and their extensions on five benchmarks and found:</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MAPPO matches or beats off-policy MARL methods on particle-world, SMAC, Google Research Football, Hanabi, MPE.</li></ul>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Minimal hyperparameter tuning required.</li></ul>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Stable training; reproducible across seeds.</li></ul>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The community underrated on-policy MARL until this paper. In 2026, MAPPO is the default baseline for cooperative MARL; any new method must beat it.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    }
+  ]
+}

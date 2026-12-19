@@ -1,0 +1,87 @@
+{
+  "id": "p01-U099",
+  "heading": "Build It",
+  "header": "<p>Floating point is a leaky abstraction. It will bite you during training, and you will not see it coming.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-04</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Demonstrate floating point precision limits</h3>",
+      "lines": [
+        399,
+        399
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>print(&quot;=== Floating Point Precision ===&quot;)\nprint(f&quot;0.1 + 0.2 = {0.1 + 0.2}&quot;)\nprint(f&quot;0.1 + 0.2 == 0.3? {0.1 + 0.2 == 0.3}&quot;)\nprint(f&quot;Difference: {(0.1 + 0.2) - 0.3:.2e}&quot;)\n</code></pre>",
+      "lines": [
+        401,
+        406
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Implement naive vs stable softmax</h3>",
+      "lines": [
+        408,
+        408
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\ndef softmax_naive(logits):\n    exps = [math.exp(z) for z in logits]\n    total = sum(exps)\n    return [e / total for e in exps]\n\ndef softmax_stable(logits):\n    max_logit = max(logits)\n    exps = [math.exp(z - max_logit) for z in logits]\n    total = sum(exps)\n    return [e / total for e in exps]\n\nsafe_logits = [2.0, 1.0, 0.1]\nprint(f&quot;Naive:  {softmax_naive(safe_logits)}&quot;)\nprint(f&quot;Stable: {softmax_stable(safe_logits)}&quot;)\n\ndangerous_logits = [100.0, 101.0, 102.0]\nprint(f&quot;Stable: {softmax_stable(dangerous_logits)}&quot;)\n# softmax_naive(dangerous_logits) would return [nan, nan, nan]\n</code></pre>",
+      "lines": [
+        410,
+        431
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Implement stable log-sum-exp</h3>",
+      "lines": [
+        433,
+        433
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def logsumexp_naive(values):\n    return math.log(sum(math.exp(v) for v in values))\n\ndef logsumexp_stable(values):\n    c = max(values)\n    return c + math.log(sum(math.exp(v - c) for v in values))\n\nsafe = [1.0, 2.0, 3.0]\nprint(f&quot;Naive:  {logsumexp_naive(safe):.6f}&quot;)\nprint(f&quot;Stable: {logsumexp_stable(safe):.6f}&quot;)\n\nlarge = [500.0, 501.0, 502.0]\nprint(f&quot;Stable: {logsumexp_stable(large):.6f}&quot;)\n# logsumexp_naive(large) returns inf\n</code></pre>",
+      "lines": [
+        435,
+        450
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Implement stable cross-entropy</h3>",
+      "lines": [
+        452,
+        452
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def cross_entropy_naive(true_class, logits):\n    probs = softmax_naive(logits)\n    return -math.log(probs[true_class])\n\ndef cross_entropy_stable(true_class, logits):\n    max_logit = max(logits)\n    shifted = [z - max_logit for z in logits]\n    log_sum_exp = math.log(sum(math.exp(s) for s in shifted))\n    log_prob = shifted[true_class] - log_sum_exp\n    return -log_prob\n\nlogits = [2.0, 5.0, 1.0]\ntrue_class = 1\nprint(f&quot;Naive:  {cross_entropy_naive(true_class, logits):.6f}&quot;)\nprint(f&quot;Stable: {cross_entropy_stable(true_class, logits):.6f}&quot;)\n</code></pre>",
+      "lines": [
+        454,
+        470
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Gradient checking</h3>",
+      "lines": [
+        472,
+        472
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def numerical_gradient(f, x, h=1e-5):\n    grad = []\n    for i in range(len(x)):\n        x_plus = x[:]\n        x_minus = x[:]\n        x_plus[i] += h\n        x_minus[i] -= h\n        grad.append((f(x_plus) - f(x_minus)) / (2 * h))\n    return grad\n\ndef check_gradient(analytical, numerical, tolerance=1e-5):\n    for i, (a, n) in enumerate(zip(analytical, numerical)):\n        denom = max(abs(a), abs(n), 1e-8)\n        rel_error = abs(a - n) / denom\n        status = &quot;OK&quot; if rel_error &lt; tolerance else &quot;FAIL&quot;\n        print(f&quot;  param {i}: analytical={a:.8f} numerical={n:.8f} &quot;\n              f&quot;rel_error={rel_error:.2e} [{status}]&quot;)\n\ndef f(params):\n    x, y = params\n    return x**2 + 3*x*y + y**3\n\ndef f_grad(params):\n    x, y = params\n    return [2*x + 3*y, 3*x + 3*y**2]\n\npoint = [2.0, 1.0]\nanalytical = f_grad(point)\nnumerical = numerical_gradient(f, point)\ncheck_gradient(analytical, numerical)\n</code></pre>",
+      "lines": [
+        474,
+        505
+      ]
+    }
+  ]
+}

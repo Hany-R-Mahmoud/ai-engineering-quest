@@ -1,0 +1,103 @@
+{
+  "id": "p01-U075",
+  "heading": "Build It",
+  "header": "<p>High-dimensional data has structure. You find it by looking from the right angle.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices &amp; Operations), 03 (Eigenvalues &amp; Eigenvectors), 06 (Probability &amp; Distributions)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>The TypeScript port is in <code>code/dim_reduction.ts</code>. The MNIST demos need scikit-learn, so they run in Python only.</p>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 code/dim_reduction.py\nnpx tsx code/dim_reduction.ts\n</code></pre>",
+      "lines": [
+        203,
+        206
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: PCA from scratch</h3>",
+      "lines": [
+        208,
+        208
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nclass PCA:\n    def __init__(self, n_components):\n        self.n_components = n_components\n        self.components = None\n        self.mean = None\n        self.eigenvalues = None\n        self.explained_variance_ratio_ = None\n\n    def fit(self, X):\n        self.mean = np.mean(X, axis=0)\n        X_centered = X - self.mean\n\n        cov_matrix = np.cov(X_centered, rowvar=False)\n\n        eigenvalues, eigenvectors = np.linalg.eigh(cov_matrix)\n\n        sorted_idx = np.argsort(eigenvalues)[::-1]\n        eigenvalues = eigenvalues[sorted_idx]\n        eigenvectors = eigenvectors[:, sorted_idx]\n\n        self.components = eigenvectors[:, :self.n_components].T\n        self.eigenvalues = eigenvalues[:self.n_components]\n        total_var = np.sum(eigenvalues)\n        self.explained_variance_ratio_ = self.eigenvalues / total_var\n\n        return self\n\n    def transform(self, X):\n        X_centered = X - self.mean\n        return X_centered @ self.components.T\n\n    def fit_transform(self, X):\n        self.fit(X)\n        return self.transform(X)\n</code></pre>",
+      "lines": [
+        210,
+        247
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Test on synthetic data</h3>",
+      "lines": [
+        249,
+        249
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>np.random.seed(42)\nn_samples = 500\n\nt = np.random.uniform(0, 2 * np.pi, n_samples)\nx1 = 3 * np.cos(t) + np.random.normal(0, 0.2, n_samples)\nx2 = 3 * np.sin(t) + np.random.normal(0, 0.2, n_samples)\nx3 = 0.5 * x1 + 0.3 * x2 + np.random.normal(0, 0.1, n_samples)\n\nX_synthetic = np.column_stack([x1, x2, x3])\n\npca = PCA(n_components=2)\nX_reduced = pca.fit_transform(X_synthetic)\n\nprint(f&quot;Original shape: {X_synthetic.shape}&quot;)\nprint(f&quot;Reduced shape:  {X_reduced.shape}&quot;)\nprint(f&quot;Explained variance ratios: {pca.explained_variance_ratio_}&quot;)\nprint(f&quot;Total variance captured: {sum(pca.explained_variance_ratio_):.4f}&quot;)\n</code></pre>",
+      "lines": [
+        251,
+        269
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: MNIST digits in 2D</h3>",
+      "lines": [
+        271,
+        271
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.datasets import fetch_openml\n\nmnist = fetch_openml(&quot;mnist_784&quot;, version=1, as_frame=False, parser=&quot;auto&quot;)\nX_mnist = mnist.data[:5000].astype(float)\ny_mnist = mnist.target[:5000].astype(int)\n\npca_mnist = PCA(n_components=50)\nX_pca50 = pca_mnist.fit_transform(X_mnist)\nprint(f&quot;50 components capture {sum(pca_mnist.explained_variance_ratio_):.2%} of variance&quot;)\n\npca_2d = PCA(n_components=2)\nX_pca2d = pca_2d.fit_transform(X_mnist)\nprint(f&quot;2 components capture {sum(pca_2d.explained_variance_ratio_):.2%} of variance&quot;)\n</code></pre>",
+      "lines": [
+        273,
+        287
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compare with sklearn</h3>",
+      "lines": [
+        289,
+        289
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sklearn.decomposition import PCA as SklearnPCA\nfrom sklearn.manifold import TSNE\n\nsklearn_pca = SklearnPCA(n_components=2)\nX_sklearn_pca = sklearn_pca.fit_transform(X_mnist)\n\nprint(f&quot;\\nOur PCA explained variance:     {pca_2d.explained_variance_ratio_}&quot;)\nprint(f&quot;Sklearn PCA explained variance: {sklearn_pca.explained_variance_ratio_}&quot;)\n\ndiff = np.abs(np.abs(X_pca2d) - np.abs(X_sklearn_pca))\nprint(f&quot;Max absolute difference: {diff.max():.10f}&quot;)\n\ntsne = TSNE(n_components=2, perplexity=30, random_state=42)\nX_tsne = tsne.fit_transform(X_mnist)\nprint(f&quot;\\nt-SNE output shape: {X_tsne.shape}&quot;)\n</code></pre>",
+      "lines": [
+        291,
+        307
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: UMAP comparison</h3>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>try:\n    from umap import UMAP\n\n    reducer = UMAP(n_components=2, n_neighbors=15, min_dist=0.1, random_state=42)\n    X_umap = reducer.fit_transform(X_mnist)\n    print(f&quot;UMAP output shape: {X_umap.shape}&quot;)\nexcept ImportError:\n    print(&quot;Install umap-learn: pip install umap-learn&quot;)\n</code></pre>",
+      "lines": [
+        311,
+        320
+      ]
+    }
+  ]
+}

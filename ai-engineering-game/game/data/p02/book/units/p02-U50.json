@@ -1,0 +1,87 @@
+{
+  "id": "p02-U50",
+  "heading": "Build It",
+  "header": "<p>No labels, no teacher. The algorithm finds structure on its own.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 (Norms &amp; Distances, Probability &amp; Distributions), Phase 2 Lessons 1-6</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: K-Means from scratch</h3>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nimport random\n\n\ndef euclidean_distance(a, b):\n    return math.sqrt(sum((ai - bi) ** 2 for ai, bi in zip(a, b)))\n\n\ndef kmeans(data, k, max_iterations=100, seed=42):\n    random.seed(seed)\n    n_features = len(data[0])\n\n    centroids = random.sample(data, k)\n\n    for iteration in range(max_iterations):\n        clusters = [[] for _ in range(k)]\n        assignments = []\n\n        for point in data:\n            distances = [euclidean_distance(point, c) for c in centroids]\n            nearest = distances.index(min(distances))\n            clusters[nearest].append(point)\n            assignments.append(nearest)\n\n        new_centroids = []\n        for cluster in clusters:\n            if len(cluster) == 0:\n                new_centroids.append(random.choice(data))\n                continue\n            centroid = [\n                sum(point[j] for point in cluster) / len(cluster)\n                for j in range(n_features)\n            ]\n            new_centroids.append(centroid)\n\n        if all(\n            euclidean_distance(old, new) &lt; 1e-6\n            for old, new in zip(centroids, new_centroids)\n        ):\n            print(f&quot;  Converged at iteration {iteration + 1}&quot;)\n            break\n\n        centroids = new_centroids\n\n    return assignments, centroids\n</code></pre>",
+      "lines": [
+        133,
+        179
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Elbow method and silhouette score</h3>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compute_inertia(data, assignments, centroids):\n    total = 0.0\n    for point, cluster_id in zip(data, assignments):\n        total += euclidean_distance(point, centroids[cluster_id]) ** 2\n    return total\n\n\ndef silhouette_score(data, assignments):\n    n = len(data)\n    if n &lt; 2:\n        return 0.0\n\n    clusters = {}\n    for i, c in enumerate(assignments):\n        clusters.setdefault(c, []).append(i)\n\n    if len(clusters) &lt; 2:\n        return 0.0\n\n    scores = []\n    for i in range(n):\n        own_cluster = assignments[i]\n        own_members = [j for j in clusters[own_cluster] if j != i]\n\n        if len(own_members) == 0:\n            scores.append(0.0)\n            continue\n\n        a = sum(euclidean_distance(data[i], data[j]) for j in own_members) / len(own_members)\n\n        b = float(&quot;inf&quot;)\n        for cluster_id, members in clusters.items():\n            if cluster_id == own_cluster:\n                continue\n            avg_dist = sum(euclidean_distance(data[i], data[j]) for j in members) / len(members)\n            b = min(b, avg_dist)\n\n        if max(a, b) == 0:\n            scores.append(0.0)\n        else:\n            scores.append((b - a) / max(a, b))\n\n    return sum(scores) / len(scores)\n\n\ndef find_best_k(data, max_k=10):\n    print(&quot;Elbow method:&quot;)\n    inertias = []\n    for k in range(1, max_k + 1):\n        assignments, centroids = kmeans(data, k)\n        inertia = compute_inertia(data, assignments, centroids)\n        inertias.append(inertia)\n        print(f&quot;  K={k}: inertia={inertia:.2f}&quot;)\n\n    print(&quot;\\nSilhouette scores:&quot;)\n    for k in range(2, max_k + 1):\n        assignments, centroids = kmeans(data, k)\n        score = silhouette_score(data, assignments)\n        print(f&quot;  K={k}: silhouette={score:.4f}&quot;)\n\n    return inertias\n</code></pre>",
+      "lines": [
+        183,
+        245
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: DBSCAN from scratch</h3>",
+      "lines": [
+        247,
+        247
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def dbscan(data, eps, min_samples):\n    n = len(data)\n    labels = [-1] * n\n    cluster_id = 0\n\n    def region_query(point_idx):\n        neighbors = []\n        for i in range(n):\n            if euclidean_distance(data[point_idx], data[i]) &lt;= eps:\n                neighbors.append(i)\n        return neighbors\n\n    visited = [False] * n\n\n    for i in range(n):\n        if visited[i]:\n            continue\n        visited[i] = True\n\n        neighbors = region_query(i)\n\n        if len(neighbors) &lt; min_samples:\n            labels[i] = -1\n            continue\n\n        labels[i] = cluster_id\n        seed_set = list(neighbors)\n        seed_set.remove(i)\n\n        j = 0\n        while j &lt; len(seed_set):\n            q = seed_set[j]\n\n            if not visited[q]:\n                visited[q] = True\n                q_neighbors = region_query(q)\n                if len(q_neighbors) &gt;= min_samples:\n                    for nb in q_neighbors:\n                        if nb not in seed_set:\n                            seed_set.append(nb)\n\n            if labels[q] == -1:\n                labels[q] = cluster_id\n\n            j += 1\n\n        cluster_id += 1\n\n    return labels\n</code></pre>",
+      "lines": [
+        249,
+        299
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Gaussian Mixture Model (EM algorithm)</h3>",
+      "lines": [
+        301,
+        301
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def gmm(data, k, max_iterations=100, seed=42):\n    random.seed(seed)\n    n = len(data)\n    d = len(data[0])\n\n    indices = random.sample(range(n), k)\n    means = [list(data[i]) for i in indices]\n    variances = [1.0] * k\n    weights = [1.0 / k] * k\n\n    def gaussian_pdf(x, mean, variance):\n        d = len(x)\n        coeff = 1.0 / ((2 * math.pi * variance) ** (d / 2))\n        exponent = -sum((xi - mi) ** 2 for xi, mi in zip(x, mean)) / (2 * variance)\n        return coeff * math.exp(max(exponent, -500))\n\n    for iteration in range(max_iterations):\n        responsibilities = []\n        for i in range(n):\n            probs = []\n            for j in range(k):\n                probs.append(weights[j] * gaussian_pdf(data[i], means[j], variances[j]))\n            total = sum(probs)\n            if total == 0:\n                total = 1e-300\n            responsibilities.append([p / total for p in probs])\n\n        old_means = [list(m) for m in means]\n\n        for j in range(k):\n            r_sum = sum(responsibilities[i][j] for i in range(n))\n            if r_sum &lt; 1e-10:\n                continue\n\n            weights[j] = r_sum / n\n\n            for dim in range(d):\n                means[j][dim] = sum(\n                    responsibilities[i][j] * data[i][dim] for i in range(n)\n                ) / r_sum\n\n            variances[j] = sum(\n                responsibilities[i][j]\n                * sum((data[i][dim] - means[j][dim]) ** 2 for dim in range(d))\n                for i in range(n)\n            ) / (r_sum * d)\n            variances[j] = max(variances[j], 1e-6)\n\n        shift = sum(\n            euclidean_distance(old_means[j], means[j]) for j in range(k)\n        )\n        if shift &lt; 1e-6:\n            print(f&quot;  GMM converged at iteration {iteration + 1}&quot;)\n            break\n\n    assignments = []\n    for i in range(n):\n        assignments.append(responsibilities[i].index(max(responsibilities[i])))\n\n    return assignments, means, weights, responsibilities\n</code></pre>",
+      "lines": [
+        303,
+        364
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Generate test data and run everything</h3>",
+      "lines": [
+        366,
+        366
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def make_blobs(centers, n_per_cluster=50, spread=0.5, seed=42):\n    random.seed(seed)\n    data = []\n    true_labels = []\n    for label, (cx, cy) in enumerate(centers):\n        for _ in range(n_per_cluster):\n            x = cx + random.gauss(0, spread)\n            y = cy + random.gauss(0, spread)\n            data.append([x, y])\n            true_labels.append(label)\n    return data, true_labels\n\n\ndef make_moons(n_samples=200, noise=0.1, seed=42):\n    random.seed(seed)\n    data = []\n    labels = []\n    n_half = n_samples // 2\n    for i in range(n_half):\n        angle = math.pi * i / n_half\n        x = math.cos(angle) + random.gauss(0, noise)\n        y = math.sin(angle) + random.gauss(0, noise)\n        data.append([x, y])\n        labels.append(0)\n    for i in range(n_half):\n        angle = math.pi * i / n_half\n        x = 1 - math.cos(angle) + random.gauss(0, noise)\n        y = 1 - math.sin(angle) - 0.5 + random.gauss(0, noise)\n        data.append([x, y])\n        labels.append(1)\n    return data, labels\n\n\nif __name__ == &quot;__main__&quot;:\n    centers = [[2, 2], [8, 3], [5, 8]]\n    data, true_labels = make_blobs(centers, n_per_cluster=50, spread=0.8)\n\n    print(&quot;=== K-Means on 3 blobs ===&quot;)\n    assignments, centroids = kmeans(data, k=3)\n    print(f&quot;  Centroids: {[[round(c, 2) for c in cent] for cent in centroids]}&quot;)\n    sil = silhouette_score(data, assignments)\n    print(f&quot;  Silhouette score: {sil:.4f}&quot;)\n\n    print(&quot;\\n=== Elbow Method ===&quot;)\n    find_best_k(data, max_k=6)\n\n    print(&quot;\\n=== DBSCAN on 3 blobs ===&quot;)\n    db_labels = dbscan(data, eps=1.5, min_samples=5)\n    n_clusters = len(set(db_labels) - {-1})\n    n_noise = db_labels.count(-1)\n    print(f&quot;  Found {n_clusters} clusters, {n_noise} noise points&quot;)\n\n    print(&quot;\\n=== GMM on 3 blobs ===&quot;)\n    gmm_assignments, gmm_means, gmm_weights, _ = gmm(data, k=3)\n    print(f&quot;  Means: {[[round(m, 2) for m in mean] for mean in gmm_means]}&quot;)\n    print(f&quot;  Weights: {[round(w, 3) for w in gmm_weights]}&quot;)\n    gmm_sil = silhouette_score(data, gmm_assignments)\n    print(f&quot;  Silhouette score: {gmm_sil:.4f}&quot;)\n\n    print(&quot;\\n=== DBSCAN on moons (non-spherical clusters) ===&quot;)\n    moon_data, moon_labels = make_moons(n_samples=200, noise=0.1)\n    moon_db = dbscan(moon_data, eps=0.3, min_samples=5)\n    n_moon_clusters = len(set(moon_db) - {-1})\n    n_moon_noise = moon_db.count(-1)\n    print(f&quot;  Found {n_moon_clusters} clusters, {n_moon_noise} noise points&quot;)\n\n    print(&quot;\\n=== K-Means on moons (will fail to separate) ===&quot;)\n    moon_km, moon_centroids = kmeans(moon_data, k=2)\n    moon_sil = silhouette_score(moon_data, moon_km)\n    print(f&quot;  Silhouette score: {moon_sil:.4f}&quot;)\n    print(&quot;  K-Means splits moons poorly because they are not spherical&quot;)\n\n    print(&quot;\\n=== Anomaly detection with DBSCAN ===&quot;)\n    anomaly_data = list(data)\n    anomaly_data.append([20.0, 20.0])\n    anomaly_data.append([-5.0, -5.0])\n    anomaly_data.append([15.0, 0.0])\n    anomaly_labels = dbscan(anomaly_data, eps=1.5, min_samples=5)\n    anomalies = [\n        anomaly_data[i]\n        for i in range(len(anomaly_labels))\n        if anomaly_labels[i] == -1\n    ]\n    print(f&quot;  Detected {len(anomalies)} anomalies&quot;)\n    for a in anomalies[-3:]:\n        print(f&quot;    Point {[round(v, 2) for v in a]}&quot;)\n</code></pre>",
+      "lines": [
+        368,
+        455
+      ]
+    }
+  ]
+}

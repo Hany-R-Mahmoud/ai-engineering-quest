@@ -1,0 +1,23 @@
+{
+  "id": "p10-U038",
+  "heading": "Use It",
+  "header": "<p>Your 124M model trained on one GPU. Now try 7 billion parameters. The model doesn't fit in memory. The data takes weeks on a single machine. Distributed training isn't optional at scale. It's the only path forward.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 04 (Pre-Training a Mini GPT)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Run All Simulations</h3>",
+      "lines": [
+        457,
+        457
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def run_all_demos():\n    print(&quot;=&quot; * 70)\n    print(&quot;DATA PARALLELISM SIMULATION&quot;)\n    print(&quot;=&quot; * 70)\n\n    np.random.seed(42)\n    data = np.random.randn(64, 32)\n    weight = np.random.randn(32, 16)\n\n    def model_fn(batch):\n        output = batch @ weight\n        loss = np.mean(output ** 2)\n        grad = 2 * batch.T @ (batch @ weight) / len(batch)\n        return loss, grad\n\n    for n_gpus in [1, 2, 4, 8]:\n        loss, grad = simulate_data_parallelism(data, n_gpus, model_fn)\n        print(f&quot;  {n_gpus} GPUs: loss={loss:.4f}, grad_norm={np.linalg.norm(grad):.4f}&quot;)\n\n    print()\n    print(&quot;=&quot; * 70)\n    print(&quot;TENSOR PARALLELISM SIMULATION&quot;)\n    print(&quot;=&quot; * 70)\n\n    x = np.random.randn(4, 8192)\n    W = np.random.randn(8192, 8192)\n\n    for n_gpus in [1, 2, 4, 8]:\n        output, error = simulate_tensor_parallelism(x, W, n_gpus)\n        print(f&quot;  {n_gpus} GPUs: output_shape={output.shape}, max_error={error:.2e}&quot;)\n\n    print()\n    print(&quot;=&quot; * 70)\n    print(&quot;PIPELINE PARALLELISM SIMULATION&quot;)\n    print(&quot;=&quot; * 70)\n\n    for n_mb in [1, 4, 8, 16, 32]:\n        _, total_t, bubble = simulate_pipeline_parallelism(32, 4, n_mb)\n        print(f&quot;  {n_mb:2d} micro-batches: total_time={total_t:4d}, bubble={bubble:.1%}&quot;)\n\n    print()\n    print(&quot;=&quot; * 70)\n    print(&quot;MEMORY CALCULATOR&quot;)\n    print(&quot;=&quot; * 70)\n\n    configs = [\n        (7, &quot;none&quot;, 1),\n        (7, &quot;fsdp&quot;, 8),\n        (70, &quot;none&quot;, 1),\n        (70, &quot;fsdp&quot;, 8),\n        (70, &quot;fsdp&quot;, 16),\n        (405, &quot;fsdp&quot;, 64),\n        (405, &quot;fsdp&quot;, 128),\n    ]\n\n    print(f&quot;  {'Model':&gt;8} {'Sharding':&gt;8} {'GPUs':&gt;5} {'Per-GPU':&gt;10} {'Fits 80GB':&gt;10}&quot;)\n    print(&quot;  &quot; + &quot;-&quot; * 50)\n    for params, shard, gpus in configs:\n        result = memory_calculator(params, num_gpus=gpus, sharding=shard)\n        fits = &quot;Yes&quot; if result[&quot;fits_on_80gb&quot;] else &quot;No&quot;\n        print(f&quot;  {params:&gt;6}B {shard:&gt;8} {gpus:&gt;5} {result['per_gpu_total_gb']:&gt;8.1f}GB {fits:&gt;10}&quot;)\n\n    print()\n    print(&quot;=&quot; * 70)\n    print(&quot;MIXED PRECISION COMPARISON&quot;)\n    print(&quot;=&quot; * 70)\n\n    for params_b in [7, 13, 70, 405]:\n        result = mixed_precision_comparison(params_b)\n        print(f&quot;  {params_b}B: FP32={result['fp32_total_gb']:.0f}GB, &quot;\n              f&quot;Mixed BF16={result['mixed_bf16_gb']:.0f}GB, &quot;\n              f&quot;Savings={result['savings_vs_fp32']:.0%}&quot;)\n</code></pre>",
+      "lines": [
+        459,
+        532
+      ]
+    }
+  ]
+}

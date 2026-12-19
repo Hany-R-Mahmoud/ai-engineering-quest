@@ -1,0 +1,192 @@
+{
+  "id": "p12-U195",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>The 2026 frontier product is a multimodal agent that reads screenshots, clicks buttons, navigates web UIs, fills forms, and completes workflows end-to-end. SeeClick and CogAgent (2024) proved the GUI-grounding primitive. Ferret-UI added mobile. ChartAgent introduced visual tool-use for charts. VisualWebArena and AgentVista (2026) are the benchmarks the frontier chases — and even Gemini 3 Pro and Claude Opus 4.7 score ~30% on AgentVista's hard tasks. This capstone pulls together every thread of Phase 12: perception (high-res VLM), reasoning (LLM with tool use), grounding (coordinate output), long-horizon memory, and evaluation.</p><dl><div><dt>Type</dt><dd>Capstone</dd></div><div><dt>Languages</dt><dd>Python (stdlib, action schema + agent loop skeleton), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 05 (LLaVA), Phase 12 · 09 (Qwen-VL JSON), Phase 14 (Agent Engineering)</dd></div><div><dt>Time</dt><dd>~240 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Visual tool use</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ChartAgent (arXiv:2510.04514) introduces visual tool use for chart understanding: crop, zoom, OCR, call external detection. The agent can output &quot;crop to region (100, 200, 300, 400) then call OCR&quot; as a tool call. The tool returns text; the VLM continues reasoning.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This pattern generalizes: set-of-mark prompting, region annotation, and external detection tools all fit the same &quot;output a tool call, receive a structured response&quot; schema.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 benchmarks</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>ScreenSpot-Pro. GUI grounding on ~1k web screenshots. Open SOTA Qwen2.5-VL-72B ~85%. Frontier ~90%.</li></ul>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>VisualWebArena. End-to-end web tasks (shop, forum, classifieds). Open SOTA ~20%. Gemini 3 Pro ~27%.</li></ul>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>AgentVista (arXiv:2602.23166). The hardest 2026 benchmark. Realistic workflows across 12 domains. Frontier models score 27-40%; open models 10-20%.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>WebArena / WebShop. Older benchmarks; saturated by frontier.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why it's still hard</h3>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Agent performance bottlenecks:</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Visual grounding at fine scale. &quot;Click the small X&quot; fails often at mobile resolution.</li></ol>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Long-horizon planning. After 10 actions, the agent drifts from the goal.</li></ol>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Error recovery. When a click fails (wrong button), detecting + recovering is rarely trained data.</li></ol>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Cross-page context. Jumping between tabs or long forms loses state.</li></ol>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Research directions: memory architectures, explicit replanning, multimodal verification (screenshot match for action success).</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The capstone build-it</h3>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The capstone task: build a computer-use agent that:</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Reads the HTML + screenshot of a booking-site mock page.</li></ol>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Plans a multi-step sequence: search → select → fill form → submit.</li></ol>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Emits JSON actions matching the action schema.</li></ol>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Evaluates on a fixed 10-task slice.</li></ol>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The lesson provides scaffold code that is easy to extend into a real browser.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-25/p12-U195--mm-agent-loop.webp\" width=\"1280\" height=\"800\" alt=\"mm-agent-loop\" loading=\"lazy\"><figcaption>mm-agent-loop</figcaption></figure>",
+      "lines": [
+        123,
+        125
+      ],
+      "asset": "book/assets/p12-25/p12-U195--mm-agent-loop.webp"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "p09-U011",
+  "heading": "Build It",
+  "header": "<p>Dynamic programming is RL with cheating. You already know the transition and reward functions; you just iterate the Bellman equation until <math><mi>V</mi></math> or <math><mi>π</mi></math> stops moving. It is the benchmark every sampling-based method tries to approach.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 01 (MDPs)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: build the GridWorld MDP model</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use the same 4×4 GridWorld from Lesson 01. We add a stochastic variant: with probability <code>0.1</code> the agent slips to a random perpendicular direction.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>SLIP = 0.1\n\ndef transitions(state, action):\n    if state == TERMINAL:\n        return [(state, 0.0, 1.0)]\n    outcomes = []\n    for direction, prob in action_probs(action):\n        outcomes.append((apply_move(state, direction), -1.0, prob))\n    return outcomes\n</code></pre>",
+      "lines": [
+        53,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>transitions(s, a)</code> returns a list of <code>(s', r, p)</code>. This is the entire model.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: policy evaluation</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a policy <code>π(s) = {action: prob}</code>, iterate the Bellman equation until <math><mi>V</mi></math> stops moving:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def policy_evaluation(policy, gamma=0.99, tol=1e-6):\n    V = {s: 0.0 for s in states()}\n    while True:\n        delta = 0.0\n        for s in states():\n            v = sum(pi_a * sum(p * (r + gamma * V[s_prime])\n                              for s_prime, r, p in transitions(s, a))\n                   for a, pi_a in policy(s).items())\n            delta = max(delta, abs(v - V[s]))\n            V[s] = v\n        if delta &lt; tol:\n            return V\n</code></pre>",
+      "lines": [
+        71,
+        84
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: policy improvement</h3>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace <math><mi>π</mi></math> with the greedy policy w.r.t. <math><mi>V</mi></math>. If <math><mi>π</mi></math> did not change, return — we are at the optimum.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def policy_improvement(V, gamma=0.99):\n    new_policy = {}\n    for s in states():\n        best_a = max(\n            ACTIONS,\n            key=lambda a: sum(p * (r + gamma * V[s_prime])\n                              for s_prime, r, p in transitions(s, a)),\n        )\n        new_policy[s] = best_a\n    return new_policy\n</code></pre>",
+      "lines": [
+        90,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: stitch them together</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def policy_iteration(gamma=0.99):\n    policy = {s: &quot;up&quot; for s in states()}   # arbitrary start\n    for _ in range(100):\n        V = policy_evaluation(lambda s: {policy[s]: 1.0}, gamma)\n        new_policy = policy_improvement(V, gamma)\n        if new_policy == policy:\n            return V, policy\n        policy = new_policy\n</code></pre>",
+      "lines": [
+        105,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Typical convergence on 4×4: 4–6 outer iterations. Outputs <math><mrow><msup><mi>V</mi><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">∗</mo></msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>0,0</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>6</mn></mrow></math> and a policy that strictly decreases the step count.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: value iteration (the one-loop version)</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def value_iteration(gamma=0.99, tol=1e-6):\n    V = {s: 0.0 for s in states()}\n    while True:\n        delta = 0.0\n        for s in states():\n            v = max(sum(p * (r + gamma * V[s_prime])\n                       for s_prime, r, p in transitions(s, a))\n                   for a in ACTIONS)\n            delta = max(delta, abs(v - V[s]))\n            V[s] = v\n        if delta &lt; tol:\n            break\n    policy = policy_improvement(V, gamma)\n    return V, policy\n</code></pre>",
+      "lines": [
+        120,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Same fixed point, fewer lines of code.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    }
+  ]
+}

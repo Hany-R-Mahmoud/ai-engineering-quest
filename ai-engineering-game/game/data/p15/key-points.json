@@ -1,0 +1,1773 @@
+{
+  "v": 1,
+  "units": {
+    "p15-U068": {
+      "points": [
+        {
+          "text": "Production long-horizon agents do not run in while True; each LLM call becomes an activity with checkpoint, retry, and replay.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "Sessions pause on human input, survive deploys, and resume from the latest checkpoint keyed by thread_id.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "It is an old workflow-orchestration pattern with LLM calls as non-deterministic activities.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U069": {
+      "points": [
+        {
+          "text": "After a reboot, a naive loop restarts from scratch and repeats side effects, while durable execution resumes from the checkpoint.",
+          "lines": [
+            12,
+            15
+          ]
+        },
+        {
+          "text": "LLM calls fit the workflow-engine pattern as non-deterministic, expensive activities with side effects.",
+          "lines": [
+            17,
+            17
+          ]
+        },
+        {
+          "text": "METR observes a 35-minute degradation, and durability lets runs outlast that reliability profile.",
+          "lines": [
+            19,
+            19
+          ]
+        }
+      ]
+    },
+    "p15-U070": {
+      "points": [
+        {
+          "text": "Workflow code is deterministic; activities are logged; on recovery completed activities return their logged results.",
+          "lines": [
+            25,
+            30
+          ]
+        },
+        {
+          "text": "Language model calls vary, cost time and money, and can fail. They can have side effects when they invoke tools.",
+          "lines": [
+            34,
+            40
+          ]
+        },
+        {
+          "text": "A thread_id keys each persisted transition, and the backend matters: PostgreSQL, SQLite, Redis, or Durable Objects.",
+          "lines": [
+            44,
+            51
+          ]
+        },
+        {
+          "text": "A durable waiting-on-human state lets an overnight approval resume the workflow exactly where it paused.",
+          "lines": [
+            55,
+            55
+          ]
+        },
+        {
+          "text": "Reliability decays past about 35 minutes, so pair durability with fresh human checks and budget kill switches.",
+          "lines": [
+            59,
+            59
+          ]
+        },
+        {
+          "text": "Durable execution is the wrong answer for short runs, read-only retrieval, and single-context tasks.",
+          "lines": [
+            63,
+            65
+          ]
+        }
+      ]
+    },
+    "p15-U071": {
+      "points": [
+        {
+          "text": "code/main.py is a minimal engine with an @activity decorator, a JSON event log, and run_or_replay.",
+          "lines": [
+            73,
+            77
+          ]
+        },
+        {
+          "text": "The driver crashes a three-activity workflow halfway.",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "text": "It contrasts a naive retry that re-executes everything with a replay that runs only the missing activity.",
+          "lines": [
+            79,
+            79
+          ]
+        }
+      ]
+    },
+    "p15-U072": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-durable-execution-review.md.",
+          "lines": [
+            83,
+            83
+          ]
+        },
+        {
+          "text": "It reviews a long-running agent deployment for correct durable-execution shape.",
+          "lines": [
+            83,
+            83
+          ]
+        },
+        {
+          "text": "It covers activities, determinism, backend, human-input state, and HITL on resume.",
+          "lines": [
+            83,
+            83
+          ]
+        }
+      ]
+    },
+    "p15-U073": {
+      "points": [
+        {
+          "text": "Anthropic — Claude Code Agent SDK: agent loop: Budget, turns, and resume semantics.",
+          "lines": [
+            112,
+            112
+          ]
+        },
+        {
+          "text": "Microsoft — Agent Framework: human-in-the-loop and checkpointing: RequestInfoEvent shape.",
+          "lines": [
+            113,
+            113
+          ]
+        },
+        {
+          "text": "LangChain — The Runtime Behind Production Deep Agents: Concrete runtime requirements.",
+          "lines": [
+            114,
+            114
+          ]
+        },
+        {
+          "text": "OpenAI Agents SDK + Temporal integration (Trigger.dev announcement): Activity shape for LLM calls.",
+          "lines": [
+            115,
+            115
+          ]
+        },
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: The 35-minute degradation reference.",
+          "lines": [
+            116,
+            116
+          ]
+        }
+      ]
+    },
+    "p15-U074": {
+      "points": [
+        {
+          "text": "An e-commerce agent's monthly cost jumped from $1,200 to $4,800 after a new skill gave it a loop to spend in.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "A stack of limits defends against this: token and dollar budgets, caps, tiered routing, caching, and kill switches.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "Financial velocity limits, such as cutting access above $50 in 10 minutes, catch loops faster than monthly caps.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U075": {
+      "points": [
+        {
+          "text": "A bad agent loop is a bill; the failure mode is called Denial of Wallet.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "The fix is a stack of limits at several time scales and granularities.",
+          "lines": [
+            14,
+            14
+          ]
+        },
+        {
+          "text": "The math is trivial and the discipline is where teams fail; every limit is named in the Microsoft or Anthropic docs.",
+          "lines": [
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    "p15-U076": {
+      "points": [
+        {
+          "text": "The twelve-layer stack runs from per-request max_tokens to a kill switch on budget breach.",
+          "lines": [
+            22,
+            33
+          ]
+        },
+        {
+          "text": "Each failure needs its own time scale: velocity for loops, daily for leaks, weekly for bad releases, hourly for surges.",
+          "lines": [
+            37,
+            42
+          ]
+        },
+        {
+          "text": "The Agent SDK exposes max_turns, max_budget_usd, tool allow and deny lists, and hook points.",
+          "lines": [
+            46,
+            53
+          ]
+        },
+        {
+          "text": "The toolkit covers the OWASP Agentic Top 10 and EU AI Act Article 14, where logging and cap enforcement are required.",
+          "lines": [
+            57,
+            57
+          ]
+        },
+        {
+          "text": "The $1,200 case had no loop detection, per-tool cap, or growth alert; the fix was a per-tool cap and a daily-growth alert.",
+          "lines": [
+            61,
+            61
+          ]
+        }
+      ]
+    },
+    "p15-U077": {
+      "points": [
+        {
+          "text": "code/main.py simulates an agent run with and without a layered governor stack.",
+          "lines": [
+            69,
+            69
+          ]
+        },
+        {
+          "text": "The agent drifts into a polling loop partway through.",
+          "lines": [
+            69,
+            69
+          ]
+        },
+        {
+          "text": "The layered stack catches it within the velocity window; a single monthly cap fires days later.",
+          "lines": [
+            69,
+            69
+          ]
+        }
+      ]
+    },
+    "p15-U078": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-agent-budget-audit.md.",
+          "lines": [
+            73,
+            73
+          ]
+        },
+        {
+          "text": "It audits an agent deployment's cost-governor stack.",
+          "lines": [
+            73,
+            73
+          ]
+        },
+        {
+          "text": "It flags the layers that are missing.",
+          "lines": [
+            73,
+            73
+          ]
+        }
+      ]
+    },
+    "p15-U079": {
+      "points": [
+        {
+          "text": "Anthropic Claude Code Agent SDK — agent loop and budgets: `max_turns`, `max_budget_usd`, tool allowlists.",
+          "lines": [
+            102,
+            102
+          ]
+        },
+        {
+          "text": "Microsoft Agent Framework — human-in-the-loop and governance: Cost-governor checkpoints.",
+          "lines": [
+            103,
+            103
+          ]
+        },
+        {
+          "text": "Anthropic — Claude Managed Agents overview: Provider-side cost controls.",
+          "lines": [
+            104,
+            104
+          ]
+        },
+        {
+          "text": "Anthropic — Prompt caching (Claude API docs): Caching mechanics.",
+          "lines": [
+            105,
+            105
+          ]
+        },
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: Cost profile for long-horizon agents.",
+          "lines": [
+            106,
+            106
+          ]
+        }
+      ]
+    },
+    "p15-U080": {
+      "points": [
+        {
+          "text": "A kill switch is a boolean held outside the agent's edit surface that disables the agent entirely.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "A circuit breaker trips on a pattern such as five identical tool calls; a canary token is bait whose access raises an alert.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "Adaptive statistical detectors accept drift, so layer them with hard limits that do not bend.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U081": {
+      "points": [
+        {
+          "text": "Cost governors bound spending but not what the agent does inside the budget.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "Three detectors sit beside the cost layer: a kill switch, a circuit breaker, and a canary token.",
+          "lines": [
+            14,
+            18
+          ]
+        },
+        {
+          "text": "All three predate agents, and they work because they do not trust the agent's self-report.",
+          "lines": [
+            20,
+            20
+          ]
+        }
+      ]
+    },
+    "p15-U082": {
+      "points": [
+        {
+          "text": "A kill switch is read-only to the agent, checked on every consequential action, silent when off, and re-enabled by a human.",
+          "lines": [
+            26,
+            38
+          ]
+        },
+        {
+          "text": "A circuit breaker pauses one pattern through closed, open, and half-open states, with triggers like five identical calls.",
+          "lines": [
+            42,
+            53
+          ]
+        },
+        {
+          "text": "Canary tokens are fake credentials, records, files, or memory entries; any access is the alarm.",
+          "lines": [
+            57,
+            66
+          ]
+        }
+      ]
+    },
+    "p15-U083": {
+      "points": [
+        {
+          "text": "Statistical detectors adapt to a moving baseline, so a patient attacker can drift past them; hard limits do not drift.",
+          "lines": [
+            70,
+            72
+          ]
+        },
+        {
+          "text": "Once the quarantine policy reaches the node, Cilium can redirect a pod’s outbound traffic to a monitored decoy.",
+          "lines": [
+            76,
+            76
+          ]
+        },
+        {
+          "text": "No detector catches composed attacks from allowed actions, or a payload that disables the detector.",
+          "lines": [
+            80,
+            81
+          ]
+        }
+      ]
+    },
+    "p15-U084": {
+      "points": [
+        {
+          "text": "code/main.py runs a short agent trajectory through three detectors.",
+          "lines": [
+            89,
+            89
+          ]
+        },
+        {
+          "text": "The kill switch is held in an external dict, and the breaker trips on five identical tool calls.",
+          "lines": [
+            89,
+            89
+          ]
+        },
+        {
+          "text": "A read of the canary file triggers an alert, and a kill-switch scenario halts the agent's actions.",
+          "lines": [
+            89,
+            89
+          ]
+        }
+      ]
+    },
+    "p15-U085": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-tripwire-design.md.",
+          "lines": [
+            93,
+            93
+          ]
+        },
+        {
+          "text": "It reviews a detector stack for an agent deployment.",
+          "lines": [
+            93,
+            93
+          ]
+        },
+        {
+          "text": "It flags a missing kill switch, a missing canary, or a loose breaker threshold.",
+          "lines": [
+            93,
+            93
+          ]
+        }
+      ]
+    },
+    "p15-U086": {
+      "points": [
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: Kill-switch and circuit-breaker framing for autonomous agents.",
+          "lines": [
+            122,
+            122
+          ]
+        },
+        {
+          "text": "Microsoft Agent Framework — HITL and oversight: Production governance patterns.",
+          "lines": [
+            123,
+            123
+          ]
+        },
+        {
+          "text": "OWASP LLM / Agentic Top 10: Detection-and-response requirements.",
+          "lines": [
+            124,
+            124
+          ]
+        },
+        {
+          "text": "Cilium — Network policy and eBPF: Pod-level egress redirect and forensic honeypot patterns.",
+          "lines": [
+            125,
+            125
+          ]
+        },
+        {
+          "text": "Anthropic — Claude's Constitution (January 2026): Hardcoded prohibitions as \"constitutional limits\".",
+          "lines": [
+            126,
+            126
+          ]
+        }
+      ]
+    },
+    "p15-U087": {
+      "points": [
+        {
+          "text": "The 2026 consensus on human-in-the-loop is propose-then-commit, not an Approve click.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "The action is persisted with an idempotency key, reviewed with context, committed on acknowledgement, and verified after execution.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "The canonical failure is the rubber-stamp approval, mitigated by challenge-and-response.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U088": {
+      "points": [
+        {
+          "text": "An instant decision is probably not a review; the aim is to make structured review the easy path.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "The 2023 pattern was a synchronous Approve prompt that users rubber-stamped, leaving an audit trail of approvals nobody recalls.",
+          "lines": [
+            14,
+            14
+          ]
+        },
+        {
+          "text": "The 2026 pattern moves review onto a durable store with metadata and positive commit.",
+          "lines": [
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    "p15-U089": {
+      "points": [
+        {
+          "text": "The machine runs propose, surface, commit, and verify, with intent, lineage, permissions, blast radius, rollback plan, and key.",
+          "lines": [
+            22,
+            31
+          ]
+        },
+        {
+          "text": "An idempotency key ties an approval to one side effect, so a retry cannot transfer the money twice.",
+          "lines": [
+            35,
+            37
+          ]
+        },
+        {
+          "text": "The approval waits in state the agent does not own, so an approval two days later still finds the workflow.",
+          "lines": [
+            41,
+            41
+          ]
+        }
+      ]
+    },
+    "p15-U090": {
+      "points": [
+        {
+          "text": "A checklist the reviewer must tick before Approve enables is a forcing function against rubber-stamping.",
+          "lines": [
+            45,
+            51
+          ]
+        },
+        {
+          "text": "Consequential actions need human review. Reversible edits sometimes do. The lesson exempts read-only inspections such as listing resources.",
+          "lines": [
+            55,
+            59
+          ]
+        },
+        {
+          "text": "Post-action verification re-reads the target resource, because a commit that ran is not proof the effect happened.",
+          "lines": [
+            63,
+            63
+          ]
+        },
+        {
+          "text": "Article 14 demands effective oversight, so propose-then-commit with challenge-and-response survives scrutiny.",
+          "lines": [
+            67,
+            67
+          ]
+        }
+      ]
+    },
+    "p15-U091": {
+      "points": [
+        {
+          "text": "code/main.py is a propose-then-commit state machine with a JSON file as the durable store.",
+          "lines": [
+            75,
+            75
+          ]
+        },
+        {
+          "text": "The idempotency key is a hash of thread_id and action signature.",
+          "lines": [
+            75,
+            75
+          ]
+        },
+        {
+          "text": "Three cases run: a clean approval, a retry that must not double-execute, and rubber-stamp versus challenge-and-response.",
+          "lines": [
+            75,
+            75
+          ]
+        }
+      ]
+    },
+    "p15-U092": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-hitl-design.md.",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "text": "It reviews a human-in-the-loop workflow for propose-then-commit shape.",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "text": "It flags missing metadata, idempotency, verification, or challenge-and-response.",
+          "lines": [
+            79,
+            79
+          ]
+        }
+      ]
+    },
+    "p15-U093": {
+      "points": [
+        {
+          "text": "Microsoft Agent Framework — Human in the loop: `RequestInfoEvent`, durable approvals.",
+          "lines": [
+            108,
+            108
+          ]
+        },
+        {
+          "text": "Cloudflare Agents — Human in the loop: `waitForApproval()` and Durable Objects.",
+          "lines": [
+            109,
+            109
+          ]
+        },
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: HITL as a mitigation for long-horizon risk.",
+          "lines": [
+            110,
+            110
+          ]
+        },
+        {
+          "text": "EU AI Act — Article 14: Human oversight: Regulatory baseline for high-risk systems.",
+          "lines": [
+            111,
+            111
+          ]
+        },
+        {
+          "text": "Anthropic — Claude's Constitution (January 2026): Constitutional framing around oversight.",
+          "lines": [
+            112,
+            112
+          ]
+        }
+      ]
+    },
+    "p15-U094": {
+      "points": [
+        {
+          "text": "Every graph-state transition persists, and when a worker crashes another resumes at the latest checkpoint after its lease expires.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "Article 14 means checkpoints must be queryable, rollbacks rehearsed, and the audit trail must survive a deploy.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "Without idempotency keys and preconditions, a retry can double-execute an approved action.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U095": {
+      "points": [
+        {
+          "text": "This lesson joins durable execution and propose-then-commit: what happens when an approved action executes partially and crashes.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "LangGraph, Cloudflare Durable Objects, and Microsoft Agent Framework each wire checkpoints differently.",
+          "lines": [
+            14,
+            18
+          ]
+        },
+        {
+          "text": "The working combination is idempotency key, precondition check, post-action verify, and rollback on a failed verify.",
+          "lines": [
+            20,
+            20
+          ]
+        }
+      ]
+    },
+    "p15-U096": {
+      "points": [
+        {
+          "text": "Production systems persist every transition because the few extra writes buy replay anywhere and precise lease recovery.",
+          "lines": [
+            26,
+            26
+          ]
+        },
+        {
+          "text": "When a worker crashes its lease expires and another worker resumes from the latest checkpoint, surviving rolling deploys.",
+          "lines": [
+            30,
+            30
+          ]
+        },
+        {
+          "text": "Idempotency stops a double execute, and a precondition check confirms the state still matches what was approved.",
+          "lines": [
+            34,
+            39
+          ]
+        },
+        {
+          "text": "Verification re-reads the target state; a 200 response is not verification, and a failed verify triggers rollback.",
+          "lines": [
+            43,
+            50
+          ]
+        }
+      ]
+    },
+    "p15-U097": {
+      "points": [
+        {
+          "text": "Rollback is in-band, a compensating transaction, or out-of-band to a human, and a no-op rollback must be named.",
+          "lines": [
+            54,
+            60
+          ]
+        },
+        {
+          "text": "The lesson interprets effective human oversight as queryable checkpoints, rehearsed rollbacks, durable audit trails, and alerts when verification fails.",
+          "lines": [
+            64,
+            71
+          ]
+        },
+        {
+          "text": "The double-execute incident is avoided by persisting in-flight intent, executing with a key, and marking committed only after verification.",
+          "lines": [
+            75,
+            83
+          ]
+        }
+      ]
+    },
+    "p15-U098": {
+      "points": [
+        {
+          "text": "code/main.py implements a checkpointed workflow with idempotency, preconditions, verify, and rollback.",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        {
+          "text": "In a clean run and a retry after a crash, the idempotency check catches the repeat.",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        {
+          "text": "A failed precondition aborts without firing, and a failed verify fires the rollback.",
+          "lines": [
+            91,
+            91
+          ]
+        }
+      ]
+    },
+    "p15-U099": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-rollback-rehearsal.md.",
+          "lines": [
+            95,
+            95
+          ]
+        },
+        {
+          "text": "It designs a rollback-rehearsal test for a workflow.",
+          "lines": [
+            95,
+            95
+          ]
+        },
+        {
+          "text": "It also audits whether the checkpoint backend keeps the audit trail.",
+          "lines": [
+            95,
+            95
+          ]
+        }
+      ]
+    },
+    "p15-U100": {
+      "points": [
+        {
+          "text": "Microsoft Agent Framework — Checkpointing and HITL: Checkpoint primitives and lease recovery.",
+          "lines": [
+            124,
+            124
+          ]
+        },
+        {
+          "text": "Cloudflare Agents — Human in the loop: Durable Objects as a state substrate.",
+          "lines": [
+            125,
+            125
+          ]
+        },
+        {
+          "text": "EU AI Act — Article 14: Human oversight: Regulatory baseline.",
+          "lines": [
+            126,
+            126
+          ]
+        },
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: Reliability framing for long-horizon workflows.",
+          "lines": [
+            127,
+            127
+          ]
+        },
+        {
+          "text": "Anthropic — Claude Code Agent SDK: agent loop: Workflow shape for Claude Code Routines.",
+          "lines": [
+            128,
+            128
+          ]
+        }
+      ]
+    },
+    "p15-U115": {
+      "points": [
+        {
+          "text": "RSP v3.0 took effect February 24, 2026, with a two-tier mitigation schedule and standing Roadmaps and Risk Reports.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "It drops the 2023 pause commitment and adds the AI R&D-4 threshold, which Claude Opus 4.6 does not cross.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "SaferAI downgraded the policy from 2.2 to 1.9, placing it in the weak category.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U116": {
+      "points": [
+        {
+          "text": "Scaling policies are partly technical, partly governance, and partly signals to regulators; RSP v3.0 is not binding.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "The v3.0 versus v2.0 diff adds roadmaps, risk reports, and AI R&D-4, and removes the pause commitment.",
+          "lines": [
+            14,
+            14
+          ]
+        },
+        {
+          "text": "A policy can get less rigorous while looking more polished.",
+          "lines": [
+            14,
+            14
+          ]
+        }
+      ]
+    },
+    "p15-U117": {
+      "points": [
+        {
+          "text": "The two tiers separate unilateral Anthropic actions from industry-wide recommendations, which are advocacy, not promises.",
+          "lines": [
+            20,
+            23
+          ]
+        },
+        {
+          "text": "AI R&D-4 means automating a substantial fraction of AI research; crossing it requires a published affirmative case.",
+          "lines": [
+            27,
+            31
+          ]
+        },
+        {
+          "text": "A Frontier Safety Roadmap looks forward, a Risk Report looks back at a released model, and both are public.",
+          "lines": [
+            35,
+            40
+          ]
+        },
+        {
+          "text": "The explicit pause was replaced by publishing an affirmative case; analysts called this the strongest regression.",
+          "lines": [
+            44,
+            46
+          ]
+        },
+        {
+          "text": "SaferAI cites qualitative thresholds, no pause, vague R&D-4 mitigations, and limited independent oversight.",
+          "lines": [
+            50,
+            56
+          ]
+        },
+        {
+          "text": "RSP v3.0 is not a regulation, and reading it with skepticism is a practical skill.",
+          "lines": [
+            60,
+            60
+          ]
+        }
+      ]
+    },
+    "p15-U118": {
+      "points": [
+        {
+          "text": "code/main.py is a small decision engine that mirrors the RSP threshold-evaluation shape.",
+          "lines": [
+            68,
+            68
+          ]
+        },
+        {
+          "text": "Given a candidate model and capability measurements, it returns whether AI R&D-4 is crossed, the required affirmative-case sections, and whether deployment can proceed.",
+          "lines": [
+            68,
+            68
+          ]
+        },
+        {
+          "text": "It is intentionally simple, to make the document's logic explicit.",
+          "lines": [
+            68,
+            68
+          ]
+        }
+      ]
+    },
+    "p15-U119": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-scaling-policy-review.md.",
+          "lines": [
+            72,
+            72
+          ]
+        },
+        {
+          "text": "It reviews a scaling policy against the v3.0 reference.",
+          "lines": [
+            72,
+            72
+          ]
+        },
+        {
+          "text": "It checks two-tier structure, thresholds, pause commitments, and independent review.",
+          "lines": [
+            72,
+            72
+          ]
+        }
+      ]
+    },
+    "p15-U120": {
+      "points": [
+        {
+          "text": "Anthropic — Responsible Scaling Policy v3.0: The full 32-page policy.",
+          "lines": [
+            101,
+            101
+          ]
+        },
+        {
+          "text": "Anthropic — RSP v3.0 announcement: Summary of changes from v2.",
+          "lines": [
+            102,
+            102
+          ]
+        },
+        {
+          "text": "Anthropic — Frontier Safety Roadmap: Standing document linked from RSP v3.0.",
+          "lines": [
+            103,
+            103
+          ]
+        },
+        {
+          "text": "Anthropic — Risk Report: February 2026: Retrospective on Claude Opus 4.6, the frontier model when it was published.",
+          "lines": [
+            104,
+            104
+          ]
+        },
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: Connects AI R&D-4 to measured autonomy.",
+          "lines": [
+            105,
+            105
+          ]
+        }
+      ]
+    },
+    "p15-U121": {
+      "points": [
+        {
+          "text": "OpenAI's Preparedness Framework v2 separates Tracked Categories from Research Categories.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "Tracked Categories trigger Capabilities and Safeguards Reports reviewed by the Safety Advisory Group.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "DeepMind's FSF v3 folds autonomy into ML R&D and Cyber, and says automated monitoring will not stay sufficient.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U122": {
+      "points": [
+        {
+          "text": "Lesson 19 read Anthropic's policy; this lesson reads OpenAI's and DeepMind's, which address the same question.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "All three track long-range autonomy and deception, and each has an internal review body.",
+          "lines": [
+            14,
+            14
+          ]
+        },
+        {
+          "text": "OpenAI splits Tracked from Research, and DeepMind folds autonomy into two domains.",
+          "lines": [
+            14,
+            14
+          ]
+        },
+        {
+          "text": "The same capability can be mandatory mitigation at one lab and only monitored at another.",
+          "lines": [
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    "p15-U123": {
+      "points": [
+        {
+          "text": "Tracked Categories trigger both reports before deployment, and Research Categories do not trigger mitigations automatically.",
+          "lines": [
+            22,
+            27
+          ]
+        },
+        {
+          "text": "DeepMind uses Critical and Tracked Capability Levels in misuse, ML R&D, and misalignment, with autonomy folded in.",
+          "lines": [
+            31,
+            37
+          ]
+        },
+        {
+          "text": "All three have internal review, name deceptive alignment, publish on a cadence, and admit monitoring has a ceiling.",
+          "lines": [
+            41,
+            44
+          ]
+        },
+        {
+          "text": "Anthropic dropped its pause, OpenAI splits Tracked from Research, and DeepMind added granular levels.",
+          "lines": [
+            48,
+            50
+          ]
+        },
+        {
+          "text": "Sandbagging underestimates thresholds in every framework, so external measurement is needed beyond lab self-assessment.",
+          "lines": [
+            54,
+            56
+          ]
+        },
+        {
+          "text": "Reading a policy means locating a capability, classifying it, checking cadence, and checking independence.",
+          "lines": [
+            60,
+            63
+          ]
+        }
+      ]
+    },
+    "p15-U124": {
+      "points": [
+        {
+          "text": "code/main.py is a decision-table diff tool for a chosen capability across the three policies.",
+          "lines": [
+            71,
+            71
+          ]
+        },
+        {
+          "text": "It outputs how each policy classifies the capability and what mitigations trigger.",
+          "lines": [
+            71,
+            71
+          ]
+        },
+        {
+          "text": "It is a reading aid, not a policy tool.",
+          "lines": [
+            71,
+            71
+          ]
+        }
+      ]
+    },
+    "p15-U125": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-cross-policy-diff.md.",
+          "lines": [
+            75,
+            75
+          ]
+        },
+        {
+          "text": "It produces a cross-policy comparison for one capability.",
+          "lines": [
+            75,
+            75
+          ]
+        },
+        {
+          "text": "It uses the three frameworks as the reference.",
+          "lines": [
+            75,
+            75
+          ]
+        }
+      ]
+    },
+    "p15-U126": {
+      "points": [
+        {
+          "text": "OpenAI — Updating our Preparedness Framework: V2 announcement.",
+          "lines": [
+            104,
+            104
+          ]
+        },
+        {
+          "text": "OpenAI — Preparedness Framework v2 PDF: Full document.",
+          "lines": [
+            105,
+            105
+          ]
+        },
+        {
+          "text": "DeepMind — Strengthening our Frontier Safety Framework: FSF v3 announcement.",
+          "lines": [
+            106,
+            106
+          ]
+        },
+        {
+          "text": "DeepMind — Updating the Frontier Safety Framework (April 2026): Tracked Capability Levels addition.",
+          "lines": [
+            107,
+            107
+          ]
+        },
+        {
+          "text": "Gemini 3 Pro FSF Report: Example of an FSF-format Risk Report.",
+          "lines": [
+            108,
+            108
+          ]
+        }
+      ]
+    },
+    "p15-U127": {
+      "points": [
+        {
+          "text": "METR is an independent 501(c)(3) whose Time Horizon 1.1 fits success probability against log expert time.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "The 50% crossing defines the time horizon, and the benchmark suites are HCAST, RE-Bench, and SWAA.",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "text": "METR measurements are idealized, so a time horizon is an upper bound, not a deployment prediction.",
+          "lines": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    "p15-U128": {
+      "points": [
+        {
+          "text": "Policy terms such as AI R&D-4 become actionable only when evaluations produce numbers.",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        {
+          "text": "METR evaluates frontier models, often before release, and the Time Horizon 1.1 benchmark is its headline artifact.",
+          "lines": [
+            14,
+            14
+          ]
+        },
+        {
+          "text": "Understanding how a horizon is fit makes a team harder to fool with a bad vendor claim.",
+          "lines": [
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    "p15-U129": {
+      "points": [
+        {
+          "text": "METR spun out of ARC Evals in December 2023, evaluates frontier autonomy, and works with Anthropic and OpenAI.",
+          "lines": [
+            22,
+            25
+          ]
+        },
+        {
+          "text": "The fit runs a task suite, records success, fits a logistic curve against log expert time, and reads off the 50% point.",
+          "lines": [
+            29,
+            36
+          ]
+        },
+        {
+          "text": "Time Horizon 1.1 gives Claude Opus 4.6 about 14 hours, with a doubling of about 4.3 months after 2023.",
+          "lines": [
+            40,
+            45
+          ]
+        }
+      ]
+    },
+    "p15-U130": {
+      "points": [
+        {
+          "text": "HCAST has 189 tasks from 1 minute to 8+ hours, RE-Bench has 71 ML tasks, and SWAA calibrates the low end.",
+          "lines": [
+            49,
+            51
+          ]
+        },
+        {
+          "text": "Prototype monitoring evaluations test whether a monitor catches side tasks and whether the agent evades it.",
+          "lines": [
+            55,
+            55
+          ]
+        },
+        {
+          "text": "Horizons are upper bounds because of idealized tooling, no consequences, eval gaming, and structured prompts.",
+          "lines": [
+            59,
+            64
+          ]
+        },
+        {
+          "text": "External evaluation matters because internal labs optimize the metrics they report, and independence mitigates that.",
+          "lines": [
+            68,
+            68
+          ]
+        },
+        {
+          "text": "Use a horizon as a filter, a trend indicator, and a prior to adjust down for your own distribution.",
+          "lines": [
+            72,
+            74
+          ]
+        }
+      ]
+    },
+    "p15-U131": {
+      "points": [
+        {
+          "text": "code/main.py fits a logistic curve of task success against log expert time on a synthetic result set.",
+          "lines": [
+            82,
+            82
+          ]
+        },
+        {
+          "text": "It reports the 50% horizon, the conservative 10% horizon, and the optimistic 90% horizon.",
+          "lines": [
+            82,
+            82
+          ]
+        },
+        {
+          "text": "It also shows what changes when eval-context gaming inflates the success rate.",
+          "lines": [
+            82,
+            82
+          ]
+        }
+      ]
+    },
+    "p15-U132": {
+      "points": [
+        {
+          "text": "The lesson ships outputs/skill-horizon-interpretation.md.",
+          "lines": [
+            86,
+            86
+          ]
+        },
+        {
+          "text": "It reviews a vendor's horizon claim.",
+          "lines": [
+            86,
+            86
+          ]
+        },
+        {
+          "text": "It produces a gap analysis between the benchmark claim and deployment reality.",
+          "lines": [
+            86,
+            86
+          ]
+        }
+      ]
+    },
+    "p15-U133": {
+      "points": [
+        {
+          "text": "METR — Resources for Measuring Autonomous AI Capabilities: HCAST, RE-Bench, SWAA specs.",
+          "lines": [
+            115,
+            115
+          ]
+        },
+        {
+          "text": "METR — Measuring AI Ability to Complete Long Tasks: The original horizon paper.",
+          "lines": [
+            116,
+            116
+          ]
+        },
+        {
+          "text": "METR — Time Horizon 1.1 (January 2026): Current numbers and methodology.",
+          "lines": [
+            117,
+            117
+          ]
+        },
+        {
+          "text": "Epoch AI — METR Time Horizons benchmark: Live tracking.",
+          "lines": [
+            118,
+            118
+          ]
+        },
+        {
+          "text": "Anthropic — Measuring agent autonomy in practice: Internal perspective on METR's measurements.",
+          "lines": [
+            119,
+            119
+          ]
+        }
+      ]
+    }
+  },
+  "rules": {
+    "p15-K12": {
+      "points": [
+        {
+          "text": "A workflow is deterministic orchestration code, so it can be replayed from the event log.",
+          "lines": [
+            25,
+            25
+          ]
+        },
+        {
+          "text": "An activity is a non-deterministic, possibly failing unit of work, such as an LLM or tool call.",
+          "lines": [
+            26,
+            26
+          ]
+        },
+        {
+          "text": "Each activity is logged with its inputs and, once complete, its outputs.",
+          "lines": [
+            26,
+            26
+          ]
+        }
+      ]
+    },
+    "p15-K13": {
+      "points": [
+        {
+          "text": "A per-tool call cap limits how many times each tool may be used.",
+          "lines": [
+            25,
+            25
+          ]
+        },
+        {
+          "text": "Examples are no more than N WebFetch calls or N shell_exec calls.",
+          "lines": [
+            25,
+            25
+          ]
+        },
+        {
+          "text": "It is one layer of the cost-governor stack.",
+          "lines": [
+            25,
+            25
+          ]
+        }
+      ]
+    },
+    "p15-K14": {
+      "points": [
+        {
+          "text": "The agent cannot set the kill switch to off.",
+          "lines": [
+            35,
+            35
+          ]
+        },
+        {
+          "text": "It is checked on every consequential action, not just at startup.",
+          "lines": [
+            36,
+            36
+          ]
+        },
+        {
+          "text": "When it is off, the agent does nothing externally observable.",
+          "lines": [
+            37,
+            37
+          ]
+        },
+        {
+          "text": "Re-enabling it is an explicit human action, not an automatic timeout.",
+          "lines": [
+            38,
+            38
+          ]
+        }
+      ]
+    },
+    "p15-K15": {
+      "points": [
+        {
+          "text": "Commit is a positive acknowledgement, after which the action executes.",
+          "lines": [
+            30,
+            30
+          ]
+        },
+        {
+          "text": "After execution, the side effect is read back and confirmed.",
+          "lines": [
+            31,
+            31
+          ]
+        },
+        {
+          "text": "If the verify step fails, the system is in a known bad state.",
+          "lines": [
+            31,
+            31
+          ]
+        },
+        {
+          "text": "A failed verify engages alerting.",
+          "lines": [
+            31,
+            31
+          ]
+        }
+      ]
+    },
+    "p15-K16": {
+      "points": [
+        {
+          "text": "Production systems persist every graph-state transition, at the cost of a few extra writes.",
+          "lines": [
+            26,
+            26
+          ]
+        },
+        {
+          "text": "A lease is a short-lived claim that one worker is executing a run.",
+          "lines": [
+            30,
+            30
+          ]
+        },
+        {
+          "text": "When a worker crashes, its lease expires.",
+          "lines": [
+            30,
+            30
+          ]
+        },
+        {
+          "text": "Another worker then picks up the latest checkpoint and resumes.",
+          "lines": [
+            30,
+            30
+          ]
+        }
+      ]
+    },
+    "p15-K19": {
+      "points": [
+        {
+          "text": "The two-tier structure was not in v2.",
+          "lines": [
+            23,
+            23
+          ]
+        },
+        {
+          "text": "A reader needs to look at which column each commitment lives in.",
+          "lines": [
+            23,
+            23
+          ]
+        },
+        {
+          "text": "A measure in the industry-wide recommendation column is not Anthropic's promise.",
+          "lines": [
+            23,
+            23
+          ]
+        },
+        {
+          "text": "It is Anthropic's hope.",
+          "lines": [
+            23,
+            23
+          ]
+        }
+      ]
+    },
+    "p15-K20": {
+      "points": [
+        {
+          "text": "Tracked Categories trigger Capabilities Reports plus Safeguards Reports.",
+          "lines": [
+            24,
+            24
+          ]
+        },
+        {
+          "text": "A Capabilities Report covers what the model can do.",
+          "lines": [
+            24,
+            24
+          ]
+        },
+        {
+          "text": "A Safeguards Report covers what mitigations are in place.",
+          "lines": [
+            24,
+            24
+          ]
+        },
+        {
+          "text": "The Safety Advisory Group reviews both before deployment.",
+          "lines": [
+            24,
+            24
+          ]
+        }
+      ]
+    },
+    "p15-K21": {
+      "points": [
+        {
+          "text": "Run the model on each task and record success or failure.",
+          "lines": [
+            32,
+            32
+          ]
+        },
+        {
+          "text": "Fit a logistic curve of P(success) against log expert completion time.",
+          "lines": [
+            33,
+            33
+          ]
+        },
+        {
+          "text": "The horizon is the expert time at which P(success) is 0.5.",
+          "lines": [
+            34,
+            34
+          ]
+        },
+        {
+          "text": "The 50% point is a choice; METR reports other thresholds but leads with 50% as most intuitive.",
+          "lines": [
+            36,
+            36
+          ]
+        }
+      ]
+    }
+  }
+}

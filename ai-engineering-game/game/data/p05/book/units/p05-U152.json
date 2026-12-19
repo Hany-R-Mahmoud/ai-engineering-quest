@@ -1,0 +1,95 @@
+{
+  "id": "p05-U152",
+  "heading": "Build It",
+  "header": "<p>&quot;t entails h&quot; means a human reading t would conclude h is true. NLI is the task of predicting entailment / contradiction / neutral. Boring on the surface, load-bearing in production.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 05 (Sentiment Analysis), Phase 5 · 13 (Question Answering)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: run a pretrained NLI model</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import pipeline\n\nnli = pipeline(&quot;text-classification&quot;,\n               model=&quot;facebook/bart-large-mnli&quot;,\n               top_k=None)  # return all labels; replaces deprecated return_all_scores=True\n\npremise = &quot;The cat is sleeping on the couch.&quot;\nhypothesis = &quot;There is a cat in the room.&quot;\n\nresult = nli({&quot;text&quot;: premise, &quot;text_pair&quot;: hypothesis})[0]\nprint(result)\n# [{'label': 'entailment', 'score': 0.97},\n#  {'label': 'neutral', 'score': 0.02},\n#  {'label': 'contradiction', 'score': 0.01}]\n</code></pre>",
+      "lines": [
+        57,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For production NLI, <code>facebook/bart-large-mnli</code> and <code>MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli</code> are the open defaults. DeBERTa-v3 tops leaderboards.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: zero-shot classification</h3>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>zs = pipeline(&quot;zero-shot-classification&quot;, model=&quot;facebook/bart-large-mnli&quot;)\n\ntext = &quot;The stock market rallied after the central bank cut interest rates.&quot;\nlabels = [&quot;finance&quot;, &quot;sports&quot;, &quot;politics&quot;, &quot;technology&quot;]\n\nresult = zs(text, candidate_labels=labels)\nprint(result)\n# {'labels': ['finance', 'politics', 'technology', 'sports'],\n#  'scores': [0.92, 0.05, 0.02, 0.01]}\n</code></pre>",
+      "lines": [
+        78,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The template is &quot;This example is about {label}.&quot; by default. Customize with <code>hypothesis_template</code>. No training data required. No fine-tuning. Works out of the box.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: faithfulness check for RAG</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def is_faithful(answer, context, threshold=0.5):\n    result = nli({&quot;text&quot;: context, &quot;text_pair&quot;: answer})[0]\n    entail = next(s for s in result if s[&quot;label&quot;] == &quot;entailment&quot;)\n    return entail[&quot;score&quot;] &gt; threshold\n</code></pre>",
+      "lines": [
+        94,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the core of RAGAS faithfulness. Split the generated answer into atomic claims. Check each claim against the retrieved context. Report the fraction that entail.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: hand-rolled NLI classifier (conceptual)</h3>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code> for a stdlib-only toy: premise and hypothesis are compared via lexical overlap + negation detection. Not competitive with transformer models — but it shows the shape of the task: two texts in, 3-way label out, loss = cross-entropy over <code>{entail, contradict, neutral}</code>.</p>",
+      "lines": [
+        105,
+        105
+      ]
+    }
+  ]
+}

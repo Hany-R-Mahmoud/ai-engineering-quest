@@ -1,0 +1,111 @@
+{
+  "id": "p04-U141",
+  "heading": "Build It",
+  "header": "<p>Train an image encoder and a text encoder together so that matching (image, caption) pairs land at the same point in a shared space. That is the whole trick.</p><dl><div><dt>Type</dt><dd>Build + Use</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: A tiny two-tower model</h3>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real CLIP is ViT + transformer. For this lesson the towers are small MLPs over pre-extracted features so the training signal is visible on CPU.</p>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\nclass TwoTower(nn.Module):\n    def __init__(self, img_in=128, txt_in=64, emb=64):\n        super().__init__()\n        self.image_proj = nn.Sequential(nn.Linear(img_in, 128), nn.ReLU(), nn.Linear(128, emb))\n        self.text_proj = nn.Sequential(nn.Linear(txt_in, 128), nn.ReLU(), nn.Linear(128, emb))\n        self.logit_scale = nn.Parameter(torch.ones([]) * 2.6592)  # ln(1/0.07)\n\n    def forward(self, img_feats, txt_feats):\n        i = F.normalize(self.image_proj(img_feats), dim=-1)\n        t = F.normalize(self.text_proj(txt_feats), dim=-1)\n        return i, t, self.logit_scale.exp()\n</code></pre>",
+      "lines": [
+        103,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two projections, shared-dim output, learned temperature. Same shape as the real CLIP API.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Contrastive loss</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def clip_loss(image_emb, text_emb, logit_scale):\n    N = image_emb.size(0)\n    sim = logit_scale * image_emb @ text_emb.T\n    targets = torch.arange(N, device=sim.device)\n    l_i = F.cross_entropy(sim, targets)\n    l_t = F.cross_entropy(sim.T, targets)\n    return (l_i + l_t) / 2\n</code></pre>",
+      "lines": [
+        126,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Symmetric. Higher logit_scale = sharper softmax = more confident but risk of instability.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Zero-shot classifier</h3>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>@torch.no_grad()\ndef zero_shot_classify(model, image_feats, class_text_feats, class_names):\n    &quot;&quot;&quot;\n    image_feats:      (N, img_in)\n    class_text_feats: (C, txt_in)   one averaged embedding per class\n    &quot;&quot;&quot;\n    i = F.normalize(model.image_proj(image_feats), dim=-1)\n    t = F.normalize(model.text_proj(class_text_feats), dim=-1)\n    sim = i @ t.T\n    pred = sim.argmax(dim=-1)\n    return [class_names[p] for p in pred.tolist()]\n</code></pre>",
+      "lines": [
+        140,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One line per step. This is the exact zero-shot procedure used with a production CLIP checkpoint.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Sanity check</h3>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>torch.manual_seed(0)\nmodel = TwoTower()\n\nimg = torch.randn(8, 128)\ntxt = torch.randn(8, 64)\ni, t, scale = model(img, txt)\nloss = clip_loss(i, t, scale)\nprint(f&quot;batch size: {i.size(0)}   loss: {loss.item():.3f}&quot;)\n</code></pre>",
+      "lines": [
+        158,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Loss should be close to <code>log(N) = log(8) = 2.08</code> for a randomly initialised model — the symmetric cross-entropy target when no structure is learned yet.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    }
+  ]
+}

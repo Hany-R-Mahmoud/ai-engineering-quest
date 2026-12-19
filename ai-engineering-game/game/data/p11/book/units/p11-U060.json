@@ -1,0 +1,536 @@
+{
+  "id": "p11-U060",
+  "heading": "The Concept",
+  "header": "<p>Full fine-tuning a 7B model requires 56GB of VRAM. You don't have that. Neither do most companies. LoRA lets you fine-tune the same model in 6GB by training less than 1% of the parameters. This isn't a compromise -- it matches full fine-tuning quality on most tasks. The entire open-source fine-tuning ecosystem runs on this one trick.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 10, Lesson 06 (Instruction Tuning / SFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>LoRA: Low-Rank Adaptation</h3>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Edward Hu and colleagues at Microsoft published LoRA in June 2021. The paper's insight: the weight updates during fine-tuning have low intrinsic rank. You don't need to update all 16.7 million parameters in a 4096x4096 weight matrix. The useful information in the update can be captured by a matrix of rank 16 or 32.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Here's the math. A standard linear layer computes:</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><mi>W</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        40,
+        42
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><mi>W</mi></math> is a <math><mrow><msub><mi>d</mi><mtext>out</mtext></msub><mo>×</mo><msub><mi>d</mi><mtext>in</mtext></msub></mrow></math> matrix. For a 4096x4096 attention projection, that's 16,777,216 parameters.</p>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LoRA freezes <math><mi>W</mi></math> and adds a low-rank decomposition:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>B</mi><mi>A</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        48,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Where <math><mi>B</mi></math> is <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>d</mi><mtext>out</mtext></msub><mo>×</mo><mi>r</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math> and <math><mi>A</mi></math> is <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>r</mi><mo>×</mo><msub><mi>d</mi><mtext>in</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>. The rank <math><mi>r</mi></math> is much smaller than <math><mi>d</mi></math> -- typically 8, 16, or 32.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For <math><mrow><mi>r</mi><mo>=</mo><mn>16</mn></mrow></math> on a 4096x4096 layer:</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Original parameters: 4096 x 4096 = 16,777,216</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LoRA parameters: (4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Reduction: 131,072 / 16,777,216 = 0.78%</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You're training 0.78% of the parameters and getting 95-100% of the quality.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    X[&quot;Input x&quot;] --&gt; W[&quot;Frozen W (d x d)&quot;]\n    X --&gt; A[&quot;A (r x d)&quot;]\n    A --&gt; B[&quot;B (d x r)&quot;]\n    W --&gt; Plus[&quot;+ (merge)&quot;]\n    B --&gt; Plus\n    Plus --&gt; Y[&quot;Output y&quot;]\n\n    style W fill:#1a1a2e,stroke:#e94560,color:#fff\n    style A fill:#0f3460,stroke:#16213e,color:#fff\n    style B fill:#0f3460,stroke:#16213e,color:#fff\n</code></pre>",
+      "lines": [
+        61,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A is initialized with a random Gaussian. B is initialized to zero. This means the LoRA contribution starts at zero -- the model begins training from its original behavior and gradually learns the adaptation.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Scaling Factor: Alpha</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LoRA introduces a scaling factor <math><mi>α</mi></math> that controls how much the low-rank update affects the output:</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>y</mi><mo>=</mo><mi>W</mi><mi>x</mi><mo>+</mo><mfrac><mi>α</mi><mi>r</mi></mfrac><mo>⋅</mo><mi>B</mi><mi>A</mi><mi>x</mi></mrow></math>",
+      "lines": [
+        81,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When <math><mrow><mi>α</mi><mo>=</mo><mi>r</mi></mrow></math>, the scaling is 1x. When <math><mrow><mi>α</mi><mo>=</mo><mn>2</mn><mi>r</mi></mrow></math> (the common default), the scaling is 2x. This hyperparameter controls the learning rate of the LoRA path independently of the base learning rate.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Practical guidance:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>α</mi><mo>=</mo><mn>2</mn><mo>⋅</mo><mtext>rank</mtext></mrow></math> is a common community convention (the original paper used <math><mrow><mi>α</mi><mo>=</mo><mtext>rank</mtext></mrow></math> in most experiments)</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><math><mrow><mi>α</mi><mo>=</mo><mtext>rank</mtext></mrow></math> gives 1x scaling, conservative but stable</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Higher <math><mi>α</mi></math> means larger updates per step, which can speed convergence or cause instability</li></ul>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where to Apply LoRA</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A transformer has many linear layers. You don't need to add LoRA to all of them. The original paper tested different combinations:</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Target Layers</th>\n<th>Trainable Params (7B)</th>\n<th>Quality</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>q_proj only</td>\n<td>4.7M</td>\n<td>Good</td>\n</tr>\n<tr>\n<td>q_proj + v_proj</td>\n<td>9.4M</td>\n<td>Better</td>\n</tr>\n<tr>\n<td>q_proj + k_proj + v_proj + o_proj</td>\n<td>18.9M</td>\n<td>Best for attention</td>\n</tr>\n<tr>\n<td>All linear (attention + MLP)</td>\n<td>37.7M</td>\n<td>Marginal gain, 2x params</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        96,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The sweet spot for most tasks: q_proj + v_proj. This targets the query and value projections in self-attention, which control what the model attends to and what information it extracts. Adding MLP layers helps for complex tasks like code generation but doubles the parameter count for diminishing returns on simpler tasks.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rank Selection</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The rank <math><mi>r</mi></math> controls the expressiveness of the adaptation:</p>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Rank</th>\n<th>Trainable Params (per layer)</th>\n<th>Best For</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>4</td>\n<td>32,768</td>\n<td>Simple classification, sentiment</td>\n</tr>\n<tr>\n<td>8</td>\n<td>65,536</td>\n<td>Single-domain Q&amp;A, summarization</td>\n</tr>\n<tr>\n<td>16</td>\n<td>131,072</td>\n<td>Multi-domain tasks, instruction following</td>\n</tr>\n<tr>\n<td>32</td>\n<td>262,144</td>\n<td>Complex reasoning, code generation</td>\n</tr>\n<tr>\n<td>64</td>\n<td>524,288</td>\n<td>Diminishing returns for most tasks</td>\n</tr>\n<tr>\n<td>128</td>\n<td>1,048,576</td>\n<td>Rarely justified</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        109,
+        116
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Hu et al. showed that <math><mrow><mi>r</mi><mo>=</mo><mn>4</mn></mrow></math> already captures most of the adaptation for simple tasks. <math><mrow><mi>r</mi><mo>=</mo><mn>8</mn></mrow></math> and <math><mrow><mi>r</mi><mo>=</mo><mn>16</mn></mrow></math> are the most common choices in practice. Going beyond <math><mrow><mi>r</mi><mo>=</mo><mn>64</mn></mrow></math> rarely improves quality and starts to lose LoRA's memory advantage.</p>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>QLoRA: 4-Bit Quantization + LoRA</h3>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tim Dettmers and colleagues at the University of Washington published QLoRA in May 2023. The idea: quantize the frozen base model to 4-bit precision, then attach LoRA adapters in fp16 on top.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This changes the memory equation dramatically:</p>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Weight Memory (7B)</th>\n<th>Training Memory (7B)</th>\n<th>GPU Required</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Full fine-tune (fp16)</td>\n<td>14GB</td>\n<td>~56GB</td>\n<td>1x A100 80GB</td>\n</tr>\n<tr>\n<td>LoRA (fp16 base)</td>\n<td>14GB</td>\n<td>~18GB</td>\n<td>1x A100 40GB</td>\n</tr>\n<tr>\n<td>QLoRA (4-bit base)</td>\n<td>3.5GB</td>\n<td>~6GB</td>\n<td>1x RTX 3090 24GB</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        126,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>QLoRA makes three technical contributions:</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>NF4 (Normal Float 4-bit)</strong>: A new data type designed specifically for neural network weights. Neural network weights follow a roughly normal distribution. NF4 places its 16 quantization levels at the quantiles of a standard normal distribution. This is information-theoretically optimal for normally distributed data. It loses less information than uniform 4-bit quantization (INT4) or standard Float4.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Double quantization</strong>: The quantization constants themselves take memory. Each block of 64 weights needs a fp32 scale factor (4 bytes). For a 7B model, that's an extra 0.4GB. Double quantization quantizes these constants to fp8, reducing the overhead to 0.1GB. Small but it adds up.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Paged optimizers</strong>: During training, optimizer states (Adam's momentum and variance) can exceed GPU memory on long sequences. Paged optimizers use NVIDIA's unified memory to automatically page optimizer states to CPU RAM when GPU memory is exhausted, and page them back when needed. This prevents OOM crashes at the cost of some throughput.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Quality Question</h3>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Does reducing parameters or quantizing the base hurt quality? The results from multiple papers:</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>MMLU (5-shot)</th>\n<th>MT-Bench</th>\n<th>HumanEval</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Full fine-tune (Llama 2 7B)</td>\n<td>48.3</td>\n<td>6.72</td>\n<td>14.6</td>\n</tr>\n<tr>\n<td>LoRA r=16</td>\n<td>47.9</td>\n<td>6.68</td>\n<td>14.0</td>\n</tr>\n<tr>\n<td>QLoRA r=16 (NF4)</td>\n<td>47.5</td>\n<td>6.61</td>\n<td>13.4</td>\n</tr>\n<tr>\n<td>QLoRA r=64 (NF4)</td>\n<td>48.1</td>\n<td>6.70</td>\n<td>14.2</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        144,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>LoRA at <math><mrow><mi>r</mi><mo>=</mo><mn>16</mn></mrow></math> is within 1% of full fine-tuning on most benchmarks. QLoRA at <math><mrow><mi>r</mi><mo>=</mo><mn>16</mn></mrow></math> loses another fraction of a percent. QLoRA at <math><mrow><mi>r</mi><mo>=</mo><mn>64</mn></mrow></math> essentially matches full fine-tuning while using 90% less memory.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Real-World Costs</h3>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Fine-tuning Llama 3 8B on 50,000 examples (3 epochs):</p>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>GPU</th>\n<th>Time</th>\n<th>Cost</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Full fine-tune</td>\n<td>2x A100 80GB</td>\n<td>8 hours</td>\n<td>~$32</td>\n</tr>\n<tr>\n<td>LoRA r=16</td>\n<td>1x A100 40GB</td>\n<td>4 hours</td>\n<td>~$8</td>\n</tr>\n<tr>\n<td>QLoRA r=16</td>\n<td>1x RTX 4090 24GB</td>\n<td>6 hours</td>\n<td>~$5</td>\n</tr>\n<tr>\n<td>QLoRA r=16 (Unsloth)</td>\n<td>1x RTX 4090 24GB</td>\n<td>2.5 hours</td>\n<td>~$2</td>\n</tr>\n<tr>\n<td>QLoRA r=16</td>\n<td>1x T4 16GB</td>\n<td>12 hours</td>\n<td>~$4</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        157,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>QLoRA on a single consumer GPU costs less than a lunch. This is why the open-weight fine-tuning community exploded in 2023 and why every training framework below ships QLoRA by default in 2026.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 PEFT stack</h3>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Framework</th>\n<th>What it is</th>\n<th>Pick when</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Hugging Face PEFT</strong></td>\n<td>The canonical LoRA/QLoRA/DoRA/IA3 library</td>\n<td>You want raw control and your training loop is already on <code>transformers.Trainer</code></td>\n</tr>\n<tr>\n<td><strong>TRL</strong></td>\n<td>HF's reinforcement-from-feedback trainers (SFT, DPO, GRPO, PPO, ORPO)</td>\n<td>You need DPO/GRPO after SFT; built on top of PEFT</td>\n</tr>\n<tr>\n<td><strong>Unsloth</strong></td>\n<td>Triton-kernel rewrite of the forward/backward pass</td>\n<td>You want 2-5x speedup + half the VRAM with no accuracy loss; Llama/Mistral/Qwen family</td>\n</tr>\n<tr>\n<td><strong>Axolotl</strong></td>\n<td>YAML-config wrapper over PEFT + TRL + DeepSpeed + Unsloth</td>\n<td>You want reproducible, version-controlled training runs</td>\n</tr>\n<tr>\n<td><strong>LLaMA-Factory</strong></td>\n<td>GUI/CLI/API over PEFT + TRL</td>\n<td>You want zero-code fine-tuning; 100+ model families supported</td>\n</tr>\n<tr>\n<td><strong>torchtune</strong></td>\n<td>Native PyTorch recipes, no <code>transformers</code> dep</td>\n<td>You want minimal deps and your org already standardizes on PyTorch</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        169,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: research use or one-off experiment → PEFT. Repeatable production pipeline → Axolotl with Unsloth kernels enabled. Throwaway prototyping → LLaMA-Factory.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Merging Adapters</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After training, you have two things: the frozen base model and a small LoRA adapter (typically 10-100MB). You can either:</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Keep them separate</strong>: Load the base model, load the adapter on top. Swap adapters for different tasks. This is how you serve multiple fine-tuned variants from one base model.</li></ol>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Merge them permanently</strong>: Compute <math><mrow><msup><mi>W</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo>=</mo><mi>W</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>α</mi><mi>/</mi><mi>r</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>⋅</mo><mi>B</mi><mi>A</mi></mrow></math> and save the result as a new full model. The merged model is the same size as the original. No inference overhead. No adapter to manage.</li></ol>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For serving multiple tasks (customer support adapter, code adapter, translation adapter), keep them separate. For deploying a single specialized model, merge.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Advanced merging techniques for combining multiple adapters:</p>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>TIES-Merging</strong> (Yadav et al. 2023): Trims small-magnitude parameters, resolves sign conflicts, then merges. Reduces interference between adapters.</li></ul>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>DARE</strong> (Yu et al. 2023): Randomly drops adapter parameters before merging and rescales the rest. Surprisingly effective at combining capabilities.</li></ul>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Task arithmetic</strong>: Simply add or subtract adapter weights. Adding a &quot;code&quot; adapter and a &quot;math&quot; adapter often produces a model good at both.</li></ul>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When NOT to Fine-Tune</h3>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Fine-tuning is the third option, not the first.</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>First: prompt engineering.</strong> Write a better system prompt. Add few-shot examples. Use chain-of-thought. This costs nothing and takes minutes. If prompting gets you 80% of the way there, you probably don't need to fine-tune.</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Second: RAG.</strong> If the model needs to know about your specific data (documents, knowledge base, product catalog), retrieval is cheaper and more maintainable than baking it into weights. See Lesson 06.</p>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Third: fine-tuning.</strong> Use this when you need the model to adopt a specific style, format, or reasoning pattern that cannot be achieved through prompting. When you need consistent structured output. When you need to distill a larger model into a smaller one. When latency matters and you can't afford the extra tokens from few-shot prompting.</p>",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    Start[&quot;Need better model behavior?&quot;] --&gt; PE[&quot;Try prompt engineering&quot;]\n    PE --&gt;|&quot;Works&quot;| Done[&quot;Ship it&quot;]\n    PE --&gt;|&quot;Not enough&quot;| RAG[&quot;Need external knowledge?&quot;]\n    RAG --&gt;|&quot;Yes&quot;| RAGBuild[&quot;Build RAG pipeline&quot;]\n    RAG --&gt;|&quot;No, need style/format change&quot;| FT[&quot;Fine-tune with LoRA/QLoRA&quot;]\n    RAGBuild --&gt;|&quot;Works&quot;| Done\n    RAGBuild --&gt;|&quot;Also need style change&quot;| FT\n    FT --&gt; Done\n\n    style Start fill:#1a1a2e,stroke:#e94560,color:#fff\n    style Done fill:#0f3460,stroke:#16213e,color:#fff\n</code></pre>",
+      "lines": [
+        206,
+        219
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p11/book/assets/p11-08/p11-U060--lora-params.webp\" width=\"1280\" height=\"800\" alt=\"lora-params\" loading=\"lazy\"><figcaption>lora-params</figcaption></figure>",
+      "lines": [
+        221,
+        223
+      ],
+      "asset": "book/assets/p11-08/p11-U060--lora-params.webp"
+    }
+  ]
+}

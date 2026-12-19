@@ -1,0 +1,127 @@
+{
+  "id": "p09-U004",
+  "heading": "Build It",
+  "header": "<p>A Markov Decision Process is five things: states, actions, transitions, rewards, a discount. Everything in RL — Q-learning, PPO, DPO, GRPO — optimizes over this shape. Learn it once, read the rest of reinforcement learning for free.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1 · 06 (Probability &amp; Distributions), Phase 2 · 01 (ML Taxonomy)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: a tiny deterministic MDP</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 4×4 GridWorld. Agent starts top-left, terminal at bottom-right, reward of -1 per step, actions <code>{up, down, left, right}</code>. See <code>code/main.py</code>.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>GRID = 4\nTERMINAL = (3, 3)\nACTIONS = {&quot;up&quot;: (-1, 0), &quot;down&quot;: (1, 0), &quot;left&quot;: (0, -1), &quot;right&quot;: (0, 1)}\n\ndef step(state, action):\n    if state == TERMINAL:\n        return state, 0.0, True\n    dr, dc = ACTIONS[action]\n    r, c = state\n    nr = min(max(r + dr, 0), GRID - 1)\n    nc = min(max(c + dc, 0), GRID - 1)\n    return (nr, nc), -1.0, (nr, nc) == TERMINAL\n</code></pre>",
+      "lines": [
+        55,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five lines. That is the entire environment. Deterministic transitions, constant step penalty, absorbing terminal state.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: roll out a policy</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A policy is a function from state to action distribution. The simplest: uniform random.</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def uniform_policy(state):\n    return {a: 0.25 for a in ACTIONS}\n\ndef rollout(policy, max_steps=200):\n    s, total, steps = (0, 0), 0.0, 0\n    for _ in range(max_steps):\n        a = sample(policy(s))\n        s, r, done = step(s, a)\n        total += r\n        steps += 1\n        if done:\n            break\n    return total, steps\n</code></pre>",
+      "lines": [
+        76,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run the random policy 1000 times. Average return is around -60 to -80 for this 4×4 board. The optimal return is -6 (straight-line path down-right). Closing that gap is everything in Phase 9.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: compute <code>V^π</code> exactly via the Bellman equation</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For small MDPs the Bellman equation is a linear system. Enumerate states, apply the expectation, iterate until the values stop changing.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def policy_evaluation(policy, gamma=0.99, tol=1e-6):\n    V = {s: 0.0 for s in all_states()}\n    while True:\n        delta = 0.0\n        for s in all_states():\n            if s == TERMINAL:\n                continue\n            v = 0.0\n            for a, pi_a in policy(s).items():\n                s_next, r, _ = step(s, a)\n                v += pi_a * (r + gamma * V[s_next])\n            delta = max(delta, abs(v - V[s]))\n            V[s] = v\n        if delta &lt; tol:\n            return V\n</code></pre>",
+      "lines": [
+        98,
+        114
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is iterative policy evaluation. It is the first algorithm in Sutton &amp; Barto and the theoretical foundation of every RL method that follows.</p>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: <code>γ</code> is a hyperparameter with physical meaning</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Effective horizon is roughly <math><mrow><mn>1</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>γ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. <math><mrow><mi>γ</mi><mo>=</mo><mn>0.9</mn></mrow></math> → 10 steps. <math><mrow><mi>γ</mi><mo>=</mo><mn>0.99</mn></mrow></math> → 100 steps. <math><mrow><mi>γ</mi><mo>=</mo><mn>0.999</mn></mrow></math> → 1000 steps.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Too low and the agent acts myopically. Too high and credit assignment becomes noisy, because many early steps share responsibility for far-future reward. LLM RLHF typically uses <math><mrow><mi>γ</mi><mo>=</mo><mn>1</mn></mrow></math> because episodes are short and bounded. Control tasks use <code>0.95–0.99</code>. Long-horizon strategy games use <code>0.999</code>.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    }
+  ]
+}

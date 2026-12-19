@@ -1,0 +1,135 @@
+{
+  "id": "p05-U096",
+  "heading": "Build It",
+  "header": "<p>BM25 is precise but brittle. Dense casts a wide net but misses keywords. Hybrid is the 2026 default. Everything else is tuning.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 04 (GloVe, FastText, Subword)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: BM25 from scratch</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nimport re\nfrom collections import Counter\n\nTOKEN_RE = re.compile(r&quot;[a-z0-9]+&quot;)\n\n\ndef tokenize(text):\n    return TOKEN_RE.findall(text.lower())\n\n\nclass BM25:\n    def __init__(self, corpus, k1=1.5, b=0.75):\n        if not corpus:\n            raise ValueError(&quot;corpus must not be empty&quot;)\n        self.corpus = [tokenize(d) for d in corpus]\n        self.k1 = k1\n        self.b = b\n        self.n_docs = len(self.corpus)\n        self.avg_dl = sum(len(d) for d in self.corpus) / self.n_docs\n        self.df = Counter()\n        for doc in self.corpus:\n            for term in set(doc):\n                self.df[term] += 1\n\n    def idf(self, term):\n        n = self.df.get(term, 0)\n        return math.log(1 + (self.n_docs - n + 0.5) / (n + 0.5))\n\n    def score(self, query, doc_idx):\n        q_tokens = tokenize(query)\n        doc = self.corpus[doc_idx]\n        dl = len(doc)\n        freq = Counter(doc)\n        score = 0.0\n        for term in q_tokens:\n            f = freq.get(term, 0)\n            if f == 0:\n                continue\n            numerator = f * (self.k1 + 1)\n            denominator = f + self.k1 * (1 - self.b + self.b * dl / self.avg_dl)\n            score += self.idf(term) * numerator / denominator\n        return score\n\n    def rank(self, query, top_k=10):\n        scored = [(self.score(query, i), i) for i in range(self.n_docs)]\n        scored.sort(reverse=True)\n        return scored[:top_k]\n</code></pre>",
+      "lines": [
+        39,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two parameters worth knowing. <code>k1=1.5</code> controls term-frequency saturation; higher means more weight on term repetition. <code>b=0.75</code> controls length normalization; 0 ignores document length, 1 fully normalizes. The defaults are Robertson's recommendations from the original paper and rarely need tuning.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: dense retrieval with a bi-encoder</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import SentenceTransformer\nimport numpy as np\n\n\ndef build_dense_index(corpus, model_id=&quot;sentence-transformers/all-MiniLM-L6-v2&quot;):\n    encoder = SentenceTransformer(model_id)\n    embeddings = encoder.encode(corpus, normalize_embeddings=True)\n    return encoder, embeddings\n\n\ndef dense_search(encoder, embeddings, query, top_k=10):\n    q_emb = encoder.encode([query], normalize_embeddings=True)\n    sims = (embeddings @ q_emb.T).flatten()\n    order = np.argsort(-sims)[:top_k]\n    return [(float(sims[i]), int(i)) for i in order]\n</code></pre>",
+      "lines": [
+        94,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>L2-normalize embeddings so dot product equals cosine. <code>all-MiniLM-L6-v2</code> is 384-dim, fast, and strong enough for most English retrieval. For multilingual work, use <code>paraphrase-multilingual-MiniLM-L12-v2</code>. For top accuracy, <code>bge-large-en-v1.5</code> or <code>e5-large-v2</code>.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Reciprocal Rank Fusion</h3>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def reciprocal_rank_fusion(rankings, k=60):\n    scores = {}\n    for ranking in rankings:\n        for rank, (_, doc_idx) in enumerate(ranking):\n            scores[doc_idx] = scores.get(doc_idx, 0.0) + 1.0 / (k + rank + 1)\n    fused = sorted(scores.items(), key=lambda x: x[1], reverse=True)\n    return [(score, doc_idx) for doc_idx, score in fused]\n</code></pre>",
+      "lines": [
+        116,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The <code>k=60</code> constant comes from the original RRF paper. Higher <code>k</code> flattens the contribution of rank differences; lower <code>k</code> makes top ranks dominate. 60 is the published default and rarely needs tuning.</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: hybrid search + rerank</h3>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import CrossEncoder\n\nreranker = CrossEncoder(&quot;cross-encoder/ms-marco-MiniLM-L-6-v2&quot;)\n\n\ndef hybrid_search(query, bm25, encoder, dense_embeddings, corpus, top_k=5, pool_size=30, reranker=reranker):\n    sparse_ranking = bm25.rank(query, top_k=pool_size)\n    dense_ranking = dense_search(encoder, dense_embeddings, query, top_k=pool_size)\n    fused = reciprocal_rank_fusion([sparse_ranking, dense_ranking])[:pool_size]\n\n    pairs = [(query, corpus[doc_idx]) for _, doc_idx in fused]\n    scores = reranker.predict(pairs)\n    reranked = sorted(zip(scores, [doc_idx for _, doc_idx in fused]), reverse=True)\n    return reranked[:top_k]\n</code></pre>",
+      "lines": [
+        130,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three stages composed. BM25 finds lexical matches. Dense finds semantic matches. RRF merges the two rankings without needing score calibration. Cross-encoder rescores the top-30 using query-document pairs together, which captures fine-grained relevance the bi-encoder missed. Keep top-5.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: evaluation</h3>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Metric</th>\n<th>Meaning</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Recall@k</td>\n<td>Of queries where the correct document exists, how often is it in the top-k?</td>\n</tr>\n<tr>\n<td>MRR (Mean Reciprocal Rank)</td>\n<td>Average of 1/rank of first relevant document.</td>\n</tr>\n<tr>\n<td>nDCG@k</td>\n<td>Accounts for relevance gradations, not just binary relevant/not.</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        151,
+        155
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For RAG specifically, <strong>Recall@k</strong> of the retriever is the most important number. Your reader cannot answer if the right passage is not in the retrieved set.</p>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Debugging tip: for failing queries, diff the sparse and dense rankings. If one finds the right document and the other does not, you have a vocabulary mismatch (fix: add the missing half) or a semantic ambiguity (fix: better embeddings or a reranker).</p>",
+      "lines": [
+        159,
+        159
+      ]
+    }
+  ]
+}

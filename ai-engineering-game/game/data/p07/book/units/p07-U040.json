@@ -1,0 +1,79 @@
+{
+  "id": "p07-U040",
+  "heading": "Build It",
+  "header": "<p>GPT predicts the next word. BERT predicts a missing word. One sentence of difference — and half a decade of everything embedding-shaped.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 05 (Full Transformer), Phase 5 · 02 (Text Representation)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: masking logic</h3>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. The function <code>create_mlm_batch</code> takes a list of token IDs, a vocab size, and a mask probability. Returns input IDs (with masks applied) and labels (only at masked positions, -100 elsewhere — PyTorch's ignore index convention).</p>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):\n    input_ids = list(tokens)\n    labels = [-100] * len(tokens)\n    for i, t in enumerate(tokens):\n        if rng.random() &lt; mask_prob:\n            labels[i] = t\n            r = rng.random()\n            if r &lt; 0.8:\n                input_ids[i] = MASK_ID\n            elif r &lt; 0.9:\n                input_ids[i] = rng.randrange(vocab_size)\n            # else: keep original\n    return input_ids, labels\n</code></pre>",
+      "lines": [
+        86,
+        100
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: run MLM prediction on a tiny corpus</h3>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train a 2-layer encoder + MLM head on a vocabulary of 20 words, 200 sentences. No gradient — we do forward-pass sanity checks. Full training needs PyTorch.</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: compare mask types</h3>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show how the three-way rule keeps the model usable without <code>[MASK]</code>. Predict on an unmasked sentence and on a masked sentence. Both should produce reasonable token distributions because the model saw both patterns in training.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: fine-tune head</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace the MLM head with a classification head on a toy sentiment dataset. Only the head trains; the encoder is frozen. This is the pattern every BERT application follows.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    }
+  ]
+}

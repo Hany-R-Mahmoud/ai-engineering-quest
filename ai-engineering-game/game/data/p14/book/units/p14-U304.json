@@ -1,0 +1,152 @@
+{
+  "id": "p14-U304",
+  "heading": "The Concept",
+  "header": "<p>The model does not know where the work ends. A scope contract is a per-task file that says where the work begins, where it ends, and how to roll back if it spills. The contract turns &quot;stay in scope&quot; from a wish into a check.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 32 (Minimal Workbench), Phase 14 · 33 (Rules as Constraints)</dd></div><div><dt>Time</dt><dd>~50 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  Task[Task] --&gt; Contract[scope_contract.json]\n  Contract --&gt; Agent[Agent Loop]\n  Agent --&gt; Diff[final diff]\n  Diff --&gt; Checker[scope_checker.py]\n  Contract --&gt; Checker\n  Checker --&gt; Verdict{in scope?}\n  Verdict -- yes --&gt; Verify[Verification Gate]\n  Verdict -- no --&gt; Block[block + open question]\n</code></pre>",
+      "lines": [
+        25,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What goes in a scope contract</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Field</th>\n<th>Purpose</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>task_id</code></td>\n<td>Links to the task on the board</td>\n</tr>\n<tr>\n<td><code>goal</code></td>\n<td>One sentence the reviewer can verify</td>\n</tr>\n<tr>\n<td><code>allowed_files</code></td>\n<td>Globs the agent may write</td>\n</tr>\n<tr>\n<td><code>forbidden_files</code></td>\n<td>Globs the agent must not touch even by accident</td>\n</tr>\n<tr>\n<td><code>acceptance_criteria</code></td>\n<td>Test commands or assertion lines that prove done</td>\n</tr>\n<tr>\n<td><code>rollback_plan</code></td>\n<td>One paragraph the operator can execute if a halt is required</td>\n</tr>\n<tr>\n<td><code>approvals_required</code></td>\n<td>Actions outside scope that need explicit human sign-off</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        39,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A contract without <code>forbidden_files</code> is incomplete. The negative space is half the contract.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Globs, not raw paths</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Real repos move files. Pin contracts to globs (<code>app/**/*.py</code>, <code>tests/test_signup*.py</code>) so a refactor between sessions does not invalidate the contract.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rollback is part of scope</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Listing how to roll back forces the contract author to think about what could go wrong. A contract you cannot roll back from is a contract that should not be approved.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scope check is a diff check</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The agent writes a diff. The checker reads the diff, the allowed globs, the forbidden globs, and a list of any acceptance commands that ran. Each violation is a tagged finding the verification gate can refuse.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Two altitudes of scope: the feature list and the task contract</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The scope contract bounds one task. It does not bound the project. An agent can stay perfectly inside a contract for the login fix and still, on the next turn, decide the project also needs a settings page, a dark mode toggle, and a rewrite of the router. The contract was never asked which work was in scope for the project, only which files were in scope for the task.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That second altitude needs its own primitive: a <code>feature_list.json</code> the agent reads at session start. It is the project backlog as a machine-readable, ordered file. The agent picks exactly one feature whose <code>status</code> is <code>todo</code>, writes its <code>id</code> into the active scope contract, and is forbidden from starting a second feature in the same session. &quot;One feature at a time&quot; stops being a line in the prompt the agent can rationalize past and becomes a value it reads off disk and a check the gate enforces.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;project&quot;: &quot;knowledge-base&quot;,\n  &quot;active&quot;: &quot;import-pdf&quot;,\n  &quot;features&quot;: [\n    { &quot;id&quot;: &quot;import-pdf&quot;,   &quot;status&quot;: &quot;in_progress&quot;, &quot;goal&quot;: &quot;import a PDF into the library&quot;,        &quot;done_when&quot;: &quot;pytest tests/test_import.py &amp;&amp; a sample PDF appears in the library view&quot; },\n    { &quot;id&quot;: &quot;full-text-search&quot;, &quot;status&quot;: &quot;todo&quot;,     &quot;goal&quot;: &quot;search document text and rank hits&quot;,   &quot;done_when&quot;: &quot;query returns ranked results with snippets&quot; },\n    { &quot;id&quot;: &quot;cite-answers&quot;, &quot;status&quot;: &quot;todo&quot;,         &quot;goal&quot;: &quot;answers carry source citations&quot;,        &quot;done_when&quot;: &quot;every answer renders at least one clickable citation&quot; }\n  ]\n}\n</code></pre>",
+      "lines": [
+        69,
+        79
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Field</th>\n<th>Purpose</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>active</code></td>\n<td>The single feature the current session may touch; empty means pick one and set it</td>\n</tr>\n<tr>\n<td><code>features[].id</code></td>\n<td>Stable slug the scope contract's <code>task_id</code> points at</td>\n</tr>\n<tr>\n<td><code>features[].status</code></td>\n<td><code>todo</code>, <code>in_progress</code>, <code>done</code>, <code>blocked</code>; only one <code>in_progress</code> at a time</td>\n</tr>\n<tr>\n<td><code>features[].goal</code></td>\n<td>One sentence the reviewer can verify</td>\n</tr>\n<tr>\n<td><code>features[].done_when</code></td>\n<td>The acceptance line that flips <code>in_progress</code> to <code>done</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        81,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two rules make the list load-bearing instead of decorative. First, the invariant &quot;at most one <code>in_progress</code>&quot; is itself a startup check (Phase 14 · 33): if the list shows two, the session refuses to start until a human resolves it. Second, the feature list is a file, not a chat message, because the chat scrolls out of context and the file persists across sessions and across agents. The handoff (Phase 14 · 40) writes the finished feature's status back to <code>done</code> so the next session opens to an accurate board instead of re-deriving what is left.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The contract and the list compose by least privilege, the same merge described below: the task contract's <code>allowed_files</code> must sit inside whatever the active feature touches, never outside it.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-36/p14-U304--wb-scope-bounce.webp\" width=\"1280\" height=\"800\" alt=\"wb-scope-bounce\" loading=\"lazy\"><figcaption>wb-scope-bounce</figcaption></figure>",
+      "lines": [
+        93,
+        95
+      ],
+      "asset": "book/assets/p14-36/p14-U304--wb-scope-bounce.webp"
+    }
+  ]
+}

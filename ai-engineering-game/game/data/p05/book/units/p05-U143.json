@@ -1,0 +1,121 @@
+{
+  "id": "p05-U143",
+  "heading": "The Concept",
+  "header": "<p>Ask an LLM for JSON. Get JSON most of the time. In production, &quot;most&quot; is the problem. Constrained decoding turns &quot;most&quot; into &quot;always&quot; by editing the logits before sampling.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 17 (Chatbots), Phase 5 · 19 (Subword Tokenization)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-20/constrained-decoding.svg\" width=\"900\" height=\"420\" alt=\"Constrained decoding masking invalid tokens at each step\" loading=\"lazy\"><figcaption>Constrained decoding masking invalid tokens at each step</figcaption></figure>",
+      "lines": [
+        26,
+        26
+      ],
+      "asset": "book/assets/p05-20/constrained-decoding.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How constrained decoding works.</strong> At each generation step, the LLM produces a logit vector over the full vocabulary (~100k tokens). A <em>logit processor</em> sits between the model and the sampler. It computes which tokens are valid given the current position in the target grammar — JSON Schema, regex, context-free grammar — and sets the logits of all invalid tokens to negative infinity. The softmax over the remaining logits puts probability mass only on valid continuations.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Implementations in 2026:</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Outlines.</strong> Compiles JSON Schema or regex into a finite-state machine. Every token gets an <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> valid-next-token lookup. FSM-based, so recursive schemas need flattening.</li></ul>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>XGrammar / llguidance.</strong> Context-free grammar engines. Handle recursive JSON Schema. Near-zero decoding overhead. OpenAI credited llguidance in their 2025 structured output implementation.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>vLLM guided decoding.</strong> Built-in <code>guided_json</code>, <code>guided_regex</code>, <code>guided_choice</code>, <code>guided_grammar</code> via Outlines, XGrammar, or lm-format-enforcer backends.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Instructor.</strong> Pydantic-based wrapper over any LLM. Retries on validation failure. Cross-provider, but does not modify logits — it relies on retries + structured-output-aware prompts.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The counterintuitive result</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Constrained decoding is often <em>faster</em> than unconstrained generation. Two reasons. First, it shrinks the next-token search space. Second, clever implementations skip token generation entirely for forced tokens (scaffolding like <code>{&quot;name&quot;: &quot;</code> — every byte is determined).</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The pitfall that costs you</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Field order matters. Put <code>answer</code> before <code>reasoning</code>, and the model commits to an answer before it thinks. JSON is valid. Answer is wrong. No validation catches it.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>// BAD\n{&quot;answer&quot;: &quot;yes&quot;, &quot;reasoning&quot;: &quot;because ...&quot;}\n\n// GOOD\n{&quot;reasoning&quot;: &quot;... therefore ...&quot;, &quot;answer&quot;: &quot;yes&quot;}\n</code></pre>",
+      "lines": [
+        45,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Schema field order is logic, not formatting.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-20/constrained-decoding.svg\" width=\"900\" height=\"420\" alt=\"constrained-decoder\" loading=\"lazy\"><figcaption>constrained-decoder</figcaption></figure>",
+      "lines": [
+        55,
+        57
+      ],
+      "asset": "book/assets/p05-20/constrained-decoding.svg"
+    }
+  ]
+}

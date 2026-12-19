@@ -1,0 +1,592 @@
+{
+  "id": "p01-U074",
+  "heading": "The Concept",
+  "header": "<p>High-dimensional data has structure. You find it by looking from the right angle.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices &amp; Operations), 03 (Eigenvalues &amp; Eigenvectors), 06 (Probability &amp; Distributions)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The curse of dimensionality</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>High-dimensional spaces are unintuitive. Three things break as dimensions grow.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Distance becomes meaningless.</strong> In high dimensions, the distance between any two random points converges to the same value. If every point is roughly the same distance from every other point, nearest-neighbor search stops working.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Dimension    Avg distance ratio (max/min between random points)\n2            ~5.0\n10           ~1.8\n100          ~1.2\n1000         ~1.02\n</code></pre>",
+      "lines": [
+        33,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Volume concentrates in corners.</strong> A unit hypercube in <math><mi>d</mi></math> dimensions has <math><msup><mn>2</mn><mi>d</mi></msup></math> corners. In 100 dimensions, nearly all the volume is in the corners, far from the center. Data points spread to the edges and your models starve for data in the interior.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>You need exponentially more data.</strong> To maintain the same density of samples in a space, going from 2D to 20D means you need <math><msup><mn>10</mn><mn>18</mn></msup></math> times more data. You never have enough. Reducing dimensions brings the data density back to something workable.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>PCA: find the directions that matter</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Principal Component Analysis (PCA) finds the axes along which your data varies the most. It rotates your coordinate system so the first axis captures the most variance, the second captures the next most, and so on.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The algorithm:</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Center the data        (subtract the mean from each feature)\n2. Compute covariance     (how features move together)\n3. Eigendecomposition     (find the principal directions)\n4. Sort by eigenvalue     (biggest variance first)\n5. Project               (keep top k eigenvectors, drop the rest)\n</code></pre>",
+      "lines": [
+        51,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why eigendecomposition? The covariance matrix is symmetric and positive semi-definite. Its eigenvectors are orthogonal directions in feature space. The eigenvalues tell you how much variance each direction captures. The eigenvector with the largest eigenvalue points along the direction of maximum variance.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    A[&quot;Original data (2D)\\nData spread in both\\nx and y directions&quot;] --&gt;|&quot;PCA rotation&quot;| B[&quot;After PCA\\nPC1 captures the elongated spread\\nPC2 captures the narrow spread\\nDrop PC2 and you lose little info&quot;]\n</code></pre>",
+      "lines": [
+        61,
+        64
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Before PCA:</strong> Data cloud is spread diagonally across both x and y axes</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>After PCA:</strong> Coordinate system is rotated so PC1 aligns with the direction of maximum variance (elongated spread) and PC2 aligns with the direction of minimum variance (narrow spread)</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Dimensionality reduction:</strong> Dropping PC2 projects the data onto PC1, losing very little information</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Explained variance ratio</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each principal component captures a fraction of the total variance. The explained variance ratio tells you how much.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Component    Eigenvalue    Explained ratio    Cumulative\nPC1          4.73          0.473              0.473\nPC2          2.51          0.251              0.724\nPC3          1.12          0.112              0.836\nPC4          0.89          0.089              0.925\n...\n</code></pre>",
+      "lines": [
+        74,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When the cumulative explained variance reaches 0.95, you know that many components capture 95% of the information. Everything after that is mostly noise.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Choosing the number of components</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three strategies:</p>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Threshold.</strong> Keep enough components to explain 90-95% of the variance.</li></ol>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Elbow method.</strong> Plot explained variance per component. Look for a sharp drop-off.</li></ol>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Downstream performance.</strong> Use PCA as preprocessing. Sweep <math><mi>k</mi></math> and measure your model's accuracy. The best <math><mi>k</mi></math> is wherever accuracy plateaus.</li></ol>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>t-SNE: preserve neighborhoods</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>t-Distributed Stochastic Neighbor Embedding (t-SNE) is designed for visualization. It maps high-dimensional data to 2D (or 3D) while preserving which points are near each other.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The intuition: in the original space, compute a probability distribution over pairs of points based on their distances. Near points get high probability. Far points get low probability. Then find a 2D arrangement where the same probability distribution holds. Points that were neighbors in 784 dimensions stay neighbors in 2D.</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key properties of t-SNE:</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Non-linear. It can unfold complex manifolds that PCA cannot.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Stochastic. Different runs produce different layouts.</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Perplexity parameter controls how many neighbors to consider (typical range: 5-50).</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Distances between clusters in the output are not meaningful. Only the clusters themselves are.</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Slow on large datasets. <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> by default.</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>UMAP: faster, better global structure</h3>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Uniform Manifold Approximation and Projection (UMAP) works similarly to t-SNE but with two advantages:</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Faster. It uses approximate nearest-neighbor graphs instead of computing all pairwise distances.</li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Better global structure. The relative positions of clusters in the output tend to be more meaningful than in t-SNE.</li></ul>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>UMAP builds a weighted graph in high-dimensional space (the &quot;fuzzy topological representation&quot;) and then finds a low-dimensional layout that preserves this graph as well as possible.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key parameters:</p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>n_neighbors</code>: how many neighbors define local structure (similar to perplexity). Higher values preserve more global structure.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>min_dist</code>: how tightly points pack together in the output. Lower values create denser clusters.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to use which</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Method</th>\n<th>Use case</th>\n<th>Preserves</th>\n<th>Speed</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>PCA</td>\n<td>Preprocessing before training</td>\n<td>Global variance</td>\n<td>Fast (exact), works on millions of samples</td>\n</tr>\n<tr>\n<td>PCA</td>\n<td>Quick exploratory visualization</td>\n<td>Linear structure</td>\n<td>Fast</td>\n</tr>\n<tr>\n<td>t-SNE</td>\n<td>Publication-quality 2D plots</td>\n<td>Local neighborhoods</td>\n<td>Slow (&lt; 10k samples ideal)</td>\n</tr>\n<tr>\n<td>UMAP</td>\n<td>2D visualization at scale</td>\n<td>Local + some global structure</td>\n<td>Medium (handles millions)</td>\n</tr>\n<tr>\n<td>PCA</td>\n<td>Feature reduction for models</td>\n<td>Variance-ranked features</td>\n<td>Fast</td>\n</tr>\n<tr>\n<td>t-SNE / UMAP</td>\n<td>Understanding cluster structure</td>\n<td>Cluster separation</td>\n<td>Medium to slow</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        120,
+        127
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: use PCA for preprocessing and data compression. Use t-SNE or UMAP when you need to visualize structure in 2D.</p>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Kernel PCA</h3>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard PCA finds linear subspaces. It rotates your coordinate system and drops axes. But what if the data lies on a nonlinear manifold? A circle in 2D cannot be separated by any line. Standard PCA will not help.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Kernel PCA applies PCA in a high-dimensional feature space induced by a kernel function, without explicitly computing the coordinates in that space. This is the kernel trick -- the same idea behind SVMs.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The algorithm:</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Compute the kernel matrix <math><mi>K</mi></math> where <math><mrow><msub><mi>K</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>k</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator=\"true\">,</mo><msub><mi>x</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ol>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Center the kernel matrix in feature space</li></ol>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Eigendecompose the centered kernel matrix</li></ol>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>The top eigenvectors (scaled by <math><mrow><mn>1</mn><mi>/</mi><msqrt><mtext>eigenvalue</mtext></msqrt></mrow></math>) are the projections</li></ol>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common kernel functions:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Kernel</th>\n<th>Formula</th>\n<th>Good for</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>RBF (Gaussian)</td>\n<td><math><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mi>γ</mi><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">‖</mo><mi>x</mi><mo>−</mo><mi>y</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">‖</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Most nonlinear data, smooth manifolds</td>\n</tr>\n<tr>\n<td>Polynomial</td>\n<td><math><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>x</mi><mo>⋅</mo><mi>y</mi><mo>+</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>d</mi></msup></math></td>\n<td>Polynomial relationships</td>\n</tr>\n<tr>\n<td>Sigmoid</td>\n<td><math><mrow><mrow><mi>tanh</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>α</mi><mi>x</mi><mo>⋅</mo><mi>y</mi><mo>+</mo><mi>c</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td>Neural network-like mappings</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        145,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When to use kernel PCA vs standard PCA:</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Criterion</th>\n<th>Standard PCA</th>\n<th>Kernel PCA</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Data structure</td>\n<td>Linear subspace</td>\n<td>Nonlinear manifold</td>\n</tr>\n<tr>\n<td>Speed</td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mi>d</mi><mo separator=\"true\">,</mo><msup><mi>d</mi><mn class=\"tml-lrg-pad\">2</mn></msup><mi>n</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n<td><math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>n</mi><mn>2</mn></msup><mi>d</mi><mo>+</mo><msup><mi>n</mi><mn>3</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></td>\n</tr>\n<tr>\n<td>Interpretability</td>\n<td>Components are linear combinations of features</td>\n<td>Components lack direct feature interpretation</td>\n</tr>\n<tr>\n<td>Scalability</td>\n<td>Works on millions of samples</td>\n<td>Kernel matrix is <math><mrow><mi>n</mi><mo>×</mo><mi>n</mi></mrow></math>, memory-limited</td>\n</tr>\n<tr>\n<td>Reconstruction</td>\n<td>Direct inverse transform</td>\n<td>Requires pre-image approximation</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        153,
+        159
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The classic example: concentric circles in 2D. Two rings of points, one inside the other. Standard PCA projects both onto the same line -- useless for classification. Kernel PCA with an RBF kernel maps the inner circle and outer circle to different regions, making them linearly separable.</p>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reconstruction Error</h3>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>How good is your dimensionality reduction? You compressed 784 dimensions to 50. What did you lose?</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Measure reconstruction error:</p>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Project data to <math><mi>k</mi></math> dimensions: <math><mrow><msub><mi>X</mi><mtext>reduced</mtext></msub><mo>=</mo><mi>X</mi><msub><mi>W</mi><mi>k</mi></msub></mrow></math></li></ol>",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Reconstruct: <math><mrow><mover><mi>X</mi><mo stretchy=\"false\" class=\"chr-med wbk-med-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>=</mo><msub><mi>X</mi><mtext>reduced</mtext></msub><msubsup><mi>W</mi><mi>k</mi><mi>T</mi></msubsup></mrow></math></li></ol>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Compute MSE: <math><mrow><mtext>mean</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>X</mi><mo>−</mo><mover><mi>X</mi><mo stretchy=\"false\" class=\"chr-med wbk-med-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math></li></ol>",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For PCA, reconstruction error has a clean relationship to explained variance:</p>",
+      "lines": [
+        172,
+        172
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Reconstruction error</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>sum of eigenvalues NOT included</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Total variance</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>sum of ALL eigenvalues</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mtext>Fraction lost</mtext></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mfrac><mtext>sum of dropped eigenvalues</mtext><mtext>sum of all eigenvalues</mtext></mfrac></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        174,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The explained variance ratio for each component is:</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msub><mtext>explained_ratio</mtext><mi>k</mi></msub><mo>=</mo><mfrac><msub><mtext>eigenvalue</mtext><mi>k</mi></msub><mrow><mo movablelimits=\"false\" lspace=\"0em\" rspace=\"0em\">∑</mo><mtext>all eigenvalues</mtext></mrow></mfrac></mrow></math>",
+      "lines": [
+        184,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plotting cumulative explained variance against number of components gives you the &quot;elbow&quot; curve. The right number of components is where:</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The curve flattens out (diminishing returns)</li></ul>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Cumulative variance crosses your threshold (usually 0.90 or 0.95)</li></ul>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Downstream task performance plateaus</li></ul>",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reconstruction error is useful beyond choosing <math><mi>k</mi></math>. You can use it for anomaly detection: samples with high reconstruction error are outliers that do not fit the learned subspace. This is the basis of PCA-based anomaly detection in production systems.</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p01/book/assets/p01-10/p01-U074--pca-axes.webp\" width=\"1280\" height=\"800\" alt=\"pca-axes\" loading=\"lazy\"><figcaption>pca-axes</figcaption></figure>",
+      "lines": [
+        195,
+        197
+      ],
+      "asset": "book/assets/p01-10/p01-U074--pca-axes.webp"
+    }
+  ]
+}

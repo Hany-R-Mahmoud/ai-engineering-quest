@@ -1,0 +1,456 @@
+{
+  "id": "p03-U100",
+  "heading": "The Concept",
+  "header": "<p>Your network compiled. It ran. It produced a number. The number is wrong and nothing crashed. Welcome to the hardest kind of debugging -- the kind where there is no error message.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, PyTorch</dd></div><div><dt>Prerequisites</dt><dd>Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The Debugging Mindset</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Forget print-and-pray debugging. Neural network debugging requires a systematic approach because the feedback loop is slow (minutes to hours per training run) and the symptoms are ambiguous (bad loss could mean 20 different things).</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The golden rule: <strong>start simple, add complexity one piece at a time, and verify each piece independently.</strong></p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[&quot;Loss not decreasing&quot;] --&gt; B{&quot;Check learning rate&quot;}\n    B --&gt;|&quot;Too high&quot;| C[&quot;Loss oscillates or explodes&quot;]\n    B --&gt;|&quot;Too low&quot;| D[&quot;Loss barely moves&quot;]\n    B --&gt;|&quot;Reasonable&quot;| E{&quot;Check gradients&quot;}\n    E --&gt;|&quot;All zeros&quot;| F[&quot;Dead ReLUs or vanishing gradients&quot;]\n    E --&gt;|&quot;NaN/Inf&quot;| G[&quot;Exploding gradients&quot;]\n    E --&gt;|&quot;Normal&quot;| H{&quot;Check data pipeline&quot;}\n    H --&gt;|&quot;Labels shuffled&quot;| I[&quot;Random-chance accuracy&quot;]\n    H --&gt;|&quot;Preprocessing bug&quot;| J[&quot;Model learns noise&quot;]\n    H --&gt;|&quot;Data is fine&quot;| K{&quot;Check architecture&quot;}\n    K --&gt;|&quot;Too small&quot;| L[&quot;Underfitting&quot;]\n    K --&gt;|&quot;Too deep&quot;| M[&quot;Optimization difficulty&quot;]\n</code></pre>",
+      "lines": [
+        37,
+        51
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Symptom 1: Loss Not Decreasing</h3>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the most common complaint. The training loop runs, epochs tick by, and the loss stays flat or oscillates wildly.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Wrong learning rate.</strong> Too high: loss oscillates or jumps to NaN. Too low: loss decreases so slowly it looks flat. For Adam, start at 1e-3. For SGD, start at 1e-1 or 1e-2. Always try 3 learning rates spanning 10x each (e.g., 1e-2, 1e-3, 1e-4) before concluding something else is wrong.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Dead ReLUs.</strong> If a ReLU neuron receives a large negative input, it outputs 0 and its gradient is 0. It never activates again. If enough neurons die, the network cannot learn. Check: print the fraction of activations that are exactly 0 after each ReLU layer. If &gt;50% are dead, switch to LeakyReLU or reduce the learning rate.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Vanishing gradients.</strong> In deep networks with sigmoid or tanh activations, gradients shrink exponentially as they propagate backward. By the time they reach the first layer, they are ~0. The first layers stop learning. Fix: use ReLU/GELU, add residual connections, or use batch normalization.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Exploding gradients.</strong> The opposite problem -- gradients grow exponentially. Common in RNNs and very deep networks. Loss jumps to NaN. Fix: gradient clipping (<code>torch.nn.utils.clip_grad_norm_</code>), lower learning rate, or add normalization.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Symptom 2: Loss Decreasing But Model is Bad</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss goes down. Training accuracy hits 99%. But test accuracy is 55%. Or the model produces nonsensical outputs on real data.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Overfitting.</strong> The model memorizes training data instead of learning patterns. Gap between training and validation loss grows over time. Fix: more data, dropout, weight decay, early stopping, data augmentation.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Data leakage.</strong> Test data leaked into training. Accuracy is suspiciously high. Common causes: shuffling before splitting, preprocessing with statistics from the full dataset, duplicate samples across splits. Fix: split first, preprocess second, check for duplicates.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Label errors.</strong> 5-10% of labels in most real datasets are wrong (Northcutt et al., 2021 -- &quot;Pervasive Label Errors in Test Sets&quot;). The model learns the noise. Fix: use confident learning to find and fix mislabeled examples, or use loss truncation to ignore high-loss samples.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Symptom 3: NaN or Inf in Loss</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loss value becomes <code>nan</code> or <code>inf</code>. Training is dead.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Learning rate too high.</strong> Gradient updates overshoot so far that weights explode. Fix: reduce by 10x.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>log(0) or log(negative).</strong> Cross-entropy loss computes <code>log(p)</code>. If your model outputs exactly 0 or a negative probability, the log explodes. Fix: clamp predictions to <code>[eps, 1-eps]</code> where <code>eps=1e-7</code>.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Division by zero.</strong> Batch normalization divides by standard deviation. A batch with constant values has std=0. Fix: add epsilon to the denominator (PyTorch does this by default, but custom implementations might not).</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Numerical overflow.</strong> Large activations fed into <code>exp()</code> produce Inf. Softmax is especially prone. Fix: subtract the max before exponentiating (the log-sum-exp trick).</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Technique 1: Gradient Checking</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Compare your analytical gradients (from backprop) to numerical gradients (from finite differences). If they disagree, your backward pass has a bug.</p>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Numerical gradient for parameter <code>w</code>:</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>grad_numerical</mtext><mo>=</mo><mfrac><mrow><mtext>loss</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo>+</mo><mtext>eps</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mtext>loss</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>w</mi><mo>−</mo><mtext>eps</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow><mrow><mn>2</mn><mo>⋅</mo><mtext>eps</mtext></mrow></mfrac></mrow></math>",
+      "lines": [
+        93,
+        95
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Agreement metric (relative difference):</p>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>rel_diff</mtext><mo>=</mo><mfrac><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><mtext>grad_analytical</mtext><mrow><mspace width=\"0.222em\"></mspace><mo>−</mo><mspace width=\"0.222em\"></mspace></mrow><mtext>grad_numerical</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mrow><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><mtext>grad_analytical</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mo separator=\"true\">,</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><mtext>grad_numerical</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mo separator=\"true\">,</mo><msup><mn>10</mn><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>8</mn></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mfrac></mrow></math>",
+      "lines": [
+        99,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If <code>rel_diff &lt; 1e-5</code>: correct. If <code>rel_diff &gt; 1e-3</code>: almost certainly a bug.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[&quot;Parameter w&quot;] --&gt; B[&quot;w + eps&quot;]\n    A --&gt; C[&quot;w - eps&quot;]\n    B --&gt; D[&quot;Forward pass&quot;]\n    C --&gt; E[&quot;Forward pass&quot;]\n    D --&gt; F[&quot;loss+&quot;]\n    E --&gt; G[&quot;loss-&quot;]\n    F --&gt; H[&quot;(loss+ - loss-) / 2eps&quot;]\n    G --&gt; H\n    H --&gt; I[&quot;Compare to backprop gradient&quot;]\n</code></pre>",
+      "lines": [
+        105,
+        116
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Technique 2: Activation Statistics</h3>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Monitor the mean and standard deviation of activations after each layer during training. Healthy networks maintain activations with mean near 0 and std near 1 (after normalization) or at least bounded.</p>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Health indicator</th>\n<th>Mean</th>\n<th>Std</th>\n<th>Diagnosis</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Healthy</td>\n<td>~0</td>\n<td>~1</td>\n<td>Network is learning normally</td>\n</tr>\n<tr>\n<td>Saturated</td>\n<td>&gt;&gt;0 or &lt;&lt;0</td>\n<td>~0</td>\n<td>Activations stuck at extreme values</td>\n</tr>\n<tr>\n<td>Dead</td>\n<td>0</td>\n<td>0</td>\n<td>Neurons are dead (all zeros)</td>\n</tr>\n<tr>\n<td>Exploding</td>\n<td>&gt;&gt;10</td>\n<td>&gt;&gt;10</td>\n<td>Activations growing without bound</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        122,
+        127
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Technique 3: Gradient Flow Visualization</h3>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Plot the average gradient magnitude for each layer. In a healthy network, gradient magnitudes should be roughly similar across layers. If early layers have gradients 1000x smaller than later layers, you have vanishing gradients.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Healthy Gradient Flow&quot;\n        L1[&quot;Layer 1&lt;br/&gt;grad: 0.05&quot;] --- L2[&quot;Layer 2&lt;br/&gt;grad: 0.04&quot;] --- L3[&quot;Layer 3&lt;br/&gt;grad: 0.06&quot;] --- L4[&quot;Layer 4&lt;br/&gt;grad: 0.05&quot;]\n    end\n</code></pre>",
+      "lines": [
+        133,
+        138
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph LR\n    subgraph &quot;Vanishing Gradient Flow&quot;\n        V1[&quot;Layer 1&lt;br/&gt;grad: 0.0001&quot;] --- V2[&quot;Layer 2&lt;br/&gt;grad: 0.003&quot;] --- V3[&quot;Layer 3&lt;br/&gt;grad: 0.02&quot;] --- V4[&quot;Layer 4&lt;br/&gt;grad: 0.08&quot;]\n    end\n</code></pre>",
+      "lines": [
+        140,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Technique 4: The Overfit-One-Batch Test</h3>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The single most important debugging technique in deep learning.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take one small batch (8-32 samples). Train on it for 100+ iterations. The loss should go to nearly zero and training accuracy should hit 100%. If it does not, your model or training loop has a fundamental bug -- do not proceed to full training.</p>",
+      "lines": [
+        151,
+        151
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This test catches:</p>",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Broken loss functions</li></ul>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Broken backward passes</li></ul>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Architecture too small to represent the data</li></ul>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Optimizer not connected to model parameters</li></ul>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Data and labels misaligned</li></ul>",
+      "lines": [
+        158,
+        158
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This takes 30 seconds to run and saves hours of debugging full training runs.</p>",
+      "lines": [
+        160,
+        160
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Technique 5: Learning Rate Finder</h3>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Leslie Smith (2017) proposed sweeping the learning rate from very small (1e-7) to very large (10) over one epoch while recording the loss. Plot loss vs learning rate. The optimal learning rate is roughly 10x smaller than the rate where loss starts decreasing fastest.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>graph TD\n    subgraph &quot;LR Finder Plot&quot;\n        direction LR\n        A[&quot;1e-7: loss=2.3&quot;] --&gt; B[&quot;1e-5: loss=2.3&quot;]\n        B --&gt; C[&quot;1e-3: loss=1.8&quot;]\n        C --&gt; D[&quot;1e-2: loss=0.9 -- steepest&quot;]\n        D --&gt; E[&quot;1e-1: loss=0.5&quot;]\n        E --&gt; F[&quot;1.0: loss=NaN -- too high&quot;]\n    end\n</code></pre>",
+      "lines": [
+        166,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Best LR in this example: ~1e-3 (one order of magnitude before the steepest point).</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common PyTorch Bugs</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These are the bugs that waste the most collective hours in the PyTorch community:</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Bug</th>\n<th>Symptom</th>\n<th>Fix</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Forgetting <code>optimizer.zero_grad()</code></td>\n<td>Gradients accumulate across batches, loss oscillates</td>\n<td>Add <code>optimizer.zero_grad()</code> before <code>loss.backward()</code></td>\n</tr>\n<tr>\n<td>Forgetting <code>model.eval()</code> at test time</td>\n<td>Dropout and batch norm behave differently, test accuracy varies between runs</td>\n<td>Add <code>model.eval()</code> and <code>torch.no_grad()</code></td>\n</tr>\n<tr>\n<td>Wrong tensor shapes</td>\n<td>Silent broadcasting produces wrong results, no error</td>\n<td>Print shapes after every operation during debugging</td>\n</tr>\n<tr>\n<td>CPU/GPU mismatch</td>\n<td><code>RuntimeError: expected CUDA tensor</code></td>\n<td>Use <code>.to(device)</code> on model AND data</td>\n</tr>\n<tr>\n<td>Not detaching tensors</td>\n<td>Computation graph grows forever, OOM</td>\n<td>Use <code>.detach()</code> or <code>with torch.no_grad()</code></td>\n</tr>\n<tr>\n<td>In-place operations breaking autograd</td>\n<td><code>RuntimeError: modified by in-place operation</code></td>\n<td>Replace <code>x += 1</code> with <code>x = x + 1</code></td>\n</tr>\n<tr>\n<td>Data not normalized</td>\n<td>Loss stuck at random-chance level</td>\n<td>Normalize inputs to mean=0, std=1</td>\n</tr>\n<tr>\n<td>Labels as wrong dtype</td>\n<td>Cross-entropy expects <code>Long</code>, got <code>Float</code></td>\n<td>Cast labels: <code>labels.long()</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        184,
+        193
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The Master Debugging Table</h3>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Symptom</th>\n<th>Likely cause</th>\n<th>First thing to try</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Loss stuck at -log(1/num_classes)</td>\n<td>Model predicting uniform distribution</td>\n<td>Check data pipeline, verify labels match inputs</td>\n</tr>\n<tr>\n<td>Loss NaN after a few steps</td>\n<td>Learning rate too high</td>\n<td>Reduce LR by 10x</td>\n</tr>\n<tr>\n<td>Loss NaN immediately</td>\n<td>log(0) or division by zero</td>\n<td>Add epsilon to log/division operations</td>\n</tr>\n<tr>\n<td>Loss oscillating wildly</td>\n<td>LR too high or batch size too small</td>\n<td>Reduce LR, increase batch size</td>\n</tr>\n<tr>\n<td>Loss decreasing then plateaus</td>\n<td>LR too high for fine-tuning phase</td>\n<td>Add LR schedule (cosine or step decay)</td>\n</tr>\n<tr>\n<td>Training acc high, test acc low</td>\n<td>Overfitting</td>\n<td>Add dropout, weight decay, more data</td>\n</tr>\n<tr>\n<td>Training acc = test acc = chance</td>\n<td>Model not learning anything</td>\n<td>Run overfit-one-batch test</td>\n</tr>\n<tr>\n<td>Training acc = test acc but both low</td>\n<td>Underfitting</td>\n<td>Bigger model, more layers, more features</td>\n</tr>\n<tr>\n<td>Gradients all zero</td>\n<td>Dead ReLUs or detached computation graph</td>\n<td>Switch to LeakyReLU, check <code>.requires_grad</code></td>\n</tr>\n<tr>\n<td>Out of memory during training</td>\n<td>Batch too large or graph not freed</td>\n<td>Reduce batch size, use <code>torch.no_grad()</code> for eval</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        197,
+        208
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p03/book/assets/p03-13/p03-U100--learning-curves.webp\" width=\"1280\" height=\"800\" alt=\"learning-curves\" loading=\"lazy\"><figcaption>learning-curves</figcaption></figure>",
+      "lines": [
+        210,
+        212
+      ],
+      "asset": "book/assets/p03-13/p03-U100--learning-curves.webp"
+    }
+  ]
+}

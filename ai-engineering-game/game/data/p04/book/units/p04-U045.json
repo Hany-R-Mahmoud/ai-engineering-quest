@@ -1,0 +1,215 @@
+{
+  "id": "p04-U045",
+  "heading": "Build It",
+  "header": "<p>Detection is classification plus regression, run at every position in a feature map, then cleaned up with non-maximum suppression.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 05 (Transfer Learning)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: IoU</h3>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The workhorse of the whole lesson. Works on two arrays of boxes in <code>(x1, y1, x2, y2)</code> format.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\ndef box_iou(boxes_a, boxes_b):\n    ax1, ay1, ax2, ay2 = boxes_a[:, 0], boxes_a[:, 1], boxes_a[:, 2], boxes_a[:, 3]\n    bx1, by1, bx2, by2 = boxes_b[:, 0], boxes_b[:, 1], boxes_b[:, 2], boxes_b[:, 3]\n\n    inter_x1 = np.maximum(ax1[:, None], bx1[None, :])\n    inter_y1 = np.maximum(ay1[:, None], by1[None, :])\n    inter_x2 = np.minimum(ax2[:, None], bx2[None, :])\n    inter_y2 = np.minimum(ay2[:, None], by2[None, :])\n\n    inter_w = np.clip(inter_x2 - inter_x1, 0, None)\n    inter_h = np.clip(inter_y2 - inter_y1, 0, None)\n    inter = inter_w * inter_h\n\n    area_a = (ax2 - ax1) * (ay2 - ay1)\n    area_b = (bx2 - bx1) * (by2 - by1)\n    union = area_a[:, None] + area_b[None, :] - inter\n    return inter / np.clip(union, 1e-8, None)\n</code></pre>",
+      "lines": [
+        152,
+        172
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Returns an <code>(N_a, N_b)</code> matrix of pairwise IoUs. Use it against a single ground-truth box by making one of the arrays shape <code>(1, 4)</code>.</p>",
+      "lines": [
+        174,
+        174
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Non-max suppression</h3>",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def nms(boxes, scores, iou_threshold=0.45):\n    order = np.argsort(-scores)\n    keep = []\n    while len(order) &gt; 0:\n        i = order[0]\n        keep.append(i)\n        if len(order) == 1:\n            break\n        rest = order[1:]\n        ious = box_iou(boxes[[i]], boxes[rest])[0]\n        order = rest[ious &lt;= iou_threshold]\n    return np.array(keep, dtype=np.int64)\n</code></pre>",
+      "lines": [
+        178,
+        191
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Deterministic, <code>O(N log N)</code> from the sort, and matches the behaviour of <code>torchvision.ops.nms</code> on identical inputs.</p>",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Box encoding and decoding</h3>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Convert between pixel coordinates and the <code>(tx, ty, tw, th)</code> targets that the network actually regresses.</p>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):\n    x1, y1, x2, y2 = box_xyxy\n    cx = 0.5 * (x1 + x2)\n    cy = 0.5 * (y1 + y2)\n    w = x2 - x1\n    h = y2 - y1\n    off_x = np.clip(cx / stride - cell_x, 1e-6, 1 - 1e-6)\n    off_y = np.clip(cy / stride - cell_y, 1e-6, 1 - 1e-6)\n    tx = np.log(off_x / (1 - off_x))\n    ty = np.log(off_y / (1 - off_y))\n    tw = np.log(w / anchor_wh[0] + 1e-8)\n    th = np.log(h / anchor_wh[1] + 1e-8)\n    return np.array([tx, ty, tw, th])\n\n\ndef decode(tx_ty_tw_th, cell_x, cell_y, stride, anchor_wh):\n    tx, ty, tw, th = tx_ty_tw_th\n    cx = (sigmoid(tx) + cell_x) * stride\n    cy = (sigmoid(ty) + cell_y) * stride\n    w = anchor_wh[0] * np.exp(tw)\n    h = anchor_wh[1] * np.exp(th)\n    return np.array([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2])\n\n\ndef sigmoid(x):\n    return 1.0 / (1.0 + np.exp(-x))\n</code></pre>",
+      "lines": [
+        199,
+        226
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Test: encode a box whose centre is strictly inside the cell, then decode, and you should get the original box back up to float error. <code>encode</code> stores the centre offset as a logit, the inverse of the <code>sigmoid</code> in <code>decode</code>. The clip keeps the logit finite; a centre exactly on a cell edge moves by at most <code>1e-6</code> cells. <code>assign_targets</code> below stores the same logits, so the head trains in the space that <code>decode</code> expects.</p>",
+      "lines": [
+        228,
+        228
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: A minimal YOLO head</h3>",
+      "lines": [
+        230,
+        230
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One 1x1 conv on a feature map, reshaping to <code>(B, S, S, num_anchors, 5 + C)</code>.</p>",
+      "lines": [
+        232,
+        232
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch\nimport torch.nn as nn\n\nclass YOLOHead(nn.Module):\n    def __init__(self, in_c, num_anchors, num_classes):\n        super().__init__()\n        self.num_anchors = num_anchors\n        self.num_classes = num_classes\n        self.conv = nn.Conv2d(in_c, num_anchors * (5 + num_classes), kernel_size=1)\n\n    def forward(self, x):\n        n, _, h, w = x.shape\n        y = self.conv(x)\n        y = y.view(n, self.num_anchors, 5 + self.num_classes, h, w)\n        y = y.permute(0, 3, 4, 1, 2).contiguous()\n        return y\n</code></pre>",
+      "lines": [
+        234,
+        251
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output shape: <code>(N, H, W, num_anchors, 5 + C)</code>. The last dimension holds <code>[tx, ty, tw, th, obj, cls_0, ..., cls_{C-1}]</code>.</p>",
+      "lines": [
+        253,
+        253
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Ground-truth assignment</h3>",
+      "lines": [
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For every ground-truth box, decide which <code>(cell, anchor)</code> is responsible.</p>",
+      "lines": [
+        257,
+        257
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes):\n    num_anchors = len(anchors)\n    target = np.zeros((grid_size, grid_size, num_anchors, 5 + num_classes), dtype=np.float32)\n    has_obj = np.zeros((grid_size, grid_size, num_anchors), dtype=bool)\n\n    for box, cls in zip(boxes_xyxy, classes):\n        x1, y1, x2, y2 = box\n        cx, cy = 0.5 * (x1 + x2), 0.5 * (y1 + y2)\n        gx, gy = int(cx / stride), int(cy / stride)\n        bw, bh = x2 - x1, y2 - y1\n\n        ious = np.array([\n            (min(bw, aw) * min(bh, ah)) / (bw * bh + aw * ah - min(bw, aw) * min(bh, ah))\n            for aw, ah in anchors\n        ])\n        best = int(np.argmax(ious))\n        aw, ah = anchors[best]\n\n        off_x = np.clip(cx / stride - gx, 1e-6, 1 - 1e-6)\n        off_y = np.clip(cy / stride - gy, 1e-6, 1 - 1e-6)\n        target[gy, gx, best, 0] = np.log(off_x / (1 - off_x))\n        target[gy, gx, best, 1] = np.log(off_y / (1 - off_y))\n        target[gy, gx, best, 2] = np.log(bw / aw + 1e-8)\n        target[gy, gx, best, 3] = np.log(bh / ah + 1e-8)\n        target[gy, gx, best, 4] = 1.0\n        target[gy, gx, best, 5 + cls] = 1.0\n        has_obj[gy, gx, best] = True\n    return target, has_obj\n</code></pre>",
+      "lines": [
+        259,
+        288
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Anchor selection is &quot;best shape IoU with the ground truth&quot; — a cheap proxy that matches the YOLOv2/v3 assignment. v5 and later use more sophisticated strategies (task-aligned matching, dynamic k) that refine the same idea.</p>",
+      "lines": [
+        290,
+        290
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: The three losses</h3>",
+      "lines": [
+        292,
+        292
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_noobj=0.5, lambda_cls=1.0):\n    has_obj_t = torch.from_numpy(has_obj).bool()\n    target_t = torch.from_numpy(target).float()\n\n    # box-regression loss: only on cells with objects\n    box_pred = pred[..., :4][has_obj_t]\n    box_true = target_t[..., :4][has_obj_t]\n    loss_box = torch.nn.functional.mse_loss(box_pred, box_true, reduction=&quot;sum&quot;)\n\n    # objectness loss\n    obj_pred = pred[..., 4]\n    obj_true = target_t[..., 4]\n    loss_obj_pos = torch.nn.functional.binary_cross_entropy_with_logits(\n        obj_pred[has_obj_t], obj_true[has_obj_t], reduction=&quot;sum&quot;)\n    loss_obj_neg = torch.nn.functional.binary_cross_entropy_with_logits(\n        obj_pred[~has_obj_t], obj_true[~has_obj_t], reduction=&quot;sum&quot;)\n\n    # classification loss on cells with objects\n    cls_pred = pred[..., 5:][has_obj_t]\n    cls_true = target_t[..., 5:][has_obj_t]\n    loss_cls = torch.nn.functional.binary_cross_entropy_with_logits(\n        cls_pred, cls_true, reduction=&quot;sum&quot;)\n\n    total = (lambda_coord * loss_box\n             + lambda_obj * loss_obj_pos\n             + lambda_noobj * loss_obj_neg\n             + lambda_cls * loss_cls)\n    return total, {&quot;box&quot;: loss_box.item(), &quot;obj_pos&quot;: loss_obj_pos.item(),\n                   &quot;obj_neg&quot;: loss_obj_neg.item(), &quot;cls&quot;: loss_cls.item()}\n</code></pre>",
+      "lines": [
+        294,
+        324
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Four loss weights that every YOLO tutorial either hardcodes or sweeps. The ratios matter: <code>lambda_coord=5, lambda_noobj=0.5</code> mirrors the original YOLOv1 paper and still works as a reasonable default.</p>",
+      "lines": [
+        326,
+        326
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Inference pipeline</h3>",
+      "lines": [
+        328,
+        328
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Decode the raw head output, apply sigmoid/exp, threshold on objectness, and NMS.</p>",
+      "lines": [
+        330,
+        330
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def postprocess(pred_tensor, anchors, stride, img_size, conf_threshold=0.25, iou_threshold=0.45):\n    pred = pred_tensor.detach().cpu().numpy()\n    grid_h, grid_w = pred.shape[1], pred.shape[2]\n    num_anchors = len(anchors)\n\n    boxes, scores, classes = [], [], []\n    for gy in range(grid_h):\n        for gx in range(grid_w):\n            for a in range(num_anchors):\n                tx, ty, tw, th, obj, *cls = pred[0, gy, gx, a]\n                score = sigmoid(obj) * sigmoid(np.array(cls)).max()\n                if score &lt; conf_threshold:\n                    continue\n                cls_idx = int(np.argmax(cls))\n                cx = (sigmoid(tx) + gx) * stride\n                cy = (sigmoid(ty) + gy) * stride\n                w = anchors[a][0] * np.exp(tw)\n                h = anchors[a][1] * np.exp(th)\n                boxes.append([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2])\n                scores.append(float(score))\n                classes.append(cls_idx)\n\n    if not boxes:\n        return np.zeros((0, 4)), np.zeros((0,)), np.zeros((0,), dtype=int)\n    boxes = np.array(boxes)\n    scores = np.array(scores)\n    classes = np.array(classes)\n    keep = nms(boxes, scores, iou_threshold)\n    return boxes[keep], scores[keep], classes[keep]\n</code></pre>",
+      "lines": [
+        332,
+        362
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the complete eval path: head -&gt; decode -&gt; threshold -&gt; NMS.</p>",
+      "lines": [
+        364,
+        364
+      ]
+    }
+  ]
+}

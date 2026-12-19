@@ -1,0 +1,248 @@
+{
+  "id": "p07-U109",
+  "heading": "The Concept",
+  "header": "<p>Autoregressive decoding is serial. Each token waits for the previous one. Speculative decoding breaks the chain: a cheap model drafts N tokens, the expensive model verifies all N in one forward pass. When the draft is right you paid one big forward for N generations.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 07 (GPT Causal LM), Phase 7 · 12 (KV Cache &amp; Flash Attention)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The core algorithm</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a verifier <math><msub><mi>M</mi><mi>q</mi></msub></math> and a cheaper draft <math><msub><mi>M</mi><mi>p</mi></msub></math>:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Let <math><mrow><msub><mi>x</mi><mn>1</mn></msub><mi>…</mi><msub><mi>x</mi><mi>k</mi></msub></mrow></math> be the prefix already decoded.</li></ol>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Draft</strong>: use <math><msub><mi>M</mi><mi>p</mi></msub></math> to autoregressively propose <math><mrow><msub><mi>d</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo separator=\"true\">,</mo><msub><mi>d</mi><mrow><mi>k</mi><mo>+</mo><mn>2</mn></mrow></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>d</mi><mrow><mi>k</mi><mo>+</mo><mi>N</mi></mrow></msub></mrow></math> with draft probabilities <math><mrow><msub><mi>p</mi><mn>1</mn></msub><mi>…</mi><msub><mi>p</mi><mi>N</mi></msub></mrow></math>.</li></ol>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Verify in parallel</strong>: run <math><msub><mi>M</mi><mi>q</mi></msub></math> once on <math><mrow><msub><mi>x</mi><mn>1</mn></msub><mi>…</mi><msub><mi>x</mi><mi>k</mi></msub><mo separator=\"true\">,</mo><msub><mi>d</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo separator=\"true\">,</mo><mi>…</mi><mo separator=\"true\">,</mo><msub><mi>d</mi><mrow><mi>k</mi><mo>+</mo><mi>N</mi></mrow></msub></mrow></math>, getting verifier probabilities <math><mrow><msub><mi>q</mi><mn>1</mn></msub><mi>…</mi><msub><mi>q</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow></math> for positions <math><mrow><mi>k</mi><mo>+</mo><mn>1</mn><mi>…</mi><mi>k</mi><mo>+</mo><mi>N</mi><mo>+</mo><mn>1</mn></mrow></math>.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li><strong>Accept/reject each draft token left to right</strong>: for each <math><mi>i</mi></math>, accept with probability <math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo separator=\"true\">,</mo><msub><mi>q</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>d</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><msub><mi>p</mi><mi>i</mi></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>d</mi><mi>i</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>.</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>On first rejection at position <math><mi>j</mi></math>: sample <math><msub><mi>t</mi><mi>j</mi></msub></math> from the &quot;residual&quot; distribution <math><msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mi>q</mi><mi>j</mi></msub><mo>−</mo><msub><mi>p</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>+</mo></msub></math> normalized. All drafts after <math><mi>j</mi></math> are discarded.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"6\"><li>On accepting all <math><mi>N</mi></math>: sample one extra token <math><msub><mi>t</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msub></math> from <math><msub><mi>q</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msub></math> (the free bonus token).</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The residual distribution trick is the mathematical insight that keeps the output distributed exactly as if <math><msub><mi>M</mi><mi>q</mi></msub></math> had sampled from scratch.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What determines speedup</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let <math><mi>α</mi></math> = expected acceptance rate per draft token. Let <math><mi>c</mi></math> = draft-to-verifier cost ratio. Per step:</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Naive generation makes 1 big-model call per token.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Speculative makes 1 big-model call per <math><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msup><mi>α</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>≈</mo><mn>1</mn><mi>/</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> tokens when <math><mi>α</mi></math> is high.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Typical rule of thumb at <math><mrow><mi>α</mi><mo>=</mo><mn>0.75</mn></mrow></math> and <math><mrow><mi>N</mi><mo>=</mo><mn>5</mn></mrow></math>: 3× fewer big-model calls. Draft cost is 5× cheap. Total wall-clock drops ~2.5×.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong><math><mi>α</mi></math> depends on:</strong></p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>How well the draft approximates the verifier. Same family / same training data boosts <math><mi>α</mi></math> significantly.</li></ul>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Decoding strategy. Greedy draft against greedy verifier: high <math><mi>α</mi></math>. Temperature sampling: harder to match; acceptance drops.</li></ul>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Task type. Code and structured output accept more (predictable); free-form creative writing accepts less.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Medusa — drafts without a draft model</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Medusa replaces the draft model with extra output heads on the verifier. At position <code>t</code>:</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>shared trunk → hidden h_t\n    ├── head_0: predict token at t+1  (standard LM head)\n    ├── head_1: predict token at t+2\n    ├── head_2: predict token at t+3\n    ├── head_3: predict token at t+4\n</code></pre>",
+      "lines": [
+        59,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each head outputs its own logits. At inference you sample from each head to get a candidate sequence, then verify with one forward pass using a tree-attention scheme that considers all candidate continuations at once.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pros: no second model. Cons: adds trainable parameters; needs a supervised fine-tuning stage (~1B tokens); acceptance rate is a bit lower than vanilla speculative with a good draft.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>EAGLE — better draft by reusing hidden states</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EAGLE-1/2/3 (Li et al., 2024–2025) makes the draft model a tiny transformer (typically 1 layer) that ingests the verifier's last-layer hidden states. Because the draft sees the verifier's feature representation, its predictions correlate strongly with the verifier's output distribution. Acceptance rates climb from ~0.6 (vanilla) to 0.85+. These are per-token rates on chat benchmarks, with a draft trained on matching chat data. On mixed production traffic, Phase 17 · 05 plans with 0.6 to 0.8 for EAGLE-3, and domain traffic can be lower.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>EAGLE-3 (2025) added tree search over candidate continuations. vLLM and SGLang ship EAGLE-2/3 as the default spec pathway for Llama 3/4 and Qwen 3.</p>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The KV cache dance</h3>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Verification feeds <math><mi>N</mi></math> draft tokens into the verifier in one forward pass. This extends the verifier's KV cache by <math><mi>N</mi></math> entries. If some drafts are rejected, you must roll the cache back to the accepted prefix length.</p>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Production implementations (vLLM's <code>--speculative-config</code>, TensorRT-LLM's LookaheadDecoder) handle this with scratch KV buffers. Write first, commit on acceptance. It's not conceptually hard, but it is fiddly.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p07/book/assets/p07-16/p07-U109--draft-verify-tokens.webp\" width=\"1280\" height=\"800\" alt=\"draft-verify-tokens\" loading=\"lazy\"><figcaption>draft-verify-tokens</figcaption></figure>",
+      "lines": [
+        83,
+        85
+      ],
+      "asset": "book/assets/p07-16/p07-U109--draft-verify-tokens.webp"
+    }
+  ]
+}

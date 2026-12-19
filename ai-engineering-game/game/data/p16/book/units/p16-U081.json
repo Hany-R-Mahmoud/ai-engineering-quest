@@ -1,0 +1,143 @@
+{
+  "id": "p16-U081",
+  "heading": "Concept",
+  "header": "<p>OpenAI's Swarm (October 2024) distilled multi-agent orchestration to two primitives: <strong>routines</strong> (instructions + tools as a system prompt) and <strong>handoffs</strong> (a tool that returns another Agent). No state machine, no branching DSL — the LLM routes by calling the right handoff tool. The OpenAI Agents SDK (March 2025) is the production successor. Swarm itself remains the cleanest conceptual reference — its entire source fits in a few hundred lines. The pattern is viral because the API surface is roughly &quot;agent = prompt + tools; handoff = function returning agent.&quot; Limitation: stateless, so memory is the caller's problem.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 04 (Primitive Model)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Two primitives</h3>",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Routine.</strong> A system prompt that defines an agent's role and available tools. Think of it like a scoped set of instructions: &quot;you are a triage agent; if the user asks about refunds, hand off to the refund agent.&quot;</p>",
+      "lines": [
+        20,
+        20
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Handoff.</strong> A tool the agent can call that returns a new Agent object. The Swarm runtime detects the Agent return value and switches the active agent for the next turn.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>That is the entire abstraction.</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>def transfer_to_refunds():\n    return refund_agent  # Swarm sees Agent return → switch active agent\n\ntriage_agent = Agent(\n    name=&quot;triage&quot;,\n    instructions=&quot;Route the user to the right specialist.&quot;,\n    functions=[transfer_to_refunds, transfer_to_sales, transfer_to_support],\n)\n</code></pre>",
+      "lines": [
+        26,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The triage agent's system prompt makes it choose the right handoff based on the user message. The LLM's tool-calling does the routing.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why it is viral</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Small API.</strong> Two concepts to learn.</li></ul>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Uses what the model already does.</strong> Tool calling is already production-grade across providers.</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No state-machine burden.</strong> You do not describe the graph; the agents' prompts describe who they hand off to.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The stateless trade</h3>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Swarm is explicitly stateless between runs. The framework keeps a message history during a run, but it does not persist anything. Memory, continuity, long-running tasks — all the caller's problem.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In production (OpenAI Agents SDK, March 2025) this was one of the main things that changed: the SDK adds built-in session management, guardrails, and tracing while keeping the handoff primitive.</p>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When Swarm/handoffs fit</h3>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Triage patterns.</strong> Front-line agent routes user to a specialist.</li></ul>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Skill-based handoffs.</strong> &quot;If the task needs code, call the coder; if it needs research, call the researcher.&quot;</li></ul>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Short, bounded conversations.</strong> Customer support, FAQ-to-ticket, simple workflows.</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    }
+  ]
+}

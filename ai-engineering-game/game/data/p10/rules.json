@@ -1,0 +1,530 @@
+{
+  "p10-K01": {
+    "id": "p10-K01",
+    "catalogueId": "p10-01-r1",
+    "lesson": "p10-01",
+    "scope": "Tokenizers: BPE, WordPiece, SentencePiece",
+    "source": "source/phases/10-llms-from-scratch/01-tokenizers/docs/en.md",
+    "lines": [
+      33,
+      35
+    ],
+    "statement": "Word-level vocabularies can miss words, while character-level tokenization avoids unknown words at the expense of longer sequences.",
+    "move": "Pack token strips for word-level and character-level encodings onto a fixed-length rail.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "misconception": "Expect character splitting to shorten the token rail.",
+    "ranges": [
+      [
+        33,
+        35
+      ]
+    ]
+  },
+  "p10-K02": {
+    "id": "p10-K02",
+    "catalogueId": "p10-02-r1",
+    "lesson": "p10-02",
+    "scope": "Building a Tokenizer from Scratch",
+    "source": "source/phases/10-llms-from-scratch/02-building-a-tokenizer/docs/en.md",
+    "lines": [
+      55,
+      55
+    ],
+    "statement": "Without the stated Unicode normalization, a ligature and its expanded spelling can yield different tokens.",
+    "move": "Normalize equivalent text strips before joining them to the same vocabulary entry.",
+    "family": "compression",
+    "mode": "keep",
+    "misconception": "Leave the ligature untouched and assume it must match the expanded spelling.",
+    "ranges": [
+      [
+        55,
+        55
+      ]
+    ]
+  },
+  "p10-K03": {
+    "id": "p10-K03",
+    "catalogueId": "p10-03-r1",
+    "lesson": "p10-03",
+    "scope": "Data Pipelines for Pre-Training",
+    "source": "source/phases/10-llms-from-scratch/03-data-pipelines/docs/en.md",
+    "lines": [
+      12,
+      12
+    ],
+    "statement": "Streaming lets the pipeline tokenize and batch terabytes of text without holding the whole corpus in memory.",
+    "move": "Wire shards into a stream feeding the tokenizer and batcher under a RAM cap.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Load the entire corpus into RAM before preprocessing.",
+    "ranges": [
+      [
+        12,
+        12
+      ]
+    ]
+  },
+  "p10-K04": {
+    "id": "p10-K04",
+    "catalogueId": "p10-04-r1",
+    "lesson": "p10-04",
+    "scope": "Pre-Training a Mini GPT (124M Parameters)",
+    "source": "source/phases/10-llms-from-scratch/04-pre-training-mini-gpt/docs/en.md",
+    "lines": [
+      33,
+      33
+    ],
+    "statement": "An autoregressive GPT predicts one token conditioned on earlier tokens.",
+    "move": "Cover future tokens for several next-token training positions.",
+    "family": "attention",
+    "mode": null,
+    "misconception": "Let a training position read future tokens.",
+    "ranges": [
+      [
+        33,
+        33
+      ]
+    ]
+  },
+  "p10-K05": {
+    "id": "p10-K05",
+    "catalogueId": "p10-05-r1",
+    "lesson": "p10-05",
+    "scope": "Scaling: Distributed Training, FSDP, DeepSpeed",
+    "source": "source/phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md",
+    "lines": [
+      44,
+      44
+    ],
+    "statement": "Adam's two FP32 state values per parameter take 560 GB for 70 billion parameters.",
+    "move": "Size separate FP32 mean and variance blocks for the Adam memory rack.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "misconception": "Reserve space for just one FP32 state per parameter.",
+    "ranges": [
+      [
+        44,
+        44
+      ]
+    ]
+  },
+  "p10-K06": {
+    "id": "p10-K06",
+    "catalogueId": "p10-06-r1",
+    "lesson": "p10-06",
+    "scope": "Instruction Tuning (SFT)",
+    "source": "source/phases/10-llms-from-scratch/06-instruction-tuning-sft/docs/en.md",
+    "lines": [
+      33,
+      43
+    ],
+    "statement": "SFT reuses the pretraining loop with structured conversations to teach instruction-following behavior.",
+    "move": "Assemble a stack of structured instruction-and-response records for the unchanged training loop.",
+    "family": "messages",
+    "mode": "packet",
+    "misconception": "Add a new network branch to store answers.",
+    "ranges": [
+      [
+        33,
+        43
+      ]
+    ]
+  },
+  "p10-K07": {
+    "id": "p10-K07",
+    "catalogueId": "p10-07-r1",
+    "lesson": "p10-07",
+    "scope": "RLHF: Reward Model + PPO",
+    "source": "source/phases/10-llms-from-scratch/07-rlhf/docs/en.md",
+    "lines": [
+      35,
+      41
+    ],
+    "statement": "PPO in the RLHF pipeline trains on reward-model scores and penalizes drift from the SFT checkpoint.",
+    "move": "Connect the SFT checkpoint, preference scorer and policy trainer, with a reference link to the checkpoint.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "misconception": "Wire untranslated benchmark scores straight into the policy in place of the learned reward.",
+    "ranges": [
+      [
+        35,
+        41
+      ]
+    ]
+  },
+  "p10-K08": {
+    "id": "p10-K08",
+    "catalogueId": "p10-08-r1",
+    "lesson": "p10-08",
+    "scope": "DPO: Direct Preference Optimization",
+    "source": "source/phases/10-llms-from-scratch/08-dpo/docs/en.md",
+    "lines": [
+      64,
+      64
+    ],
+    "statement": "The normalizer cancels in DPO's paired comparison because both responses are conditioned on the same prompt.",
+    "move": "Join each preferred/rejected response pair to one shared prompt socket before comparing policy and reference scores.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "misconception": "Pair responses to different prompts and cancel their normalizers.",
+    "ranges": [
+      [
+        64,
+        64
+      ]
+    ]
+  },
+  "p10-K09": {
+    "id": "p10-K09",
+    "catalogueId": "p10-09-r1",
+    "lesson": "p10-09",
+    "scope": "Constitutional AI and Self-Improvement",
+    "source": "source/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement/docs/en.md",
+    "lines": [
+      33,
+      33
+    ],
+    "statement": "In supervised constitutional learning, the model critiques its draft against a principle, revises it, and trains on the revised response.",
+    "move": "Arrange draft, critique and revision slips and feed the resulting supervised training tray.",
+    "family": "messages",
+    "mode": "packet",
+    "misconception": "Train directly on the first unrevised reply.",
+    "ranges": [
+      [
+        33,
+        33
+      ]
+    ]
+  },
+  "p10-K10": {
+    "id": "p10-K10",
+    "catalogueId": "p10-10-r1",
+    "lesson": "p10-10",
+    "scope": "Evaluation: Benchmarks, Evals, LM Harness",
+    "source": "source/phases/10-llms-from-scratch/10-evaluation/docs/en.md",
+    "lines": [
+      35,
+      35
+    ],
+    "statement": "A product-specific evaluation needs representative inputs, expected outputs and a task-specific scoring function.",
+    "move": "Route evaluation fixtures to the product scoring bench according to the task they exercise.",
+    "family": "sort-bins",
+    "mode": null,
+    "misconception": "Use an unrelated benchmark as the product's only acceptance check.",
+    "ranges": [
+      [
+        35,
+        35
+      ]
+    ]
+  },
+  "p10-K11": {
+    "id": "p10-K11",
+    "catalogueId": "p10-11-r1",
+    "lesson": "p10-11",
+    "scope": "Quantization: Making Models Fit",
+    "source": "source/phases/10-llms-from-scratch/11-quantization/docs/en.md",
+    "lines": [
+      47,
+      47
+    ],
+    "statement": "FP16 saves bits but has a reduced range, and loss scaling protects FP16 training from gradient underflow.",
+    "move": "Place precision blocks on a training memory rack and fit a loss-scale block to protect small gradients.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "misconception": "Assume reducing precision changes memory alone.",
+    "ranges": [
+      [
+        47,
+        47
+      ]
+    ]
+  },
+  "p10-K12": {
+    "id": "p10-K12",
+    "catalogueId": "p10-12-r1",
+    "lesson": "p10-12",
+    "scope": "Inference Optimization",
+    "source": "source/phases/10-llms-from-scratch/12-inference-optimization/docs/en.md",
+    "lines": [
+      35,
+      35
+    ],
+    "statement": "In decode, a forward pass emits one token per sequence and the GPU spends much of the time waiting for weight reads.",
+    "move": "Pack decode work for several requests into device time lanes and track the shared weight-read bottleneck.",
+    "family": "schedule-board",
+    "mode": null,
+    "misconception": "Budget decode as if all positions of one response run in parallel in a pass.",
+    "ranges": [
+      [
+        35,
+        35
+      ]
+    ]
+  },
+  "p10-K13": {
+    "id": "p10-K13",
+    "catalogueId": "p10-13-r1",
+    "lesson": "p10-13",
+    "scope": "Building a Complete LLM Pipeline",
+    "source": "source/phases/10-llms-from-scratch/13-building-complete-llm-pipeline/docs/en.md",
+    "lines": [
+      56,
+      56
+    ],
+    "statement": "Changing the tokenizer invalidates every downstream artifact, whereas changing eval invalidates only the shipping decision.",
+    "move": "Connect artifact dependencies and remove the stale stamps after changing a tokenizer or eval card.",
+    "family": "messages",
+    "mode": "provenance-links",
+    "misconception": "Rebuild every model artifact after editing only eval.",
+    "ranges": [
+      [
+        56,
+        56
+      ]
+    ]
+  },
+  "p10-K14": {
+    "id": "p10-K14",
+    "catalogueId": "p10-14-r1",
+    "lesson": "p10-14",
+    "scope": "Open Models: Architecture Walkthroughs",
+    "source": "source/phases/10-llms-from-scratch/14-open-models-architecture-walkthroughs/docs/en.md",
+    "lines": [
+      93,
+      93
+    ],
+    "statement": "Grouped-query attention shares one key and value per query group, cutting the cache by four in the stated 32-query, eight-KV example.",
+    "move": "Connect query-head pins to shared key/value sockets within their groups and count cache blocks.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "misconception": "Allocate a separate cached key and value for each query head.",
+    "ranges": [
+      [
+        93,
+        93
+      ]
+    ]
+  },
+  "p10-K15": {
+    "id": "p10-K15",
+    "catalogueId": "p10-15-r1",
+    "lesson": "p10-15",
+    "scope": "Speculative Decoding and EAGLE-3",
+    "source": "source/phases/10-llms-from-scratch/15-speculative-decoding-eagle3/docs/en.md",
+    "lines": [
+      31,
+      31
+    ],
+    "statement": "The verifier accepts a draft token with probability min(1, verifier probability divided by draft probability) and on rejection samples from the positive residual.",
+    "move": "Cut the proposed token strip at first rejection using the supplied random draws and place the residual sample at the seam.",
+    "family": "prefix-cache",
+    "mode": "speculative",
+    "misconception": "Accept a draft solely because it was the draft model's most likely token.",
+    "ranges": [
+      [
+        31,
+        31
+      ]
+    ]
+  },
+  "p10-K16": {
+    "id": "p10-K16",
+    "catalogueId": "p10-16-r1",
+    "lesson": "p10-16",
+    "scope": "Differential Attention (V2)",
+    "source": "source/phases/10-llms-from-scratch/16-differential-attention-v2/docs/en.md",
+    "lines": [
+      35,
+      35
+    ],
+    "statement": "With many unrelated tokens, individually small softmax weights can still sum to a substantial total.",
+    "move": "Place small irrelevant attention weights along a lengthening strip, then set a gauge for their combined mass.",
+    "family": "attention",
+    "mode": "grid",
+    "misconception": "Discard the combined irrelevant-token mass as essentially zero.",
+    "ranges": [
+      [
+        35,
+        35
+      ]
+    ]
+  },
+  "p10-K17": {
+    "id": "p10-K17",
+    "catalogueId": "p10-17-r1",
+    "lesson": "p10-17",
+    "scope": "Native Sparse Attention (DeepSeek NSA)",
+    "source": "source/phases/10-llms-from-scratch/17-native-sparse-attention/docs/en.md",
+    "lines": [
+      29,
+      31
+    ],
+    "statement": "The compressed NSA branch replaces each block with one summary token before the query attends to that view.",
+    "move": "Group neighboring tokens under summary shutters for the coarse attention branch.",
+    "family": "attention",
+    "mode": "grid",
+    "misconception": "Send all original tokens to the coarse branch.",
+    "ranges": [
+      [
+        29,
+        31
+      ]
+    ]
+  },
+  "p10-K18": {
+    "id": "p10-K18",
+    "catalogueId": "p10-18-r1",
+    "lesson": "p10-18",
+    "scope": "Multi-Token Prediction (MTP)",
+    "source": "source/phases/10-llms-from-scratch/18-multi-token-prediction/docs/en.md",
+    "lines": [
+      71,
+      71
+    ],
+    "statement": "In the original parallel MTP design, each head predicts from the same backbone state without depending on other heads' outputs.",
+    "move": "Connect parallel output heads to the backbone and mark which links can actually carry another head's prediction.",
+    "family": "pipeline-patch",
+    "mode": "wire",
+    "misconception": "Wire the previous head's prediction as if it were already part of parallel MTP.",
+    "ranges": [
+      [
+        71,
+        71
+      ]
+    ]
+  },
+  "p10-K19": {
+    "id": "p10-K19",
+    "catalogueId": "p10-19-r1",
+    "lesson": "p10-19",
+    "scope": "DualPipe Parallelism",
+    "source": "source/phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md",
+    "lines": [
+      33,
+      33
+    ],
+    "statement": "Forward stages wait for the previous device's output, and backward stages wait for the downstream gradient.",
+    "move": "Place each microbatch's forward and backward blocks on device lanes with their upstream signals.",
+    "family": "schedule-board",
+    "mode": null,
+    "misconception": "Start a backward stage before its gradient arrives.",
+    "ranges": [
+      [
+        33,
+        33
+      ]
+    ]
+  },
+  "p10-K20": {
+    "id": "p10-K20",
+    "catalogueId": "p10-20-r1",
+    "lesson": "p10-20",
+    "scope": "DeepSeek-V3 Architecture Walkthrough",
+    "source": "source/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough/docs/en.md",
+    "lines": [
+      31,
+      31
+    ],
+    "statement": "MLA stores the compressed representation in the cache and reconstructs keys and values per head on demand.",
+    "move": "Fill KV memory with the stored latent or expanded head blocks and test capacity.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "misconception": "Store expanded keys and values for every head under the MLA budget.",
+    "ranges": [
+      [
+        31,
+        31
+      ]
+    ]
+  },
+  "p10-K21": {
+    "id": "p10-K21",
+    "catalogueId": "p10-21-r1",
+    "lesson": "p10-21",
+    "scope": "Jamba — Hybrid SSM-Transformer",
+    "source": "source/phases/10-llms-from-scratch/21-jamba-hybrid-ssm-transformer/docs/en.md",
+    "lines": [
+      40,
+      44
+    ],
+    "statement": "An SSM step depends on the previous state and current token, so its state size stays fixed as the token sequence grows.",
+    "move": "Grow a token tape while sizing separate attention and SSM state trays.",
+    "family": "parameter-tuning",
+    "mode": "budget",
+    "misconception": "Add a new persistent SSM state block per prior token.",
+    "ranges": [
+      [
+        40,
+        44
+      ]
+    ]
+  },
+  "p10-K22": {
+    "id": "p10-K22",
+    "catalogueId": "p10-22-r1",
+    "lesson": "p10-22",
+    "scope": "Async and Hogwild! Inference",
+    "source": "source/phases/10-llms-from-scratch/22-async-hogwild-inference/docs/en.md",
+    "lines": [
+      35,
+      35
+    ],
+    "statement": "In the lesson's shared-cache design, the next worker reads the current cache including tokens other workers wrote.",
+    "move": "Attach workers to a shared cache rail and replay one worker reading after another writes a token.",
+    "family": "pipeline-patch",
+    "mode": "flow",
+    "misconception": "Give each worker a private cache and expect immediate shared visibility.",
+    "ranges": [
+      [
+        35,
+        35
+      ]
+    ]
+  },
+  "p10-K23": {
+    "id": "p10-K23",
+    "catalogueId": "p10-25-r1",
+    "lesson": "p10-25",
+    "scope": "Speculative Decoding and EAGLE",
+    "source": "source/phases/10-llms-from-scratch/25-speculative-decoding/docs/en.md",
+    "lines": [
+      28,
+      28
+    ],
+    "statement": "The target checks the proposed positions in a single parallel forward pass.",
+    "move": "Lay a block of draft positions across one target-model verification slot.",
+    "family": "schedule-board",
+    "mode": null,
+    "misconception": "Schedule a full target forward pass for each draft token.",
+    "ranges": [
+      [
+        28,
+        28
+      ]
+    ]
+  },
+  "p10-K24": {
+    "id": "p10-K24",
+    "catalogueId": "p10-34-r1",
+    "lesson": "p10-34",
+    "scope": "Gradient Checkpointing and Activation Recomputation",
+    "source": "source/phases/10-llms-from-scratch/34-gradient-checkpointing/docs/en.md",
+    "lines": [
+      33,
+      33
+    ],
+    "statement": "Checkpointing stores segment inputs and reruns a segment's forward pass when backward needs its intermediates.",
+    "move": "Place saved segment inputs in memory and fit recompute blocks into the backward timeline.",
+    "family": "schedule-board",
+    "mode": null,
+    "misconception": "Keep every intermediate and expect checkpointing memory savings.",
+    "ranges": [
+      [
+        33,
+        33
+      ]
+    ]
+  }
+}

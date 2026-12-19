@@ -1,0 +1,55 @@
+{
+  "id": "p10-U177",
+  "heading": "Build It",
+  "header": "<p>A frontier LLM generating one token requires a full forward pass over billions of parameters. That forward pass is massively over-provisioned: most of the time a much smaller model can guess the next 3-5 tokens correctly, and the big model only needs to <em>verify</em> the guess. When the guess is right you got 5 tokens for the price of one. Speculative decoding (Leviathan et al. 2023) made this exact, and EAGLE-3 (2025) pushed acceptance rates to ~4.5 tokens per verify — a 4-5x speedup at matched output distribution.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (with numpy)</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 Lesson 12 (Inference Optimization), Phase 10 Lesson 04 (Pre-training Mini-GPT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code>:</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A reference <code>speculative_decode(target, draft, prompt, K, temperature)</code> that implements the exact rejection rule and verifies it preserves the target's distribution (empirical KL &lt; 0.01 vs plain target sampling).</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>An EAGLE-style tree drafter that builds a depth-K tree with top-p branching.</li></ul>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A tree attention mask builder that produces the right causal pattern for a verifier.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>An acceptance-rate harness that runs both on a tiny LM (distill one GPT-2-small from a GPT-2-medium target).</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def speculative_step(p_target, q_draft, K, temperature=1.0):\n    &quot;&quot;&quot;One round of speculative decoding. Returns list of accepted tokens.&quot;&quot;&quot;\n    # 1. Draft K tokens\n    draft_tokens = []\n    q_dists = []\n    state = draft_state_init()\n    for _ in range(K):\n        probs = softmax(q_draft(state) / temperature)\n        t = np.random.choice(len(probs), p=probs)\n        draft_tokens.append(t)\n        q_dists.append(probs)\n        state = draft_step(state, t)\n\n    # 2. Target computes p at every drafted position + 1 extra\n    p_probs_all = target_forward_batched(p_target, draft_tokens, temperature)\n\n    # 3. Accept/reject left-to-right\n    accepted = []\n    for k, tok in enumerate(draft_tokens):\n        r = np.random.uniform()\n        if r &lt; p_probs_all[k][tok] / q_dists[k][tok]:\n            accepted.append(tok)\n        else:\n            residual = np.maximum(p_probs_all[k] - q_dists[k], 0)\n            residual /= residual.sum()\n            accepted.append(np.random.choice(len(residual), p=residual))\n            return accepted\n    # 4. All K accepted → sample bonus token from target\n    accepted.append(np.random.choice(len(p_probs_all[-1]), p=p_probs_all[-1]))\n    return accepted\n</code></pre>",
+      "lines": [
+        130,
+        161
+      ]
+    }
+  ]
+}

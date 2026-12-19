@@ -1,0 +1,207 @@
+{
+  "id": "p05-U089",
+  "heading": "Build It",
+  "header": "<p>Three systems shaped modern QA. Extractive found spans. Retrieval-augmented grounded them in documents. Generative produced answers. Every modern AI assistant is a mix of the three.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 11 (Machine Translation), Phase 5 · 10 (Attention Mechanism)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: extractive QA with a pretrained model</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import pipeline\n\nqa = pipeline(&quot;question-answering&quot;, model=&quot;deepset/roberta-base-squad2&quot;)\n\npassage = (\n    &quot;Apple Inc. released the first iPhone on June 29, 2007. &quot;\n    &quot;The device was announced by Steve Jobs at Macworld in January 2007.&quot;\n)\nquestion = &quot;When was the first iPhone released?&quot;\n\nanswer = qa(question=question, context=passage)\nprint(answer)\n</code></pre>",
+      "lines": [
+        40,
+        53
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>{'score': 0.98, 'start': 57, 'end': 70, 'answer': 'June 29, 2007'}\n</code></pre>",
+      "lines": [
+        55,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>deepset/roberta-base-squad2</code> is trained on SQuAD 2.0, which includes unanswerable questions. By default, the <code>question-answering</code> pipeline returns the highest-scoring span even when the model's null score wins — it does <em>not</em> automatically return an empty answer. To get explicit &quot;no answer&quot; behavior, pass <code>handle_impossible_answer=True</code> to the pipeline call: the pipeline then returns an empty answer only when the null score exceeds every span score. Always check the <code>score</code> field either way.</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: a retrieval-augmented pipeline (sketch)</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from sentence_transformers import SentenceTransformer\nimport numpy as np\n\nencoder = SentenceTransformer(&quot;sentence-transformers/all-MiniLM-L6-v2&quot;)\n\ncorpus = [\n    &quot;Apple Inc. released the first iPhone on June 29, 2007.&quot;,\n    &quot;Macworld 2007 featured the iPhone announcement by Steve Jobs.&quot;,\n    &quot;Android launched in 2008 as Google's mobile operating system.&quot;,\n    &quot;The first iPod was released in 2001.&quot;,\n]\ncorpus_embeddings = encoder.encode(corpus, normalize_embeddings=True)\n\n\ndef retrieve(question, top_k=2):\n    q_emb = encoder.encode([question], normalize_embeddings=True)\n    sims = (corpus_embeddings @ q_emb.T).squeeze()\n    order = np.argsort(-sims)[:top_k]\n    return [corpus[i] for i in order]\n\n\ndef answer(question):\n    passages = retrieve(question, top_k=2)\n    combined = &quot; &quot;.join(passages)\n    return qa(question=question, context=combined)\n\n\nprint(answer(&quot;When was the first iPhone released?&quot;))\n</code></pre>",
+      "lines": [
+        63,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two-stage pipeline. Dense retriever (Sentence-BERT) finds relevant passages by semantic similarity. Extractive reader (RoBERTa-SQuAD) pulls the answer span from the combined top passages. Works on small corpora. For a million-document corpus, use FAISS or a vector database.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: generative with RAG</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rag_generate(question, llm):\n    passages = retrieve(question, top_k=3)\n    prompt = f&quot;&quot;&quot;Context:\n{chr(10).join('- ' + p for p in passages)}\n\nQuestion: {question}\n\nAnswer using only the context above. If the context does not contain the answer, say &quot;I don't know.&quot;\n&quot;&quot;&quot;\n    return llm(prompt)\n</code></pre>",
+      "lines": [
+        98,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The prompt pattern matters. Explicitly telling the model to ground in the context and return &quot;I don't know&quot; when the context is insufficient cuts hallucination rates by 40-60% compared to naive prompting. More elaborate patterns add citations, confidence scores, and structured extraction.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: evaluation that reflects the real world</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SQuAD uses <strong>Exact Match (EM)</strong> and <strong>token-level F1</strong>. EM is a strict match after normalization (lowercase, strip punctuation, remove articles) — either the prediction matches exactly or it scores 0. F1 is computed over token overlap between prediction and reference and gives partial credit. Both under-credit paraphrases: &quot;June 29, 2007&quot; vs &quot;June 29th, 2007&quot; typically gets 0 EM (the ordinal breaks normalization) but still earns substantial F1 from overlapping tokens.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For production QA:</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Answer accuracy</strong> (LLM-judged or human-judged, since metrics do not capture semantic equivalence).</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Citation accuracy.</strong> Does the cited passage actually support the answer? Trivial to check automatically with string match between generated citations and retrieved passages.</li></ul>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Refusal calibration.</strong> When the answer is not in the retrieved passages, does the system correctly say &quot;I don't know&quot;? Measure false confidence rate.</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Retrieval recall.</strong> Before evaluating the reader, measure whether the retriever gets the right passage into the top-<code>k</code>. A reader cannot fix a missing passage.</li></ul>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>RAGAS: the 2026 production eval framework</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>RAGAS</code> is purpose-built for RAG systems and is the shipping default in 2026. It scores four dimensions without requiring gold references:</p>",
+      "lines": [
+        126,
+        126
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Faithfulness.</strong> Does each claim in the answer come from the retrieved context? Measured by NLI-based entailment. Your primary hallucination metric.</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Answer relevance.</strong> Does the answer address the question? Measured by generating hypothetical questions from the answer and comparing to the real question.</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Context precision.</strong> Of the retrieved chunks, what fraction were actually relevant? Low precision = noise in prompt.</li></ul>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Context recall.</strong> Did the retrieved set contain all needed information? Low recall = reader cannot succeed.</li></ul>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reference-free scoring lets you evaluate on live production traffic without curated gold answers. Layer LLM-as-judge on top for open-ended questions where exact-match metrics are useless.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>pip install ragas</code>. Plug your retriever + reader. Get four scalars per query. Alert on regressions.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "p13-U120",
+  "heading": "Use It",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>From the repository root:</p>",
+      "lines": [
+        411,
+        411
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>cd phases/13-tools-and-protocols/13-mcp-async-tasks/code\npython3 main.py\nnpx tsx main.ts\npython3 -m unittest discover tests -v\n</code></pre>",
+      "lines": [
+        413,
+        418
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Expected result sequence:</p>",
+      "lines": [
+        420,
+        420
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>id=0 resultType=complete status=ack\nid=1 resultType=task status=working\nid=2 resultType=complete status=working\nid=3 resultType=complete status=input_required\nid=4 resultType=complete status=ack\nid=5 resultType=complete status=completed\n</code></pre>",
+      "lines": [
+        422,
+        429
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Also verify that <code>tasks/status</code>, <code>tasks/result</code>, and <code>tasks/list</code> return method-not-found in the modern service.\nVerify that <code>tools/list</code> is deterministic and every current HTTP task method mirrors its task id through <code>Mcp-Name</code>.</p>",
+      "lines": [
+        431,
+        432
+      ]
+    }
+  ]
+}

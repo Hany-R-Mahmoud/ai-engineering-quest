@@ -1,0 +1,272 @@
+{
+  "id": "p04-U172",
+  "heading": "The Concept",
+  "header": "<p>A scene is a cloud of millions of 3D Gaussians. Each one has a position, orientation, scale, opacity, and a colour that depends on viewing direction. Rasterise them, backprop through the rasterisation, done.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 13 (3D Vision &amp; NeRF), Phase 1 Lesson 12 (Tensor Operations), Phase 4 Lesson 10 (Diffusion basics optional)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What a Gaussian carries</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One 3D Gaussian is a parametric blob in space with these attributes:</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>position         mu         (3,)    centre in world coordinates\nrotation         q          (4,)    unit quaternion encoding orientation\nscale            s          (3,)    log-scales per axis (exponentiated at render time)\nopacity          alpha      (1,)    post-sigmoid opacity [0, 1]\nSH coefficients  c_lm       (3 * (L+1)^2,)   view-dependent colour\n</code></pre>",
+      "lines": [
+        31,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rotation + scale build a 3x3 covariance: <code>Sigma = R S S^T R^T</code>. That is the shape of the Gaussian in 3D. Spherical harmonics let the colour change with viewing direction — specular highlights, subtle sheen, view-dependent glow — without storing per-view textures. With SH degree 3 you get 16 coefficients per colour channel, 48 floats per Gaussian for colour alone.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A scene typically has 1-5 million Gaussians. Each stores roughly 60 floats (3 + 4 + 3 + 1 + 48 + misc). That is 240 MB for a five-million-Gaussian scene — far smaller than the equivalent point cloud with per-point texture, and an order of magnitude smaller than a NeRF's MLP weights re-rendered at high resolution.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Rasterisation, not ray marching</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    SCENE[&quot;Millions of 3D Gaussians&lt;br/&gt;(position, rotation, scale,&lt;br/&gt;opacity, SH colour)&quot;] --&gt; PROJ[&quot;Project to 2D&lt;br/&gt;(camera extrinsics + intrinsics)&quot;]\n    PROJ --&gt; TILES[&quot;Assign to tiles&lt;br/&gt;(16x16 screen-space)&quot;]\n    TILES --&gt; SORT[&quot;Depth-sort&lt;br/&gt;per tile&quot;]\n    SORT --&gt; ALPHA[&quot;Alpha-composite&lt;br/&gt;front-to-back&quot;]\n    ALPHA --&gt; PIX[&quot;Pixel colour&quot;]\n\n    style SCENE fill:#dbeafe,stroke:#2563eb\n    style ALPHA fill:#fef3c7,stroke:#d97706\n    style PIX fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        45,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Five steps, all GPU-friendly. No MLP query per pixel. A single RTX 3080 Ti renders 6 million splats at 147 fps.</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The projection step</h3>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 3D Gaussian at world position <code>mu</code> with 3D covariance <code>Sigma</code> projects to a 2D Gaussian at screen position <code>mu'</code> with 2D covariance <code>Sigma'</code>:</p>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msup><mi>μ</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mpadded lspace=\"0\"><mi>project</mi></mpadded></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>μ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msup><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mi>J</mi><mi>W</mi><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><msup><mi>W</mi><mi>T</mi></msup><msup><mi>J</mi><mi class=\"tml-lrg-pad\">T</mi></msup><mspace width=\"2em\"></mspace><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>2</mn><mo>×</mo><mn>2</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>W</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>viewing transform (rotation + translation of camera)</mtext></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><mi>J</mi></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mtext>Jacobian of the perspective projection at </mtext><msup><mi>μ</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup></mrow></mtd></mtr></mtable></math>",
+      "lines": [
+        64,
+        71
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 2D Gaussian's footprint is an ellipse whose axes are the eigenvectors of <code>Sigma'</code>. Every pixel inside that ellipse receives the Gaussian's contribution, weighted by <code>exp(-0.5 * (p - mu')^T Sigma'^-1 (p - mu'))</code>.</p>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The alpha-compositing rule</h3>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For one pixel, the Gaussians that cover it are sorted back-to-front (or equivalently front-to-back with inverted formula). Colour is composited with the same equation as every semi-transparent rasteriser since the 1980s:</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mtable displaystyle=\"true\" class=\"tml-jot\"><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>C</mi><mtext>pixel</mtext></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∑</mo><mi>i</mi></munder></mrow><msub><mi>α</mi><mi>i</mi></msub><msub><mi>T</mi><mi>i</mi></msub><msub><mi>c</mi><mi>i</mi></msub></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>T</mi><mi>i</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mrow><munder><mo movablelimits=\"false\">∏</mo><mrow><mi>j</mi><mo>&lt;</mo><mi>i</mi></mrow></munder></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><msub><mi>α</mi><mi>j</mi></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mtext>transmittance up to </mtext><mi>i</mi></mrow></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>α</mi><mi>i</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><msub><mtext>opacity</mtext><mi>i</mi></msub><mo>⋅</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>0.5</mn><mspace width=\"0.1667em\"></mspace><msup><mi>d</mi><mi class=\"tml-lrg-pad\">T</mi></msup><msup><mrow><mi mathvariant=\"normal\">Σ</mi><mspace></mspace></mrow><mrow><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn></mrow></mrow></msup><mi>d</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>local contribution</mtext></mtd></mtr><mtr><mtd class=\"pad-left-none pad-right-none tml-right\"><msub><mi>c</mi><mi>i</mi></msub></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mrow><mo>=</mo><mo lspace=\"0.1667em\" rspace=\"0.1667em\"><mrow><mrow><mi mathvariant=\"normal\">e</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">v</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">a</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">l</mi><mspace></mspace></mrow><mi>_</mi><mrow><mi mathvariant=\"normal\">S</mi><mspace></mspace></mrow><mrow><mi mathvariant=\"normal\">H</mi><mspace></mspace></mrow></mrow></mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msub><mtext>SH</mtext><mi>i</mi></msub><mo separator=\"true\">,</mo><mtext>view_direction</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></mtd><mtd class=\"pad-left-wide pad-right-none tml-right\"><mrow></mrow></mtd><mtd class=\"pad-left-none pad-right-none tml-left\"><mtext>view-dependent colour</mtext></mtd></mtr></mtable></math>",
+      "lines": [
+        79,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is <strong>the same equation as NeRF's volumetric render</strong>, just over an explicit sparse set of Gaussians instead of dense samples along a ray. That identity is why rendered quality matches NeRF — both are integrating the same radiance-field equation.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why this is differentiable</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every step — projection, tile assignment, alpha compositing, SH evaluation — is differentiable with respect to the Gaussian parameters. Given a ground-truth image, compute rendered pixel loss, backprop through the rasteriser, update all <code>(mu, q, s, alpha, c_lm)</code> by gradient descent. Over ~30,000 iterations the Gaussians find their right positions, scales, and colours.</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Densification and pruning</h3>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A fixed set of Gaussians cannot cover a complex scene. Training includes two adaptive mechanisms:</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Clone</strong> a Gaussian at its current position when its gradient magnitude is high but its scale is small — the reconstruction needs more detail here.</li></ul>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Split</strong> a large-scale Gaussian into two smaller ones when its gradient is high — one big Gaussian is too smooth to fit the region.</li></ul>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Prune</strong> Gaussians whose opacity drops below a threshold — they are not contributing.</li></ul>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Densification runs every <math><mi>N</mi></math> iterations. A scene typically grows from ~100k initial Gaussians (seeded from SfM points) to 1-5M at the end of training.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Spherical harmonics in one paragraph</h3>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>View-dependent colour is a function <code>c(direction)</code> on the unit sphere. Spherical harmonics are the sphere's Fourier basis. Truncate at degree <code>L</code> and you get <code>(L+1)^2</code> basis functions per channel. Evaluating the colour for a new view is a dot product between the learned SH coefficients and the basis evaluated at the viewing direction. Degree 0 = one coefficient = constant colour. Degree 3 = 16 coefficients = enough to capture Lambertian shading, specular, and mild reflection. SD Gaussian Splatting papers use degree 3 by default.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The 2026 production stack</h3>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>1. Capture         smartphone / DJI drone / handheld scanner\n2. SfM / MVS       COLMAP or GLOMAP derives camera poses + sparse points\n3. Train 3DGS      nerfstudio / gsplat / inria official / PostShot (~10-30 min on RTX 4090)\n4. Edit            SuperSplat / SplatForge (clean floaters, segment)\n5. Export          .ply -&gt; glTF KHR_gaussian_splatting or .usd (OpenUSD 26.03)\n6. View            Cesium / Unreal / Babylon.js / Three.js / Vision Pro\n</code></pre>",
+      "lines": [
+        110,
+        117
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>4D and generative variants</h3>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>4D Gaussian Splatting</strong> — Gaussians are functions of time; used for volumetric video (Superman 2026, A$AP Rocky's &quot;Helicopter&quot;).</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Generative splats</strong> — text-to-splat models (Marble by World Labs) that hallucinate entire scenes.</li></ul>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>3D Gaussian Unscented Transform</strong> — NVIDIA NuRec's variant for autonomous driving simulation.</li></ul>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-22/p04-U172--cv3-gaussian-splat.webp\" width=\"1280\" height=\"800\" alt=\"cv3-gaussian-splat\" loading=\"lazy\"><figcaption>cv3-gaussian-splat</figcaption></figure>",
+      "lines": [
+        125,
+        127
+      ],
+      "asset": "book/assets/p04-22/p04-U172--cv3-gaussian-splat.webp"
+    }
+  ]
+}

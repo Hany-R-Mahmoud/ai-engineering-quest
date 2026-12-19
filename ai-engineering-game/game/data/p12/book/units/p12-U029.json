@@ -1,0 +1,144 @@
+{
+  "id": "p12-U029",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>DeepMind's Flamingo (2022) did two things before anyone else. It showed a single model could process arbitrarily interleaved sequences of images, videos, and text. And it showed VLMs could learn in-context — give a few-shot prompt with three example (image, caption) pairs and the model captions a new image without any gradient step. The mechanism: gated cross-attention layers, inserted between the frozen LLM's existing layers, with a learned tanh gate that starts at zero so the LLM's text capability is preserved at initialization. This lesson walks Flamingo's Perceiver resampler and gated cross-attention architecture — the ancestor of Gemini's interleaved inputs and Idefics2's visual tokens.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, gated cross-attention + Perceiver resampler demo)</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 03 (BLIP-2 Q-Former)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Training data</h3>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Flamingo trained on three datasets:</p>",
+      "lines": [
+        76,
+        76
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>MultiModal MassiveWeb (M3W): 43M web pages with interleaved images and text, reconstructing reading order.</li></ol>",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Image-Text Pairs: ALIGN (1.8B pairs) plus LTIP (312M pairs), about 2.1B pairs in total.</li></ol>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Video-Text Pairs (VTP): 27M short video clips.</li></ol>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OBELICS (2023) is an open reproduction of the interleaved web corpus, which Idefics, Idefics2, and most open &quot;Flamingo-like&quot; models train on.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>OpenFlamingo and Otter</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>OpenFlamingo (2023) is the open reproduction. Architecture identical (Perceiver resampler + gated cross-attention on frozen LLaMA or MPT). Checkpoints at 3B, 4B, 9B. Quality lags Flamingo due to smaller base LLM and less data.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Otter (2023) builds on OpenFlamingo with instruction tuning on MIMIC-IT (a dataset of multimodal instructions), showing gated cross-attention works for instruction following too.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The descendants</h3>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Idefics / Idefics2 / Idefics3: Hugging Face's gated cross-attention lineage, progressively simpler (Idefics2 dropped the resampler in favor of direct patch tokens with adaptive pooling).</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Flamingo-to-Chameleon transition: by 2024 many teams moved to early-fusion (Lesson 12.11); Flamingo-style gated cross-attention remains in production where backbone freezing is required.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Gemini's interleaved input: conceptually inherits Flamingo's interleaved-format flexibility, though the exact mechanism is proprietary.</li></ul>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Comparison to BLIP-2</h3>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th></th>\n<th>BLIP-2</th>\n<th>Flamingo</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Visual bridge</td>\n<td>Q-Former once at input</td>\n<td>Gated cross-attention at every M layers</td>\n</tr>\n<tr>\n<td>Visual tokens</td>\n<td>32 per image</td>\n<td>64 per image per cross-attn layer</td>\n</tr>\n<tr>\n<td>Frozen LLM</td>\n<td>Yes</td>\n<td>Yes</td>\n</tr>\n<tr>\n<td>Few-shot in-context</td>\n<td>Weak</td>\n<td>Strong — the paper's centerpiece</td>\n</tr>\n<tr>\n<td>Interleaved inputs</td>\n<td>No native support</td>\n<td>Yes, the design target</td>\n</tr>\n<tr>\n<td>Training data</td>\n<td>130M pairs</td>\n<td>~2.1B pairs + 27M video clips + 43M interleaved pages</td>\n</tr>\n<tr>\n<td>Parameter count</td>\n<td>188M trained</td>\n<td>~10B trained (cross-attn layers)</td>\n</tr>\n<tr>\n<td>Compute</td>\n<td>Days on 8 A100s</td>\n<td>Weeks on thousands of TPUv4</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        98,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pick BLIP-2 for single-image VQA on a budget. Pick Flamingo/Idefics2 for interleaved, few-shot, or multi-image reasoning.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p12/book/assets/p12-04/p12-U029--cross-attention-fusion.webp\" width=\"1280\" height=\"800\" alt=\"cross-attention-fusion\" loading=\"lazy\"><figcaption>cross-attention-fusion</figcaption></figure>",
+      "lines": [
+        111,
+        113
+      ],
+      "asset": "book/assets/p12-04/p12-U029--cross-attention-fusion.webp"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "p06-U038",
+  "heading": "The Concept",
+  "header": "<p>ASR asks &quot;what did they say?&quot; Speaker recognition asks &quot;who said it?&quot; The math looks the same — embeddings plus cosine — but every production decision hinges on a single EER number.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 02 (Spectrograms &amp; Mel), Phase 5 · 22 (Embedding Models)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-06/speaker-verification.svg\" width=\"880\" height=\"460\" alt=\"Enrollment + verification pipeline with embedding + cosine + EER\" loading=\"lazy\"><figcaption>Enrollment + verification pipeline with embedding + cosine + EER</figcaption></figure>",
+      "lines": [
+        20,
+        20
+      ],
+      "asset": "book/assets/p06-06/speaker-verification.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The pipeline.</strong> Enrollment: record 5–30 seconds of the target speaker; compute a fixed-dimension embedding (192-d for ECAPA-TDNN, 256-d for WavLM-large). Verification: get the test utterance embedding; compute cosine similarity; compare to a threshold.</p>",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>ECAPA-TDNN (2020, still dominant 2026).</strong> Emphasized Channel Attention, Propagation and Aggregation - Time-Delay Neural Network. 1D conv blocks with squeeze-excitation, multi-head attention pooling, followed by a linear layer to 192-d. Trained on VoxCeleb 1+2 (2,700 speakers, 1.1M utterances) with Additive Angular Margin loss (AAM-softmax).</p>",
+      "lines": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>WavLM-SV (2022+).</strong> Fine-tune a pretrained WavLM-large SSL backbone with AAM loss. Higher quality but slower — 300+ MB vs 15 MB.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>x-vector (baseline).</strong> TDNN + statistics pooling. Classic; still useful on CPU / edge.</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>AAM-softmax.</strong> Standard softmax with added margin <code>m</code> in the angular space: <code>cos(θ + m)</code> for the correct class. Forces inter-class angular separation. Typical <code>m=0.2</code>, scale <code>s=30</code>.</p>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scoring</h3>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Cosine</strong> between enrollment and test embeddings. Threshold-based decision.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>PLDA (Probabilistic LDA).</strong> Project embeddings into a latent space where same-speaker vs different-speaker has a closed-form likelihood ratio. Added on top of cosine for +10–20% EER reduction. Standard pre-2020; now used only in closed-set setups.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Score normalization.</strong> <code>S-norm</code> or <code>AS-norm</code>: normalize each score against a cohort of imposter means and stds. Essential for cross-domain eval.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should know (2026)</h3>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Model</th>\n<th>VoxCeleb1-O EER</th>\n<th>Params</th>\n<th>Throughput (A100)</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>x-vector (classic)</td>\n<td>3.10%</td>\n<td>5 M</td>\n<td>400× RT</td>\n</tr>\n<tr>\n<td>ECAPA-TDNN</td>\n<td>0.87%</td>\n<td>15 M</td>\n<td>200× RT</td>\n</tr>\n<tr>\n<td>WavLM-SV large</td>\n<td>0.42%</td>\n<td>316 M</td>\n<td>20× RT</td>\n</tr>\n<tr>\n<td>Pyannote 3.1 segmentation + embedding</td>\n<td>0.65%</td>\n<td>6 M</td>\n<td>100× RT</td>\n</tr>\n<tr>\n<td>ReDimNet (2024)</td>\n<td>0.39%</td>\n<td>24 M</td>\n<td>100× RT</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        40,
+        46
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Diarization</h3>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>&quot;Who spoke when&quot; in a multi-speaker clip. Pipeline: VAD → segment → embed each segment → cluster (agglomerative or spectral) → smooth boundaries. Modern stack: <code>pyannote.audio</code> 3.1, which bundles speaker segmentation + embedding + clustering behind one call. 2026 SOTA DER on AMI is ~15% (down from 23% in 2022).</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p06/book/assets/p06-06/speaker-verification.svg\" width=\"880\" height=\"460\" alt=\"Enrollment + verification pipeline with embedding + cosine + EER\" loading=\"lazy\"><figcaption>Enrollment + verification pipeline with embedding + cosine + EER</figcaption></figure>",
+      "lines": [
+        52,
+        54
+      ],
+      "asset": "book/assets/p06-06/speaker-verification.svg"
+    }
+  ]
+}

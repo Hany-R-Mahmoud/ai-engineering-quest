@@ -1,0 +1,127 @@
+{
+  "id": "p04-U117",
+  "heading": "Build It",
+  "header": "<p>Edge inference is the discipline of getting a 90%-accurate model to run at 30 fps on a device with 2 GB of RAM. Every percentage point of accuracy is traded against milliseconds of latency.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 04 (Image Classification), Phase 10 Lesson 11 (Quantization)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Measure latency correctly</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import time\nimport torch\n\ndef measure_latency(model, input_shape, device=&quot;cpu&quot;, warmup=10, iters=50):\n    model = model.to(device).eval()\n    x = torch.randn(input_shape, device=device)\n    with torch.no_grad():\n        for _ in range(warmup):\n            model(x)\n        if device == &quot;cuda&quot;:\n            torch.cuda.synchronize()\n        times = []\n        for _ in range(iters):\n            if device == &quot;cuda&quot;:\n                torch.cuda.synchronize()\n            t0 = time.perf_counter()\n            model(x)\n            if device == &quot;cuda&quot;:\n                torch.cuda.synchronize()\n            times.append((time.perf_counter() - t0) * 1000)\n    times.sort()\n    return {\n        &quot;p50_ms&quot;: times[len(times) // 2],\n        &quot;p95_ms&quot;: times[int(len(times) * 0.95)],\n        &quot;p99_ms&quot;: times[int(len(times) * 0.99)],\n        &quot;mean_ms&quot;: sum(times) / len(times),\n    }\n</code></pre>",
+      "lines": [
+        113,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Warm up, synchronise, use <code>time.perf_counter()</code>. Report percentiles, not just mean.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Parameter and FLOP counts</h3>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def parameter_count(model):\n    return sum(p.numel() for p in model.parameters())\n\ndef flops_estimate(model, input_shape):\n    &quot;&quot;&quot;\n    Rough FLOP count for a conv/linear-only model. For production use `fvcore` or `ptflops`.\n    &quot;&quot;&quot;\n    total = 0\n    def conv_hook(m, inp, out):\n        nonlocal total\n        c_out, c_in, kh, kw = m.weight.shape\n        h, w = out.shape[-2:]\n        total += 2 * c_in * c_out * kh * kw * h * w\n    def linear_hook(m, inp, out):\n        nonlocal total\n        total += 2 * m.in_features * m.out_features\n    hooks = []\n    for m in model.modules():\n        if isinstance(m, torch.nn.Conv2d):\n            hooks.append(m.register_forward_hook(conv_hook))\n        elif isinstance(m, torch.nn.Linear):\n            hooks.append(m.register_forward_hook(linear_hook))\n    model.eval()\n    with torch.no_grad():\n        model(torch.randn(input_shape))\n    for h in hooks:\n        h.remove()\n    return total\n</code></pre>",
+      "lines": [
+        147,
+        176
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For real projects use <code>fvcore.nn.FlopCountAnalysis</code> or <code>ptflops</code>; they handle every module type correctly.</p>",
+      "lines": [
+        178,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Post-training static quantisation</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def quantise_ptq(model, calibration_loader, backend=&quot;x86&quot;):\n    import torch.ao.quantization as tq\n    model = model.eval().cpu()\n    model.qconfig = tq.get_default_qconfig(backend)\n    tq.prepare(model, inplace=True)\n    with torch.no_grad():\n        for x, _ in calibration_loader:\n            model(x)\n    tq.convert(model, inplace=True)\n    return model\n</code></pre>",
+      "lines": [
+        182,
+        193
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three steps: configure, prepare (insert observers), calibrate with real data, convert (fuse + quantise). Requires the model to be fused (<code>Conv -&gt; BN -&gt; ReLU</code> -&gt; <code>ConvBnReLU</code>), which <code>torch.ao.quantization.fuse_modules</code> handles.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Export to ONNX</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def export_onnx(model, sample_input, path=&quot;model.onnx&quot;):\n    model = model.eval()\n    torch.onnx.export(\n        model,\n        sample_input,\n        path,\n        input_names=[&quot;input&quot;],\n        output_names=[&quot;output&quot;],\n        dynamic_axes={&quot;input&quot;: {0: &quot;batch&quot;}, &quot;output&quot;: {0: &quot;batch&quot;}},\n        opset_version=17,\n    )\n    return path\n</code></pre>",
+      "lines": [
+        199,
+        212
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>opset_version=17</code> is the safe default in 2026. <code>dynamic_axes</code> lets you run the ONNX model with arbitrary batch size.</p>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Benchmark and compare regimes</h3>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import torch.nn as nn\nfrom torchvision.models import mobilenet_v3_small\n\ndef compare_regimes():\n    model = mobilenet_v3_small(weights=None, num_classes=10)\n    params = parameter_count(model)\n    flops = flops_estimate(model, (1, 3, 224, 224))\n    lat_fp32 = measure_latency(model, (1, 3, 224, 224), device=&quot;cpu&quot;)\n    print(f&quot;FP32 MobileNetV3-Small: {params:,} params  {flops/1e9:.2f} GFLOPs  &quot;\n          f&quot;p50={lat_fp32['p50_ms']:.2f}ms  p95={lat_fp32['p95_ms']:.2f}ms&quot;)\n</code></pre>",
+      "lines": [
+        218,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Run the same function for <code>resnet50</code>, <code>efficientnet_v2_s</code>, and <code>convnext_tiny</code> and you have the comparison table you need for a deployment decision.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    }
+  ]
+}

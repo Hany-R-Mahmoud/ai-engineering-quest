@@ -1,0 +1,104 @@
+{
+  "id": "p08-U092",
+  "heading": "The Concept",
+  "header": "<p>An image is a 2-D tensor. A video is a 3-D one. The theory is the same; the compute is 10-100x harder. OpenAI's Sora (Feb 2024) proved it was possible. By 2026 Veo 2, Kling 1.5, Runway Gen-3, Pika 2.0, and WAN 2.2 ship production video from text at 1080p — and the open-weights stack (CogVideoX, HunyuanVideo, Mochi-1, WAN 2.2) is 12 months behind.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 07 (Latent Diffusion), Phase 7 · 09 (ViT), Phase 8 · 06 (DDPM)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p08/book/assets/p08-10/video-generation.svg\" width=\"900\" height=\"500\" alt=\"Video diffusion: patchify, DiT, decode\" loading=\"lazy\"><figcaption>Video diffusion: patchify, DiT, decode</figcaption></figure>",
+      "lines": [
+        23,
+        23
+      ],
+      "asset": "book/assets/p08-10/video-generation.svg"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Patchify</h3>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Encode the video with a 3D VAE (learned spatiotemporal compression). The latent is shape <code>[T_latent, H_latent, W_latent, C_latent]</code>. Split into patches of size <code>[t_p, h_p, w_p]</code>. For Sora-style models, <code>t_p = 1</code> (per-frame patches) or <code>t_p = 2</code> (every two frames). A 10-second 1080p video compresses to ~20,000-100,000 patches.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Spatiotemporal DiT</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A transformer processes the flat sequence of patches. Each patch has a 3D positional embedding (time + y + x). Attention is usually factorized:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Spatial attention</strong> within each frame's patches.</li></ul>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Temporal attention</strong> across frames at the same spatial location.</li></ul>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Full 3D attention</strong> is 16-100x more expensive; used only at low resolution or in research.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Text conditioning</h3>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Cross-attention with a large text encoder (T5-XXL for Sora, CogVideoX-5B uses T5-XXL). Long prompts matter — Sora's training set had GPT-generated dense re-captions averaging 200 tokens per clip.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Training</h3>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard diffusion loss (ε or v prediction) over spatiotemporal latents. Data: web video + ~100M curated clips + synthetic text captions. Compute: 10,000+ GPU hours for even a small research run; Sora-scale is 100,000+.</p>",
+      "lines": [
+        43,
+        43
+      ]
+    }
+  ]
+}

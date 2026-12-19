@@ -1,0 +1,280 @@
+{
+  "id": "p14-U077",
+  "heading": "The Concept",
+  "header": "<p>Voyager (Wang et al., TMLR 2024) treats executable code as a skill. Skills are named, retrievable, composable, and refined by environment feedback. This is the reference architecture for Claude Agent SDK skills, skillkit, and the 2026 skill-library pattern.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three components</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Voyager (arXiv:2305.16291) structures an agent around:</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li><strong>Automatic curriculum.</strong> A curiosity-driven proposer picks the next task based on the agent's current skill set and environment state. Exploration is bottom-up.</li></ol>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li><strong>Skill library.</strong> Each skill is executable code. New skills are added when a task succeeds. Skills are retrieved by query-to-description similarity.</li></ol>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li><strong>Iterative prompting mechanism.</strong> On failure, the agent receives execution errors, environment feedback, and self-verification output, then refines the skill.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Minecraft evaluation (Wang et al., 2024): 3.3x more unique items, 8.5x faster stone tools, 6.4x faster iron tools, 2.3x longer map traversal versus baselines. The numbers are Minecraft-specific, but the pattern transfers.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Action space = code</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most agents emit primitive commands. Voyager emits JavaScript functions. A skill is:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>async function craftIronPickaxe(bot) {\n  await mineIron(bot, 3);\n  await mineStick(bot, 2);\n  await placeCraftingTable(bot);\n  await craft(bot, 'iron_pickaxe');\n}\n</code></pre>",
+      "lines": [
+        43,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Composed from sub-skills. Stored keyed on description and embedding. Retrieved as a program, not a prompt.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the 2026 Claude Agent SDK skill: a named, retrievable chunk of code plus instructions the agent loads on demand.</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Skill retrieval</h3>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>New task &quot;make a diamond pickaxe.&quot; Agent:</p>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Embeds the task description.</li></ol>",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Queries the skill library for top-k similar skills.</li></ol>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Retrieves <code>craftIronPickaxe</code>, <code>mineDiamond</code>, <code>placeCraftingTable</code> etc.</li></ol>",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Composes the new skill from retrieved primitives + new logic.</li></ol>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the pattern MCP resources (Phase 13) and Agent SDK skills implement: retrieval over a knowledge/code surface, scoped to the current task.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Iterative refinement</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Voyager's feedback loop:</p>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Agent writes a skill.</li></ol>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Skill runs against the environment.</li></ol>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>One of three signals returns: <code>success</code>, <code>error</code> (with stack trace), <code>self-verification failure</code>.</li></ol>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Agent rewrites the skill using the signal as context.</li></ol>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"5\"><li>Loop until success or max rounds.</li></ol>",
+      "lines": [
+        75,
+        75
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is Self-Refine (Lesson 05) applied to code generation with environment-grounded verification. CRITIC (Lesson 05) is the same pattern with external tools as the verifier.</p>",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Curriculum and exploration</h3>",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Voyager's curriculum module proposes tasks like &quot;build a shelter near the lake&quot; based on what the agent has and what it has not yet done. The proposer uses the environment state + skill inventory to pick a task just above current capability — the exploration sweet spot.</p>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For production agents this translates to a &quot;what's missing&quot; operator: given the current skill library and a domain, what skills are we not yet covering? Teams typically implement this manually as curriculum review.</p>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where this pattern goes wrong</h3>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Skill library rot.</strong> Same skill added 10 times with slightly different descriptions. Add deduplication on write; retrieval returns only one.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Composed-skill drift.</strong> Parent skill depends on a child that was refined. Version skills; a parent pinned to v1 doesn't magically pick up v3.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Retrieval quality.</strong> Vector retrieval over skill descriptions degrades as the library grows past a few hundred. Supplement with tag filters and hard constraints (&quot;only skills with <code>category=tooling</code>&quot;).</li></ul>",
+      "lines": [
+        89,
+        89
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-10/voyager-loop.svg\" width=\"960\" height=\"560\" alt=\"Skill Libraries and Lifelong Learning (Voyager)\" loading=\"lazy\"><figcaption>Skill Libraries and Lifelong Learning (Voyager)</figcaption></figure>",
+      "lines": [
+        91,
+        93
+      ],
+      "asset": "book/assets/p14-10/voyager-loop.svg"
+    }
+  ]
+}

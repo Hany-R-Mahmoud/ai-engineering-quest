@@ -1,0 +1,111 @@
+{
+  "id": "p09-U018",
+  "heading": "Build It",
+  "header": "<p>Dynamic programming needs a model. Monte Carlo needs nothing but episodes. Run the policy, watch the returns, average them. The simplest idea in RL — and the one that unlocks everything downstream.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: rollout → list of (s, a, r)</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rollout(env, policy, max_steps=200):\n    trajectory = []\n    s = env.reset()\n    for _ in range(max_steps):\n        a = policy(s)\n        s_next, r, done = env.step(s, a)\n        trajectory.append((s, a, r))\n        s = s_next\n        if done:\n            break\n    return trajectory\n</code></pre>",
+      "lines": [
+        57,
+        69
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>No model, only <code>env.reset()</code> and <code>env.step(s, a)</code>. Same interface as a gym environment but stripped down.</p>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: compute returns (reverse sweep)</h3>",
+      "lines": [
+        73,
+        73
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def returns_from(trajectory, gamma):\n    returns = []\n    G = 0.0\n    for _, _, r in reversed(trajectory):\n        G = r + gamma * G\n        returns.append(G)\n    return list(reversed(returns))\n</code></pre>",
+      "lines": [
+        75,
+        83
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One pass, <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>T</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. The backward recurrence <math><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>G</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow></math> avoids re-summing.</p>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: first-visit MC evaluation</h3>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mc_policy_evaluation(env, policy, episodes, gamma=0.99):\n    V = defaultdict(float)\n    counts = defaultdict(int)\n    for _ in range(episodes):\n        trajectory = rollout(env, policy)\n        returns = returns_from(trajectory, gamma)\n        seen = set()\n        for t, ((s, _, _), G) in enumerate(zip(trajectory, returns)):\n            if s in seen:\n                continue\n            seen.add(s)\n            counts[s] += 1\n            V[s] += (G - V[s]) / counts[s]\n    return V\n</code></pre>",
+      "lines": [
+        89,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three lines do the work: mark state as seen on first visit, increment count, update running mean.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: ε-greedy MC control (on-policy)</h3>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def mc_control(env, episodes, gamma=0.99, epsilon=0.1):\n    Q = defaultdict(lambda: {a: 0.0 for a in ACTIONS})\n    counts = defaultdict(lambda: {a: 0 for a in ACTIONS})\n\n    def policy(s):\n        if random() &lt; epsilon:\n            return choice(ACTIONS)\n        return max(Q[s], key=Q[s].get)\n\n    for _ in range(episodes):\n        trajectory = rollout(env, policy)\n        returns = returns_from(trajectory, gamma)\n        seen = set()\n        for (s, a, _), G in zip(trajectory, returns):\n            if (s, a) in seen:\n                continue\n            seen.add((s, a))\n            counts[s][a] += 1\n            Q[s][a] += (G - Q[s][a]) / counts[s][a]\n    return Q, policy\n</code></pre>",
+      "lines": [
+        110,
+        131
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: compare to DP gold standard</h3>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Your MC estimate of <math><msup><mi>V</mi><mi>π</mi></msup></math> should agree with the DP result from Lesson 02 as episodes → ∞. In practice: 50,000 episodes on 4×4 GridWorld gets you within <code>~0.1</code> of the DP answer.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    }
+  ]
+}

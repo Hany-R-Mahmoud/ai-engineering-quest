@@ -1,0 +1,31 @@
+{
+  "id": "p08-U062",
+  "heading": "The Problem",
+  "header": "<p>Pixel-space diffusion on 512×512 images is a computational war crime. Rombach et al. (2022) noticed that you do not need all 786k dimensions to generate an image — you need enough to capture semantic structure, and a separate decoder for the rest. Run diffusion inside a VAE's latent space. That one idea is Stable Diffusion.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Pixel-space diffusion at 512² means the U-Net runs on tensors of shape <code>[B, 3, 512, 512]</code>. Each sampling step is ~100 GFLOPS for a 500M-param U-Net. Fifty steps is 5 TFLOPS per image. Train on a billion images and the compute bill is absurd.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Most of those FLOPs go to pushing perceptually unimportant details through the net — the high-frequency texture that a lossy VAE could compress away. Rombach's idea: train a VAE once (the <em>first stage</em>), freeze it, and run diffusion entirely in the 4-channel 64×64 latent space (the <em>second stage</em>). Same U-Net. 1/16th the pixels. ~64x fewer FLOPs for comparable quality.</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the Stable Diffusion recipe. SD 1.x / 2.x used an 860M U-Net over <code>64×64×4</code> latents, SDXL used a 2.6B U-Net over <code>128×128×4</code>, SD3 swapped the U-Net for a Diffusion Transformer (DiT) with flow matching. Flux.1-dev (Black Forest Labs, 2024) ships a 12B-param DiT-MMDiT. All run on the same two-stage substrate.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    }
+  ]
+}

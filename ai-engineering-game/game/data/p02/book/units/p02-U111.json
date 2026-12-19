@@ -1,0 +1,600 @@
+{
+  "id": "p02-U111",
+  "heading": "The Concept",
+  "header": "<p>Past performance does predict future results -- if you check for stationarity first.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 2, Lessons 01-09</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>What Makes Time Series Different</h3>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard ML assumes i.i.d. -- independent and identically distributed. Each sample is drawn from the same distribution, independently of other samples. Time series violates both:</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Not independent.</strong> Today's stock price depends on yesterday's. This week's sales correlate with last week's.</li></ul>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Not identically distributed.</strong> The distribution shifts over time. Sales in December look different from sales in March.</li></ul>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These violations are not minor. They change how you build features, how you evaluate models, and which algorithms work.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    subgraph IID[&quot;Standard ML (i.i.d.)&quot;]\n        direction TB\n        S1[Sample 1] ~~~ S2[Sample 2]\n        S2 ~~~ S3[Sample 3]\n    end\n    subgraph TS[&quot;Time Series (not i.i.d.)&quot;]\n        direction LR\n        T1[t=1] --&gt; T2[t=2]\n        T2 --&gt; T3[t=3]\n        T3 --&gt; T4[t=4]\n    end\n\n    style S1 fill:#dfd\n    style S2 fill:#dfd\n    style S3 fill:#dfd\n    style T1 fill:#ffd\n    style T2 fill:#ffd\n    style T3 fill:#ffd\n    style T4 fill:#ffd\n</code></pre>",
+      "lines": [
+        40,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>In standard ML, samples are interchangeable. Shuffling them changes nothing. In time series, order is everything. Shuffling destroys the signal.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Components of a Time Series</h3>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every time series is a combination of:</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    A[Observed Time Series] --&gt; B[Trend]\n    A --&gt; C[Seasonality]\n    A --&gt; D[Residual/Noise]\n\n    B --&gt; E[Long-term direction: up, down, flat]\n    C --&gt; F[Repeating patterns: daily, weekly, yearly]\n    D --&gt; G[Random variation after removing trend and seasonality]\n</code></pre>",
+      "lines": [
+        69,
+        78
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Trend</strong>: The long-term direction. Revenue growing 10% per year. Global temperature rising.</li></ul>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Seasonality</strong>: Repeating patterns at fixed intervals. Retail sales spike in December. Air conditioning usage peaks in July.</li></ul>",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Residual</strong>: Whatever is left after removing trend and seasonality. If the residual looks like white noise, the decomposition captured the signal.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stationarity</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A time series is stationary if its statistical properties (mean, variance, autocorrelation) do not change over time. Most forecasting methods assume stationarity.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Why it matters:</strong> A non-stationary series has a mean that drifts. A model trained on data from January has learned a different mean than what February will show. It will be systematically wrong.</p>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How to check:</strong> Compute rolling mean and rolling standard deviation over windows. If they drift, the series is non-stationary.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How to fix:</strong> Differencing. Instead of modeling the raw values, model the change between consecutive values:</p>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>diff</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>=</mo><mtext>value</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>t</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow><mo>−</mo><mtext>value</mtext><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        94,
+        96
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If one round of differencing does not make the series stationary, apply it again (second-order differencing). Most real-world series need at most two rounds.</p>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Example:</strong></p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Original series: [100, 102, 106, 112, 120]\nFirst difference:  [2, 4, 6, 8] (still trending upward)\nSecond difference:  [2, 2, 2] (constant -- stationary)</p>",
+      "lines": [
+        102,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The original series had a quadratic trend. First differencing turned it into a linear trend. Second differencing made it flat. In practice, you rarely need more than two rounds.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Formal test:</strong> The Augmented Dickey-Fuller (ADF) test is the standard statistical test for stationarity. The null hypothesis is &quot;the series is non-stationary.&quot; A p-value below 0.05 means you can reject the null and conclude stationarity. We do not implement ADF from scratch (it requires asymptotic distribution tables), but the rolling statistics approach in our code gives a practical visual check.</p>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Autocorrelation</h3>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Autocorrelation measures how much a value at time <math><mi>t</mi></math> correlates with the value at time <math><mrow><mi>t</mi><mo>−</mo><mi>k</mi></mrow></math> (<math><mi>k</mi></math> steps in the past). The autocorrelation function (ACF) plots this correlation for each lag <math><mi>k</mi></math>.</p>",
+      "lines": [
+        112,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>ACF tells you:</strong></p>",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>How far back the series remembers. If ACF drops to zero after lag 5, values more than 5 steps ago are irrelevant.</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Whether seasonality exists. If ACF spikes at lag 12 (monthly data), there is yearly seasonality.</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>How many lag features to create. Use lags up to where ACF becomes negligible.</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>PACF (Partial Autocorrelation Function)</strong> removes indirect correlations. If today correlates with 3 days ago only because both correlate with yesterday, PACF at lag 3 will be zero while ACF at lag 3 will not.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Lag Features: Turning Time Series into Supervised Learning</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Standard ML models need a feature matrix X and a target y. Time series gives you a single column of values. The bridge is lag features.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take the series [10, 12, 14, 13, 15] and create lag-1 and lag-2 features:</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>lag_2</th>\n<th>lag_1</th>\n<th>target</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>10</td>\n<td>12</td>\n<td>14</td>\n</tr>\n<tr>\n<td>12</td>\n<td>14</td>\n<td>13</td>\n</tr>\n<tr>\n<td>14</td>\n<td>13</td>\n<td>15</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        127,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now you have a standard regression problem. Any ML model (linear regression, random forest, gradient boosting) can predict the target from the lags.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Additional features you can engineer:</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Rolling statistics:</strong> mean, std, min, max over the last k values</li></ul>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Calendar features:</strong> day of week, month, is_holiday, is_weekend</li></ul>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Differenced values:</strong> change from previous step</li></ul>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Expanding statistics:</strong> cumulative mean, cumulative sum</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Ratio features:</strong> current value / rolling mean (how far from recent average)</li></ul>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Interaction features:</strong> lag_1 * day_of_week (weekday effects on momentum)</li></ul>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>How many lags?</strong> Use the autocorrelation function. If ACF is significant up to lag 10, use at least 10 lags. If there is weekly seasonality, include lag 7 (and possibly 14). More lags give the model more history but also more features to fit, increasing the risk of overfitting.</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The target alignment trap.</strong> When creating lag features, the target must be the value at time <math><mi>t</mi></math>, and all features must use values at time <math><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></math> or earlier. If you accidentally include the value at time <math><mi>t</mi></math> as a feature, you have a perfect predictor -- and a completely useless model. This is the most common bug in time series feature engineering.</p>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Walk-Forward Validation</h3>",
+      "lines": [
+        147,
+        147
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the most important concept in this lesson. Standard k-fold cross-validation randomly assigns samples to train and test. For time series, this leaks future information.</p>",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart TD\n    subgraph WRONG[&quot;Random Split (WRONG)&quot;]\n        direction LR\n        W1[Jan] --&gt; W2[Mar]\n        W2 --&gt; W3[Feb]\n        W3 --&gt; W4[May]\n        W4 --&gt; W5[Apr]\n        style W1 fill:#fdd\n        style W3 fill:#fdd\n        style W5 fill:#fdd\n        style W2 fill:#dfd\n        style W4 fill:#dfd\n    end\n\n    subgraph RIGHT[&quot;Walk-Forward (CORRECT)&quot;]\n        direction LR\n        R1[&quot;Train: Jan-Mar&quot;] --&gt; R2[&quot;Test: Apr&quot;]\n        R3[&quot;Train: Jan-Apr&quot;] --&gt; R4[&quot;Test: May&quot;]\n        R5[&quot;Train: Jan-May&quot;] --&gt; R6[&quot;Test: Jun&quot;]\n        style R1 fill:#dfd\n        style R2 fill:#fdd\n        style R3 fill:#dfd\n        style R4 fill:#fdd\n        style R5 fill:#dfd\n        style R6 fill:#fdd\n    end\n</code></pre>",
+      "lines": [
+        151,
+        178
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Walk-forward validation:</p>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Train on data up to time <math><mi>t</mi></math></li></ol>",
+      "lines": [
+        181,
+        181
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Predict at time <math><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math> (or <math><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math> to <math><mrow><mi>t</mi><mo>+</mo><mi>k</mi></mrow></math> for multi-step)</li></ol>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Slide the window forward</li></ol>",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>Repeat</li></ol>",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each test fold only contains data that comes after all training data. No future leakage. This gives you an honest estimate of how the model will perform when deployed.</p>",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Expanding window</strong> uses all historical data for training (window grows). <strong>Sliding window</strong> uses a fixed-size training window (window slides). Use expanding when you believe older data is still relevant. Use sliding when the world changes and old data hurts.</p>",
+      "lines": [
+        188,
+        188
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>ARIMA Intuition</h3>",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ARIMA is the classical time series model. It has three components:</p>",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>AR (Autoregressive):</strong> Predict from past values. AR(p) uses the last <math><mi>p</mi></math> values.</li></ul>",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>I (Integrated):</strong> Differencing to achieve stationarity. I(d) applies <math><mi>d</mi></math> rounds of differencing.</li></ul>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>MA (Moving Average):</strong> Predict from past forecast errors. MA(q) uses the last <math><mi>q</mi></math> errors.</li></ul>",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>ARIMA(p, d, q) combines all three. You choose <math><mi>p</mi></math>, <math><mi>d</mi></math>, <math><mi>q</mi></math> based on ACF/PACF analysis or automated search (auto-ARIMA).</p>",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>We will not implement ARIMA from scratch -- it requires numerical optimization that is beyond the scope of this lesson. The key insight is understanding what each component does so you can interpret ARIMA results and know when to use it.</p>",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>When to Use What</h3>",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Approach</th>\n<th>Best For</th>\n<th>Handles Seasonality</th>\n<th>Handles External Features</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Lag features + ML</td>\n<td>Tabular with many external features</td>\n<td>With calendar features</td>\n<td>Yes</td>\n</tr>\n<tr>\n<td>ARIMA</td>\n<td>Single univariate series, short-term</td>\n<td>SARIMA variant</td>\n<td>No (ARIMAX for limited)</td>\n</tr>\n<tr>\n<td>Exponential smoothing</td>\n<td>Simple trend + seasonality</td>\n<td>Yes (Holt-Winters)</td>\n<td>No</td>\n</tr>\n<tr>\n<td>Prophet</td>\n<td>Business forecasting, holidays</td>\n<td>Yes (Fourier terms)</td>\n<td>Limited</td>\n</tr>\n<tr>\n<td>Neural networks (LSTM, Transformer)</td>\n<td>Long sequences, many series</td>\n<td>Learned</td>\n<td>Yes</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        204,
+        210
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For most practical problems, lag features + gradient boosting is the strongest starting point. It handles external features naturally, does not require stationarity, and is easy to debug.</p>",
+      "lines": [
+        212,
+        212
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Forecasting Horizons and Strategies</h3>",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Single-step forecasting predicts one time step ahead. Multi-step forecasting predicts multiple steps. There are three strategies:</p>",
+      "lines": [
+        216,
+        216
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Recursive (iterated):</strong> Predict one step ahead, use the prediction as input for the next step. Simple but errors accumulate -- each prediction uses the previous prediction, so mistakes compound.</p>",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Direct:</strong> Train a separate model for each horizon. Model-1 predicts <math><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></math>, Model-5 predicts <math><mrow><mi>t</mi><mo>+</mo><mn>5</mn></mrow></math>. No error accumulation, but each model has fewer training samples and they do not share information.</p>",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Multi-output:</strong> Train one model that outputs all horizons simultaneously. Shares information across horizons but requires a model that supports multiple outputs (or a custom loss function).</p>",
+      "lines": [
+        222,
+        222
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For most practical problems, start with recursive for short horizons (1-5 steps) and direct for longer horizons.</p>",
+      "lines": [
+        224,
+        224
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Common Mistakes in Time Series</h3>",
+      "lines": [
+        226,
+        226
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Mistake</th>\n<th>Why it happens</th>\n<th>How to fix</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Random train/test split</td>\n<td>Habit from standard ML</td>\n<td>Use walk-forward or temporal split</td>\n</tr>\n<tr>\n<td>Using future features</td>\n<td>Feature at time <math><mi>t</mi></math> included by mistake</td>\n<td>Audit every feature for temporal alignment</td>\n</tr>\n<tr>\n<td>Overfitting to seasonality</td>\n<td>Model memorizes calendar patterns</td>\n<td>Hold out a full seasonal cycle in the test set</td>\n</tr>\n<tr>\n<td>Ignoring scale changes</td>\n<td>Revenue doubles but patterns stay</td>\n<td>Model percentage change instead of absolute</td>\n</tr>\n<tr>\n<td>Too many lag features</td>\n<td>&quot;More history is better&quot;</td>\n<td>Use ACF to determine relevant lags</td>\n</tr>\n<tr>\n<td>Not differencing</td>\n<td>&quot;The model will figure it out&quot;</td>\n<td>Tree models handle trends; linear models need stationarity</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        228,
+        235
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p02/book/assets/p02-15/p02-U111--f3-series-decompose.webp\" width=\"1280\" height=\"800\" alt=\"f3-series-decompose\" loading=\"lazy\"><figcaption>f3-series-decompose</figcaption></figure>",
+      "lines": [
+        237,
+        239
+      ],
+      "asset": "book/assets/p02-15/p02-U111--f3-series-decompose.webp"
+    }
+  ]
+}

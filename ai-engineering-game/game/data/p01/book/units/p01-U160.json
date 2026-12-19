@@ -1,0 +1,39 @@
+{
+  "id": "p01-U160",
+  "heading": "Connections",
+  "header": "<p>Graphs are the data structure of relationships. If your data has connections, you need graph theory.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 01-03 (linear algebra, matrices)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Concept</th>\n<th>Where it shows up</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Adjacency matrix</td>\n<td>GCN, GAT, GraphSAGE input</td>\n</tr>\n<tr>\n<td>Laplacian</td>\n<td>Spectral clustering, ChebNet filters</td>\n</tr>\n<tr>\n<td>BFS</td>\n<td>Knowledge graph traversal, shortest path queries</td>\n</tr>\n<tr>\n<td>Message passing</td>\n<td>Every GNN layer, neural message passing</td>\n</tr>\n<tr>\n<td>Spectral gap</td>\n<td>Graph connectivity, mixing time of random walks</td>\n</tr>\n<tr>\n<td>Degree distribution</td>\n<td>Power-law networks, node feature engineering</td>\n</tr>\n<tr>\n<td>Connected components</td>\n<td>Preprocessing, handling disconnected graphs</td>\n</tr>\n<tr>\n<td>PageRank</td>\n<td>Node importance ranking, attention initialization</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        456,
+        465
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>GNNs deserve special mention. The graph convolution operation in GCN (Kipf &amp; Welling, 2017) uses the adjacency matrix with added self-loops, <math><mrow><mover><mi>A</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>=</mo><mi>A</mi><mo>+</mo><mi>I</mi></mrow></math>:</p>",
+      "lines": [
+        467,
+        467
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><msup><mi>H</mi><mrow class=\"tml-sml-pad\"><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>l</mi><mo>+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msup><mo>=</mo><mi>σ</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"true\">(</mo><msup><mover><mi>D</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><mover><mi>A</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><msup><mover><mi>D</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><msup><mi>H</mi><mrow class=\"tml-sml-pad\"><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>l</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msup><msup><mi>W</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>l</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"true\">)</mo></mrow></mrow></math>",
+      "lines": [
+        469,
+        471
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>where <math><mrow><mover><mi>A</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><mo>=</mo><mi>A</mi><mo>+</mo><mi>I</mi></mrow></math> (adjacency plus self-loops) and <math><mover><mi>D</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover></math> is the degree matrix of <math><mover><mi>A</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover></math>. The self-loops ensure each node includes its own features during aggregation. This is exactly message passing with symmetric normalization. <math><mrow><msup><mover><mi>D</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><mover><mi>A</mi><mo stretchy=\"false\" class=\"chr-lrg wbk-lrg-acc\" scriptlevel=\"0\">ˆ</mo></mover><msup><mover><mi>D</mi><mo stretchy=\"false\" class=\"chr-sml wbk-sml-acc\" scriptlevel=\"0\">ˆ</mo></mover><mrow><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mrow></math> is the normalized adjacency matrix. The Laplacian shows up because this normalization is related to <math><mrow><msub><mi>L</mi><mtext>sym</mtext></msub><mo>=</mo><mi>I</mi><mo>−</mo><msup><mi>D</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><mi>A</mi><msup><mi>D</mi><mrow class=\"tml-sml-pad\"><mo form=\"prefix\" stretchy=\"false\" lspace=\"0em\" rspace=\"0em\">−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mrow></math>. Understanding the Laplacian means understanding why GCNs work.</p>",
+      "lines": [
+        473,
+        473
+      ]
+    }
+  ]
+}

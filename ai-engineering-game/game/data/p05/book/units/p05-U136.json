@@ -1,0 +1,111 @@
+{
+  "id": "p05-U136",
+  "heading": "Build It",
+  "header": "<p>Word tokenizers choke on unseen words. Character tokenizers blow up sequence length. Subword tokenizers split the difference. Every modern LLM ships on one.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 01 (Text Processing), Phase 5 · 04 (GloVe / FastText / Subword)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: BPE from scratch</h3>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>See <code>code/main.py</code>. The loop:</p>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def train_bpe(corpus, num_merges):\n    vocab = {tuple(word) + (&quot;&lt;/w&gt;&quot;,): count for word, count in corpus.items()}\n    merges = []\n    for _ in range(num_merges):\n        pairs = Counter()\n        for symbols, freq in vocab.items():\n            for a, b in zip(symbols, symbols[1:]):\n                pairs[(a, b)] += freq\n        if not pairs:\n            break\n        best = pairs.most_common(1)[0][0]\n        merges.append(best)\n        vocab = apply_merge(vocab, best)\n    return merges\n</code></pre>",
+      "lines": [
+        48,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three facts the algorithm encodes. <code>&lt;/w&gt;</code> marks word end so &quot;low&quot; (suffix) and &quot;lower&quot; (prefix) stay distinct. Frequency weighting makes high-frequency pairs win early. The merge list is ordered — inference applies merges in training order.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: encode with the learned merges</h3>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def encode_bpe(word, merges):\n    symbols = list(word) + [&quot;&lt;/w&gt;&quot;]\n    for a, b in merges:\n        i = 0\n        while i &lt; len(symbols) - 1:\n            if symbols[i] == a and symbols[i + 1] == b:\n                symbols = symbols[:i] + [a + b] + symbols[i + 2:]\n            else:\n                i += 1\n    return symbols\n</code></pre>",
+      "lines": [
+        69,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Naive <math><mrow><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>n</mi><mo>⋅</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">|</mo><mtext>merges</mtext><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">|</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>. Production implementations (tiktoken, HF Tokenizers) use merge-rank lookup with priority queues and run in near-linear time.</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: SentencePiece in practice</h3>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import sentencepiece as spm\n\nspm.SentencePieceTrainer.train(\n    input=&quot;corpus.txt&quot;,\n    model_prefix=&quot;my_tokenizer&quot;,\n    vocab_size=8000,\n    model_type=&quot;bpe&quot;,          # or &quot;unigram&quot;\n    character_coverage=0.9995, # lower for CJK (e.g. 0.9995 for English, 0.995 for Japanese)\n    normalization_rule_name=&quot;nmt_nfkc&quot;,\n)\n\nsp = spm.SentencePieceProcessor(model_file=&quot;my_tokenizer.model&quot;)\nprint(sp.encode(&quot;untokenizable&quot;, out_type=str))\n# ['▁un', 'token', 'izable']\n</code></pre>",
+      "lines": [
+        86,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Notice: no pre-tokenization required, space encoded as <code>▁</code>, <code>character_coverage</code> controls how aggressively rare characters are preserved vs mapped to <code>&lt;unk&gt;</code>.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: tiktoken for OpenAI-compatible vocabs</h3>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import tiktoken\nenc = tiktoken.get_encoding(&quot;o200k_base&quot;)\nprint(enc.encode(&quot;untokenizable&quot;))        # [127340, 101028]\nprint(len(enc.encode(&quot;Hello, world!&quot;)))   # 4\n</code></pre>",
+      "lines": [
+        107,
+        112
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Encoding-only. Fast (Rust backend). Exact match with GPT-4/5 tokenization for byte-counting, cost estimation, context-window budgeting.</p>",
+      "lines": [
+        114,
+        114
+      ]
+    }
+  ]
+}

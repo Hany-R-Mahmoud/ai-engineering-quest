@@ -1,0 +1,104 @@
+{
+  "id": "p17-U029",
+  "heading": "The Concept (part 2 of 2)",
+  "header": "<p>Modern serving-engine throughput rests on three compounding defaults, not a single trick. PagedAttention is always on. Continuous batching injects new requests into the active batch between decode iterations. Chunked prefill slices long prompts so decode tokens never starve. Turn all three on and a Llama 3.3 70B FP8 on one H100 SXM5 pushes 2,200-2,400 tok/s at 128 concurrent — roughly 25% above vLLM's own default and 3-4x a naive PyTorch loop. This lesson reads the scheduler and attention kernel of vLLM — the reference engine for all three techniques — at a level you can diagram, and ends with a toy continuous batcher in <code>code/main.py</code> that schedules prefill and decode the way vLLM does.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript (stdlib, toy continuous batching scheduler)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Check the compatibility matrix</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Check every feature combination against the compatibility matrix for your exact vLLM version before enabling all of them at once, because what composes changes between releases. In v0.18.0 the feature matrix marks speculative decoding as compatible with chunked prefill and prefix caching, and the speculative-decoding page lists two known incompatibilities: pipeline parallelism through v0.15.0, and draft-model speculation through v0.10.0. For the draft method itself, the 2026 default is often EAGLE-3 (<code>&quot;method&quot;: &quot;eagle3&quot;</code>), covered in Phase 17 · 05.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Numbers you should remember</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Llama 3.3 70B FP8, H100 SXM5, 128 concurrent, all three on: 2,200-2,400 tok/s.</li></ul>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Same model, default vLLM (no chunked prefill): ~1,800 tok/s.</li></ul>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Same model, naive PyTorch forward loop: ~600 tok/s.</li></ul>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>KV fragmentation waste under PagedAttention at production load: &lt;4%.</li></ul>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>P99 ITL under mixed load: ~15 ms with chunked prefill, ~50 ms without.</li></ul>",
+      "lines": [
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What the scheduler looks like</h3>",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>while True:\n    finished = [s for s in RUNNING if s.is_done()]\n    for s in finished: release_blocks(s); RUNNING.remove(s)\n\n    while WAITING and have_free_blocks_for(WAITING[0]):\n        s = WAITING.pop(0)\n        allocate_initial_blocks(s)\n        RUNNING.append(s)\n\n    # schedule prefill chunks + decode in one batch\n    batch = []\n    for s in RUNNING:\n        if s.in_prefill:\n            batch.append(next_prefill_chunk(s))   # e.g. 512 tokens\n        else:\n            batch.append(decode_one_token(s))     # 1 token\n\n    run_forward(batch)                            # one fused GPU call\n</code></pre>",
+      "lines": [
+        73,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> is exactly this loop in stdlib Python with fake token counts and fake forward latency. Running it shows how chunked prefill keeps decode sequences alive during a long prefill.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p17/book/assets/p17-04/p17-U029--tensor-parallel.webp\" width=\"1280\" height=\"800\" alt=\"tensor-parallel\" loading=\"lazy\"><figcaption>tensor-parallel</figcaption></figure>",
+      "lines": [
+        96,
+        98
+      ],
+      "asset": "book/assets/p17-04/p17-U029--tensor-parallel.webp"
+    }
+  ]
+}

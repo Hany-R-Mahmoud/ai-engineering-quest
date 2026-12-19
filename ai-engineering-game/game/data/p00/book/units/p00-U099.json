@@ -1,0 +1,183 @@
+{
+  "id": "p00-U099",
+  "heading": "Use It",
+  "header": "<p>Most code in this course uses the same small set of Python idioms. Learn that set here, before the math and model lessons depend on it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Dev Environment, Python Environments</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The standard library versions</h3>",
+      "lines": [
+        903,
+        903
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The standard library has a tested version of most of the pieces that you built.</p>",
+      "lines": [
+        905,
+        905
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>You built</th>\n<th>Standard library</th>\n<th>Note</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>mean</code>, <code>std</code></td>\n<td><code>statistics.fmean</code>, <code>statistics.pstdev</code></td>\n<td>The tests compare against these</td>\n</tr>\n<tr>\n<td><code>dot</code></td>\n<td><code>math.sumprod</code></td>\n<td>Python 3.12 or newer</td>\n</tr>\n<tr>\n<td><code>batches</code></td>\n<td><code>itertools.batched</code></td>\n<td>Python 3.12 or newer, gives tuples</td>\n</tr>\n<tr>\n<td><code>best_time</code></td>\n<td><code>timeit.repeat</code></td>\n<td>Also turns off garbage collection during the runs</td>\n</tr>\n<tr>\n<td><code>peak_bytes</code></td>\n<td><code>tracemalloc</code></td>\n<td>The same module, with snapshots and per-line statistics</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        907,
+        913
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import statistics\nimport sys\n\nvalues = [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]\nprint(statistics.fmean(values), statistics.pstdev(values))\n\nif sys.version_info &gt;= (3, 12):\n    import math\n    from itertools import batched\n\n    print(math.sumprod([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]))\n    print(list(batched(range(10), 4)))\n</code></pre>",
+      "lines": [
+        915,
+        928
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>5.0 2.0\n32.0\n[(0, 1, 2, 3), (4, 5, 6, 7), (8, 9)]\n</code></pre>",
+      "lines": [
+        930,
+        934
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The course supports Python 3.11, so <code>main.py</code> uses its own <code>dot</code> and <code>batches</code>. On Python 3.11, the block prints only the first line.</p>",
+      "lines": [
+        936,
+        936
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The same math with compiled arrays</h3>",
+      "lines": [
+        938,
+        938
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Install NumPy in the virtual environment from the Python environments lesson, for example with <code>uv pip install numpy</code>. The lesson code and tests do not need it.</p>",
+      "lines": [
+        940,
+        940
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import time\n\nimport numpy as np\n\nn = 1_000_000\nrng = np.random.default_rng(0)\na = rng.random(n)\nb = rng.random(n)\na_list, b_list = a.tolist(), b.tolist()\n\nstart = time.perf_counter()\nslow = sum(x * y for x, y in zip(a_list, b_list))\npython_ms = (time.perf_counter() - start) * 1000\n\nstart = time.perf_counter()\nfast = float(a @ b)\nnumpy_ms = (time.perf_counter() - start) * 1000\n\nprint(f&quot;pure Python {python_ms:8.2f} ms&quot;)\nprint(f&quot;NumPy       {numpy_ms:8.2f} ms&quot;)\nprint(f&quot;difference  {abs(slow - fast):.1e}&quot;)\nprint(a.dtype, a.itemsize, a.nbytes)\n</code></pre>",
+      "lines": [
+        942,
+        965
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On our test laptop, NumPy took less than 1 ms, and the pure-Python version took about 30 ms. The two results differ in the last digits, because the two versions add the products in a different order. Floating-point addition gives slightly different results in a different order.</p>",
+      "lines": [
+        967,
+        967
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NumPy is faster for three reasons:</p>",
+      "lines": [
+        969,
+        969
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The array stores raw <code>float64</code> values, 8 bytes each, in one block of memory. A list of floats needs an 8-byte pointer and a 24-byte float object for each value.</li></ul>",
+      "lines": [
+        971,
+        971
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The loop runs in compiled code. NumPy checks the data type once for the whole array and makes no Python object for each element.</li></ul>",
+      "lines": [
+        972,
+        972
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Values that sit side by side in memory let NumPy use SIMD instructions, which process several values with one instruction.</li></ul>",
+      "lines": [
+        973,
+        973
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For very small arrays, the fixed cost of one NumPy call can be larger than a short Python loop. Exercise 4 finds the size where NumPy becomes faster on your machine.</p>",
+      "lines": [
+        975,
+        975
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Broadcasting</h3>",
+      "lines": [
+        977,
+        977
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Broadcasting lets NumPy combine arrays of different shapes without a loop in your code. This block does the same work as <code>make_standardizer</code> from Step 4.</p>",
+      "lines": [
+        979,
+        979
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import numpy as np\n\nX = np.array([[1.0, 100.0], [2.0, 300.0], [3.0, 500.0]])\nmu = X.mean(axis=0)\nsigma = X.std(axis=0)\nZ = (X - mu) / sigma\nprint(X.shape, mu.shape, Z.shape)\nprint(Z.round(3))\n\nnorms = np.sqrt((X ** 2).sum(axis=1, keepdims=True))\nprint(norms.shape, (X / norms).shape)\n</code></pre>",
+      "lines": [
+        981,
+        993
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>(3, 2) (2,) (3, 2)\n[[-1.225 -1.225]\n [ 0.     0.   ]\n [ 1.225  1.225]]\n(3, 1) (3, 2)\n</code></pre>",
+      "lines": [
+        995,
+        1001
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>NumPy compares the two shapes from the last dimension back to the first. Two dimensions are compatible when they are equal or when one of them is 1. A missing leading dimension counts as 1. A dimension of size 1 is used again along the larger dimension, and NumPy makes no copy of the data.</p>",
+      "lines": [
+        1003,
+        1003
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Shape of <code>X</code></th>\n<th>Shape of the other array</th>\n<th>Result</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>(3, 2)</code></td>\n<td><code>(2,)</code>, column means</td>\n<td><code>(3, 2)</code></td>\n</tr>\n<tr>\n<td><code>(3, 2)</code></td>\n<td><code>(3, 1)</code>, row norms with <code>keepdims=True</code></td>\n<td><code>(3, 2)</code></td>\n</tr>\n<tr>\n<td><code>(3, 2)</code></td>\n<td><code>(3,)</code>, row norms without <code>keepdims</code></td>\n<td><code>ValueError</code></td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        1005,
+        1009
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The last row is a common error. NumPy compares the trailing 2 with 3, and neither one is 1. Keep <code>keepdims=True</code> when you reduce over rows and then combine the result with the original array.</p>",
+      "lines": [
+        1011,
+        1011
+      ]
+    }
+  ]
+}

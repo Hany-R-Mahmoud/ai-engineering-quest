@@ -1,0 +1,143 @@
+{
+  "id": "p10-U125",
+  "heading": "Build It",
+  "header": "<p>Softmax attention spreads a small amount of probability over every non-matching token. Over 100k tokens that noise adds up and drowns the signal. Differential Transformer (Ye et al., ICLR 2025) fixes it by computing attention as the difference of two softmaxes, subtracting the shared noise floor. DIFF V2 (Microsoft, January 2026) is the production-stack rewrite: matching decode latency to baseline Transformer, no custom kernels, FlashAttention-compatible. This lesson is V1 to V2 end-to-end, with a working toy implementation of the difference operation you can run in stdlib Python.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 7 · 02 (self-attention), Phase 7 · 15 (attention variants), Phase 10 · 14 (architecture walkthrough)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements differential attention in pure Python. A toy query with known signal-plus-noise structure lets you measure the noise-cancellation ratio directly.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: standard softmax attention</h3>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Stdlib matrix ops: lists of lists, manual matmul, softmax with numerical-stability subtraction of the max.</p>",
+      "lines": [
+        110,
+        110
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def softmax(row):\n    m = max(row)\n    exps = [math.exp(x - m) for x in row]\n    s = sum(exps)\n    return [e / s for e in exps]\n</code></pre>",
+      "lines": [
+        112,
+        118
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: split Q, K into two halves</h3>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>V1 style: halve the head dimension. V2 style: keep the head dimension and double the number of heads. The toy implementation uses V1 for pedagogical clarity — the math is identical, only the bookkeeping differs.</p>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: two softmax branches + subtraction</h3>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>A1 = [softmax([dot(q1, k) / scale for k in K1]) for q1 in Q1]\nA2 = [softmax([dot(q2, k) / scale for k in K2]) for q2 in Q2]\ndiff_weights = [[a1 - lam * a2 for a1, a2 in zip(r1, r2)] for r1, r2 in zip(A1, A2)]\nout = [[sum(w * v[j] for w, v in zip(row, V)) for j in range(d_v)] for row in diff_weights]\n</code></pre>",
+      "lines": [
+        126,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Note: the output weights can be negative. That is fine — the value cache still handles signed contributions. The subsequent V projection absorbs the sign.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: noise cancellation measurement</h3>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a synthetic sequence of length 1024. Place the signal token at a known position, fill the rest with noise. Compute (a) standard softmax attention weight on the signal position and (b) differential attention weight. Measure the ratio of signal-to-noise in each. DIFF attention reliably produces a higher signal-to-noise ratio by a factor of 3x-10x depending on how much the two branches have been trained to differ.</p>",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: V1 vs V2 parameter accounting</h3>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Given a config (hidden=4096, heads=32, d_head=128), print:</p>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Baseline Transformer: Q, K, V each size <code>hidden * hidden</code>, MLP at 4 * hidden.</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DIFF V1: Q, K each size <code>hidden * hidden</code>, V size <code>hidden * hidden</code> (unchanged), head dim halved internally. Adds per-head <code>lambda</code> parameters <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>O</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mtext>heads</mtext><mo>⋅</mo><msub><mi>d</mi><mtext>head</mtext></msub><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></math>.</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DIFF V2: Q size <code>2 * hidden * hidden</code>, K size <code>hidden * hidden</code>, V size <code>hidden * hidden</code>. Extra dim projected back down before <math><msub><mi>O</mi><mi>W</mi></msub></math>. Adds same <code>lambda</code> parameters.</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The toy measures the extra parameter cost for V2 (roughly <code>hidden * hidden</code> extra per attention block) and prints it.</p>",
+      "lines": [
+        147,
+        147
+      ]
+    }
+  ]
+}

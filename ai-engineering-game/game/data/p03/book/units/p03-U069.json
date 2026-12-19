@@ -1,0 +1,127 @@
+{
+  "id": "p03-U069",
+  "heading": "Build It",
+  "header": "<p>The learning rate is the single most important hyperparameter. Not the architecture. Not the dataset size. Not the activation function. The learning rate. If you tune nothing else, tune this.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Lesson 03.06 (Optimizers), Lesson 03.08 (Weight Initialization)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Schedule Functions</h3>",
+      "lines": [
+        161,
+        161
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each function takes the current step and returns the learning rate at that step.</p>",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\n\ndef constant_schedule(step, lr=0.01, **kwargs):\n    return lr\n\n\ndef step_decay_schedule(step, lr=0.1, step_size=100, gamma=0.1, **kwargs):\n    return lr * (gamma ** (step // step_size))\n\n\ndef cosine_schedule(step, lr=0.01, total_steps=1000, lr_min=1e-5, **kwargs):\n    if step &gt;= total_steps:\n        return lr_min\n    return lr_min + 0.5 * (lr - lr_min) * (1 + math.cos(math.pi * step / total_steps))\n\n\ndef warmup_cosine_schedule(step, lr=0.01, total_steps=1000, warmup_steps=100, lr_min=1e-5, **kwargs):\n    if total_steps &lt;= warmup_steps:\n        return lr * (step / max(warmup_steps, 1))\n    if step &lt; warmup_steps:\n        return lr * step / warmup_steps\n    progress = (step - warmup_steps) / (total_steps - warmup_steps)\n    return lr_min + 0.5 * (lr - lr_min) * (1 + math.cos(math.pi * progress))\n\n\ndef one_cycle_schedule(step, lr=0.01, total_steps=1000, **kwargs):\n    mid = max(total_steps // 2, 1)\n    if step &lt; mid:\n        return (lr / 25) + (lr - lr / 25) * step / mid\n    else:\n        progress = (step - mid) / max(total_steps - mid, 1)\n        return lr * (1 - progress) + (lr / 10000) * progress\n</code></pre>",
+      "lines": [
+        165,
+        199
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Visualize All Schedules</h3>",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Print a text-based plot showing how each schedule evolves over training.</p>",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):\n    steps = list(range(0, total_steps, total_steps // 20))\n    if total_steps - 1 not in steps:\n        steps.append(total_steps - 1)\n\n    lrs = [schedule_fn(s, total_steps=total_steps, **kwargs) for s in steps]\n    max_lr = max(lrs) if max(lrs) &gt; 0 else 1.0\n\n    print(f&quot;\\n{name}:&quot;)\n    for s, lr_val in zip(steps, lrs):\n        bar_len = int(lr_val / max_lr * 40)\n        bar = &quot;#&quot; * bar_len\n        print(f&quot;  Step {s:4d}: lr={lr_val:.6f} {bar}&quot;)\n</code></pre>",
+      "lines": [
+        205,
+        219
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Training Network</h3>",
+      "lines": [
+        221,
+        221
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A simple two-layer network on the circle dataset, same as previous lessons, but now we vary the schedule.</p>",
+      "lines": [
+        223,
+        223
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\n\ndef sigmoid(x):\n    x = max(-500, min(500, x))\n    return 1.0 / (1.0 + math.exp(-x))\n\n\ndef relu(x):\n    return max(0.0, x)\n\n\ndef relu_deriv(x):\n    return 1.0 if x &gt; 0 else 0.0\n\n\ndef make_circle_data(n=200, seed=42):\n    random.seed(seed)\n    data = []\n    for _ in range(n):\n        x = random.uniform(-2, 2)\n        y = random.uniform(-2, 2)\n        label = 1.0 if x * x + y * y &lt; 1.5 else 0.0\n        data.append(([x, y], label))\n    return data\n\n\ndef train_with_schedule(schedule_fn, schedule_name, data, epochs=300, base_lr=0.05, **kwargs):\n    random.seed(0)\n    hidden_size = 8\n    total_steps = epochs * len(data)\n\n    std = math.sqrt(2.0 / 2)\n    w1 = [[random.gauss(0, std) for _ in range(2)] for _ in range(hidden_size)]\n    b1 = [0.0] * hidden_size\n    w2 = [random.gauss(0, std) for _ in range(hidden_size)]\n    b2 = 0.0\n\n    step = 0\n    epoch_losses = []\n\n    for epoch in range(epochs):\n        total_loss = 0\n        correct = 0\n\n        for x, target in data:\n            lr = schedule_fn(step, lr=base_lr, total_steps=total_steps, **kwargs)\n\n            z1 = []\n            h = []\n            for i in range(hidden_size):\n                z = w1[i][0] * x[0] + w1[i][1] * x[1] + b1[i]\n                z1.append(z)\n                h.append(relu(z))\n\n            z2 = sum(w2[i] * h[i] for i in range(hidden_size)) + b2\n            out = sigmoid(z2)\n\n            error = out - target\n            d_out = error * out * (1 - out)\n\n            for i in range(hidden_size):\n                d_h = d_out * w2[i] * relu_deriv(z1[i])\n                w2[i] -= lr * d_out * h[i]\n                for j in range(2):\n                    w1[i][j] -= lr * d_h * x[j]\n                b1[i] -= lr * d_h\n            b2 -= lr * d_out\n\n            total_loss += (out - target) ** 2\n            if (out &gt;= 0.5) == (target &gt;= 0.5):\n                correct += 1\n            step += 1\n\n        avg_loss = total_loss / len(data)\n        accuracy = correct / len(data) * 100\n        epoch_losses.append(avg_loss)\n\n    return epoch_losses\n</code></pre>",
+      "lines": [
+        225,
+        305
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Compare All Schedules</h3>",
+      "lines": [
+        307,
+        307
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Train the same network with each schedule and compare final loss and convergence behavior.</p>",
+      "lines": [
+        309,
+        309
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def compare_schedules(data):\n    configs = [\n        (&quot;Constant&quot;, constant_schedule, {}),\n        (&quot;Step Decay&quot;, step_decay_schedule, {&quot;step_size&quot;: 15000, &quot;gamma&quot;: 0.1}),\n        (&quot;Cosine&quot;, cosine_schedule, {&quot;lr_min&quot;: 1e-5}),\n        (&quot;Warmup+Cosine&quot;, warmup_cosine_schedule, {&quot;warmup_steps&quot;: 3000, &quot;lr_min&quot;: 1e-5}),\n        (&quot;1cycle&quot;, one_cycle_schedule, {}),\n    ]\n\n    print(f&quot;\\n{'Schedule':&lt;20} {'Start Loss':&gt;12} {'Mid Loss':&gt;12} {'End Loss':&gt;12} {'Best Loss':&gt;12}&quot;)\n    print(&quot;-&quot; * 70)\n\n    for name, schedule_fn, extra_kwargs in configs:\n        losses = train_with_schedule(schedule_fn, name, data, epochs=300, base_lr=0.05, **extra_kwargs)\n        mid_idx = len(losses) // 2\n        best = min(losses)\n        print(f&quot;{name:&lt;20} {losses[0]:&gt;12.6f} {losses[mid_idx]:&gt;12.6f} {losses[-1]:&gt;12.6f} {best:&gt;12.6f}&quot;)\n</code></pre>",
+      "lines": [
+        311,
+        329
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: LR Too High vs Too Low</h3>",
+      "lines": [
+        331,
+        331
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Demonstrate the three failure modes: too high (divergence), too low (crawling), and just right.</p>",
+      "lines": [
+        333,
+        333
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def lr_sensitivity(data):\n    learning_rates = [1.0, 0.1, 0.01, 0.001, 0.0001]\n\n    print(&quot;\\nLR Sensitivity (constant schedule, 100 epochs):&quot;)\n    print(f&quot;  {'LR':&gt;10} {'Start Loss':&gt;12} {'End Loss':&gt;12} {'Status':&gt;15}&quot;)\n    print(&quot;  &quot; + &quot;-&quot; * 52)\n\n    for lr in learning_rates:\n        losses = train_with_schedule(constant_schedule, f&quot;lr={lr}&quot;, data, epochs=100, base_lr=lr)\n        start = losses[0]\n        end = losses[-1]\n\n        if end &gt; start or math.isnan(end) or end &gt; 1.0:\n            status = &quot;DIVERGED&quot;\n        elif end &gt; start * 0.9:\n            status = &quot;BARELY MOVED&quot;\n        elif end &lt; 0.15:\n            status = &quot;CONVERGED&quot;\n        else:\n            status = &quot;LEARNING&quot;\n\n        end_str = f&quot;{end:.6f}&quot; if not math.isnan(end) else &quot;NaN&quot;\n        print(f&quot;  {lr:&gt;10.4f} {start:&gt;12.6f} {end_str:&gt;12} {status:&gt;15}&quot;)\n</code></pre>",
+      "lines": [
+        335,
+        359
+      ]
+    }
+  ]
+}

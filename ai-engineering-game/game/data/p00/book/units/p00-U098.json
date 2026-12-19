@@ -1,0 +1,263 @@
+{
+  "id": "p00-U098",
+  "heading": "Build It",
+  "header": "<p>Most code in this course uses the same small set of Python idioms. Learn that set here, before the math and model lessons depend on it.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Dev Environment, Python Environments</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Now build the pieces that later lessons need. The full version is <code>code/main.py</code>, and <code>code/tests/test_main.py</code> tests it. Each block below runs on its own.</p>",
+      "lines": [
+        623,
+        623
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: A record type and a dataset loader</h3>",
+      "lines": [
+        625,
+        625
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loader reads a CSV file or a JSON file into one shape: a tuple of float features and an integer label.</p>",
+      "lines": [
+        627,
+        627
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import csv\nimport json\nimport tempfile\nfrom dataclasses import dataclass\nfrom pathlib import Path\n\n\n@dataclass(frozen=True)\nclass Record:\n    features: tuple[float, ...]\n    label: int\n\n\ndef row_to_record(row, names, label_field=&quot;label&quot;):\n    if label_field not in row:\n        raise ValueError(f&quot;row has no {label_field!r} field: {row}&quot;)\n    if set(row) != {*names, label_field}:\n        raise ValueError(f&quot;row fields {list(row)} do not match {[*names, label_field]}&quot;)\n    return Record(tuple(float(row[name]) for name in names), int(row[label_field]))\n\n\ndef load_records(path, label_field=&quot;label&quot;):\n    path = Path(path)\n    if path.suffix == &quot;.json&quot;:\n        rows = json.loads(path.read_text(encoding=&quot;utf-8&quot;))\n    elif path.suffix == &quot;.csv&quot;:\n        with path.open(newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as fh:\n            rows = list(csv.DictReader(fh))\n    else:\n        raise ValueError(f&quot;unsupported file type: {path.suffix!r}&quot;)\n    if not rows:\n        return []\n    names = [key for key in rows[0] if key != label_field]\n    return [row_to_record(row, names, label_field) for row in rows]\n\n\nwith tempfile.TemporaryDirectory() as tmp:\n    csv_path = Path(tmp) / &quot;data.csv&quot;\n    csv_path.write_text(&quot;x1,x2,label\\n1.5,60,1\\n1.8,82.5,0\\n&quot;, encoding=&quot;utf-8&quot;)\n    json_path = Path(tmp) / &quot;data.json&quot;\n    json_path.write_text('[{&quot;x1&quot;: 1.5, &quot;x2&quot;: 60, &quot;label&quot;: 1}]', encoding=&quot;utf-8&quot;)\n    print(load_records(csv_path))\n    print(load_records(json_path))\n</code></pre>",
+      "lines": [
+        629,
+        673
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[Record(features=(1.5, 60.0), label=1), Record(features=(1.8, 82.5), label=0)]\n[Record(features=(1.5, 60.0), label=1)]\n</code></pre>",
+      "lines": [
+        675,
+        678
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first row sets the feature names and their order. <code>DictReader</code> and <code>json.loads</code> keep the keys in file order, and a dict keeps the order in which keys were added. The JSON standard does not define an order for the keys in an object, so <code>row_to_record</code> reads each row by name, in the order of the first row. A missing label, a missing or extra feature, or an unknown file type raises <code>ValueError</code> with a message, so a bad file stops the run at the start. <code>main.py</code> also has <code>save_records</code>, which writes the same two formats.</p>",
+      "lines": [
+        680,
+        680
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: A seeded train and test split</h3>",
+      "lines": [
+        682,
+        682
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import random\n\n\ndef train_test_split(items, test_fraction=0.2, seed=0):\n    if not 0.0 &lt; test_fraction &lt; 1.0:\n        raise ValueError(f&quot;test_fraction must be between 0 and 1, got {test_fraction}&quot;)\n    if len(items) &lt; 2:\n        raise ValueError(f&quot;need at least 2 items to split, got {len(items)}&quot;)\n    order = list(range(len(items)))\n    random.Random(seed).shuffle(order)\n    n_test = min(max(1, round(len(items) * test_fraction)), len(items) - 1)\n    test = [items[i] for i in order[:n_test]]\n    train = [items[i] for i in order[n_test:]]\n    return train, test\n\n\nitems = list(range(10))\nprint(train_test_split(items, seed=1))\nprint(train_test_split(items, seed=1) == train_test_split(items, seed=1))\nprint(train_test_split(items, seed=2)[1])\nprint(items)\n</code></pre>",
+      "lines": [
+        684,
+        706
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>([9, 7, 5, 3, 0, 4, 1, 2], [6, 8])\nTrue\n[5, 9]\n[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n</code></pre>",
+      "lines": [
+        708,
+        713
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>random.Random(seed)</code> creates a private random number generator. <code>random.seed(seed)</code> resets the one global generator that all modules share, so a call in another library can change your sequence. In the course, 100 lesson files call <code>random.seed</code> and 96 create <code>random.Random</code>. Use the private generator in new code.</p>",
+      "lines": [
+        715,
+        715
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The function shuffles a list of indexes, so the input list stays unchanged. The same seed always gives the same split. Each side keeps at least one item, so a list with fewer than 2 items raises <code>ValueError</code>. Split the data before any step that learns from it, such as standardization. In the debugging and profiling lesson, we saw that overlap between train and test data gives test scores that are too high.</p>",
+      "lines": [
+        717,
+        717
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: A mini-batch generator</h3>",
+      "lines": [
+        719,
+        719
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from itertools import islice\n\n\ndef batches(items, batch_size, drop_last=False):\n    if batch_size &lt; 1:\n        raise ValueError(f&quot;batch_size must be at least 1, got {batch_size}&quot;)\n    return _batch_iter(iter(items), batch_size, drop_last)\n\n\ndef _batch_iter(iterator, batch_size, drop_last):\n    while True:\n        batch = list(islice(iterator, batch_size))\n        if not batch or (drop_last and len(batch) &lt; batch_size):\n            return\n        yield batch\n\n\nprint(list(batches(range(10), 4)))\nprint(list(batches(range(10), 4, drop_last=True)))\nsquares = (i * i for i in range(7))\nprint([len(b) for b in batches(squares, 3)])\n\nfor epoch in range(2):\n    sizes = [len(b) for b in batches(range(10), 4)]\n    print(f&quot;epoch {epoch}: {sizes}&quot;)\n</code></pre>",
+      "lines": [
+        721,
+        747
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]\n[[0, 1, 2, 3], [4, 5, 6, 7]]\n[3, 3, 1]\nepoch 0: [4, 4, 2]\nepoch 1: [4, 4, 2]\n</code></pre>",
+      "lines": [
+        749,
+        755
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>islice</code> takes up to <code>batch_size</code> items from the iterator. <code>batches</code> needs only <code>iter()</code>, so it accepts lists, files, and other generators. The last batch is smaller when the length is not a multiple of the batch size. <code>drop_last=True</code> removes that batch, for a model that needs a fixed batch shape.</p>",
+      "lines": [
+        757,
+        757
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The work is in two functions because a generator function runs no code until the first <code>next()</code>. With the check inside the generator, <code>batches(data, 0)</code> would return with no error. The error would come later, from inside the training loop. The outer function is a normal function, so it checks the argument at once. The epoch loop calls <code>batches()</code> again for each epoch, because a generator gives its items only once.</p>",
+      "lines": [
+        759,
+        759
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Vector math and a standardizer</h3>",
+      "lines": [
+        761,
+        761
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\n\n\ndef dot(a, b):\n    return sum(x * y for x, y in zip(a, b, strict=True))\n\n\ndef mean(values):\n    if not values:\n        raise ValueError(&quot;mean() needs at least one value&quot;)\n    return sum(values) / len(values)\n\n\ndef std(values):\n    mu = mean(values)\n    return math.sqrt(sum((v - mu) ** 2 for v in values) / len(values))\n\n\ndef make_standardizer(rows):\n    columns = list(zip(*rows))\n    means = [mean(c) for c in columns]\n    scales = [s if s &gt; 0 else 1.0 for s in (std(c) for c in columns)]\n\n    def standardize(row):\n        return [(v - m) / s for v, m, s in zip(row, means, scales, strict=True)]\n\n    return standardize\n\n\nprint(dot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]))\nvalues = [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]\nprint(mean(values), std(values))\n\ntrain_rows = [(1.0, 100.0), (2.0, 300.0), (3.0, 500.0)]\nstandardize = make_standardizer(train_rows)\nprint([[round(v, 3) for v in standardize(r)] for r in train_rows])\nprint([round(v, 3) for v in standardize((4.0, 700.0))])\n</code></pre>",
+      "lines": [
+        763,
+        801
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>32.0\n5.0 2.0\n[[-1.225, -1.225], [0.0, 0.0], [1.225, 1.225]]\n[2.449, 2.449]\n</code></pre>",
+      "lines": [
+        803,
+        808
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>With <code>strict=True</code>, <code>zip</code> raises <code>ValueError</code> when the two vectors have different lengths. Without it, <code>zip</code> stops at the end of the shorter input and returns a wrong answer with no error. The <code>strict</code> argument needs Python 3.10 or newer.</p>",
+      "lines": [
+        810,
+        810
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>std</code> divides by <code>n</code>, so it gives the population standard deviation, as <code>statistics.pstdev</code> does. Divide by <code>n - 1</code> when you estimate the spread of a larger population from a sample.</p>",
+      "lines": [
+        812,
+        812
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>make_standardizer</code> is a closure. It computes the means and standard deviations from the training rows once, and <code>standardize</code> keeps them. You apply the same function to the test rows, so the test data has no effect on the statistics. A constant column has a standard deviation of 0, so the standardizer uses a scale of 1 for it.</p>",
+      "lines": [
+        814,
+        814
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: A complete run</h3>",
+      "lines": [
+        816,
+        816
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> connects the pieces. It makes 400 records from two clusters, saves them as CSV and JSON, and loads both files back. Then it splits the records, fits the standardizer on the training split, and computes class centroids from batches of 48.</p>",
+      "lines": [
+        818,
+        818
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A nearest-centroid classifier stores the mean feature vector of each class. It predicts the class whose mean is closest to the input. <code>fit_centroids</code> adds up the rows one batch at a time, so it never needs the full training set in memory. <code>predict</code> uses <code>min()</code> with a <code>key=</code> function to find the closest centroid.</p>",
+      "lines": [
+        820,
+        820
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">bash</span><pre><code>python3 phases/00-setup-and-tooling/13-python-for-ai-engineering/code/main.py\nnpx tsx phases/00-setup-and-tooling/13-python-for-ai-engineering/code/main.ts\n</code></pre>",
+      "lines": [
+        822,
+        825
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Python for AI engineering: a standard-library toolkit\ndata     400 records, CSV and JSON load back unchanged: True\nsplit    320 train, 80 test, records in both: 0\nbatches  size 48: [48, 48, 48, 48, 48, 48, 32]\nscale    train feature means after standardizing: [0.0, 0.0]\nmodel    nearest-centroid test accuracy: raw 0.86, standardized 0.89\nspeed    dot product of 200,000 floats, best of 5:\n           index loop         6.60 ms\n           zip generator      5.93 ms\n           map + mul          2.89 ms\nmemory   peak bytes to sum 100,000 squares:\n           list              4,000,616\n           generator               472\n</code></pre>",
+      "lines": [
+        827,
+        841
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The two features have very different scales. The second feature has ten times the spread of the first, so it controls the raw distances, and the raw accuracy is lower. Your speed and memory numbers will differ from these numbers.</p>",
+      "lines": [
+        843,
+        843
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Measure speed and memory</h3>",
+      "lines": [
+        845,
+        845
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import operator\nimport random\nimport time\nimport tracemalloc\n\n\ndef dot_index_loop(a, b):\n    total = 0.0\n    for i in range(len(a)):\n        total += a[i] * b[i]\n    return total\n\n\ndef dot_zip(a, b):\n    return sum(x * y for x, y in zip(a, b, strict=True))\n\n\ndef dot_map(a, b):\n    return sum(map(operator.mul, a, b))\n\n\ndef best_time(fn, *args, repeat=5):\n    times = []\n    for _ in range(repeat):\n        start = time.perf_counter()\n        fn(*args)\n        times.append(time.perf_counter() - start)\n    return min(times)\n\n\ndef peak_bytes(fn):\n    tracemalloc.start()\n    try:\n        fn()\n        return tracemalloc.get_traced_memory()[1]\n    finally:\n        tracemalloc.stop()\n\n\nrng = random.Random(0)\na = [rng.random() for _ in range(1_000_000)]\nb = [rng.random() for _ in range(1_000_000)]\nfor fn in (dot_index_loop, dot_zip, dot_map):\n    print(f&quot;{fn.__name__:15} {best_time(fn, a, b) * 1000:7.2f} ms&quot;)\n\nprint(peak_bytes(lambda: sum([i * i for i in range(100_000)])))\nprint(peak_bytes(lambda: sum(i * i for i in range(100_000))))\n</code></pre>",
+      "lines": [
+        847,
+        895
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>best_time</code> reports the fastest of several runs. Other programs on the machine can only add time, so the minimum is the closest to the real cost. The documentation of the <code>timeit</code> module gives the same advice.</p>",
+      "lines": [
+        897,
+        897
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>On our test laptop with Python 3.11, the index loop took about 33 ms. The zip version took about 30 ms, and the <code>map</code> version about 14 ms. All three do the same arithmetic. The <code>map</code> version is faster because <code>map</code> and <code>operator.mul</code> are written in C, so fewer bytecode instructions run for each element. The memory numbers repeat the figure: about 4 MB for the list and less than 1 KB for the generator.</p>",
+      "lines": [
+        899,
+        899
+      ]
+    }
+  ]
+}

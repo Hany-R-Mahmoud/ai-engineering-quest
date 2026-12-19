@@ -1,0 +1,63 @@
+{
+  "id": "p10-U171",
+  "heading": "Use It",
+  "header": "<p>Speculative decoding (Phase 10 · 15) parallelizes tokens within one sequence. Multi-agent frameworks parallelize across whole sequences but force explicit coordination (voting, sub-task splitting). Hogwild! Inference (Rodionov et al., arXiv:2504.06261) does something else: run N instances of the same LLM in parallel against a SHARED key-value cache. Each worker sees every other worker's generated tokens instantly. Modern reasoning models — QwQ, DeepSeek-R1 — can self-coordinate through that shared cache without any fine-tuning. The approach is experimental but it opens an entirely new axis of inference parallelism that sits orthogonal to spec decode. This lesson implements a two-worker Hogwild! simulator in stdlib Python and explains why the shared-cache collaboration emerges from the existing model's reasoning abilities.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), Rust</dd></div><div><dt>Prerequisites</dt><dd>Phase 10 · 12 (inference optimization), Phase 10 · 15 (speculative decoding)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>Hogwild! integration in production as of April 2026 is research-grade. The reference implementation from Yandex/HSE/IST is PyTorch-based and targets single-node multi-process setups on DeepSeek-R1 and QwQ models.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Pragmatic adoption path:</p>",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Profile your reasoning-task workload. Measure the fraction of tokens that are exploratory (multiple strategies, case analyses, search) vs linear.</li></ol>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>If exploration dominates, run a two-worker Hogwild! experiment. Measure wall-time improvement.</li></ol>",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>If the improvement is under 1.3x, you are in the coordination-dominated regime. Revert to single-worker.</li></ol>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>If the improvement is over 1.5x, push to N=4 and measure again. Diminishing returns typically hit around N=4-8.</li></ol>",
+      "lines": [
+        157,
+        157
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Combine with speculative decoding: each Hogwild! worker can independently use spec decode. The two speedups multiply (roughly), bringing a 3x spec decode and 1.8x Hogwild! to an effective 5.4x over naive single-worker decoding.</p>",
+      "lines": [
+        159,
+        159
+      ]
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "id": "p12-U130",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Video is not a stack of photos. A 5-second clip has causal ordering, action verbs, and event timing that an image model cannot represent. Video-LLaMA (Zhang et al., June 2023) shipped the first open video-LLM with audio-visual grounding. VideoChat and Video-LLaVA scaled the pattern. By 2025 Qwen2.5-VL's time-aligned M-RoPE closed the gap with frontier proprietary models. Each system solved temporal tokens differently — Q-former per clip, concat-pool per frame, time-aligned M-RoPE per token. This lesson reads the patterns, builds a uniform-vs-dynamic frame sampler, and evaluates on temporal grounding tasks.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib, frame sampler + temporal-grounding evaluator), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 12 · 08 (LLaVA-OneVision)</dd></div><div><dt>Time</dt><dd>~180 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Video-LLaMA: Q-former per clip + audio branch</h3>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Video-LLaMA (2023) was the first open video-LLM. Architecture:</p>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>16-frame clips at 2 FPS (so 8 seconds).</li></ul>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Per-frame ViT features -&gt; Video Q-former that cross-attends over all 16 frames -&gt; 32 learned queries -&gt; LLM.</li></ul>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Parallel audio branch: waveform -&gt; ImageBind audio encoder -&gt; Audio Q-former -&gt; 32 queries -&gt; LLM.</li></ul>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strength: audio-visual joint reasoning. Weakness: fixed clip length, no arbitrary time grounding.</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>VideoChat and Video-LLaVA</h3>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>VideoChat kept the Video-LLaMA idea but dropped audio and simplified. Video-LLaVA (Lin et al., 2023) trained a single visual encoder on both images and video frames (&quot;alignment before projection&quot;), giving a unified representation. Both are frozen-CLIP-encoder + MLP + LLM.</p>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Neither handles long video. Both are 8-16 frame systems.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Qwen2.5-VL and time-aligned M-RoPE</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Qwen2.5-VL keeps Qwen2-VL's M-RoPE (Multimodal Rotary Position Embedding) and aligns its temporal axis with absolute time. Each patch token carries a (t, h, w) position where t follows the actual timestamp (not frame index). Qwen2.5-Omni (Lesson 12.20) later named its audio and video version of the same idea TMRoPE, Time-aligned Multimodal RoPE.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key differences from simple temporal embedding:</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Absolute time, not index. The model sees &quot;at 4.2 seconds&quot; not &quot;at frame 15.&quot;</li></ul>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Per-token rotation, not per-clip. Each visual token rotates independently by its timestamp.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Compatible with dynamic FPS. If you sample at 2 FPS here and 4 FPS there, time-aligned M-RoPE handles the uneven spacing natively.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Time-aligned M-RoPE enables &quot;at what second does the cat jump?&quot; queries. The model can output &quot;at 4.2 seconds.&quot; Video-LLaMA could only say &quot;early in the clip.&quot;</p>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Frame sampling strategies</h3>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Uniform: sample N frames evenly over duration. Simple, loses motion peaks.</p>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Dynamic FPS: sample adaptively based on motion intensity. Optical flow or frame differencing picks high-motion segments for denser sampling. Qwen2.5-VL trains on this.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Event-driven: run a lightweight detector, sample more where action happens. Used by VideoAgent.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keyframe + context: sample at shot boundaries + a few adjacent frames. Used for cinematic content.</p>",
+      "lines": [
+        69,
+        69
+      ]
+    }
+  ]
+}

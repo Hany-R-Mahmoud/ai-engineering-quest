@@ -1,0 +1,239 @@
+{
+  "id": "p01-U119",
+  "heading": "Build It",
+  "header": "<p>Sampling is how AI explores the space of possibilities.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 1, Lessons 06-07 (Probability, Bayes' Theorem)</dd></div><div><dt>Time</dt><dd>~120 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Uniform and inverse CDF sampling</h3>",
+      "lines": [
+        447,
+        447
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>import math\nimport random\n\ndef sample_uniform(a, b):\n    return a + (b - a) * random.random()\n\ndef sample_exponential_inverse_cdf(lam):\n    u = random.random()\n    return -math.log(u) / lam\n</code></pre>",
+      "lines": [
+        449,
+        459
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Generate 10,000 exponential samples and verify the mean is <math><mrow><mn>1</mn><mi>/</mi><mi>λ</mi></mrow></math>.</p>",
+      "lines": [
+        461,
+        461
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Rejection sampling</h3>",
+      "lines": [
+        463,
+        463
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def rejection_sample(target_pdf, proposal_sample, proposal_pdf, M):\n    while True:\n        x = proposal_sample()\n        u = random.random()\n        if u &lt; target_pdf(x) / (M * proposal_pdf(x)):\n            return x\n</code></pre>",
+      "lines": [
+        465,
+        472
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use rejection sampling to draw from a truncated normal distribution. Verify the shape by histogramming the samples.</p>",
+      "lines": [
+        474,
+        474
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: Importance sampling</h3>",
+      "lines": [
+        476,
+        476
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def importance_sampling_estimate(f, target_pdf, proposal_pdf, proposal_sample, n):\n    total = 0\n    for _ in range(n):\n        x = proposal_sample()\n        w = target_pdf(x) / proposal_pdf(x)\n        total += f(x) * w\n    return total / n\n</code></pre>",
+      "lines": [
+        478,
+        486
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Estimate <math><mrow><mi>𝔼</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msup><mi>X</mi><mn class=\"tml-med-pad\">2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math> under a normal distribution using a uniform proposal. Compare to the known answer (<math><mrow><msup><mi>μ</mi><mn>2</mn></msup><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup></mrow></math>).</p>",
+      "lines": [
+        488,
+        488
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Monte Carlo estimation of pi</h3>",
+      "lines": [
+        490,
+        490
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def monte_carlo_pi(n):\n    inside = 0\n    for _ in range(n):\n        x = random.uniform(-1, 1)\n        y = random.uniform(-1, 1)\n        if x*x + y*y &lt;= 1:\n            inside += 1\n    return 4 * inside / n\n</code></pre>",
+      "lines": [
+        492,
+        501
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Metropolis-Hastings MCMC</h3>",
+      "lines": [
+        503,
+        503
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def metropolis_hastings(target_log_pdf, proposal_sample, proposal_log_pdf, x0, n_samples, burn_in):\n    samples = []\n    x = x0\n    for i in range(n_samples + burn_in):\n        x_new = proposal_sample(x)\n        log_alpha = (target_log_pdf(x_new) + proposal_log_pdf(x, x_new)\n                     - target_log_pdf(x) - proposal_log_pdf(x_new, x))\n        if math.log(random.random()) &lt; log_alpha:\n            x = x_new\n        if i &gt;= burn_in:\n            samples.append(x)\n    return samples\n</code></pre>",
+      "lines": [
+        505,
+        518
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Sample from a bimodal distribution (mixture of two Gaussians). Visualize the chain's trajectory.</p>",
+      "lines": [
+        520,
+        520
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 6: Gibbs sampling</h3>",
+      "lines": [
+        522,
+        522
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def gibbs_sampling_2d(conditional_x_given_y, conditional_y_given_x, x0, y0, n_samples, burn_in):\n    x, y = x0, y0\n    samples = []\n    for i in range(n_samples + burn_in):\n        x = conditional_x_given_y(y)\n        y = conditional_y_given_x(x)\n        if i &gt;= burn_in:\n            samples.append((x, y))\n    return samples\n</code></pre>",
+      "lines": [
+        524,
+        534
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 7: Temperature sampling</h3>",
+      "lines": [
+        536,
+        536
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def softmax(logits):\n    max_l = max(logits)\n    exps = [math.exp(z - max_l) for z in logits]\n    total = sum(exps)\n    return [e / total for e in exps]\n\ndef temperature_sample(logits, temperature):\n    scaled = [z / temperature for z in logits]\n    probs = softmax(scaled)\n    return sample_from_probs(probs)\n</code></pre>",
+      "lines": [
+        538,
+        549
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show how temperature changes the output distribution for a set of token logits.</p>",
+      "lines": [
+        551,
+        551
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 8: Top-k and top-p sampling</h3>",
+      "lines": [
+        553,
+        553
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def top_k_sample(logits, k):\n    indexed = sorted(enumerate(logits), key=lambda x: -x[1])\n    top = indexed[:k]\n    top_logits = [l for _, l in top]\n    probs = softmax(top_logits)\n    idx = sample_from_probs(probs)\n    return top[idx][0]\n\ndef top_p_sample(logits, p):\n    probs = softmax(logits)\n    indexed = sorted(enumerate(probs), key=lambda x: -x[1])\n    cumsum = 0\n    selected = []\n    for token_idx, prob in indexed:\n        cumsum += prob\n        selected.append((token_idx, prob))\n        if cumsum &gt;= p:\n            break\n    sel_probs = [pr for _, pr in selected]\n    total = sum(sel_probs)\n    sel_probs = [pr / total for pr in sel_probs]\n    idx = sample_from_probs(sel_probs)\n    return selected[idx][0]\n</code></pre>",
+      "lines": [
+        555,
+        579
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 9: Reparameterization trick</h3>",
+      "lines": [
+        581,
+        581
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def reparam_sample(mu, sigma):\n    epsilon = random.gauss(0, 1)\n    return mu + sigma * epsilon\n\ndef reparam_gradient(mu, sigma, epsilon):\n    dz_dmu = 1.0\n    dz_dsigma = epsilon\n    return dz_dmu, dz_dsigma\n</code></pre>",
+      "lines": [
+        583,
+        592
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Demonstrate that gradients flow through the reparameterized sample but not through direct sampling.</p>",
+      "lines": [
+        594,
+        594
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 10: Gumbel-Softmax</h3>",
+      "lines": [
+        596,
+        596
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def gumbel_sample():\n    u = random.random()\n    return -math.log(-math.log(u))\n\ndef gumbel_softmax(logits, temperature):\n    gumbels = [math.log(p) + gumbel_sample() for p in logits]\n    return softmax([g / temperature for g in gumbels])\n</code></pre>",
+      "lines": [
+        598,
+        606
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Show how decreasing temperature makes the output approach a one-hot vector.</p>",
+      "lines": [
+        608,
+        608
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Full implementations with all visualizations are in <code>code/sampling.py</code>.</p>",
+      "lines": [
+        610,
+        610
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The TypeScript port is in <code>code/sampling.ts</code>. It uses its own seeded random generator, so its random numbers differ from the Python output.</p>",
+      "lines": [
+        612,
+        612
+      ]
+    }
+  ]
+}

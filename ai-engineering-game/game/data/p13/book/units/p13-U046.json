@@ -1,0 +1,344 @@
+{
+  "id": "p13-U046",
+  "heading": "The Concept",
+  "header": "<p>A modern MCP server does not remember a handshake. It validates the metadata on every request, runs one handler, and returns one typed result.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13, Lesson 06</dd></div><div><dt>Time</dt><dd>~85 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>The modern dispatch loop</h3>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>read one JSON-RPC line\nparse the envelope\nif it is a notification, do not respond\nvalidate params._meta for this request\nroute by method\nwrap success with resultType and serverInfo\nwrite one JSON-RPC response line\nforget request-scoped metadata\n</code></pre>",
+      "lines": [
+        30,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Three stdio rules still matter:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Write only JSON-RPC messages to stdout. Send diagnostics to stderr.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Delimit messages with a newline and flush each response.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Exit promptly when stdin reaches EOF.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The process lifetime is a transport lifetime. It is not a modern MCP session.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Request validation</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every request must have:</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;params&quot;: {\n    &quot;_meta&quot;: {\n      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,\n      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {},\n      &quot;io.modelcontextprotocol/clientInfo&quot;: {\n        &quot;name&quot;: &quot;notes-client&quot;,\n        &quot;version&quot;: &quot;1.0.0&quot;\n      }\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        53,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first two fields are required. <code>clientInfo</code> is recommended. Validate a present identity shape, but do not treat it as authentication.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>If the version is unsupported, return code <code>-32022</code> with <code>requested</code> and <code>supported</code>. Missing request metadata is invalid params, code <code>-32602</code>. Never fill missing fields from a previous call.</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Mandatory discovery</h3>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern servers must implement <code>server/discover</code>. A complete discovery result includes supported modern versions, capabilities, optional instructions, cache hints, and server identity in result <code>_meta</code>:</p>",
+      "lines": [
+        74,
+        74
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;resultType&quot;: &quot;complete&quot;,\n  &quot;supportedVersions&quot;: [&quot;2026-07-28&quot;],\n  &quot;capabilities&quot;: {\n    &quot;tools&quot;: {&quot;listChanged&quot;: false},\n    &quot;resources&quot;: {&quot;listChanged&quot;: false, &quot;subscribe&quot;: false},\n    &quot;prompts&quot;: {&quot;listChanged&quot;: false}\n  },\n  &quot;ttlMs&quot;: 3600000,\n  &quot;cacheScope&quot;: &quot;public&quot;,\n  &quot;_meta&quot;: {\n    &quot;io.modelcontextprotocol/serverInfo&quot;: {\n      &quot;name&quot;: &quot;notes-server&quot;,\n      &quot;version&quot;: &quot;2.0.0&quot;\n    }\n  }\n}\n</code></pre>",
+      "lines": [
+        76,
+        94
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Discovery does not unlock the server. A client may call <code>tools/list</code> without calling discovery because <code>tools/list</code> already carries the same request metadata.</p>",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Tools</h3>",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>tools/list</code> returns a deterministic list of tool descriptors. Stable ordering improves response caching and keeps model context stable. The result also requires <code>ttlMs</code> and <code>cacheScope</code>.</p>",
+      "lines": [
+        100,
+        100
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>tools/call</code> returns content blocks and <code>isError</code>. Use a JSON-RPC error when the protocol envelope or method parameters are invalid. Use <code>isError: true</code> when a valid tool invocation runs but the tool itself fails.</p>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Tool annotations remain hints, not enforcement:</p>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>readOnlyHint</code></li></ul>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>destructiveHint</code></li></ul>",
+      "lines": [
+        107,
+        107
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>idempotentHint</code></li></ul>",
+      "lines": [
+        108,
+        108
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>openWorldHint</code></li></ul>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The host should use them for confirmation and presentation. The server must still enforce real authorization.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Resources</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>resources/list</code> returns stable URI descriptors. <code>resources/read</code> returns typed contents. Both are cacheable in <code>2026-07-28</code>, so both include <code>ttlMs</code> and <code>cacheScope</code>.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Use <code>cacheScope: &quot;private&quot;</code> for user-specific note data. A shared cache must not reuse a private response across authorization contexts.</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Modern change delivery does not use <code>resources/subscribe</code>. A client opens <code>subscriptions/listen</code> and requests <code>resourceSubscriptions</code> or list-change categories. Lesson 10 builds that flow.</p>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Prompts</h3>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><code>prompts/list</code> is cacheable and deterministic. <code>prompts/get</code> renders a named prompt with arguments. The rendered prompt result is complete, but it is not one of the cacheable list or read results that requires cache hints.</p>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Every successful result is typed</h3>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The examples use one wrapper for every success:</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def complete(payload):\n    return {\n        &quot;resultType&quot;: &quot;complete&quot;,\n        **payload,\n        &quot;_meta&quot;: {SERVER_INFO_KEY: SERVER_INFO},\n    }\n</code></pre>",
+      "lines": [
+        129,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>List, read, and discovery handlers add <code>ttlMs</code> plus <code>cacheScope</code>. Centralizing this wrapper prevents one handler from silently omitting modern result fields.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>No server-initiated requests</h3>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A modern server may send notifications related to a client request, or notifications on a client-opened <code>subscriptions/listen</code> stream. It must not send its own JSON-RPC request.</p>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>When a handler needs sampling, elicitation, or roots input, it returns an <code>input_required</code> result. The client fulfills the embedded input requests and retries the original method with a new request id. Lesson 11 covers that Multi Round-Trip Request pattern.</p>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Explicit legacy compatibility</h3>",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A dual-era server may also implement the <code>2025-11-25</code> handshake on a clearly separate legacy branch. It chooses modern behavior when required modern <code>_meta</code> fields are present and legacy behavior when it receives <code>initialize</code>.</p>",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not put a <code>2026-07-28</code> request through the legacy handshake path. Do not stamp modern <code>resultType</code> fields onto legacy initialization results. The code in this lesson is deliberately modern-only so its invariants stay visible.</p>",
+      "lines": [
+        150,
+        150
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-07/server-anatomy.svg\" width=\"960\" height=\"520\" alt=\"t3 dispatch loop\" loading=\"lazy\"><figcaption>t3 dispatch loop</figcaption></figure>",
+      "lines": [
+        152,
+        154
+      ],
+      "asset": "book/assets/p13-07/server-anatomy.svg"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "p13-U119",
+  "heading": "Build It",
+  "header": "<p>Stateless MCP does not mean every operation must finish in one request. The official Tasks extension gives long-running work an explicit durable handle. A server can return that handle from <code>tools/call</code>, any instance can answer <code>tasks/get</code>, and client input arrives through <code>tasks/update</code> without reviving protocol sessions.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 09 (transports), Phase 13 · 11 (stateless MRTR), Phase 13 · 12 (elicitation)</dd></div><div><dt>Time</dt><dd>~90 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p><code>code/main.py</code> implements a deterministic task service:</p>",
+      "lines": [
+        392,
+        392
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>server/discover</code> returns <code>supportedVersions</code>, cache hints, and the Tasks extension.</li></ul>",
+      "lines": [
+        394,
+        394
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tools/list</code> returns a deterministic, cacheable <code>generate_report</code> descriptor with a valid input schema.</li></ul>",
+      "lines": [
+        395,
+        395
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tools/call</code> creates and persists the task before returning <code>resultType: &quot;task&quot;</code>.</li></ul>",
+      "lines": [
+        396,
+        396
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A new service instance reloads the same task, demonstrating restart recovery.</li></ul>",
+      "lines": [
+        397,
+        397
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tasks/get</code> returns complete task snapshots.</li></ul>",
+      "lines": [
+        398,
+        398
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The worker moves from <code>working</code> to <code>input_required</code>.</li></ul>",
+      "lines": [
+        399,
+        399
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tasks/update</code> accepts a form response and returns an empty complete acknowledgement.</li></ul>",
+      "lines": [
+        400,
+        400
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The worker stores a nested <code>CallToolResult</code> with its own <code>resultType</code> and server identity, then transitions to <code>completed</code>.</li></ul>",
+      "lines": [
+        401,
+        401
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>tasks/cancel</code> is idempotent in this implementation.</li></ul>",
+      "lines": [
+        402,
+        402
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The HTTP builder sets <code>Mcp-Name</code> to <code>params.taskId</code> for <code>tasks/get</code>, <code>tasks/update</code>, and <code>tasks/cancel</code>.</li></ul>",
+      "lines": [
+        403,
+        403
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Notification helpers use <code>notifications/subscriptions/acknowledged</code> and <code>notifications/tasks</code>, both tagged with the listen request id.</li></ul>",
+      "lines": [
+        404,
+        404
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Id-less notifications produce no JSON-RPC response.</li></ul>",
+      "lines": [
+        405,
+        405
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The worker advances explicitly instead of sleeping in a background thread. That makes every state transition deterministic and keeps the protocol example separate from queue mechanics.</p>",
+      "lines": [
+        407,
+        407
+      ]
+    }
+  ]
+}

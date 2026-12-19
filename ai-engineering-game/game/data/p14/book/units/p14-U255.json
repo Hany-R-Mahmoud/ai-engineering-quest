@@ -1,0 +1,360 @@
+{
+  "id": "p14-U255",
+  "heading": "The Concept",
+  "header": "<p>A capable model is not enough. Reliable agents need a workbench: instructions, state, scope, feedback, verification, review, and handoff. Strip those away and even a frontier model produces work that is unsafe to ship.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 14 · 01 (Agent Loop), Phase 14 · 26 (Failure Modes)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>A workbench is the operating environment that wraps the model during a task. It has seven surfaces:</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Surface</th>\n<th>What it carries</th>\n<th>Failure when missing</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Instructions</td>\n<td>Startup rules, forbidden actions, definition of done</td>\n<td>Agent guesses what shipping means</td>\n</tr>\n<tr>\n<td>State</td>\n<td>Current task, touched files, blockers, next action</td>\n<td>Each session restarts from zero</td>\n</tr>\n<tr>\n<td>Scope</td>\n<td>Allowed files, forbidden files, acceptance criteria</td>\n<td>Edits leak into unrelated code</td>\n</tr>\n<tr>\n<td>Feedback</td>\n<td>Real command output captured into the loop</td>\n<td>Agent declares success on a 400</td>\n</tr>\n<tr>\n<td>Verification</td>\n<td>Tests, lint, smoke run, scope check</td>\n<td>&quot;Looks good&quot; reaches main</td>\n</tr>\n<tr>\n<td>Review</td>\n<td>A second pass with a different role</td>\n<td>Builder marks own homework</td>\n</tr>\n<tr>\n<td>Handoff</td>\n<td>What changed, why, what is left</td>\n<td>Next session re-discovers everything</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        29,
+        37
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The workbench is independent of the model. You can swap the model and keep the surfaces. You cannot swap the surfaces and keep reliability.</p>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n  Task[Task] --&gt; Scope[Scope Contract]\n  Scope --&gt; State[Repo Memory]\n  State --&gt; Agent[Agent Loop]\n  Agent --&gt; Feedback[Runtime Feedback]\n  Feedback --&gt; Verify[Verification Gate]\n  Verify --&gt; Review[Reviewer]\n  Review --&gt; Handoff[Handoff]\n  Handoff --&gt; State\n</code></pre>",
+      "lines": [
+        41,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The loop closes on the state file, not on chat history. Chat is volatile. The repo is the system of record.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Workbench versus prompt engineering</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Prompting tells the model what you want this turn. A workbench tells the model how to do work across turns and across sessions. Most agent failure stories are workbench failures wearing prompt-engineering clothes.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Workbench versus framework</h3>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A framework gives you a runtime (LangGraph, AutoGen, Agents SDK). A workbench gives the agent a place to work inside that runtime. You need both. This mini-track is about the second one.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Reasoning from primitives, not from vendor taxonomies</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>There is a lot of writing on &quot;harness engineering&quot; right now. Addy Osmani, OpenAI, Anthropic, LangChain, Martin Fowler, MongoDB, HumanLayer, Augment Code, Thoughtworks, the walkinglabs awesome list, and a steady drumbeat of Medium and Hacker News pieces are all carrying it. They disagree on the boundary of what a harness is, what is in scope, and which vocabulary to use. We do not need to pick a side. The seven surfaces are a UX layer; underneath every workbench is the same set of distributed-systems primitives that hold up any reliable backend.</p>",
+      "lines": [
+        65,
+        65
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Strip the agent label off for a moment. An agent run is computation that crosses time, processes, and machines. To make that reliable you need the same primitives any production system needs.</p>",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Primitive</th>\n<th>What it is</th>\n<th>What it carries for an agent</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Function</td>\n<td>Typed handler. Pure where possible. Owns its inputs and outputs.</td>\n<td>A tool call, a rule check, a verification step, a model invocation</td>\n</tr>\n<tr>\n<td>Worker</td>\n<td>Long-lived process that owns one or more functions and a lifecycle</td>\n<td>The builder, the reviewer, the verifier, an MCP server</td>\n</tr>\n<tr>\n<td>Trigger</td>\n<td>Event source that invokes a function</td>\n<td>Agent loop tick, HTTP request, queue message, cron, file change, hook</td>\n</tr>\n<tr>\n<td>Runtime</td>\n<td>The boundary that decides what runs where, with what timeouts and resources</td>\n<td>Claude Code's process, LangGraph's runtime, a worker container</td>\n</tr>\n<tr>\n<td>HTTP / RPC</td>\n<td>The wire between caller and worker</td>\n<td>Tool-call protocol, MCP request, model API</td>\n</tr>\n<tr>\n<td>Queue</td>\n<td>Durable buffer between trigger and worker; back-pressure, retry, idempotency</td>\n<td>The task board, the feedback log, the review inbox</td>\n</tr>\n<tr>\n<td>Session persistence</td>\n<td>State that survives crashes, restarts, model swaps</td>\n<td><code>agent_state.json</code>, checkpoints, KV stores, the repo itself</td>\n</tr>\n<tr>\n<td>Authorization policy</td>\n<td>Who can call what function with which scope</td>\n<td>Allowed/forbidden files, approval boundaries, MCP capability lists</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        69,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Now map the seven workbench surfaces onto those primitives.</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Instructions</strong> — policy + function metadata. Rules are checks (functions). The router (<code>AGENTS.md</code>) is policy attached to the runtime's startup.</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>State</strong> — session persistence. A keyed store the runtime reads at every step. File, KV, or DB; the persistence semantics matter, the storage backend does not.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Scope</strong> — authorization policy per task. Allowed/forbidden globs are an ACL. Approvals required are a permission lattice.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Feedback</strong> — invocation log written into a queue. Every shell call is a record, durable, replayable.</li></ul>",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Verification</strong> — a function. Deterministic over inputs. Triggered on task close. Fails closed.</li></ul>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Review</strong> — a separate worker with read-only authz on builder artifacts and write-only authz on review reports.</li></ul>",
+      "lines": [
+        87,
+        87
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Handoff</strong> — a durable record emitted by a session-end trigger. The next session's startup trigger reads it.</li></ul>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The agent loop itself is a worker that consumes events (user message, tool result, timer tick), calls functions (the model, then the tools the model picks), writes records (state, feedback), and emits triggers (verify, review, handoff). No mystery; the same shape as a job processor.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Patterns in circulation, translated to primitives</h3>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every popular harness pattern reduces to the eight primitives. Translation table.</p>",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Vendor or community pattern</th>\n<th>What it actually is</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Ralph Loop (Claude Code, Codex, agentic_harness book) — re-inject original intent into a fresh context window when the agent tries to stop early</td>\n<td>A trigger that re-enqueues a task with a clean context; session persistence carries the goal forward</td>\n</tr>\n<tr>\n<td>Plan / Execute / Verify (PEV)</td>\n<td>Three workers, one per role, communicating via state and a queue between phases</td>\n</tr>\n<tr>\n<td>Harness-compute separation (OpenAI Agents SDK, April 2026) — split control plane from execution plane</td>\n<td>Restating control-plane / data-plane. Predates the agent label by decades</td>\n</tr>\n<tr>\n<td>Open Agent Passport (OAP, March 2026) — sign and audit every tool call against a declarative policy before execution</td>\n<td>An authorization policy enforced by a pre-action worker, with a signed audit queue</td>\n</tr>\n<tr>\n<td>Guides and Sensors (Birgitta Böckeler / Thoughtworks) — feedforward rules + feedback observability</td>\n<td>Authorization policy + verification functions + observability traces</td>\n</tr>\n<tr>\n<td>Progressive compaction, 5-stage (Claude Code reverse engineering, April 2026)</td>\n<td>A state-management worker that runs cron-like over session persistence to keep it within a budget</td>\n</tr>\n<tr>\n<td>Hooks / middleware (LangChain, Claude Code) — intercept model and tool calls</td>\n<td>Triggers + functions wrapped around the runtime's invocation path</td>\n</tr>\n<tr>\n<td>Skills as Markdown with progressive disclosure (Anthropic, Flue)</td>\n<td>A function registry where the function metadata is loaded into context just-in-time</td>\n</tr>\n<tr>\n<td>Sandbox agents (Codex, Sandcastle, Vercel Sandbox)</td>\n<td>The compute plane: a runtime with isolated filesystem, network, and lifecycle</td>\n</tr>\n<tr>\n<td>MCP servers</td>\n<td>Workers exposing functions over a stable RPC, with capability lists as authorization</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        96,
+        107
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Every entry in that table is the agent community arriving at a primitive that already had a name in distributed systems and giving it a new one. Useful labels for marketing; not useful as engineering vocabulary.</p>",
+      "lines": [
+        109,
+        109
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>What the receipts actually say</h3>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The harness-over-model claim has numbers behind it now. Worth knowing, because they are also the only honest argument against &quot;just wait for a smarter model.&quot;</p>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Terminal Bench 2.0 — same model, harness change moved a coding agent from outside the top 30 to rank five (LangChain, <em>Anatomy of an Agent Harness</em>).</li></ul>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Vercel — deleted 80% of its agent's tools; success rate jumped from 80% to 100% (MongoDB).</li></ul>",
+      "lines": [
+        116,
+        116
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Harvey — legal agents more than doubled accuracy through harness optimization alone (MongoDB).</li></ul>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>88% of enterprise AI agent projects fail to reach production. The failures cluster around runtime, not reasoning (preprints.org, <em>Harness Engineering for Language Agents</em>, March 2026).</li></ul>",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>A 2025 benchmark study across three popular open-source frameworks reported ~50% task completion; long-context WebAgent collapsed from 40-50% to under 10% in long-context conditions, mostly from infinite loops and goal loss (covered widely in early 2026 writeups).</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The takeaway is not &quot;harness wins forever.&quot; Models do absorb harness tricks over time. The takeaway is that today, the load-bearing engineering is around the model, not inside it, and the primitives that carry that load are the ones every production system has always needed.</p>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Where vendor writeups stop short</h3>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the part you do not need to be polite about.</p>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>LangChain's <em>Anatomy of an Agent Harness</em> walks through the core harness components: prompts, tools, hooks, sandboxes, orchestration, memory, skills, subagents, and a runtime &quot;dumb loop.&quot; It does not name queues, workers as a deployment unit, trigger semantics, session persistence as a separate concern, or authorization policy. It treats the harness as an object you configure, not as a system you deploy.</li></ul>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Addy Osmani's <em>Agent Harness Engineering</em> lands the framing <code>Agent = Model + Harness</code> and the ratchet pattern, but stops short of saying what a harness is built out of. It reads as a stance, not a spec.</li></ul>",
+      "lines": [
+        128,
+        128
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Anthropic and OpenAI go deepest on the surfaces but stay inside their own runtimes. The &quot;harness-compute separation&quot; announcement in the April 2026 Agents SDK is the first vendor piece that explicitly endorses the control-plane / data-plane split. That is a primitive idea, not a new one.</li></ul>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>The agentic_harness book treats harness as a config object (Jaymin West's <em>Agentic Engineering</em>, chapter 6) and the strongest line in it is &quot;the harness is the primary security boundary in an agentic system.&quot; That is just authorization policy, restated.</li></ul>",
+      "lines": [
+        130,
+        130
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Hacker News threads keep arriving at the same place. The April 2026 thread <em>The agent harness belongs outside the sandbox</em> argues the harness should sit &quot;more like a hypervisor that sits outside everything and authorises access based on context and user.&quot; That is, again, authorization policy as a separate plane.</li></ul>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>You do not need to disagree with any of these pieces to notice the gap. They are writing UX descriptions of a system that already exists. We are writing the system. When the system is built right, the seven surfaces fall out of the primitives. When it is built wrong, no amount of <code>AGENTS.md</code> polish fixes the missing queue.</p>",
+      "lines": [
+        133,
+        133
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>So when you hear &quot;harness engineering&quot; elsewhere, translate to primitives. Prompts and rules are policy and functions. Scaffolding is the runtime. Guardrails are authorization + verification. Hooks are triggers. Memory is session persistence. The Ralph Loop is requeue. Subagents are workers. Sandboxes are compute planes. The vocabulary changes; the engineering does not. The workbench is the agent-facing UX; the harness, in the sense that survives the next vendor reframe, is functions, workers, triggers, runtimes, queues, persistence, and policy wired together correctly.</p>",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p14/book/assets/p14-31/p14-U255--wb-seven-surfaces.webp\" width=\"1280\" height=\"800\" alt=\"wb-seven-surfaces\" loading=\"lazy\"><figcaption>wb-seven-surfaces</figcaption></figure>",
+      "lines": [
+        137,
+        139
+      ],
+      "asset": "book/assets/p14-31/p14-U255--wb-seven-surfaces.webp"
+    }
+  ]
+}

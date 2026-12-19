@@ -1,0 +1,151 @@
+{
+  "id": "p16-U113",
+  "heading": "Concept",
+  "header": "<p>The cheapest aggregation: sample N independent agents, majority-vote. Wang et al. 2022 self-consistency did this with one model sampled N times. Multi-agent extends it with <strong>heterogeneous</strong> agents to escape monoculture — different models, different prompts, different temperatures, different contexts. Beyond majority vote, debate topology matters: MultiAgentBench (arXiv:2503.01935, ACL 2025) evaluated star / chain / tree / graph coordination and found <strong>graph best for research</strong>, with a &quot;coordination tax&quot; past ~4 agents. AgentVerse (ICLR 2024) documents two emergent patterns — volunteer behaviors and conformity behaviors — and conformity is both a feature (finding consensus) and a risk (groupthink, Lesson 24). This lesson maps the topology space, builds each variant, and measures the coordination tax.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 14 (Consensus and BFT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Self-consistency, the single-model baseline</h3>",
+      "lines": [
+        23,
+        23
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wang et al. 2022 (&quot;Self-Consistency Improves Chain of Thought Reasoning&quot;) sampled the same model N times at temperature &gt; 0 and majority-voted on reasoning-path answers. The result on GSM8K: substantial gains with N=40 samples over a single greedy decode. Self-consistency is the single-agent precursor to multi-agent voting.</p>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Limit: self-consistency uses one base model. Errors are correlated by construction. If the model has a systematic bias, all N samples share it.</p>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multi-agent vote, the heterogeneous extension</h3>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Replace N samples with N <em>different</em> agents. Different base models (Claude, GPT, Llama), different prompts, different tool access. The benefit: uncorrelated errors. The cost: different agents cost different amounts; coordinating them adds overhead.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The canonical 2026 name for heterogeneous debate is <strong>A-HMAD</strong> — Adversarial Heterogeneous Multi-Agent Debate. Not universally adopted, but papers use the term for &quot;different models debate, which reduces correlated errors from monoculture collapse.&quot;</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The four topologies</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>star                chain               tree                graph\n\n    ┌─A─┐           A─B─C─D         ┌──A──┐              A───B\n    │   │                           │     │              │ × │\n    B   C                           B     C              D───C\n    │   │                          / \\   / \\\n    D   E                         D   E F   G           (fully connected)\n</code></pre>",
+      "lines": [
+        37,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Star: one hub, all others talk only to hub. Equivalent to supervisor-worker without back-channel.\nChain: linear, each agent sees the prior one's output. Pipeline-like.\nTree: hierarchical, used by hierarchical agent systems (Lesson 06).\nGraph: any-to-any. Includes fully-connected clique and arbitrary DAGs.</p>",
+      "lines": [
+        47,
+        50
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The coordination tax (MultiAgentBench)</h3>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>MultiAgentBench (MARBLE, ACL 2025, arXiv:2503.01935) benchmarked star, chain, tree, graph on a task suite including research, coding, and planning. Key measured results:</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Graph</strong> topology wins on research tasks. Information flows any-to-any; agents can critique each other.</li></ul>",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Star</strong> wins on fast-answer factual tasks. Hub filters and consolidates.</li></ul>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Chain</strong> wins on stepwise pipelines (staged refinement).</li></ul>",
+      "lines": [
+        58,
+        58
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Coordination tax</strong> appears past ~4 agents in graph topology. Wall-clock and token cost grow faster than quality.</li></ul>",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The 4-agent ceiling is empirical, not fundamental. It reflects 2026 LLM context capacity: each agent's context fills with peers' outputs, and marginal value of adding agent N+1 drops once everyone can see everyone.</p>",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Multi-Agent Debate Strategies (&quot;Should we be going MAD?&quot;)</h3>",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>arXiv:2311.17371 is the 2023 survey of MAD strategies. Key finding replicated by others: MAD variants that are <em>structurally similar</em> to self-consistency (independent sampling + aggregation) often underperform self-consistency when using the same budget. MAD helps most when agents are genuinely heterogeneous and the debate has adversarial structure (one agent argues against).</p>",
+      "lines": [
+        65,
+        65
+      ]
+    }
+  ]
+}

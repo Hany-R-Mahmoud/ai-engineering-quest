@@ -1,0 +1,39 @@
+{
+  "id": "p08-U048",
+  "heading": "Production note: why StyleGAN still ships in 2026",
+  "header": "<p>Most generators stir <math><mi>z</mi></math> into every layer at the same time. StyleGAN split it apart: first map <math><mi>z</mi></math> to an intermediate <math><mi>w</mi></math>, then <em>inject</em> <math><mi>w</mi></math> at every resolution level through AdaIN. That single change untangled the latent space and made photorealistic faces a solved problem for seven years running.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>StyleGAN3 on a 4090 generates a 1024² FFHQ face in under 10 ms — <code>num_steps = 1</code>, no VAE decode, no cross-attention pass. In production terms this is the floor latency for any image generator. A 50-step SDXL + VAE-decode pipeline at the same resolution is ~3 seconds. That is a <strong>300× gap</strong>, and for narrow-domain products (avatar services, ID document pipelines, stock face generation) it wins on TCO.</p>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two operational consequences:</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No scheduler, no batcher.</strong> Static batch at the target occupancy is optimal. Continuous batching (essential for LLMs and diffusion) provides zero benefit because every request takes the same FLOPs.</li></ul>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Truncation <code>ψ</code> is the safety knob.</strong> <code>ψ &lt; 0.7</code> samples from a narrow cone of the mapping network's range. This is the only lever the serving layer has over sample variance. Lower <code>ψ</code> at peak load, raise it for premium users.</li></ul>",
+      "lines": [
+        139,
+        139
+      ]
+    }
+  ]
+}

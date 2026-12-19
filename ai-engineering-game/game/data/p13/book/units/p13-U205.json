@@ -1,0 +1,539 @@
+{
+  "id": "p13-U205",
+  "heading": "The Concept",
+  "header": "<p>A skill becomes useful before its body is loaded. Its name and description earn a place in the catalog; its deeper files earn context only when the task reaches them.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python (stdlib), TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 13 · 22 (Agent Skills: Portable Contract and Runtime Boundary)</dd></div><div><dt>Time</dt><dd>~105 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Discovery is a compiler pipeline</h3>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Treat the filesystem as source input. Do not publish raw paths directly to the model.</p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-24/p13-U205--skill-discovery-pipeline.webp\" width=\"1280\" height=\"800\" alt=\"skill-discovery-pipeline\" loading=\"lazy\"><figcaption>skill-discovery-pipeline</figcaption></figure>",
+      "lines": [
+        36,
+        38
+      ],
+      "asset": "book/assets/p13-24/p13-U205--skill-discovery-pipeline.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>Each stage should produce structured data and structured failures. A discovery log should answer:</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Which roots were searched?</li></ul>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Which candidates were found?</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Which candidates were rejected, and why?</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Which package won a collision?</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Which catalog entries were shortened or omitted because of budget?</li></ul>",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Without that evidence, &quot;the model did not use my skill&quot; is almost impossible to diagnose.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Scope is runtime policy</h3>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The portable specification defines a skill package, not one universal installation path or precedence order. The host decides where it searches.</p>",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A generic runtime might use these scopes:</p>",
+      "lines": [
+        54,
+        54
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Scope</th>\n<th>Example root</th>\n<th>Intended ownership</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Workspace</td>\n<td><code>&lt;repo&gt;/.agents/skills/</code></td>\n<td>Project maintainers</td>\n</tr>\n<tr>\n<td>User</td>\n<td><code>&lt;user-data&gt;/skills/</code></td>\n<td>One developer</td>\n</tr>\n<tr>\n<td>Administrator</td>\n<td><code>&lt;system&gt;/skills/</code></td>\n<td>Machine or organization policy</td>\n</tr>\n<tr>\n<td>Plugin</td>\n<td>A signed plugin bundle</td>\n<td>Plugin publisher and installer</td>\n</tr>\n<tr>\n<td>Built-in</td>\n<td>Runtime package</td>\n<td>Runtime vendor</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        56,
+        62
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>As of August 2026, Codex documents project discovery from <code>$CWD/.agents/skills</code> through ancestor directories up to the repository root, plus user, administrator, and built-in locations. It supports symlinked skill directories. Duplicate names may both appear rather than being merged. Those are Codex behaviors, not requirements of <code>SKILL.md</code>; verify the current <a href=\"https://learn.chatgpt.com/docs/build-skills\" target=\"_blank\" rel=\"noopener noreferrer\">Codex skill documentation</a> when writing an adapter.</p>",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Never invent precedence from directory names. Declare it as policy and test it. The lesson lab uses an explicit integer rank for each <code>Scope</code> so the same candidate set always resolves the same way.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Collisions need identity beyond <code>name</code></h3>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two packages named <code>release-readiness</code> can be legitimate. One may be a workspace override and one a user default. A catalog entry therefore needs at least:</p>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;name&quot;: &quot;release-readiness&quot;,\n  &quot;description&quot;: &quot;Inspect a release candidate for this repository.&quot;,\n  &quot;scope&quot;: &quot;workspace&quot;,\n  &quot;source&quot;: &quot;/repo/.agents/skills/release-readiness&quot;,\n  &quot;selected&quot;: true\n}\n</code></pre>",
+      "lines": [
+        72,
+        80
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common collision policies include:</p>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Policy</th>\n<th>Benefit</th>\n<th>Risk</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Keep every candidate</td>\n<td>Nothing is hidden</td>\n<td>The model sees ambiguous names</td>\n</tr>\n<tr>\n<td>Highest-precedence scope wins</td>\n<td>Simple invocation</td>\n<td>A local package can shadow a trusted one</td>\n</tr>\n<tr>\n<td>Reject duplicates</td>\n<td>No silent shadowing</td>\n<td>Legitimate overrides stop working</td>\n</tr>\n<tr>\n<td>Qualify names by source</td>\n<td>Explicit identity</td>\n<td>User-facing names become longer</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        84,
+        89
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Choose one policy for the host. Preserve the rejected or shadowed candidates in diagnostics even when they are absent from the model catalog.</p>",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Three disclosure levels</h3>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The Agent Skills specification describes staged loading. The key is that each level has a different purpose.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-24/p13-U205--skill-disclosure-levels.webp\" width=\"1280\" height=\"800\" alt=\"skill-disclosure-levels\" loading=\"lazy\"><figcaption>skill-disclosure-levels</figcaption></figure>",
+      "lines": [
+        97,
+        99
+      ],
+      "asset": "book/assets/p13-24/p13-U205--skill-disclosure-levels.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Level 1: catalog metadata</h4>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The model needs enough information to distinguish the skill from neighbors. The specification estimates roughly 100 tokens per catalog entry, but actual serialization and tokenization belong to the host.</p>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A useful description has two clauses:</p>",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">yaml</span><pre><code>description: Validate a release candidate and produce a readiness report. Use when the user asks whether a version, tag, or package is ready to publish.\n</code></pre>",
+      "lines": [
+        107,
+        109
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The first clause states the capability. The second states the trigger boundary. Lesson 25 evaluates this boundary with positive and near-miss prompts.</p>",
+      "lines": [
+        111,
+        111
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Level 2: active instructions</h4>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After activation, the body should function as a map and a procedure. The specification recommends keeping <code>SKILL.md</code> under 500 lines. That is a design signal, not a target to fill.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The body should contain:</p>",
+      "lines": [
+        117,
+        117
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>the task boundary;</li></ul>",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>the default workflow;</li></ul>",
+      "lines": [
+        120,
+        120
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>branch conditions;</li></ul>",
+      "lines": [
+        121,
+        121
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>direct references to deeper files;</li></ul>",
+      "lines": [
+        122,
+        122
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>tool and script contracts;</li></ul>",
+      "lines": [
+        123,
+        123
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>failure and stopping behavior;</li></ul>",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>the expected output and its verification.</li></ul>",
+      "lines": [
+        125,
+        125
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Do not move the central workflow into a reference merely to make the entry file short. Activation must give the model enough context to begin correctly.</p>",
+      "lines": [
+        127,
+        127
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h4>Level 3: supporting resources</h4>",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>References supply prose or data. Scripts provide deterministic computation. Assets are copied, filled, or transformed into deliverables rather than treated as instructions.</p>",
+      "lines": [
+        131,
+        131
+      ]
+    },
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Directory</th>\n<th class=\"book-align-center\">Model reads it?</th>\n<th class=\"book-align-center\">Model executes it?</th>\n<th>Typical content</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>references/</code></td>\n<td class=\"book-align-center\">Yes, when needed</td>\n<td class=\"book-align-center\">No</td>\n<td>schemas, policies, domain guides</td>\n</tr>\n<tr>\n<td><code>scripts/</code></td>\n<td class=\"book-align-center\">May inspect it</td>\n<td class=\"book-align-center\">Through a permitted tool</td>\n<td>validators, converters, collectors</td>\n</tr>\n<tr>\n<td><code>assets/</code></td>\n<td class=\"book-align-center\">Only if useful</td>\n<td class=\"book-align-center\">No</td>\n<td>templates, fixtures, images, starter files</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        133,
+        137
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>These names are conventions, not magic capabilities. The host still needs file access and an execution tool.</p>",
+      "lines": [
+        139,
+        139
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Branch-specific references beat topic dumps</h3>",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Write the entry file as a decision map:</p>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">markdown</span><pre><code>## Choose the path\n\n- For a Python package, read `references/python-release.md`.\n- For a container image, read `references/container-release.md`.\n- For a documentation-only release, read `references/docs-release.md`.\n- If the release combines artifact types, read only the guides for those artifacts.\n</code></pre>",
+      "lines": [
+        145,
+        152
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This gives every reference an observable load condition. &quot;Read <code>references/</code> for more&quot; does not.</p>",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Keep the reference graph shallow. The official guidance recommends direct links from <code>SKILL.md</code> and avoiding deep chains. One hop makes reachability testable and reduces the chance that a needed constraint never enters context.</p>",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-24/p13-U205--skill-reference-map.webp\" width=\"1280\" height=\"800\" alt=\"skill-reference-map\" loading=\"lazy\"><figcaption>skill-reference-map</figcaption></figure>",
+      "lines": [
+        158,
+        160
+      ],
+      "asset": "book/assets/p13-24/p13-U205--skill-reference-map.webp"
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Catalog budget and active context are different budgets</h3>",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Let <code>c_i</code> be the serialized catalog cost of skill <code>i</code>, <code>B_c</code> the catalog budget, <code>b_j</code> the active body cost, and <code>r_k</code> the resources actually loaded.</p>",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>catalog_cost = sum(c_i for every published skill)\nactive_cost = sum(b_j for every activated skill) + sum(r_k for every disclosed resource)\n</code></pre>",
+      "lines": [
+        166,
+        169
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Reducing one budget does not automatically reduce the other. Short descriptions can save catalog space while an activated 900-line body still overwhelms the task. Splitting the body into references can reduce active cost only when the runtime and instructions actually avoid loading irrelevant branches.</p>",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Codex currently budgets the initial skill list at 2 percent of the context\nwindow when the context-window size is known. The 8,000-character value is a\nfallback only when that size is unknown; it is not a second cap combined with\nthe 2 percent rule. When the catalog exceeds the applicable budget,\ndescriptions may be shortened or omitted. Treat those figures as current\nCodex policy, not a property of the Agent Skills standard.</p>",
+      "lines": [
+        173,
+        178
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Resource paths are a trust boundary</h3>",
+      "lines": [
+        180,
+        180
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A skill should read only files inside its package. Literal string-prefix checks are not enough:</p>",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>references/../../../../.ssh/config\nreferences/external-link -&gt; /private/company-secrets\n</code></pre>",
+      "lines": [
+        184,
+        187
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Resolve the package root and candidate with filesystem semantics, reject absolute inputs, and verify that the resolved candidate remains under the resolved root. Decide whether symlinks are allowed before discovery. If allowed, check the resolved target every time.</p>",
+      "lines": [
+        189,
+        189
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p13/book/assets/p13-24/p13-U205--skill-resource-containment.webp\" width=\"1280\" height=\"800\" alt=\"skill-resource-containment\" loading=\"lazy\"><figcaption>skill-resource-containment</figcaption></figure>",
+      "lines": [
+        191,
+        193
+      ],
+      "asset": "book/assets/p13-24/p13-U205--skill-resource-containment.webp"
+    },
+    {
+      "kind": "p",
+      "html": "<p>Path containment does not establish content trust. A valid in-package reference can still contain malicious instructions. Lesson 26 handles that threat.</p>",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Loading must be observable</h3>",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Record disclosure events without logging secrets:</p>",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">json</span><pre><code>{\n  &quot;event&quot;: &quot;skill.resource.loaded&quot;,\n  &quot;skill&quot;: &quot;release-readiness&quot;,\n  &quot;resource&quot;: &quot;references/python-release.md&quot;,\n  &quot;reason&quot;: &quot;candidate contains pyproject.toml&quot;,\n  &quot;bytes&quot;: 2840\n}\n</code></pre>",
+      "lines": [
+        201,
+        209
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reason turns a context choice into reviewable evidence. It also helps identify instructions that cause the agent to load every file &quot;just in case.&quot;</p>",
+      "lines": [
+        211,
+        211
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "p11-U123",
+  "heading": "The Problem",
+  "header": "<p>A ReAct loop written by hand is a <code>while True</code>. The same loop written as an explicit graph is something you can checkpoint, interrupt, branch, and time-travel through. The agent hasn't changed. The harness around it has.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "p",
+      "html": "<p>You ship a function-calling agent. It works for three turns, then something goes wrong: the model tries a tool that returns 500, the user changes their mind mid-task, or the agent decides to refund an order without a human signing off. The <code>while True:</code> loop has no hooks. You can't pause it, you can't rewind it, and you can't branch off into &quot;what if the model had picked the other tool.&quot; The moment you ship this past a demo, the agent becomes a black box that either worked or didn't.</p>",
+      "lines": [
+        12,
+        12
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The next step is obvious once you see it. The agent is already a state machine — system prompt plus message history plus pending tool calls plus the next action. Make the state machine explicit: nodes for &quot;the model thinks,&quot; &quot;a tool runs,&quot; &quot;a human approves,&quot; and edges for the conditional transitions between them. Once the graph is explicit, the harness gets four things for free: checkpointing (save state between steps), interrupts (pause for a human), streaming (stream tokens and intermediate events), and time-travel (rewind to a prior state and try a different branch).</p>",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The reference implementation of this abstraction is LangGraph. It is not an agent framework in the LangChain sense (&quot;here is an AgentExecutor, good luck&quot;). It is a graph runtime with first-class state, first-class persistence, and first-class interrupts. The agent loop is something you draw, not something you hand-write.</p>",
+      "lines": [
+        16,
+        16
+      ]
+    }
+  ]
+}

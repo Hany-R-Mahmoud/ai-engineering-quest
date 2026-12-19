@@ -1,0 +1,105 @@
+{
+  "id": "p05-U102",
+  "heading": "The Concept",
+  "header": "<p>LDA: documents are mixtures of topics, topics are distributions over words. BERTopic: documents cluster in embedding space, clusters are topics. Same goal, different decompositions.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word2Vec)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-15/topic-modeling.svg\" width=\"900\" height=\"400\" alt=\"LDA mixture model vs BERTopic clustering\" loading=\"lazy\"><figcaption>LDA mixture model vs BERTopic clustering</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p05-15/topic-modeling.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>LDA generative story.</strong> Each topic is a distribution over words. Each document is a mixture of topics. To generate a word in a document, sample a topic from the document's mixture, then sample a word from that topic's distribution. Inference reverses this: given observed words, infer the topic distribution per document and the word distribution per topic. Collapsed Gibbs sampling or variational Bayes does the math.</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key LDA output:</p>",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>doc_topic</code>: matrix <code>(n_docs, n_topics)</code>, each row sums to 1 (document's topic mixture).</li></ul>",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><code>topic_word</code>: matrix <code>(n_topics, vocab_size)</code>, each row sums to 1 (topic's word distribution).</li></ul>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>BERTopic pipeline.</strong></p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol><li>Encode each document with a sentence transformer (e.g., <code>all-MiniLM-L6-v2</code>). 384-dim vectors.</li></ol>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"2\"><li>Reduce dimensionality with UMAP to ~5 dimensions. BERT embeddings are too high-dim for clustering.</li></ol>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"3\"><li>Cluster with HDBSCAN. Density-based, produces variable-size clusters and an &quot;outlier&quot; label.</li></ol>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ol start=\"4\"><li>For each cluster, compute class-based TF-IDF over the cluster's documents to extract top words.</li></ol>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Output is one topic per document (plus a -1 outlier label). Optionally, a soft membership via HDBSCAN's probability vector.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p05/book/assets/p05-15/topic-modeling.svg\" width=\"900\" height=\"400\" alt=\"topic-drift\" loading=\"lazy\"><figcaption>topic-drift</figcaption></figure>",
+      "lines": [
+        42,
+        44
+      ],
+      "asset": "book/assets/p05-15/topic-modeling.svg"
+    }
+  ]
+}

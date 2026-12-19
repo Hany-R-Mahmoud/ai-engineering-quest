@@ -1,0 +1,71 @@
+{
+  "id": "p06-U096",
+  "heading": "Use It",
+  "header": "<p>Every voice agent lives or dies on two decisions: is the user speaking now, and are they done? VAD answers the first. Turn-detection (VAD + silence-hangover + semantic endpoint model) answers the second. Get either wrong and your assistant either cuts users off or never shuts up.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 6 · 11 (Real-Time Audio), Phase 6 · 12 (Voice Assistant)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "table",
+      "html": "<table>\n<thead>\n<tr>\n<th>Situation</th>\n<th>VAD choice</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Open, fast, general</td>\n<td>Silero VAD</td>\n</tr>\n<tr>\n<td>Commercial call center</td>\n<td>Cobra VAD</td>\n</tr>\n<tr>\n<td>On-device (phone)</td>\n<td>Silero VAD ONNX</td>\n</tr>\n<tr>\n<td>Research / diarization</td>\n<td>pyannote segmentation</td>\n</tr>\n<tr>\n<td>Zero-dependency fallback</td>\n<td>WebRTC VAD (legacy)</td>\n</tr>\n<tr>\n<td>Need turn-ending quality</td>\n<td>Silero + LiveKit turn-detector layered</td>\n</tr>\n</tbody>\n</table>",
+      "lines": [
+        129,
+        136
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Rule of thumb: never ship energy-only VAD unless you really have no other option.</p>",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h2>Pitfalls</h2>",
+      "lines": [
+        140,
+        140
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Fixed threshold.</strong> Works in quiet, fails in noisy. Either calibrate on-device or switch to Silero.</li></ul>",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Too-short silence hangover.</strong> Agent interrupts mid-sentence. 500-800 ms is the sweet spot for conversational speech.</li></ul>",
+      "lines": [
+        143,
+        143
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Too-long hangover.</strong> Feels sluggish. A/B test with target users.</li></ul>",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>No pre-roll buffer.</strong> First 200-300 ms of user audio lost. Always keep a rolling pre-roll.</li></ul>",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Ignoring semantic endpointing.</strong> &quot;Hmm, let me think...&quot; contains long pauses. Users hate being cut off mid-thought. Use LiveKit's turn-detector or similar.</li></ul>",
+      "lines": [
+        146,
+        146
+      ]
+    }
+  ]
+}

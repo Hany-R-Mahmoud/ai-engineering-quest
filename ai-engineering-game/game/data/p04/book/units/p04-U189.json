@@ -1,0 +1,183 @@
+{
+  "id": "p04-U189",
+  "heading": "Build It",
+  "header": "<p>Give a model a text prompt and an image and get masks for every matching object. SAM 3 made that a single forward pass.</p><dl><div><dt>Type</dt><dd>Use + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 07 (U-Net), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 18 (CLIP)</dd></div><div><dt>Time</dt><dd>~60 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Step 1: Prompt construction</h3>",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Build a helper that turns a user sentence into a list of SAM 3 concept prompts. This is the boundary where &quot;what the user typed&quot; meets &quot;what the model consumes&quot;.</p>",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>def split_concepts(sentence):\n    &quot;&quot;&quot;\n    Heuristic splitter for multi-concept prompts.\n    Returns list of short noun phrases.\n    &quot;&quot;&quot;\n    for sep in [&quot;,&quot;, &quot;;&quot;, &quot;and&quot;, &quot;or&quot;, &quot;&amp;&quot;]:\n        if sep in sentence:\n            parts = [p.strip() for p in sentence.replace(&quot;and &quot;, &quot;,&quot;).split(&quot;,&quot;)]\n            return [p for p in parts if p]\n    return [sentence.strip()]\n\nprint(split_concepts(&quot;cats, dogs and balloons&quot;))\n</code></pre>",
+      "lines": [
+        117,
+        130
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>SAM 3 accepts one concept per forward pass; for multi-concept queries, loop or batch them.</p>",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 2: Post-processing helpers</h3>",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Turn SAM 3's raw outputs into a clean list of detections that match our Phase 4 Lesson 16 pipeline contract.</p>",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from dataclasses import dataclass\nfrom typing import List\n\n@dataclass\nclass ConceptDetection:\n    concept: str\n    instance_id: int\n    box: tuple          # (x1, y1, x2, y2)\n    score: float\n    mask_rle: str       # run-length encoded\n\n\ndef rle_encode(binary_mask):\n    flat = binary_mask.flatten().astype(&quot;uint8&quot;)\n    runs = []\n    prev, count = flat[0], 0\n    for v in flat:\n        if v == prev:\n            count += 1\n        else:\n            runs.append((int(prev), count))\n            prev, count = v, 1\n    runs.append((int(prev), count))\n    return &quot;;&quot;.join(f&quot;{v}x{c}&quot; for v, c in runs)\n</code></pre>",
+      "lines": [
+        138,
+        163
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>RLE keeps response payloads small even for many high-resolution masks. The same format works across SAM 2, SAM 3, Grounded SAM 2.</p>",
+      "lines": [
+        165,
+        165
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 3: A unified open-vocab segmentation interface</h3>",
+      "lines": [
+        167,
+        167
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Wrap whatever backend you have (SAM 3, Grounded SAM 2, YOLO-World + SAM 2) behind a single method. Your downstream code does not change when the backend does.</p>",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from abc import ABC, abstractmethod\nimport numpy as np\n\nclass OpenVocabSeg(ABC):\n    @abstractmethod\n    def detect(self, image: np.ndarray, concept: str) -&gt; List[ConceptDetection]:\n        ...\n\n\nclass StubOpenVocabSeg(OpenVocabSeg):\n    &quot;&quot;&quot;\n    Deterministic stub used for pipeline testing when real models are not loaded.\n    &quot;&quot;&quot;\n    def detect(self, image, concept):\n        h, w = image.shape[:2]\n        return [\n            ConceptDetection(\n                concept=concept,\n                instance_id=0,\n                box=(w * 0.2, h * 0.3, w * 0.5, h * 0.8),\n                score=0.89,\n                mask_rle=&quot;0x100;1x50;0x200&quot;,\n            ),\n            ConceptDetection(\n                concept=concept,\n                instance_id=1,\n                box=(w * 0.55, h * 0.25, w * 0.85, h * 0.75),\n                score=0.74,\n                mask_rle=&quot;0x80;1x40;0x220&quot;,\n            ),\n        ]\n</code></pre>",
+      "lines": [
+        171,
+        203
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The real <code>SAM3OpenVocabSeg</code> subclass would wrap <code>transformers.Sam3Model</code> and <code>Sam3Processor</code>.</p>",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 4: Hugging Face SAM 3 usage (reference)</h3>",
+      "lines": [
+        207,
+        207
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>For the actual model, the <code>transformers</code> integration:</p>",
+      "lines": [
+        209,
+        209
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">python</span><pre><code>from transformers import Sam3Processor, Sam3Model\nimport torch\n\nprocessor = Sam3Processor.from_pretrained(&quot;facebook/sam3&quot;)\nmodel = Sam3Model.from_pretrained(&quot;facebook/sam3&quot;).eval()\n\ninputs = processor(images=pil_image, return_tensors=&quot;pt&quot;)\ninputs = processor.set_text_prompt(inputs, &quot;yellow school bus&quot;)\n\nwith torch.no_grad():\n    outputs = model(**inputs)\n\nmasks = processor.post_process_masks(\n    outputs.masks, inputs.original_sizes, inputs.reshaped_input_sizes\n)\nboxes = outputs.boxes\nscores = outputs.scores\n</code></pre>",
+      "lines": [
+        211,
+        229
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>One prompt, all matches returned in a single call.</p>",
+      "lines": [
+        231,
+        231
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Step 5: Measure what Grounded SAM 2 gave you for free</h3>",
+      "lines": [
+        233,
+        233
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>An honest benchmark: what happens when you replace Grounded SAM 2 with SAM 3 in a real pipeline?</p>",
+      "lines": [
+        235,
+        235
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Latency: SAM 3 saves one forward pass (no separate detector) but the model itself is heavier; usually net-neutral or a slight speedup.</li></ul>",
+      "lines": [
+        237,
+        237
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Accuracy: SAM 3 substantially better on rare or compositional concepts (&quot;striped red umbrella&quot;). Similar on common single-word concepts.</li></ul>",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Flexibility: Grounded SAM 2 lets you swap detectors (DINO-X, Florence-2, Grounding DINO 1.5); SAM 3 is monolithic.</li></ul>",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Conclusion: SAM 3 is the default for 2026 open-vocab seg. Grounded SAM 2 is still the right answer when you need detector flexibility or different license terms.</p>",
+      "lines": [
+        241,
+        241
+      ]
+    }
+  ]
+}

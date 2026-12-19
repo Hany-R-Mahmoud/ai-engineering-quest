@@ -1,0 +1,264 @@
+{
+  "id": "p04-U132",
+  "heading": "The Concept",
+  "header": "<p>Labels are the bottleneck of supervised vision. Self-supervised pretraining removes them: learn visual features from 100M unlabelled images, fine-tune on 10k labelled ones.</p><dl><div><dt>Type</dt><dd>Learn + Build</dd></div><div><dt>Languages</dt><dd>Python</dd></div><div><dt>Prerequisites</dt><dd>Phase 4 Lesson 04 (Image Classification), Phase 4 Lesson 14 (ViT)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h3>Three families</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">mermaid</span><pre><code>flowchart LR\n    A[&quot;Contrastive&lt;br/&gt;SimCLR, MoCo, CLIP&quot;] --&gt; AT[&quot;positive pairs&lt;br/&gt;(same image, 2 augs)&lt;br/&gt;pulled together,&lt;br/&gt;negatives pushed apart&quot;]\n    B[&quot;Teacher-student&lt;br/&gt;DINO, BYOL, iBOT&quot;] --&gt; BT[&quot;student predicts&lt;br/&gt;teacher's output;&lt;br/&gt;teacher is EMA of student&quot;]\n    C[&quot;Masked reconstruction&lt;br/&gt;MAE, BEiT, SimMIM&quot;] --&gt; CT[&quot;mask 75% of patches;&lt;br/&gt;reconstruct pixel or&lt;br/&gt;token targets&quot;]\n\n    style A fill:#dbeafe,stroke:#2563eb\n    style B fill:#fef3c7,stroke:#d97706\n    style C fill:#dcfce7,stroke:#16a34a\n</code></pre>",
+      "lines": [
+        29,
+        38
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Contrastive learning (SimCLR)</h3>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Take one image, apply two random augmentations, get two views. Feed both through the same encoder plus a projection head. Minimise a loss that says &quot;these two embeddings should be close&quot; and &quot;this embedding should be far from every other image's embeddings in the batch.&quot;</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Loss for positive pair (z_i, z_j) among 2N views per batch:\n\n   L_ij = -log( exp(sim(z_i, z_j) / tau) / sum_k in batch \\ {i} exp(sim(z_i, z_k) / tau) )\n\nsim = cosine similarity\ntau = temperature (0.1 standard)\n</code></pre>",
+      "lines": [
+        44,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>This is the InfoNCE loss. It requires many negatives per positive, so batch size matters — SimCLR needs 512-8192. MoCo introduced a momentum queue of past batches to decouple negative count from batch size.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Teacher-student (DINO)</h3>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Two networks with the same architecture: student and teacher. The teacher is an exponential moving average (EMA) of the student's weights. Both see augmented views of the image. The student's output is trained to match the teacher's — no explicit negatives.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>loss = CE( student_output(view_1),  teacher_output(view_2) )\n     + CE( student_output(view_2),  teacher_output(view_1) )\n\nteacher_weights = m * teacher_weights + (1 - m) * student_weights   (m ≈ 0.996)\n</code></pre>",
+      "lines": [
+        59,
+        64
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Why it does not collapse to &quot;predict a constant&quot;: the teacher's output is centred (subtract per-dimension mean) and sharpened (divide by small temperature). Centering prevents one dimension from dominating; sharpening prevents output collapse to uniform.</p>",
+      "lines": [
+        66,
+        66
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>DINO is what DINOv2 scales up, on 142M curated images. The resulting features are the current SOTA for zero-shot visual retrieval and dense prediction.</p>",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Masked reconstruction (MAE)</h3>",
+      "lines": [
+        70,
+        70
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Mask 75% of patches of a ViT input. Pass only the visible 25% through the encoder. A small decoder receives the encoder's output plus mask tokens at masked positions, and is trained to reconstruct the pixels of the masked patches.</p>",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "kind": "code",
+      "html": "<span class=\"code-label\">text</span><pre><code>Encoder:  visible 25% of patches -&gt; features\nDecoder:  features + mask tokens at masked positions -&gt; reconstructed pixels\nLoss:     MSE between reconstructed and original pixels on masked patches only\n</code></pre>",
+      "lines": [
+        74,
+        78
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Key design choices that make MAE work:</p>",
+      "lines": [
+        80,
+        80
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>75% mask ratio</strong> — high. Forces the encoder to learn semantic features; reconstructing 25% would be near-trivial (neighbouring pixels are so correlated that a CNN could nail it).</li></ul>",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Asymmetric encoder/decoder</strong> — the big ViT encoder only sees visible patches; a small decoder (8-layer, 512-dim) handles reconstruction. 3x faster pretraining than naive BEiT.</li></ul>",
+      "lines": [
+        83,
+        83
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li><strong>Pixel-space reconstruction target</strong> — simpler than BEiT's tokenised target and works better on ViT.</li></ul>",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After pretraining, discard the decoder. The encoder is the feature extractor.</p>",
+      "lines": [
+        86,
+        86
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Why 75% and not 15%</h3>",
+      "lines": [
+        88,
+        88
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>BERT masks 15% of tokens. MAE masks 75%. The difference is information density.</p>",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Natural language has high entropy per token. Predicting 15% of tokens is still hard because each masked position has many plausible completions.</li></ul>",
+      "lines": [
+        92,
+        92
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Image patches have low entropy — an unmasked neighbourhood often determines the masked patch's pixels almost exactly. To make prediction require semantic understanding, you have to mask aggressively.</li></ul>",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>75% is high enough that simple spatial extrapolation cannot solve the task; the encoder must represent the image content.</p>",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Linear-probe evaluation</h3>",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>After self-supervised pretraining, the standard evaluation is a <strong>linear probe</strong>: freeze the encoder, train a single linear classifier on top on ImageNet labels. Reports top-1 accuracy.</p>",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>SimCLR ResNet-50: ~71% (2020)</li></ul>",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DINO ViT-S/16: ~77% (2021)</li></ul>",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>MAE ViT-L/16: ~76% (2022)</li></ul>",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>DINOv2 ViT-g/14: ~86% (2023)</li></ul>",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Linear probe is a pure measure of feature quality; fine-tuning typically adds 2-5 points but also mixes in the effect of head retraining.</p>",
+      "lines": [
+        106,
+        106
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p04/book/assets/p04-17/p04-U132--data-augmentation.webp\" width=\"1280\" height=\"800\" alt=\"data-augmentation\" loading=\"lazy\"><figcaption>data-augmentation</figcaption></figure>",
+      "lines": [
+        108,
+        110
+      ],
+      "asset": "book/assets/p04-17/p04-U132--data-augmentation.webp"
+    }
+  ]
+}

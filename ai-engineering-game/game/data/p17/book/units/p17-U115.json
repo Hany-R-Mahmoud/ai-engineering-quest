@@ -1,0 +1,151 @@
+{
+  "id": "p17-U115",
+  "heading": "The Concept (part 1 of 2)",
+  "header": "<p>Every major provider ships an async batch API with a 50% discount and ~24-hour turnaround. OpenAI, Anthropic, Google, and most of the inference platforms (Fireworks batch tier, Together batch) implement the same pattern. Stack batch with prompt caching and overnight pipelines drop to ~10% of synchronous-uncached cost. The rule is brutally simple: if it tolerates hours of latency, it belongs on batch. Content generation pipelines, document classification, data extraction, report generation, bulk labeling, catalog tagging — anything tolerant of 24-hour latency is money left on the table until it moves to batch. The 2026 production pattern is to triage every new LLM workload into three lanes: interactive (synchronous with caching), semi-interactive (async queue with fallback), batch (overnight, cached input stacked). Workloads that pretend to be interactive but tolerate minutes of latency waste most.</p><dl><div><dt>Type</dt><dd>Learn</dd></div><div><dt>Languages</dt><dd>Python (stdlib, toy batch-vs-sync cost simulator)</dd></div><div><dt>Prerequisites</dt><dd>Phase 17 · 14 (Prompt &amp; Semantic Caching)</dd></div><div><dt>Time</dt><dd>~45 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "h",
+      "html": "<h2>The Concept</h2>",
+      "lines": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>The three batch APIs</h3>",
+      "lines": [
+        27,
+        27
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>OpenAI Batch API</strong>: JSONL file upload with a list of requests. Promised 24-hour turnaround (usually ~2-8 hours in practice). 50% discount on input and output tokens. <code>/v1/batches</code> endpoint. Cache-eligible inputs also get cached-input pricing on top.</p>",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Anthropic Message Batches</strong>: JSONL upload. 24-hour turnaround. 50% discount. Supports <code>cache_control</code> — cache writes are explicit, reads happen automatically within the batch.</p>",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Google Vertex AI Batch Prediction</strong>: BigQuery or GCS input. Similar 50% discount for Gemini. Integrates with Vertex pipelines.</p>",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Semantic: asynchronous, not slow</h3>",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Batch is &quot;I promise to return within 24 hours&quot; — not &quot;this will take 24 hours.&quot; Typical P50 is 2-6 hours. Provider schedules your batch during off-peak windows when GPU inventory is underutilized.</p>",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Stack with caching</h3>",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>A 50k-document summarization with the same 4K-token system prompt:</p>",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Synchronous uncached: 50000 × ($input × 4000 + $output × 200) at full rates.</li></ul>",
+      "lines": [
+        43,
+        43
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Synchronous cached: system prompt cached after first write; remaining 49999 get 10x cheaper input.</li></ul>",
+      "lines": [
+        44,
+        44
+      ]
+    },
+    {
+      "kind": "li",
+      "html": "<ul><li>Batch cached: all of the above plus 50% discount on both read and write.</li></ul>",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>The stack: batch + cache = ~10% of sync uncached bill. Any workload that runs overnight and has a shared system prompt should use this.</p>",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    {
+      "kind": "h",
+      "html": "<h3>Workload triage</h3>",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Interactive</strong> — user waits for the response. TTFT matters. Synchronous call with prompt caching. Cannot batch.</p>",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Semi-interactive</strong> — user submits a task, checks back in minutes. Async queue with fallback to sync if batch not available. Think moderate-volume RAG indexing.</p>",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Batch</strong> — user expects results &quot;by morning&quot; or &quot;by end of day.&quot; Content pipelines, classification at scale, offline analysis. Always batch, always stack caching.</p>",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Common mistake: classifying everything as interactive because the pipeline is production. Production is not a latency spec — SLA is.</p>",
+      "lines": [
+        57,
+        57
+      ]
+    }
+  ]
+}

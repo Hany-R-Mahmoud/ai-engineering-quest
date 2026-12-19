@@ -1,0 +1,113 @@
+{
+  "id": "p09-U031",
+  "heading": "The Concept",
+  "header": "<p>2013: Mnih trained one Q-learning network on raw pixels, beat every classical RL agent on seven Atari games. 2015: extended to 49 games, published in Nature, sparked the deep-RL era. DQN is Q-learning plus three tricks that make function approximation stable.</p><dl><div><dt>Type</dt><dd>Build</dd></div><div><dt>Languages</dt><dd>Python, TypeScript</dd></div><div><dt>Prerequisites</dt><dd>Phase 3 · 03 (Backpropagation), Phase 9 · 04 (Q-learning, SARSA)</dd></div><div><dt>Time</dt><dd>~75 minutes</dd></div></dl>",
+  "blocks": [
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-05/dqn.svg\" width=\"900\" height=\"460\" alt=\"DQN training loop: env, replay buffer, online net, target net, Bellman TD loss\" loading=\"lazy\"><figcaption>DQN training loop: env, replay buffer, online net, target net, Bellman TD loss</figcaption></figure>",
+      "lines": [
+        24,
+        24
+      ],
+      "asset": "book/assets/p09-05/dqn.svg"
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The objective.</strong> DQN minimizes the one-step TD loss on a neural Q-function:</p>",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mi>L</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>=</mo><msub><mi>𝔼</mi><mrow><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo separator=\"true\">,</mo><mi>r</mi><mo separator=\"true\">,</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>∼</mo><mi>D</mi></mrow></msub><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">[</mo><msup><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>r</mi><mo>+</mo><mi>γ</mi><mspace width=\"0.1667em\"></mspace><munder><mi>max</mi><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo separator=\"true\">;</mo><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo>−</mo><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo separator=\"true\">,</mo><mi>a</mi><mo separator=\"true\">;</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mn>2</mn></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">]</mo></mrow></mrow></math>",
+      "lines": [
+        28,
+        30
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><math><mi>θ</mi></math> = online network, updated every step by gradient descent. <math><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup></math> = target network, periodically copied from <math><mi>θ</mi></math> (every ~10,000 steps). <math><mi>D</mi></math> = replay buffer of past transitions.</p>",
+      "lines": [
+        32,
+        32
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>The three tricks, in order of importance:</strong></p>",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Experience replay.</strong> A ring buffer of <code>~10⁶</code> transitions. Each training step samples a minibatch uniformly at random. This breaks temporal correlation (successive frames are nearly identical), lets the network learn from rare rewarding transitions many times, and decorrelates consecutive gradient updates. Without it, on-policy TD with a neural net diverges on Atari.</p>",
+      "lines": [
+        36,
+        36
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Target network.</strong> Using the same network <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo separator=\"true\">;</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> on both sides of the Bellman equation makes the target move every update — &quot;chasing your own tail.&quot; The fix: keep a second network <math><mrow><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mo form=\"prefix\" stretchy=\"false\">⋅</mo><mo separator=\"true\">;</mo><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> with frozen weights. Every <math><mi>C</mi></math> steps, copy <math><mrow><mi>θ</mi><mo>→</mo><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup></mrow></math>. This stabilizes the regression target for thousands of gradient steps at a time. Soft updates <math><mrow><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup><mo stretchy=\"false\">←</mo><mi>τ</mi><mi>θ</mi><mo>+</mo><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>τ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><msup><mi>θ</mi><mo>−</mo></msup></mrow></math> (used in DDPG, SAC) are a smoother variant.</p>",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Reward clipping.</strong> Atari reward magnitudes vary from 1 to 1000+. Clipping to <math><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">{</mo><mo form=\"prefix\" stretchy=\"false\">−</mo><mn>1</mn><mo separator=\"true\">,</mo><mn>0</mn><mo separator=\"true\">,</mo><mo form=\"prefix\" stretchy=\"false\">+</mo><mn>1</mn><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">}</mo></mrow></math> stops any single game from dominating the gradient. Wrong when reward magnitude matters; fine for Atari where only sign matters.</p>",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Double DQN.</strong> Hasselt (2016) fixes maximization bias: use the online net to <em>select</em> the action, the target net to <em>evaluate</em> it.</p>",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "kind": "math",
+      "html": "<math display=\"block\" class=\"tml-display\"><mrow><mtext>target</mtext><mo>=</mo><mi>r</mi><mo>+</mo><mi>γ</mi><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><mrow><mi>arg</mi><mo>⁡</mo><mspace width=\"0.1667em\"></mspace></mrow><munder><mi>max</mi><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup></munder><mo>⁡</mo><mspace width=\"0.1667em\"></mspace><mi>Q</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><msup><mi>s</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime tml-sml-pad\">′</mo></msup><mo separator=\"true\">,</mo><msup><mi>a</mi><mo lspace=\"0em\" rspace=\"0em\" class=\"tml-prime\">′</mo></msup><mo separator=\"true\">;</mo><mi>θ</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow><mo separator=\"true\">;</mo><msup><mi>θ</mi><mo form=\"prefix\" stretchy=\"false\">−</mo></msup><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math>",
+      "lines": [
+        44,
+        46
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p>Drop-in replacement, consistently better. Use it by default.</p>",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "kind": "p",
+      "html": "<p><strong>Other improvements (Rainbow, 2017):</strong> prioritized replay (sample high-TD-error transitions more), dueling architecture (separate <math><mrow><mi>V</mi><mrow><mo fence=\"true\" form=\"prefix\" stretchy=\"false\">(</mo><mi>s</mi><mo fence=\"true\" form=\"postfix\" stretchy=\"false\">)</mo></mrow></mrow></math> and advantage heads), noisy networks (learned exploration), n-step returns, distributional Q (C51/QR-DQN), multi-step bootstrapping. Each adds a few percent; the gains are roughly additive.</p>",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "kind": "figure",
+      "html": "<figure><img src=\"data/p09/book/assets/p09-05/dqn.svg\" width=\"900\" height=\"460\" alt=\"DQN training loop: env, replay buffer, online net, target net, Bellman TD loss\" loading=\"lazy\"><figcaption>DQN training loop: env, replay buffer, online net, target net, Bellman TD loss</figcaption></figure>",
+      "lines": [
+        52,
+        54
+      ],
+      "asset": "book/assets/p09-05/dqn.svg"
+    }
+  ]
+}
