@@ -1,5 +1,11 @@
 # AI Engineering Quest
 
+**[Play the game on Cloudflare](https://ai-engineering-quest.hrm-agents.workers.dev/)** · **[MIT License](LICENSE)**
+
+[![AI Engineering Quest live landing page showing the beginner quest card and the Start your quest button](docs/images/landing-page.webp)](https://ai-engineering-quest.hrm-agents.workers.dev/)
+
+AI Engineering Quest is an open-source browser game.
+
 Learn AI engineering by reading a short lesson, solving a hands-on challenge, and checking the rule behind the result. The game includes 20 phases across six volumes, from setup and math foundations to multi-agent systems and capstone projects.
 
 ## Play locally
@@ -19,8 +25,6 @@ The browser version uses static HTML, CSS, and JavaScript. It runs without an in
 
 In the setup phase, sort computers into **Plain PyTorch** or **CUDA PyTorch**. Submit the arrangement to see your score and the reason each build fits its hardware.
 
-<img src="ai-engineering-game/game/landing/pytorch-sort.webp" width="390" alt="The MacBook is sorted into Plain PyTorch, and both RTX computers are sorted into CUDA PyTorch.">
-
 ## Project layout
 
 | Path | Purpose |
@@ -31,8 +35,19 @@ In the setup phase, sort computers into **Plain PyTorch** or **CUDA PyTorch**. S
 | `ai-engineering-game/game/src/` | Game engine, interface, and progress handling |
 | `ai-engineering-game/game/sw.js` | Service worker for offline play |
 
-## Credits
+## What the project builds on
 
-Lessons are adapted from Rohit Ghumare’s [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch). The game builds on the [Agent AI engine](docs/ENGINE-ORIGIN.md).
+- **Curriculum.** Rohit Ghumare’s [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) provided the lessons and technical examples adapted into quests.
+- **Game engine.** [Agent-AI](docs/ENGINE-ORIGIN.md) provided the chapter flow, reading system, and progress handling.
+- **Development harness.** Game-Anything supported local development and playtesting.
 
-Project code is available under the [MIT License](LICENSE). See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for bundled material.
+## Tools used to build it
+
+- **AI-assisted development.** The original three work lanes used Claude, OpenAI Codex, and Gemini through Google Antigravity, coordinated in T3 Code.
+- **Game and content.** HTML, CSS, and JavaScript power the game. Node.js and Python support content preparation and answer checks. Markdown-it renders lesson text, and Temml renders math.
+- **Design and testing.** The landing page takes its design direction from a 21st.dev reference. OpenAI ImageGen helped create the landing artwork and character. Playwright supported browser testing.
+- **Hosting.** GitHub hosts the public source, and Cloudflare Workers serves the static game.
+
+## License
+
+Project code is open source under the [MIT License](LICENSE). The upstream lesson material retains its [license and copyright notice](source/LICENSE). See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for bundled fonts and other assets.
