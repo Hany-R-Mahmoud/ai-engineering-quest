@@ -1,7 +1,7 @@
 // Offline cache. The VERSION and FILES between the markers are written by tools/build-sw.mjs: re-run it after any change to a listed file.
 // Cache-first for listed files of this origin only (page navigations go network-first, cache when offline); lab links, other origins and unlisted URLs go to the network untouched. Never reads localStorage.
 /* build-sw:start */
-const VERSION = 'a163c4eb87d9';
+const VERSION = '0f1ddcdbc9a2';
 const FILES = [
   "art.css",
   "art/apple-touch-icon.png",
@@ -254,7 +254,6 @@ const FILES = [
   "src/engine/index.js",
   "src/engine/num.js",
   "src/engine/rng.js",
-  "src/ga-adapter.js",
   "src/game.js",
   "src/i18n.js",
   "src/main.js",
