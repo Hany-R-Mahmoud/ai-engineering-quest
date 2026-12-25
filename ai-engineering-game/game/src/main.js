@@ -2,7 +2,6 @@ import { createGame } from './game.js';
 import { setStrings, t } from './i18n.js';
 import { bookSaveIssue, chapterStore, onBookSaveChange, readBookSave, writeBookSave } from './save.js';
 import { mount, loadNotes } from './ui/app.js';
-import { installGA } from './ga-adapter.js';
 import { fetchJson, loadChapter } from './seq/chapter.js';
 import { chapterStatus, loadCatalog, loadSummaries } from './seq/world.js';
 import { plugins } from './ui/benches/index.js';
@@ -16,7 +15,11 @@ import { loadQuestions } from './ui/question.js';
 
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const direct = ['chapter', 'step', 'seed', 'hook', 'fast'].some((key) => params.has(key));
+// Builder-only flags must never bypass the public hall on hosted origins.
+const localBuilder = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const direct = localBuilder && ['chapter', 'step', 'seed', 'hook', 'fast'].some((key) => params.has(key));
+const builderGA = localBuilder && (direct || params.get('ga') === '1');
+const { installGA } = builderGA ? await import('./ga-adapter.js') : {};
 const loaded = new Map();
 let catalog;
 let summaries = {};
@@ -150,7 +153,7 @@ async function enterChapter(id) {
       const game = createGame(data);
       game.startChapter();
       const unmount = mount(root, game, { ...data, onHall: returnToHall, lastChapter: entry === catalog.chapters.at(-1), openingArt: entry.openingArt });
-      if (params.get('ga') === '1') installGA(game, params, entry); // builder play tools: harness API with the real phase save
+      if (builderGA) installGA(game, params, entry); // builder play tools: harness API with the real phase save
       disposeChapter = () => {
         unmount();
         game.destroy();
