@@ -8,7 +8,7 @@ import { plugins } from './ui/benches/index.js';
 import { registerOffline, savePhaseOffline } from './ui/update-notice.js';
 import { h } from './ui/dom.js';
 import { mountHall } from './ui/hall.js';
-import { roomOpening } from './ui/room-open.js';
+import { roomOpening, scopeNote } from './ui/room-open.js';
 import { creditsView } from './ui/credits.js';
 import { progressUi } from './ui/progress-view.js';
 import { loadQuestions } from './ui/question.js';
@@ -160,7 +160,7 @@ async function enterChapter(id) {
         delete window.__GA__;
         document.querySelector('body > [data-ga-action="idle"]')?.remove();
       };
-    }, { focusHeading: true, art: entry.openingArt });
+    }, { focusHeading: true, art: entry.openingArt, note: scopeNote(id) });
     if (!direct) {
       const state = { chapter: id };
       if (history.state?.chapter) history.replaceState(state, '');

@@ -2,10 +2,26 @@
 // A whole page over the screen it came from; Back (or Escape) returns there.
 import { h } from './dom.js';
 import { t } from '../i18n.js';
+import { sourceScope } from '../source-scope.js';
 import { offlineAvailable, saveAllOffline } from './update-notice.js';
 
 const out = { target: '_blank', rel: 'noopener noreferrer' };
 const sourceCommit = 'ac1e9861cb3cac0b9d87db1d2fe21a6322a134d9'; // source/SOURCE.md
+
+const sourceTree = `https://github.com/rohitg00/ai-engineering-from-scratch/tree/${sourceCommit}`;
+const sourceLessons = 427; // source lessons in phases 0 to 17 at that commit
+
+function scopeSection() {
+  const rows = Object.entries(sourceScope).map(([id, scope]) => ({ n: Number(id.slice(1)), ...scope }));
+  const missing = rows.reduce((sum, r) => sum + (r.missing?.length ?? 0), 0);
+  const read = (r) => h('a.pill', { href: `${sourceTree}/phases/${r.folder}`, ...out }, t('credits.scopeRead', { n: r.n }));
+  return h('section.crscope', null, h('h3', null, t('credits.scopeHead')),
+    h('p', null, t('credits.scopeLead', { missing, total: sourceLessons })),
+    ...rows.map((r) => (r.rewritten
+      ? h('div', null, h('p', null, t('credits.scopeRewritten', { n: r.n })), read(r))
+      : h('details', null, h('summary.pill', null, t('credits.scopeMissing', { n: r.n, missing: r.missing.length, total: r.lessons })),
+        h('ul.crfigs', null, ...r.missing.map((title) => h('li', null, title))), read(r)))));
+}
 
 async function loadFigureCredits() {
   const get = (path) => fetch(path, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(path))));
@@ -39,8 +55,9 @@ export function creditsView({ onClose }) {
         h('section', null,
           h('h2', null, t('credits.source')),
           h('p', null, t('credits.changes')),
-          h('a.crcommit', { href: `https://github.com/rohitg00/ai-engineering-from-scratch/tree/${sourceCommit}`, ...out }, sourceCommit),
+          h('a.crcommit', { href: sourceTree, ...out }, sourceCommit),
           h('details', null, h('summary.pill', null, t('credits.mit')), h('pre.crlic', null, t('credits.sourceLicense')))),
+        scopeSection(),
         h('section', null, h('h3', null, t('credits.figuresHead')), figs),
         h('section.crfonts', null,
           h('p', null, t('credits.fonts')),

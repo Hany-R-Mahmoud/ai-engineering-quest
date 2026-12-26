@@ -8,6 +8,8 @@ AI Engineering Quest is an open-source browser game.
 
 Learn AI engineering by reading a short lesson, solving a hands-on challenge, and checking the rule behind the result. The game includes 20 phases across six volumes, from setup and math foundations to multi-agent systems and capstone projects.
 
+The game has readings for 487 of the 542 lessons in the source course. Phases 5, 11, 13, 14 and 15 leave out 55 lessons, and the readings in phases 18 and 19 are rewritten as short texts. The Credits page in the game lists the missing lessons with links to the source.
+
 ## Play locally
 
 1. Clone this repository and open its root directory.

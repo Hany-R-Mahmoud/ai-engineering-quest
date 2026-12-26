@@ -2,6 +2,7 @@
 // `s.seenRooms` keeps a room from showing twice in one visit or episode (not written to Save, so reload on an unfinished first step shows it again).
 import { h } from './dom.js';
 import { t } from '../i18n.js';
+import { sourceScope } from '../source-scope.js';
 
 // Every image is 1200x900 (visual v2). CSS only fits them (object-fit), the files are never cropped.
 
@@ -16,6 +17,13 @@ export function openingFor(chapter, s) {
 export const countText = (room, roomSteps) => (room.count == null
   ? t('roomOpen.count', { n: roomSteps })
   : t('phaseOpen.count', { n: room.count }));
+
+// One line on a phase opening when it leaves out or rewrites source lessons, or null.
+export function scopeNote(chapterId) {
+  const scope = sourceScope[chapterId];
+  if (!scope) return null;
+  return scope.rewritten ? t('phaseOpen.rewritten') : t('phaseOpen.missing', { missing: scope.missing.length, total: scope.lessons });
+}
 
 const KIND = { read: 'read', challenge: 'work', lab: 'lab', question: 'question' };
 
@@ -44,7 +52,7 @@ export function roomMap(steps) {
 }
 
 // `art`: the picture to frame; rooms have none of their own, so a room opening shows the chapter's opening image (a path under the game folder).
-export function roomOpening(chapter, room, onContinue, { focusHeading = false, art = null } = {}) {
+export function roomOpening(chapter, room, onContinue, { focusHeading = false, art = null, note = null } = {}) {
   const go = (e) => { e?.stopPropagation?.(); onContinue(room.id); };
   const n = chapter.steps.filter((x) => x.room === room.id).length;
   const title = room.title ?? t(room.nameKey);
@@ -64,6 +72,7 @@ export function roomOpening(chapter, room, onContinue, { focusHeading = false, a
       h('span.eyebrow', null, t('roomOpen.eyebrow')),
       heading,
       h('p', null, room.text ?? countText(room, n)),
+      note ? h('p.scope-note', null, note) : null,
       ...(map ?? []),
       btn));
   return { el, focus: () => (focusHeading ? heading : btn).focus({ preventScroll: true }), go };
